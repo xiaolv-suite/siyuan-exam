@@ -2470,10 +2470,10 @@
     {#if restoreNote}<div class="lv-error" role="alert">{restoreNote}</div>{/if}
     <div class="lv-card lv-question">
       {#if !currentQ}
-        <div class="lv-empty" style="padding:48px 16px">
-          <div class="lv-empty-icon"><Icon name="alert-triangle" size={26} /></div>
-          <p style="margin:12px 0 16px">{t("mock.emptyPaper", "当前考卷试题内容为空或无法读取")}</p>
-          <button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button>
+        <div class="lvx-error" role="alert" style="padding:48px 16px">
+          <span class="lvx-error__icon"><Icon name="alert-triangle" size={26} /></span>
+          <span class="lvx-error__title">{t("mock.emptyPaper", "当前考卷试题内容为空或无法读取")}</span>
+          <span class="lvx-error__actions"><button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button></span>
         </div>
       {:else}
         <!-- 52-08 模考电子草稿纸与数理手绘板浮层 -->
