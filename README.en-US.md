@@ -22,6 +22,17 @@
 
 ---
 
+## 🚀 What's New in v0.15.5 (Cumulative Updates)
+
+- **Socratic AI Mentor Experience Overhaul**: Replaced blocking fullscreen wait scrim with elegant local floating cards and live thinking state animations, cancelable anytime without interrupting test papers;
+- **View Resilience & Anti-Blank Screen**: Fixed rare blank screen when switching between SiYuan workspaces, hardening view lifecycle restoration and exam sheet state memory;
+- **Native Settings Gear Navigation**: Implemented explicit `openSetting()` interface, allowing one-click navigation into exam settings directly from SiYuan's native plugin manager;
+- **Daily Report Sync Hardening**: Practice reports and score sheets probe workspace daily notes natively with in-memory mutex locks and double conflict file filtering;
+- **Mobile Interaction Polish**: Resolved mobile AI response truncation, vertical scroll blocking, and hidden exit buttons;
+- **Modern Design Tokens for Group Badges**: Refactored setting group badges with modern micro-capsule tokens per `$ui-styling` and `$ui-checker` standards.
+
+---
+
 ## 📦 Core Exam Loop
 
 | Module | Capabilities |
