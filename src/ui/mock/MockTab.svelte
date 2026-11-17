@@ -2,6 +2,9 @@
     // 模考场（v0.3）：蓝图配置器 → 全真考试（计时/答题卡/标旗）→ 成绩单
     // 规格见 docs/11 S5/S6/S7；引擎见 src/core/mock.ts（53 项单测覆盖）
     import { onDestroy, onMount } from "svelte";
+    // DL2 阶段3：空态吉祥物（mascot 偏好门控，关闭回退线性图标）
+    import { lvMascot } from "../../libs/ui/mascots";
+    import { resolveEffectiveMotion } from "../../libs/lv-ui-prefs";
     import { armExamHistory, disarmExamHistory } from "../../core/examHistoryGuard";
 
     /** 切屏计数（docs/11 S6：失焦与后台切屏计次进报告，不阻断） */
@@ -2132,7 +2135,13 @@
     </div>
   {:else if !questions.length}
     <div class="lv-empty" role="status">
-      <div class="lv-empty-icon"><Icon name="book" size={26} /></div>
+      <div class="lv-empty-icon">
+        {#if resolveEffectiveMotion().mascot}
+          {@html lvMascot("study", { class: "lv-empty-mascot" })}
+        {:else}
+          <Icon name="book" size={26} />
+        {/if}
+      </div>
       <b>{t("state.emptyBank")}</b>
       <p class="lv-muted">{t("mock.emptyBankDesc")}</p>
       <button class="lv-btn lv-btn--primary sm" onclick={() => plugin.openPractice?.()}>{t("mock.goPractice")}</button>
