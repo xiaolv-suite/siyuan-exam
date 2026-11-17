@@ -54,7 +54,10 @@ describe("设置保存回执", () => {
     expect(callback).not.toHaveBeenCalled();
     expect(onSaveError).toHaveBeenCalledWith(error);
     plugin.setting.options.destroyCallback();
-    const reopened = plugin.setting.items[0].createActionElement() as HTMLInputElement;
+    // DL2 阶段0 后 items[0] 是生态偏好 custom 项（无 value 语义）；按 key 语义取日期项。
+    const reopened = plugin.setting.items
+      .map((item) => item.createActionElement() as HTMLInputElement)
+      .find((el) => el?.dataset?.examKey === "examDate") as HTMLInputElement;
     expect(reopened.value).toBe("2026-12-01");
     expect(settings.get("examDate")).toBe("2026-12-01");
     await plugin.setting.options.confirmCallback();
