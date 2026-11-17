@@ -391,8 +391,10 @@ export class KernelApiClient {
   }
 
   /** 获取或创建思源日记文档（CAND-09：/api/filetree/createDailyNote，幂等返回今日日记文档 ID） */
-  async createDailyNote(notebookId: string): Promise<string> {
-    const r = await this.writePost("/api/filetree/createDailyNote", { notebook: notebookId });
+  async createDailyNote(notebookId?: string): Promise<string> {
+    const payload: Record<string, unknown> = {};
+    if (notebookId?.trim()) payload.notebook = notebookId.trim();
+    const r = await this.writePost("/api/filetree/createDailyNote", payload);
     const id = String((r.data as Record<string, unknown>)?.id ?? "");
     if (!id) throw new KernelError("fatal", "createDailyNote", "未取得日记文档 ID");
     return id;

@@ -547,13 +547,14 @@
     display: inline-flex;
     align-items: center;
     margin-right: 8px;
-    padding: 1px 9px;
+    padding: 2px 8px;
     border-radius: 9999px;
-    background: var(--b3-theme-primary-lightest, rgba(125, 125, 125, 0.14));
+    background: color-mix(in srgb, var(--b3-theme-primary) 12%, transparent);
     color: var(--b3-theme-primary);
+    border: 1px solid color-mix(in srgb, var(--b3-theme-primary) 22%, transparent);
     font-size: 11px;
     font-weight: 600;
-    line-height: 18px;
+    line-height: 16px;
     vertical-align: 1px;
     white-space: nowrap;
   }
@@ -779,7 +780,7 @@
             justify-content: flex-end !important;
             gap: 10px !important;
             padding: 12px 18px 16px !important;
-            background: var(--lv-surface-subtle, #f8fafc) !important;
+            background: var(--lv-surface-subtle, var(--lv-surface-2)) !important;
             border-top: 1px solid var(--lv-border-subtle, rgba(0, 0, 0, 0.06)) !important;
 
             button {

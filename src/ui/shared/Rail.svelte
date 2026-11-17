@@ -81,7 +81,7 @@
     if (restoreFocus) launcherBtn?.focus({ preventScroll: true });
   }
 
-  function runQuickAction(act: "drill" | "create" | "mock" | "wrong" | "import" | "ai") {
+  function runQuickAction(act: "drill" | "create" | "mock" | "wrong" | "siyuan" | "import" | "ai") {
     closeLauncher();
     if (drawerOpen) onclose?.();
     switch (act) {
@@ -91,6 +91,9 @@
       case "create":
         if (onquickcreate) onquickcreate();
         else openPracticeView(plugin, "manual");
+        break;
+      case "siyuan":
+        openPracticeView(plugin, "siyuan");
         break;
       case "mock":
         plugin?.openMock?.();
@@ -430,10 +433,17 @@
             <span class="lv-quick-item-desc">{t("rail.quickWrongHint", "消灭在册错题")}</span>
           </div>
         </button>
+        <button class="lv-quick-menu-item" role="menuitem" tabindex="-1" onclick={() => runQuickAction("siyuan")}>
+          <span class="lv-quick-item-badge lv-quick-item-badge--book"><Icon name="book" size={13} /></span>
+          <div class="lv-quick-item-meta">
+            <span class="lv-quick-item-title">{t("rail.quickSiyuan", "思源出题")}</span>
+            <span class="lv-quick-item-desc">{t("rail.quickSiyuanHint", "从笔记/高亮/标签提炼")}</span>
+          </div>
+        </button>
         <button class="lv-quick-menu-item" role="menuitem" tabindex="-1" onclick={() => runQuickAction("import")}>
           <span class="lv-quick-item-badge lv-quick-item-badge--lavender"><Icon name="import" size={13} /></span>
           <div class="lv-quick-item-meta">
-            <span class="lv-quick-item-title">{t("rail.quickImport", "批量导入")}</span>
+            <span class="lv-quick-item-title">{t("rail.quickImport", "外部导入")}</span>
             <span class="lv-quick-item-desc">{t("rail.quickImportHint", "Excel / CSV / 剪贴板")}</span>
           </div>
         </button>

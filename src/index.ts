@@ -724,6 +724,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     }
     try {
       this.examApp?.attempts.dispose();
+      this.examApp?.stopOfflineReprobe();
     } catch {
       /* 卸载栅栏：防卸载后仍触发 saveData */
     }
@@ -733,6 +734,16 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       console.error("[LvExam] failed to unmount tabs during unload", error);
     }
     this.isUnloaded = true;
+  }
+
+  /**
+   * 覆盖/暴露 openSetting 方法：
+   * 使得思源官方设置面板齿轮按钮与 PracticeTab/命令面板均可直接拉起小驴考试设置面板
+   */
+  openSetting(): void {
+    if (this.setting) {
+      this.setting.open(this.name || "siyuan-exam");
+    }
   }
 
   /** 唯一顶栏入口：点击后直接进入小驴考试主页面。 */
@@ -1185,8 +1196,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       // 3.8.5 实测：query_embed 的 content 为空、无 data-query 属性，SQL 只在 kramdown 的 {{...}} 内
       let stmt = el.getAttribute("data-query") || (el.textContent ?? "").trim();
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
-        label: this.i18n["blockMenu.queryPractice"],
+        icon: "iconExam",
+        label: this.i18n["blockMenu.queryPractice"] ?? "小驴考试：用此查询开始练习",
         click: async () => {
           try {
             const bank = this.examApp!.listBanks()[0];
@@ -1230,24 +1241,24 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       // Only keep the stable ID in this callback; DOM/plugin objects must never
       // cross the tab request or be persisted by the host.
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
-        label: this.i18n["blockMenu.convertToQuestion"] ?? "转为小驴试题（录入题库）",
+        icon: "iconExam",
+        label: this.i18n["blockMenu.convertToQuestion"] ?? "小驴考试：转为小驴试题（录入题库）",
         click: async () => {
-          if (!exam.kernelOnline) {
-            showMessage(this.i18n["state.offlineHint"], 3600, "error");
-            return;
-          }
-          const bank = exam.listBanks()[0];
+          let bank = exam.listBanks()[0];
           if (!bank) {
-            showMessage(this.i18n["guard.needBankFirst"], 3600, "error");
-            return;
+            try {
+              bank = await exam.createBank("默认题库");
+            } catch {
+              showMessage(this.i18n["guard.needBankFirst"] ?? "请先创建一个题库", 3600, "error");
+              return;
+            }
           }
           try {
             const kramdown = await exam.deps.client.getBlockKramdown(blockId);
             const source = combineBlockSources([kramdown]);
             openPracticeView(this, "manual", {
               bankId: bank.id,
-              sourceText: source.text || el.textContent?.trim() || "",
+              sourceText: source.text || el?.textContent?.trim() || "",
               sourceTitle: blockTitle,
               sourceKind: "block",
               sourceBlockId: blockId,
@@ -1255,7 +1266,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
           } catch {
             openPracticeView(this, "manual", {
               bankId: bank.id,
-              sourceText: el.textContent?.trim() || "",
+              sourceText: el?.textContent?.trim() || "",
               sourceTitle: blockTitle,
               sourceKind: "block",
               sourceBlockId: blockId,
@@ -1264,7 +1275,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         },
       });
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+        icon: "iconExam",
         label: "小驴考试：划词一键制填空卡",
         click: async () => {
           if (!exam.kernelOnline) {
@@ -1300,7 +1311,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         },
       });
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+        icon: "iconExam",
         label: "小驴考试：扫描整篇笔记高亮批量制卡",
         click: async () => {
           if (!exam.kernelOnline) {
@@ -1345,7 +1356,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         },
       });
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+        icon: "iconExam",
         label: this.i18n["blockMenu.generateFromBlock"],
         click: async () => {
           if (!exam.kernelOnline) {
@@ -1382,7 +1393,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         },
       });
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+        icon: "iconExam",
         label: this.i18n["blockMenu.addToPractice"],
         click: async () => {
           try {
@@ -1405,7 +1416,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         },
       });
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+        icon: "iconExam",
         label: this.i18n["blockMenu.toCard"],
         click: async () => {
           try {
@@ -1431,7 +1442,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       });
       // 标记考点（2.2）：输入框直通 setExamAttrs（SaveGate 过闸），空值=清除
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+        icon: "iconExam",
         label: this.i18n["blockMenu.markKp"],
         click: async () => {
           try {
@@ -1466,7 +1477,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       });
       // 编辑 / 在练习台打开（2.2）：移交练习台浏览视图聚焦（qid+bankId；已开 Tab 经窗口事件补齐）
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+        icon: "iconExam",
         label: this.i18n["blockMenu.edit"],
         click: async () => {
           const hit = await exam.findQuestionByBlock(blockId).catch(() => null);
@@ -1485,7 +1496,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         },
       });
       detail.menu.addItem({
-        iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+        icon: "iconExam",
         label: this.i18n["blockMenu.openInBrowse"],
         click: async () => {
           const hit = await exam.findQuestionByBlock(blockId).catch(() => null);
@@ -1508,7 +1519,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     // 兜底项（25-P1 移动端入口）：移动端没有插件顶栏按钮，块菜单是稳定入口——
     // 点击直接打开练习台（应用未就绪时练习台会显示 appNotReady 原因，不再死胡同）
     detail.menu.addItem({
-      iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+      icon: "iconExam",
       label: this.i18n["blockMenu.addToPractice"],
       click: () => {
         this.openPractice();
@@ -1523,7 +1534,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     if (!src) return;
 
     detail.menu.addItem({
-      iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+      icon: "iconExam",
       label: this.i18n["menu.ocrQuestion"] ?? "用小驴考试识别试题入库",
       click: async () => {
         try {
@@ -1578,17 +1589,21 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     if (!selectedText || selectedText.length < 2) return;
 
     detail.menu.addItem({
-      iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+      icon: "iconExam",
       label: this.i18n["menu.convertToQuestion"] ?? "转为小驴试题（入库）",
       click: async () => {
         if (!this.examApp || !this.examApp.kernelOnline) {
           showMessage(this.i18n["state.offlineHint"] ?? "请稍候，应用初始化中…", 3000, "info");
           return;
         }
-        const bank = this.examApp.listBanks()[0];
+        let bank = this.examApp.listBanks()[0];
         if (!bank) {
-          showMessage(this.i18n["guard.needBankFirst"] ?? "请先创建一个题库", 3600, "error");
-          return;
+          try {
+            bank = await this.examApp.createBank("默认题库");
+          } catch {
+            showMessage(this.i18n["guard.needBankFirst"] ?? "请先创建一个题库", 3600, "error");
+            return;
+          }
         }
         openPracticeView(this, "manual", {
           bankId: bank.id,
@@ -1600,7 +1615,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     });
 
     detail.menu.addItem({
-      iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+      icon: "iconExam",
       label: this.i18n["menu.aiFromSelection"] ?? "以划选内容为材料 AI 出题",
       click: async () => {
         if (!this.examApp || !this.examApp.kernelOnline) {
@@ -1628,7 +1643,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     if (!refId || !this.examApp) return;
 
     detail.menu.addItem({
-      iconHTML: "<svg><use xlink:href='#iconExam'></use></svg>",
+      icon: "iconExam",
       label: "在小驴考试中查看/练习此题",
       click: async () => {
         const hit = await this.examApp!.findQuestionByBlock(refId);

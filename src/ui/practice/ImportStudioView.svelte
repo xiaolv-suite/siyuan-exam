@@ -60,7 +60,7 @@
     escapeHtml: (s: string) => string;
     columnLabel: (idx: number) => string;
     onback: () => void;
-    onchangeView: (view: "manual" | "materials" | "import" | "ai") => void;
+    onchangeView: (view: "manual" | "siyuan" | "materials" | "import" | "ai") => void;
     onResumeCheckpoint: () => void;
     onDiscardCheckpoint: () => void;
     onImportFileDrop: (e: DragEvent) => void;
@@ -442,22 +442,24 @@
       ondragleave={() => { importDragOver = false; }}
       ondrop={onImportFileDrop}
     >
-      <!-- 52-09 导入方式子分面切换：批量文件导入 vs 思源笔记文档直接导入 vs 思源标签与闪卡提取 vs 正文划重点挖空出题 -->
+      <!-- 思源笔记原生内容出题导流卡片 -->
+      <div class="lv-card" style="margin-bottom:12px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft, rgba(66, 133, 244, 0.08)) 25%, var(--lv-surface));border-left:4px solid var(--lv-brand);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div style="font-size:12.5px;color:var(--lv-text);line-height:1.5">
+          <b>📑 想直接从思源笔记文档出题？</b>
+          <span class="lv-muted" style="margin-left:6px">支持文档正文提炼、划重点高光挖空、#考点# 标签及小驴拾遗剪藏一键出题。</span>
+        </div>
+        <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => onchangeView("siyuan")} style="display:inline-flex;align-items:center;gap:4px">
+          <Icon name="book" size={12} /> <span>前往【思源出题】工作台 →</span>
+        </button>
+      </div>
+
+      <!-- 导入方式子分面切换：外部文件题库导入 vs 试卷智能切题 -->
       <div class="lv-session-dock lv-import-subtabs" role="tablist" tabindex="-1" aria-label="导入方式切换" style="margin-bottom:10px;width:100%;box-sizing:border-box" onkeydown={handleTablistKeydown}>
         <button type="button" role="tab" tabindex={importSubTab === "standard" ? 0 : -1} class="lv-chip" class:acc={importSubTab === "standard"} aria-selected={importSubTab === "standard"} onclick={() => importSubTab = "standard"}>
           <Icon name="import" size={12} /> {t("import.title")}<span class="lv-dock-label">（Excel / CSV / Aiken / Word）</span>
         </button>
-        <button type="button" role="tab" tabindex={importSubTab === "siyuan" ? 0 : -1} class="lv-chip" class:acc={importSubTab === "siyuan"} aria-selected={importSubTab === "siyuan"} onclick={() => { importSubTab = "siyuan"; onDoSearchDocs(""); }}>
-          <Icon name="book" size={12} /> {t("import.fromSiyuanDoc")}
-        </button>
-        <button type="button" role="tab" tabindex={importSubTab === "tag" ? 0 : -1} class="lv-chip" class:acc={importSubTab === "tag"} aria-selected={importSubTab === "tag"} onclick={() => { importSubTab = "tag"; onDoSearchTags(selectedTag || "#考点"); }}>
-          <Icon name="tag" size={12} /> 按思源标签与闪卡提取
-        </button>
-        <button type="button" role="tab" tabindex={importSubTab === "cloze" ? 0 : -1} class="lv-chip" class:acc={importSubTab === "cloze"} aria-selected={importSubTab === "cloze"} onclick={() => importSubTab = "cloze"}>
-          <Icon name="edit" size={12} /> {t("cloze.tab")}
-        </button>
-        <button type="button" role="tab" tabindex={importSubTab === "glean" ? 0 : -1} class="lv-chip" class:acc={importSubTab === "glean"} aria-selected={importSubTab === "glean"} onclick={() => { importSubTab = "glean"; onloadGleanClips(); }}>
-          <Icon name="bookmark" size={12} /> 小驴拾遗剪藏提题
+        <button type="button" role="tab" tabindex={importSubTab === "siyuan" ? 0 : -1} class="lv-chip" class:acc={importSubTab === "siyuan"} aria-selected={importSubTab === "siyuan"} onclick={() => onchangeView("siyuan")}>
+          <Icon name="book" size={12} /> 从思源文档提炼（已升级为一级【思源出题】）
         </button>
       </div>
       {#if importSubTab === "siyuan"}

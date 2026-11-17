@@ -2885,7 +2885,7 @@
     {#if mockSweepOpen && session}
       <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭冲刺速排" onclick={() => (mockSweepOpen = false)}></button>
       <div class="lv-hotkeys-wrap">
-        <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="考前高危遗漏速排" style="width:min(580px, 94vw);max-height:85vh;overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
+        <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="考前高危遗漏速排" style="width:min(580px, 94vw);max-height:min(85vh, 85dvh);overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
           <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 12px">
             <div class="lv-dialog-title-wrap">
               <span class="lv-dialog-title-icon"><Icon name="target" size={14} /></span>
@@ -2898,7 +2898,7 @@
           <p class="lv-muted" style="font-size:12px;margin:0 0 10px">
             快速扫清所有漏填题目与存疑蒙猜标记，点击选项即刻秒填并自动前进：
           </p>
-          <div class="stack-sm" style="max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px">
+          <div class="stack-sm" style="max-height:min(50vh, 50dvh);overflow-y:auto;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch" data-prevent-swipe="true">
             {#each sweepIndices as idx (idx)}
               {@const qid = session.state.qids[idx]}
               {@const q = questions.find((item) => item.id === qid)}
@@ -2938,7 +2938,7 @@
               <div class="lv-empty" style="padding:24px 0;font-size:12px">🎉 所有题目均已完成作答，且无存疑标记！可安心交卷。</div>
             {/each}
           </div>
-          <div class="lv-row" style="margin-top:14px;justify-content:space-between;align-items:center">
+          <div class="lv-row" style="position:sticky;bottom:0;background:var(--lv-surface, var(--b3-theme-surface));padding-top:10px;margin-top:10px;border-top:1px solid var(--lv-border-subtle);z-index:2;justify-content:space-between;align-items:center">
             <button class="lv-btn sm" onclick={() => (mockSweepOpen = false)}>关闭速排</button>
             <button class="lv-btn sm lv-btn--primary" onclick={() => { mockSweepOpen = false; void finishExam(false); }}>
               确认无误，立即交卷

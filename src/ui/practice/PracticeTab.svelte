@@ -64,6 +64,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     import ReciteStudioView from "./ReciteStudioView.svelte";
     import WrongbookStudioView from "./WrongbookStudioView.svelte";
     import ImportStudioView from "./ImportStudioView.svelte";
+    import SiyuanStudioView from "./SiyuanStudioView.svelte";
     import BrowseBatchActionBar from "./BrowseBatchActionBar.svelte";
     import BrowseStudioView from "./BrowseStudioView.svelte";
     import EntryStudioView from "./EntryStudioView.svelte";
@@ -459,7 +460,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       try { globalThis.localStorage?.removeItem(key); } catch { /* optional */ }
     };
 
-    type View = "entry" | "session" | "browse" | "import" | "recite" | "manual" | "ai" | "materials" | "wrongbook" | "marketplace";
+    type View = "entry" | "session" | "browse" | "import" | "siyuan" | "recite" | "manual" | "ai" | "materials" | "wrongbook" | "marketplace";
     let view: View = $state("entry");
     let soundEnabled = $state(readLocal("lv-exam/sound") !== "0");
     $effect(() => {
@@ -1728,7 +1729,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const onOpenView = (env: import("@/core/bus").BusEvent<{ view: string; requestId?: string }>) => {
         if (!tabRoot?.isConnected) return;
         const next = env.payload.view;
-        if (!["wrongbook", "entry", "browse", "manual", "import", "ai", "materials", "recite", "marketplace"].includes(next)) return;
+        if (!["wrongbook", "entry", "browse", "manual", "import", "siyuan", "ai", "materials", "recite", "marketplace"].includes(next)) return;
         let request: import("@/core/pluginTab").PracticeViewRequest | undefined;
         const requestId = env.payload.requestId;
         if (requestId) {
@@ -1850,7 +1851,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         const pendingQuiz = (plugin as any).pendingExternalQuiz;
         (plugin as any).pendingExternalQuiz = null;
         applyQuizDraft(pendingQuiz);
-      } else if (["wrongbook", "entry", "browse", "manual", "import", "ai", "materials", "recite"].includes(initialView ?? "")) {
+      } else if (["wrongbook", "entry", "browse", "manual", "import", "siyuan", "ai", "materials", "recite", "marketplace"].includes(initialView ?? "")) {
         if (plugin) plugin.pendingInitialView = undefined;
         if (pendingView) appliedPracticeViewRequestId = pendingView.id;
         applyMaterialRequest(pendingView);
@@ -2366,7 +2367,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       view = next;
       if (next === "import") {
         void checkImportCheckpoint();
-        if (importSubTab === "siyuan" && !siyuanDocCandidates.length) {
+      }
+      if (next === "siyuan") {
+        if (!siyuanDocCandidates.length) {
           void doSearchDocs("");
         }
       }
@@ -2374,10 +2377,11 @@ import { confirmDialogSync } from "@/libs/dialog";
     const railItems = $derived([
       { icon: "grid", name: t("mode.browse"), on: (view as string) === "browse", onclick: () => { switchView("browse"); void loadQuestions(); } },
       { icon: "target", name: t("wrongbook.title"), on: (view as string) === "wrongbook", badge: wrongList.length ? String(wrongList.length) : undefined, onclick: () => { dataRev++; switchView("wrongbook"); void loadQuestions(); } },
-      { icon: "import", name: t("import.title"), on: (view as string) === "import", onclick: () => switchView("import") },
-      { icon: "clipboard", name: t("entry.manual"), on: (view as string) === "manual", onclick: () => switchView("manual") },
-      { icon: "sparkles", name: t("ai.title"), on: (view as string) === "ai", onclick: () => switchView("ai") },
-      { icon: "material", name: t("materials.title"), on: (view as string) === "materials", onclick: () => { switchView("materials"); loadMaterials(); } },
+      { icon: "book", name: t("siyuan.title", "思源出题"), on: (view as string) === "siyuan", onclick: () => switchView("siyuan") },
+      { icon: "import", name: t("import.title", "外部导入"), on: (view as string) === "import", onclick: () => switchView("import") },
+      { icon: "clipboard", name: t("entry.manual", "手工录题"), on: (view as string) === "manual", onclick: () => switchView("manual") },
+      { icon: "sparkles", name: t("ai.title", "AI 出题"), on: (view as string) === "ai", onclick: () => switchView("ai") },
+      { icon: "material", name: t("materials.title", "学习资料"), on: (view as string) === "materials", onclick: () => { switchView("materials"); loadMaterials(); } },
     ]);
 
     let paletteOpen = $state(false);
@@ -5460,7 +5464,11 @@ import { confirmDialogSync } from "@/libs/dialog";
         railOpen,
         hasModalDialog: !!document.querySelector('[role="dialog"]'),
       })) return;
-      if ((e.target as HTMLElement)?.closest('button, a') && (e.key === "Enter" || e.key === " ")) return;
+      if ((e.target as HTMLElement)?.closest('button, a') && (e.key === "Enter" || e.key === " ")) {
+        // 键盘帮助面板承诺「Enter 确认作答」：选项 (.lv-opt) 与答题动作区聚焦时放行 Enter 进入
+        // submit_answer（命中后 preventDefault 已阻断原生双触发）；其余按钮/链接保持原生激活行为
+        if (!(e.target as HTMLElement)?.closest('.lv-opt, .lv-answer-actions')) return;
+      }
 
       const action = resolveKeyboardAction({
         event: e,
@@ -6066,7 +6074,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       </button>
   </div>
   <div class="lv-shell" class:lv-shell-focus={(view === "session" && !sessionDone) || (view === "recite" && !reciteDone)} class:lv-shell-tasknav-hidden={(view === "session" && !sessionDone) || (view === "recite" && !reciteDone)}>
-    <Rail active="practice" taskactive={view === "marketplace" ? "marketplace" : view === "wrongbook" ? "wrong" : (view === "browse" ? "bank" : view === "manual" || view === "import" || view === "ai" || view === "materials" ? "create" : "today")} tasknavhidden={view === "session" && !sessionDone || view === "recite" && !reciteDone} ontasknavigate={onTaskNav} {plugin} items={railItems} open={railOpen} onclose={closeRail}
+    <Rail active="practice" taskactive={view === "marketplace" ? "marketplace" : view === "wrongbook" ? "wrong" : (view === "browse" ? "bank" : view === "manual" || view === "siyuan" || view === "import" || view === "ai" || view === "materials" ? "create" : "today")} tasknavhidden={view === "session" && !sessionDone || view === "recite" && !reciteDone} ontasknavigate={onTaskNav} {plugin} items={railItems} open={railOpen} onclose={closeRail}
       project={{ name: bankName || t("guard.title"), kicker: t("rail.projectKicker") }} onproject={() => (view = "entry")}
       onquickcreate={() => { view = "manual"; }} />
     <div class="lv-main" style={viewportBottomPad > 0 ? `padding-bottom: calc(${viewportBottomPad + 16}px + env(safe-area-inset-bottom, 0px));` : undefined}>
@@ -6915,6 +6923,48 @@ import { confirmDialogSync } from "@/libs/dialog";
       onsubmitClearDispute={(q) => void submitClearDispute(q)}
       onsubmitFlagDispute={(q) => void submitFlagDispute(q)}
       onloadMore={() => (browseLimit += 50)}
+    />
+  {:else if view === "siyuan"}
+    <SiyuanStudioView
+      {hasBank}
+      {banks}
+      {siyuanDocBusy}
+      {siyuanDocCandidates}
+      bind:selectedDocIds
+      {selectedDocCount}
+      bind:docSearchQuery
+      bind:importDocProfile
+      {clozeModes}
+      bind:clozeInputText
+      {clozeImporting}
+      {clozeParsedItems}
+      bind:selectedTag
+      bind:customTagInput
+      {taggedBlocks}
+      {tagSearchBusy}
+      hasGleanPlugin={Boolean(getBridgeSafely("glean") || (typeof window !== "undefined" && (window as any).siyuanGlean))}
+      gleanClipsList={gleanClips}
+      gleanClipsLoading={gleanLoading}
+      bind:selectedGleanIds
+      {selectedGleanCount}
+      {t}
+      onback={() => view = hasBank ? "entry" : "entry"}
+      onchangeView={(v) => (view = v)}
+      onDoSearchDocs={(q) => void doSearchDocs(q)}
+      onToggleSelectAllDocs={toggleSelectAllDocs}
+      onImportSelectedDocs={importSelectedDocs}
+      onImportAllSearchedDocs={importAllSearchedDocs}
+      onPickAndImportSiyuanDoc={(id, title) => void pickAndImportSiyuanDoc(id, title)}
+      onAiExtractDoc={(id, title) => void aiExtractSiyuanDoc(id, title)}
+      onToggleClozeMode={(m) => toggleClozeMode(m)}
+      onDoParseCloze={doParseCloze}
+      onImportClozeQuestions={importClozeQuestions}
+      onDoSearchTags={(tg) => void doSearchTags(tg)}
+      onImportTagQuestions={(tg) => void doImportTagQuestions(tg)}
+      onloadGleanClips={() => void loadGleanClips()}
+      onextractSelectedGlean={() => void importSelectedGleanDocs()}
+      ontoggleGleanId={(id) => { selectedGleanIds[id] = !selectedGleanIds[id]; selectedGleanIds = { ...selectedGleanIds }; }}
+      ontoggleSelectAllGlean={toggleSelectAllGlean}
     />
   {:else if view === "import"}
     <ImportStudioView

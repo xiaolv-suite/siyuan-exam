@@ -128,10 +128,15 @@ export async function installMarketplaceItem(
         questionsToInstall = qcardRes.questions;
       } else {
         // 尝试以 JSON 或文本提取
-        const json = JSON.parse(text);
+        let json: any;
+        try {
+          json = JSON.parse(text);
+        } catch {
+          throw new Error("外部资源不是有效的试题包或 JSON 格式");
+        }
         if (Array.isArray(json)) {
           questionsToInstall = json;
-        } else if (Array.isArray(json.questions)) {
+        } else if (Array.isArray(json?.questions)) {
           questionsToInstall = json.questions;
         } else {
           throw new Error("外部资源格式未能识别为有效的试题包");

@@ -472,7 +472,7 @@
 
   .is-user .lv-socratic-bubble-content {
     background: var(--lv-brand, #3b82f6);
-    color: var(--lv-surface, #ffffff);
+    color: var(--lv-brand-contrast, #ffffff);
     border-top-right-radius: 3px;
   }
 

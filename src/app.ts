@@ -418,7 +418,7 @@ export class ExamApp {
       }).catch(() => undefined);
     }, 30_000);
   }
-  private stopOfflineReprobe() {
+  public stopOfflineReprobe() {
     if (this.offlineProbeTimer) {
       clearInterval(this.offlineProbeTimer);
       this.offlineProbeTimer = null;
@@ -2952,20 +2952,31 @@ export class ExamApp {
       }
     };
 
-    // 优先检查当前选中题库，其次检查其它开启每日笔记的题库
-    const orderedBanks = [...this.listBanks()].sort((a, b) => (a.id === bankId ? -1 : b.id === bankId ? 1 : 0));
-    for (const nb of orderedBanks) {
-      try {
-        const docId = await this.deps.client.createDailyNote(nb.id);
-        if (docId) {
-          await writeOrUpdateReportBlock(docId);
-          return docId;
+    // 优先寻址全库已有的今日日记正身，绝不在已有日记时重复创建
+    try {
+      const { findTodayDailyNoteDocId } = await import("./libs/lv-notice-kit");
+      let docId = await findTodayDailyNoteDocId().catch(() => null);
+      if (!docId) {
+        const allNbs = await this.deps.client.listNotebooks();
+        const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
+        const dailyNb = allNbs.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
+          ?? allNbs.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
+          ?? allNbs.find((n) => !isExcluded(n.name));
+        if (dailyNb?.id) {
+          docId = await this.deps.client.createDailyNote(dailyNb.id).catch(() => null);
         }
-      } catch {
-        /* 继续尝试下一个 */
+        if (!docId) {
+          docId = await this.deps.client.createDailyNote().catch(() => null);
+        }
       }
+      if (docId) {
+        await writeOrUpdateReportBlock(docId);
+        return docId;
+      }
+    } catch {
+      /* 降级到题库专属归档 */
     }
-    const fallbackBankId = bankId || orderedBanks[0]?.id;
+    const fallbackBankId = bankId || this.listBanks()[0]?.id;
     if (fallbackBankId) {
       await this.ensureDoc(fallbackBankId, "/每日战报");
       const fallbackPath = `/每日战报/${ymd}`;
@@ -3107,17 +3118,33 @@ export class ExamApp {
     notebookId?: string,
   ): Promise<{ docId: string }> {
     if (!this.kernelOnline) throw new Error("离线：写入日记需要思源内核在线");
-    let targetNotebook = notebookId;
-    if (!targetNotebook) {
-      const notebooks = await this.deps.client.listNotebooks();
-      const preferredNb = notebooks.find((n) => /DailyNote|日记|(🐴\s*)?小驴(生态|空间|笔记本)/i.test(n.name || ""))
-        ?? notebooks.find((n) => !n.name.startsWith("题库【") && !n.name.startsWith("题库 ["));
-      targetNotebook = (preferredNb ?? notebooks[0])?.id;
+    let docId: string | null = null;
+    try {
+      const { findTodayDailyNoteDocId } = await import("./libs/lv-notice-kit");
+      docId = await findTodayDailyNoteDocId(notebookId).catch(() => null);
+    } catch { /* ignore */ }
+
+    if (!docId) {
+      let targetNotebook = notebookId;
+      if (!targetNotebook) {
+        const notebooks = await this.deps.client.listNotebooks();
+        const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
+        const preferredNb = notebooks.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
+          ?? notebooks.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
+          ?? notebooks.find((n) => !isExcluded(n.name))
+          ?? notebooks[0];
+        targetNotebook = preferredNb?.id;
+      }
+      if (targetNotebook) {
+        docId = await this.deps.client.createDailyNote(targetNotebook).catch(() => null);
+      }
+      if (!docId) {
+        docId = await this.deps.client.createDailyNote().catch(() => null);
+      }
     }
-    if (!targetNotebook) throw new Error("未找到可写入日记的笔记本");
-    const docId = await this.deps.client.createDailyNote(targetNotebook);
+    if (!docId) throw new Error("未能定位或创建今日日记文档");
     await withDocLock(docId, async () => {
-      await this.deps.client.appendBlock(docId, markdown);
+      await this.deps.client.appendBlock(docId!, markdown);
     });
     return { docId };
   }
@@ -4306,10 +4333,11 @@ export class ExamApp {
     let syncedCount = 0;
 
     for (const blk of taskBlocks) {
-      const ial = String(blk.ial ?? "");
+      const ial = typeof blk.ial === "string" ? blk.ial : (blk.ial && typeof blk.ial === "object" ? JSON.stringify(blk.ial) : String(blk.ial ?? ""));
       const match = ial.match(/custom-exam-act-id="([^"]+)"/);
-      if (!match?.[1]) continue;
-      const actId = match[1];
+      const objActId = blk.ial && typeof blk.ial === "object" ? String((blk.ial as any)["custom-exam-act-id"] ?? "") : "";
+      const actId = match?.[1] || objActId;
+      if (!actId) continue;
       const act = actionMap.get(actId);
       if (!act) continue;
 

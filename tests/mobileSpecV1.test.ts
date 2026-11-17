@@ -296,7 +296,7 @@ describe("小驴生态 · 手机端完整开发 · Mobile Spec v1 规范测试",
     // 模拟确认框：动态控制用户点取消还是确认
     const dialogMod = await import("../src/libs/dialog");
     vi.spyOn(dialogMod, "confirmDialogSync").mockImplementation(async (opts) => {
-      expect(opts.content).toContain("考试进行中，确认退出？（进度将保存至草稿）");
+      expect(opts.content).toContain("做题进度已自动保存至草稿");
       return allowExit;
     });
 

@@ -11,6 +11,8 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
   beforeEach(() => {
     vi.useRealTimers();
     localStorage.clear();
+    lvNotify.clearCategoryMute?.(CATEGORY_DAILY_REVIEW);
+    lvNotify.clearCategorySnooze?.(CATEGORY_DAILY_REVIEW);
     const host = document.getElementById("lv-notice-host");
     if (host) host.remove();
     delete (window as any).__LV_NOTICE_HUB__;

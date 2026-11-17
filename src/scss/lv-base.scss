@@ -2684,6 +2684,7 @@ input[type="range"] {
    且不再受宿主换主题污染。forced-colors 块已将 lv 令牌映射为系统色，
    别名经 var(--lv-*) 运行时解析自动兼容高对比模式。 —— */
 .lv-exam-tab,
+.lv-exam-dialog,
 .lv-exam-mobile-dialog,
 .lv-exam-mobile-dialog-host,
 .lv-palette,
@@ -2709,6 +2710,16 @@ input[type="range"] {
   --b3-theme-secondary: var(--lv-amber);
   --b3-list-hover: var(--lv-surface-2);
   --b3-list-icon-hover: var(--lv-surface-2);
+}
+
+.lv-exam-dialog {
+  max-width: min(100vw, 94vw) !important;
+  box-sizing: border-box;
+
+  @media (max-width: 600px) {
+    max-height: calc(100dvh - 24px) !important;
+    border-radius: var(--lv-r-3) !important;
+  }
 }
 
 /* R14 桌面 hover 收口：可点题干行（触屏不生效） */

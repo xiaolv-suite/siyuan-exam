@@ -623,24 +623,41 @@
         reportMemo.clear();
         computeReport();
         heat = heatmap(d.days);
-        if (app.kernelOnline) {
-          try {
-            await app.syncActionsFromDoc(bankId);
-          } catch {
-            /* 静默容错 */
+        // 并行加载行动项、模考记录、各题库题型映射与当前题库范围，消减串行等待
+        const actionsTask = (async () => {
+          if (app.kernelOnline && bankId) {
+            try { await app.syncActionsFromDoc(bankId); } catch { /* 静默容错 */ }
           }
-        }
-        openActionList = await app.listOpenActions();
-        mockHistory = await app.listMockResults();
+          return await app.listOpenActions().catch(() => [] as typeof openActionList);
+        })();
+
+        const [actions, mocks, bankQuestionLists] = await Promise.all([
+          actionsTask,
+          app.listMockResults().catch(() => [] as typeof mockHistory),
+          Promise.all(
+            bankOptions.map(async (b) => {
+              const qs = await app.listQuestions(b.id).catch(() => [] as Question[]);
+              return { bankId: b.id, questions: qs };
+            }),
+          ),
+        ]);
+
+        openActionList = actions;
+        mockHistory = mocks;
         typeByQid.clear();
-        // qid→题型映射全库并发加载；单库读失败不阻塞整份报告。
-        const bankQuestionLists = await Promise.all(
-          bankOptions.map((b) => app.listQuestions(b.id).catch(() => [] as Question[])),
-        );
-        for (const qs of bankQuestionLists) {
-          for (const q of qs) typeByQid.set(q.id, q.type);
+        for (const item of bankQuestionLists) {
+          for (const q of item.questions) typeByQid.set(q.id, q.type);
         }
-        await reloadBankScope(d);
+        // 直接复用并发预取的当前题库题目，避免二次串行发起 RPC 查询
+        const currentBankItem = bankQuestionLists.find((b) => b.bankId === bankId);
+        if (currentBankItem) {
+          questions = currentBankItem.questions;
+          mastery = masteryByKp(questions, d.byQuestion, app.attempts.all());
+          weak = weakTop(mastery);
+          scopeLoading = false;
+        } else {
+          await reloadBankScope(d);
+        }
         computeReport();
         if (masteryTab === "roadmap") {
           void loadClearancePlan();

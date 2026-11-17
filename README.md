@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v0.15.4** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v0.15.5** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v0.15.4-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v0.15.5-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -24,13 +24,12 @@
 
 ---
 
-## 🚀 本次更新要点（v0.15.4）
+## 🚀 本次更新要点（v0.15.5）
 
-- **苏格拉底 AI 导师等待体验重构**：消除全屏阻断等待遮罩，换用精致局部悬浮卡与动态思考状态提示，随时可取消且不影响正文浏览；
-- **页面切换自愈防白屏**：修复切出其他工作区再切回后偶发白屏异常，完善视图生命周期自愈；
-- **移动端全场景交互优化**：解决手机端 AI 解答截断、无法下滑、退出模考按钮隐蔽等问题，操作动线顺畅自然；
-- **全生态罗盘顶栏常驻与防抖**：消除思源 3.8.x 内置重排对罗盘中枢的拉锯推挤，单插件亦可一键直达罗盘全功能；
-- **错题复训长效免打扰**：每日错题复习提醒「未来3天不提醒」与首启卡片「我知道了」跨会话跨重启严格静音。
+- **设置页官方入口补齐**：显式实现 `openSetting()` 接口，在思源官方插件面板点击齿轮图标 100% 顺畅唤出小驴考试设置面板；
+- **战报日记防冲突落盘强化**：每日做题与考试战报支持全库日记多级探测与复用，创建失败时平滑回退思源原生默认日记，并增加 `hpath` 冲突文件双重过滤；
+- **设置分组设计令牌现代升级**：对齐 `$ui-styling` 与 `$ui-checker` 规范，重构设置表单分组徽章为现代微胶囊风格，增强深色主题对比度；
+- **公共基础设施定时器与待机能耗优化**：全生态公共保活定时器轻量化，大幅降低打字与后台运行时的无谓唤醒。
 
 <details>
 <summary>展开查看历史版本更新记录（v0.15.3 及更早版本 · 完整记录见 CHANGELOG.md）</summary>

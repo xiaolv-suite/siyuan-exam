@@ -158,7 +158,7 @@
 
         {#if currentQ.occlusion}
           <div class="lv-present-occlusion">
-            {@html renderOcclusionSvg(currentQ.occlusion, { printMode: true })}
+            {@html renderOcclusionSvg(currentQ.occlusion)}
           </div>
         {/if}
 

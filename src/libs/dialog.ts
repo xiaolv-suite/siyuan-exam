@@ -11,6 +11,12 @@ import { Component, mount, unmount } from "svelte";
 import { escapeHtml, sanitizeRichHtml } from "./sanitize";
 import { lvSurfaceStack } from "./lv-notice-kit";
 
+function resolveSafeDialogWidth(w?: string): string | undefined {
+  if (!w) return undefined;
+  if (w.includes("min(") || w.endsWith("vw") || w.endsWith("%")) return w;
+  return `min(${w}, 94vw)`;
+}
+
 export const inputDialog = (args: {
   title: string;
   placeholder?: string;
@@ -26,10 +32,10 @@ export const inputDialog = (args: {
     <div class="ft__breakword"><textarea class="b3-text-field fn__block" style="height: 100%;" placeholder="${escapeHtml(args?.placeholder ?? "")}" aria-label="${escapeHtml(args.title)}">${escapeHtml(args?.defaultText ?? "")}</textarea></div>
 </div>
 <div class="b3-dialog__action">
-    <button type="button" class="b3-button b3-button--cancel">${window.siyuan.languages.cancel}</button><div class="fn__space"></div>
-    <button type="button" class="b3-button b3-button--text" id="confirmDialogConfirmBtn">${window.siyuan.languages.confirm}</button>
+    <button type="button" class="b3-button b3-button--cancel">${window.siyuan?.languages?.cancel ?? "取消"}</button><div class="fn__space"></div>
+    <button type="button" class="b3-button b3-button--text" id="confirmDialogConfirmBtn">${window.siyuan?.languages?.confirm ?? "确定"}</button>
 </div>`,
-    width: args.width ?? "520px",
+    width: resolveSafeDialogWidth(args.width ?? "520px"),
     height: args.height,
   });
   dialog.element.querySelector(".b3-dialog__container")?.classList.add("lv-exam-dialog");
@@ -90,8 +96,8 @@ interface IConfirmDialogArgs {
 export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () => void }) => {
   const { title, content, confirm, cancel, confirmText, cancelText, dialogClass, width, height, destroyCallback } = args;
 
-  const cancelLabel = cancelText ?? window.siyuan.languages.cancel;
-  const confirmLabel = confirmText ?? window.siyuan.languages.confirm;
+  const cancelLabel = cancelText ?? window.siyuan?.languages?.cancel ?? "取消";
+  const confirmLabel = confirmText ?? window.siyuan?.languages?.confirm ?? "确定";
 
   const dialog = new Dialog({
     title,
@@ -103,7 +109,7 @@ export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () 
     <button type="button" class="b3-button b3-button--cancel">${escapeHtml(cancelLabel)}</button><div class="fn__space"></div>
     <button type="button" class="b3-button b3-button--text" id="confirmDialogConfirmBtn">${escapeHtml(confirmLabel)}</button>
 </div>`,
-    width: width,
+    width: resolveSafeDialogWidth(width),
     height: height,
     destroyCallback: () => {
       if (destroyCallback) destroyCallback();
@@ -196,7 +202,7 @@ export const simpleDialog = (args: {
   const dialog = new Dialog({
     title: args.title,
     content: `<div class="dialog-content" style="display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box;"/>`,
-    width: args.width,
+    width: resolveSafeDialogWidth(args.width),
     height: args.height,
     destroyCallback: () => {
       if (!closed) {
@@ -229,7 +235,7 @@ export const simpleDialog = (args: {
       closeBtn.className = "b3-dialog__close lv-exam-dialog-close";
       closeBtn.setAttribute("aria-label", window.siyuan?.languages?.close ?? "关闭");
       closeBtn.textContent = "✕";
-      closeBtn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-left:auto;border:none;background:transparent;color:var(--b3-theme-on-surface);cursor:pointer;border-radius:6px;";
+      closeBtn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;margin-left:auto;border:none;background:transparent;color:var(--b3-theme-on-surface);cursor:pointer;border-radius:6px;touch-action:manipulation;";
       closeBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
         if (!closed) {

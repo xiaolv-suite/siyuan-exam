@@ -1391,6 +1391,10 @@
     align-items: center;
     gap: 10px;
     transition: box-shadow var(--lv-dur-view, 0.2s) ease;
+    /* 2026-11-17 走查：900px 视口下确认按钮随长题干折叠出视口，滚动时吸底常驻可点 */
+    position: sticky;
+    bottom: 10px;
+    z-index: 5;
   }
   .lv-answer-actions > .lv-btn,
   .lv-answer-actions .lv-explain-group > .lv-btn,

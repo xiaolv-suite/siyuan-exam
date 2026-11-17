@@ -4,7 +4,7 @@
   interface Props {
     currentView: string;
     t: (k: string, fb?: string) => string;
-    onchangeView: (view: "manual" | "materials" | "import" | "ai") => void;
+    onchangeView: (view: "manual" | "siyuan" | "materials" | "import" | "ai") => void;
   }
 
   let { currentView, t, onchangeView }: Props = $props();
@@ -23,11 +23,11 @@
   <button
     type="button"
     class="lv-studio-tab"
-    class:active={currentView === "materials"}
-    onclick={() => onchangeView("materials")}
-    aria-current={currentView === "materials" ? "page" : undefined}
+    class:active={currentView === "siyuan"}
+    onclick={() => onchangeView("siyuan")}
+    aria-current={currentView === "siyuan" ? "page" : undefined}
   >
-    <Icon name="book" size={13} /> {t("tab.materials", "学习资料")}
+    <Icon name="book" size={13} /> {t("tab.siyuan", "思源出题")}
   </button>
   <button
     type="button"
@@ -36,7 +36,7 @@
     onclick={() => onchangeView("import")}
     aria-current={currentView === "import" ? "page" : undefined}
   >
-    <Icon name="import" size={13} /> {t("tab.import", "批量导入")}
+    <Icon name="import" size={13} /> {t("tab.import", "外部导入")}
   </button>
   <button
     type="button"
@@ -46,5 +46,14 @@
     aria-current={currentView === "ai" ? "page" : undefined}
   >
     <Icon name="sparkles" size={13} /> {t("tab.ai", "AI 出题")}
+  </button>
+  <button
+    type="button"
+    class="lv-studio-tab"
+    class:active={currentView === "materials"}
+    onclick={() => onchangeView("materials")}
+    aria-current={currentView === "materials" ? "page" : undefined}
+  >
+    <Icon name="folder" size={13} /> {t("tab.materials", "学习资料")}
   </button>
 </nav>
