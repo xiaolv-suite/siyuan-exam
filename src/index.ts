@@ -152,7 +152,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       name: "考试",
       fullName: "小驴考试",
       svgIcon: "icon-lv-exam",
-      color: "var(--lv-brand, var(--b3-theme-primary))",
+      color: "var(--lv-brand, var(--lv-accent))",
       desc: "题库刷题 · 错题特训",
       digit: 5,
       badge: "今日待测",
@@ -278,6 +278,14 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       type: "number",
       key: "quickAvoidDays",
       value: 3,
+      direction: "row",
+    });
+    this.settingUtils.addItem({
+      title: `[提醒与通知] ${this.i18n["setting.reviewReminder.title"] ?? "每日错题到期提醒"}`,
+      description: this.i18n["setting.reviewReminder.desc"] ?? "题库中存在艾宾浩斯临界衰减期错题时，在桌面右上角弹窗提醒复习巩固（关闭后彻底静默）",
+      type: "checkbox",
+      key: "reviewReminderEnabled",
+      value: true,
       direction: "row",
     });
     this.settingUtils.addItem({
@@ -469,6 +477,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         (todayKey) => {
           emitExamEvent("date-crossed", { today: todayKey });
         },
+        () => this.settingUtils?.get?.("reviewReminderEnabled") !== false,
       );
     }
     // 47-04/48-06/Epoch 6：挂载考试服务桥公开 API（多别名 + 稳定命令入口 + 按需脱敏统计快照 + 概览）

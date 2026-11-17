@@ -2938,7 +2938,7 @@
               <div class="lv-empty" style="padding:24px 0;font-size:12px">🎉 所有题目均已完成作答，且无存疑标记！可安心交卷。</div>
             {/each}
           </div>
-          <div class="lv-row" style="position:sticky;bottom:0;background:var(--lv-surface, var(--b3-theme-surface));padding-top:10px;margin-top:10px;border-top:1px solid var(--lv-border-subtle);z-index:2;justify-content:space-between;align-items:center">
+          <div class="lv-row" style="position:sticky;bottom:0;background:var(--lv-surface, var(--lv-surface));padding-top:10px;margin-top:10px;border-top:1px solid var(--lv-border-subtle);z-index:2;justify-content:space-between;align-items:center">
             <button class="lv-btn sm" onclick={() => (mockSweepOpen = false)}>关闭速排</button>
             <button class="lv-btn sm lv-btn--primary" onclick={() => { mockSweepOpen = false; void finishExam(false); }}>
               确认无误，立即交卷
