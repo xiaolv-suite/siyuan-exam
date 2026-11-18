@@ -2647,6 +2647,14 @@ test('DL2-05: lvx deep-polish capabilities (button loading/icon, chip closable, 
 
         const lp = api.lvxLaunchpadCard({ plugins: [{ id: 'checkin', name: '打卡', icon: '🔥' }] });
         assert.equal(findAll(lp, el => el.className.includes('lvx-lpad__tile')).length, 1);
+        assert.equal(findAll(lp, el => el.className === 'lvx-compass__head').length, 1);
+        assert.equal(findAll(lp, el => el.className === 'lvx-compass__qpill').length, 8);
+        assert.equal(findAll(lp, el => el.className === 'lvx-compass__acts').length, 1);
+        const lpDock = api.lvxLaunchpadCard({ mode: 'dock', plugins: [{ id: 'cards', name: '闪卡', icon: 'x' }] });
+        assert.ok(lpDock.className.includes('lvx-compass--dock'));
+        assert.equal(findAll(lpDock, el => el.className === 'lvx-compass__qpill').length, 4);
+        const lpMini = api.lvxLaunchpadCard({ mode: 'mini', plugins: [{ id: 'cards', name: '闪卡', icon: 'x', badge: '3' }] });
+        assert.equal(findAll(lpMini, el => el.className === 'lvx-compass-mini__ball').length, 1);
 
         const ai = api.lvxAiThinkingCard({ activeTier: 'Tier 1', thinkingText: '思考中', tiers: [{ name: 'T1', status: 'ok' }] });
         assert.equal(findAll(ai, el => el.className === 'lvx-btn__spinner').length, 1);
@@ -2797,6 +2805,14 @@ test('DL2-05: lvx deep-polish capabilities (button loading/icon, chip closable, 
         assert.equal(api.lvxTransfer({ items: [{ id: '1', label: '项1', selected: true }] }).className, 'lvx-transfer');
         assert.equal(api.lvxWatermarkCard({ watermarkText: 'WM', title: 'T', content: 'C' }).className, 'lvx-watermark');
         assert.equal(api.lvxResizableSplit({ leftTitle: 'L', leftBody: 'A', rightTitle: 'R', rightBody: 'B' }).className, 'lvx-rsplit');
+
+        // 12. 109..114 全生态隐蔽高频微交互与弹窗组件契约
+        assert.equal(api.lvxSelectionFloatBar({ activeColor: '#f59e0b' }).className, 'lvx-selbar');
+        assert.equal(api.lvxBatchActionBar({ selectedCount: 5 }).className, 'lvx-batchbar');
+        assert.equal(api.lvxMicroReflectionModal({ habitName: '早起' }).className, 'lvx-dialog');
+        assert.equal(api.lvxTaskDecompositionCard({ taskName: '拆解', steps: [{ id: '1', title: 'S1', minutes: 10 }] }).className, 'lvx-decomp');
+        assert.equal(api.lvxSessionReportCard({ title: '战报', score: 95, accuracy: '90%', duration: '10m' }).className, 'lvx-reportcard');
+        assert.equal(api.lvxBlockContextMenu({ blockType: '段落', blockId: 'b1', groups: [{ title: 'G1', items: [{ id: '1', label: 'L1', icon: '⚡' }] }] }).className, 'lvx-blockmenu');
     } finally { c.close(); }
 });
 

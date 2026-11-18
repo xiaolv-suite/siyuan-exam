@@ -17,6 +17,11 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     if (host) host.remove();
     delete (window as any).__LV_NOTICE_HUB__;
     delete (window as any).__LV_TICKER__;
+    const fr = (window as any).__LV_FIRST_RUN_STATE__;
+    if (fr) { fr.active = 0; fr.pending = []; }
+    delete (window as any).__LV_FIRST_RUN_STATE__;
+    delete (window as any).__LV_MUTE_UNTIL_CACHE__;
+    delete (window as any).__LV_SNOOZE_UNTIL_CACHE__;
   });
 
   afterEach(() => {
@@ -25,6 +30,13 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     if (hub) hub.destroy();
     const ticker = (window as any).__LV_TICKER__;
     if (ticker) ticker.destroy();
+    const fr = (window as any).__LV_FIRST_RUN_STATE__;
+    if (fr) { fr.active = 0; fr.pending = []; }
+    delete (window as any).__LV_FIRST_RUN_STATE__;
+    delete (window as any).__LV_MUTE_UNTIL_CACHE__;
+    delete (window as any).__LV_SNOOZE_UNTIL_CACHE__;
+    const host = document.getElementById("lv-notice-host");
+    if (host) host.remove();
   });
 
   function createMockApp(wrongItems: WrongItem[]) {
@@ -237,5 +249,114 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     expect(r2).toBe("res-2");
     // 任务 1 必须完整结束后，任务 2 才能开始（串行排队）
     expect(log).toEqual(["start-1", "end-1", "start-2", "end-2"]);
+  });
+
+  it("当持久化开关 isEnabled 返回 false 时彻底静默，不弹出任何通知卡片", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 16, 14, 0, 0));
+
+    const items: WrongItem[] = [
+      { qid: "q-due", status: "active", wrongCount: 1, firstWrongAt: Date.now() - 86400000, lastWrongAt: Date.now() - 86400000 },
+    ];
+    const app = createMockApp(items);
+
+    // 用户在设置中关闭了「每日错题到期提醒」
+    const scheduler = startReviewReminderScheduler(
+      app,
+      () => {},
+      undefined,
+      () => false, // reviewReminderEnabled = false
+    );
+
+    vi.advanceTimersByTime(6000);
+    expect(document.querySelector(".lv-notice-card")).toBeNull();
+
+    scheduler.dispose();
+    vi.useRealTimers();
+  });
+
+  it("卡片包含「永久不再通知」选项，点击后免打扰生效且不再重复弹出", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 18, 14, 0, 0));
+
+    const items: WrongItem[] = [
+      { qid: "q-due-forever", status: "active", wrongCount: 1, firstWrongAt: Date.now() - 86400000, lastWrongAt: Date.now() - 86400000 },
+    ];
+    const app = createMockApp(items);
+
+    const scheduler = startReviewReminderScheduler(app, () => {});
+    vi.advanceTimersByTime(5500);
+
+    const card = document.querySelector(".lv-notice-card");
+    expect(card).not.toBeNull();
+
+    // 查找包含「永久不再通知」的按钮
+    const snoozeBtns = Array.from(card?.querySelectorAll<HTMLButtonElement>("[data-snooze-idx]") || []);
+    const foreverBtn = snoozeBtns.find((b) => b.textContent?.includes("永久不再通知"));
+    expect(foreverBtn).toBeDefined();
+
+    // 点击永久免打扰
+    foreverBtn?.click();
+
+    // 验证分类已进入免打扰
+    expect(lvNotify.isCategoryMuted(CATEGORY_DAILY_REVIEW)).toBe(true);
+
+    // 下一个周期心跳（如 10 分钟后）不再弹卡
+    vi.advanceTimersByTime(10 * 60 * 1000);
+    expect(document.querySelector(".lv-notice-card")).toBeNull();
+
+    scheduler.dispose();
+    vi.useRealTimers();
+  });
+
+  it("点击卡片右上角✕关闭按钮时，自动触发今日免打扰并在后续心跳中不再重复弹出", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 18, 14, 0, 0));
+
+    const items: WrongItem[] = [
+      { qid: "q-due-dismiss", status: "active", wrongCount: 1, firstWrongAt: Date.now() - 86400000, lastWrongAt: Date.now() - 86400000 },
+    ];
+    const app = createMockApp(items);
+
+    const scheduler = startReviewReminderScheduler(app, () => {});
+    vi.advanceTimersByTime(5500);
+
+    const card = document.querySelector(".lv-notice-card");
+    expect(card).not.toBeNull();
+
+    // 点击右上角关闭按钮
+    const closeBtn = card?.querySelector<HTMLButtonElement>('[data-role="close"]');
+    expect(closeBtn).not.toBeNull();
+    closeBtn?.click();
+
+    // 验证卡片已离场且自动设置了今日免打扰
+    expect(document.querySelector(".lv-notice-card")).toBeNull();
+    expect(lvNotify.isMutedToday(CATEGORY_DAILY_REVIEW)).toBe(true);
+
+    // 下一次心跳（如 10 分钟后）绝不再弹
+    vi.advanceTimersByTime(10 * 60 * 1000);
+    expect(document.querySelector(".lv-notice-card")).toBeNull();
+
+    scheduler.dispose();
+    vi.useRealTimers();
+  });
+
+  it("当 localStorage 中的 lv_exam_review_reminder_disabled 为 true 时彻底静默", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 18, 14, 0, 0));
+    localStorage.setItem("lv_exam_review_reminder_disabled", "true");
+
+    const items: WrongItem[] = [
+      { qid: "q-due-disabled", status: "active", wrongCount: 1, firstWrongAt: Date.now() - 86400000, lastWrongAt: Date.now() - 86400000 },
+    ];
+    const app = createMockApp(items);
+
+    const scheduler = startReviewReminderScheduler(app, () => {});
+    vi.advanceTimersByTime(6000);
+
+    expect(document.querySelector(".lv-notice-card")).toBeNull();
+
+    scheduler.dispose();
+    vi.useRealTimers();
   });
 });

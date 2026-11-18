@@ -2299,8 +2299,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       return countEliminatedWrongs(app, questions);
     });
     const clearPct = $derived(calculateClearPercentage(eliminatedCount, wrongList.length));
-    /** 错题队列：错次降序 → 最近错误降序（紧迫度序）；benchmark-fusion 增补 CBM 双维分栏 */
-    let wbTab = $state<"active" | "archived" | "eliminated" | "highrisk" | "fragile" | "ebbinghaus">("active");
+    /** 错题队列：错次降序 → 最近错误降序（紧迫度序）；benchmark-fusion 增补 CBM 双维分栏；增补三阶错题消除与出库看板 */
+    let wbTab = $state<"active" | "archived" | "eliminated" | "highrisk" | "fragile" | "ebbinghaus" | "ladder">("active");
     let wbReasonFilter = $state<"all" | "careless" | "unknown" | "trap">("all");
     let wbFilterStubborn = $state(false);
     let wbKpFilter = $state("");
@@ -6449,6 +6449,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {cramCount}
       {bulkMasterBusy}
       {questionMap}
+      {app}
       {t}
       {reasonOf}
       {isStubbornWrong}

@@ -50,6 +50,8 @@
     "setting.ttsRate.desc": "Audio playback speed (default 1.0x, range 0.8x-1.5x).",
     "setting.soundEnabled.title": "Sound Effects",
     "setting.soundEnabled.desc": "Audio chimes on correct answers and milestone celebration.",
+    "setting.reviewReminder.title": "Daily Wrong Answer Review Reminder",
+    "setting.reviewReminder.desc": "Notify in the top-right corner when questions reach Ebbinghaus critical review intervals (disabled for complete silence).",
     "mode.practice": "Practice",
     "mode.browse": "Browse",
     "mode.quick": "Quick drill",

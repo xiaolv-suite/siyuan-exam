@@ -86,6 +86,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
   private noticeHubCleaner?: () => void;
   /** Epoch 7：每日错题复习巡检控制器 */
   private reviewReminderCtrl?: ReviewReminderController;
+  /** 永久免打扰广播事件注销句柄 */
+  private muteForeverCleaner?: () => void;
   /** Epoch 7 Phase 4：全生态一键灾备切面注销句柄 */
   private backupCleaner?: () => void;
   /** Epoch 7 Phase 5：小驴罗盘注册注销句柄 */
@@ -479,6 +481,21 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         },
         () => this.settingUtils?.get?.("reviewReminderEnabled") !== false,
       );
+
+      const handleMuteForever = (e: any) => {
+        const cat = e?.detail?.category;
+        if (cat === "exam-daily-review" || cat === "exam" || cat === "siyuan-exam") {
+          try {
+            this.settingUtils?.set?.("reviewReminderEnabled", false);
+            void this.settingUtils?.save?.();
+            localStorage.setItem("lv_exam_review_reminder_disabled", "true");
+          } catch { /* ignore */ }
+        }
+      };
+      window.addEventListener("lv-notice-mute-forever", handleMuteForever);
+      this.muteForeverCleaner = () => {
+        window.removeEventListener("lv-notice-mute-forever", handleMuteForever);
+      };
     }
     // 47-04/48-06/Epoch 6：挂载考试服务桥公开 API（多别名 + 稳定命令入口 + 按需脱敏统计快照 + 概览）
     this.disposeLvExamBridge = mountLvExamBridge({
@@ -697,6 +714,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     // Epoch 7：去中心化统一通知系统生命周期交棒与复习定时器清理
     this.reviewReminderCtrl?.dispose();
     this.reviewReminderCtrl = undefined;
+    this.muteForeverCleaner?.();
+    this.muteForeverCleaner = undefined;
     this.noticeHubCleaner?.();
     this.noticeHubCleaner = undefined;
 
