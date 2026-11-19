@@ -278,6 +278,8 @@
       showMessage("复制失败，请尝试直接下载 HTML 文件", 2500, "error");
     }
   }
+
+  import { lvxAutoRoot } from "../../libs/ui/svelte-action";
 </script>
 
 <svelte:window onkeydown={(e) => { if (open && e.key === "Escape") onclose(); }} />
@@ -294,6 +296,7 @@
   >
     <div
       class="lv-modal-card lv-assemble-card"
+      use:lvxAutoRoot
       style="width:96vw;max-width:1440px;height:92vh;display:flex;flex-direction:column;padding:0;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid var(--lv-border);box-shadow:var(--lv-sh-pop);overflow:hidden"
     >
       <!-- 模态框顶部 -->
