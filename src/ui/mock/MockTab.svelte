@@ -874,22 +874,15 @@
     async function saveMockExamAsDoc() {
       if (!activeBankId || !app || !questions.length) return;
       try {
-        let workingBp = dedupeSectionNames(bp);
-        const zeroSections = workingBp.sections.filter((s) => s.count === 0);
-        if (zeroSections.length) {
-          workingBp = { ...workingBp, sections: workingBp.sections.filter((s) => s.count > 0) };
-        }
-        const r = assemble(workingBp, questions);
-        const paperQuestions = r.paper.length > 0 ? r.paper : questions;
-        const title = `${workingBp.name || "全真模拟试卷"}-${new Date().toISOString().slice(0, 10)}`;
-        const res = await app.saveQuestionsToSiyuanDoc(title, paperQuestions, {
+        const title = `${bp.name || "全真模拟试卷"}-${new Date().toISOString().slice(0, 10)}`;
+        const res = await app.saveQuestionsToSiyuanDoc(title, questions, {
           bankId: activeBankId,
           isMock: true,
-          durationMinutes: Math.round(workingBp.durationS / 60),
-          passLine: workingBp.passLine,
+          durationMinutes: Math.round(bp.durationS / 60),
+          passLine: bp.passLine,
         });
         if (res.docId) lastSavedMockDoc = { docId: res.docId, title: res.title };
-        showMessage(`全套考卷（共 ${paperQuestions.length} 题）已存为思源笔记文档：《${res.title}》✓`, 3500, "info");
+        showMessage(`全套考卷已存为思源笔记文档：《${res.title}》✓`, 3500, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
       }
@@ -1311,7 +1304,7 @@
           if (!(await confirmDialogSync({ title: t("mock.handIn"), content: prompt + "\n" + t("mock.confirmHandInImpact", "交卷后答案将锁定、计时停止；未答题按 0 分计入本卷成绩。") }))) return;
         } finally { handInConfirming = false; }
         // 确认框打开期间可能已到时自动交卷，不能再次写入相同流水。
-        if (submitting || !session || targetSession.state.startedAt !== session.state.startedAt || session.submitted) return;
+        if (submitting || targetSession !== session || session.submitted) return;
       }
       submitting = true;
       submitError = "";
@@ -2058,13 +2051,11 @@
         return;
       }
     }
-
-import { lvxAutoRoot } from "../../libs/ui/svelte-action";
 </script>
 
 <svelte:window onblur={onBlur} onfocus={recomputeTimeCompensation} onpageshow={recomputeTimeCompensation} onkeydown={onExamKey} />
 
-<div class="fn__flex-1 lv-exam-tab" use:lvxAutoRoot={{ surface: "tab" }} class:lv-keyboard-open={keyboardOpen} bind:this={tabRoot}>
+<div class="fn__flex-1 lv-exam-tab" class:lv-keyboard-open={keyboardOpen} bind:this={tabRoot}>
   <div class="block__icons" class:lv-focus-toolbar={view === "exam"}>
     <button class="lv-menu-btn" aria-label={t("menu.open")} aria-expanded={railOpen} bind:this={menuBtn} onclick={() => railOpen = true}><Icon name="menu" size={16} /></button>
     {#if view === "exam"}<div class="lv-focus-brand"><Icon name="clock" size={15} /><strong>{t("mock.focusTitle", "专注模考")}</strong></div>{/if}

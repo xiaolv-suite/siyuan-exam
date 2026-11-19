@@ -1047,13 +1047,11 @@
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
-
-import { lvxAutoRoot } from "../../libs/ui/svelte-action";
 </script>
 
 <svelte:window onclick={(e) => { if (reportMoreOpen && reportMoreRoot && !reportMoreRoot.contains(e.target as Node)) reportMoreOpen = false; }} />
 
-<div class="fn__flex-1 lv-exam-tab" use:lvxAutoRoot={{ surface: "tab" }}>
+<div class="fn__flex-1 lv-exam-tab">
   <div class="block__icons">
     <button class="lv-menu-btn" aria-label={t("menu.open")} aria-expanded={railOpen} bind:this={menuBtn} onclick={() => railOpen = true}><Icon name="menu" size={16} /></button>
     <div class="lv-crumbs">

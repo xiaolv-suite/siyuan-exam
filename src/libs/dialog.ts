@@ -1,6 +1,3 @@
-import { setupLvUiRoot } from "./ui/lv-ui";
-import { watchSiYuanTheme } from "./lv-theme";
-import { installLvUiPrefsAutoApply } from "./lv-ui-prefs";
 /*
  * Copyright (c) 2024 by frostime. All Rights Reserved.
  * @Author       : frostime
@@ -202,16 +199,12 @@ export const simpleDialog = (args: {
     },
   });
 
-  let unwatchTheme: (() => void) | undefined;
-  let unPrefs: (() => void) | undefined;
   const dialog = new Dialog({
     title: args.title,
     content: `<div class="dialog-content" style="display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box;"/>`,
     width: resolveSafeDialogWidth(args.width),
     height: args.height,
     destroyCallback: () => {
-      unwatchTheme?.();
-      unPrefs?.();
       if (!closed) {
         closed = true;
         popSurface();
@@ -219,10 +212,6 @@ export const simpleDialog = (args: {
       args.callback?.();
     },
   });
-  const targetRoot = dialog.element.querySelector<HTMLElement>(".dialog-content") || dialog.element;
-  setupLvUiRoot(targetRoot);
-  unwatchTheme = watchSiYuanTheme(targetRoot);
-  unPrefs = installLvUiPrefsAutoApply(targetRoot);
   dialog.element.querySelector(".b3-dialog__container")?.classList.add("lv-exam-dialog");
   dialog.element.addEventListener("click", (e) => {
     if (e.target === dialog.element || (e.target as HTMLElement).classList?.contains("b3-dialog__scrim")) {
