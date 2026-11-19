@@ -901,6 +901,10 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     onDestroy(() => {
+      onMountCleanup?.();
+      onMountCleanup = null;
+      clearReciteSubmitTimer();
+      clearMoreFocusTimer();
       clearAutoNext();
       disarmExamHistory();
       if (draftSaveTimer) {
@@ -5699,20 +5703,27 @@ import { confirmDialogSync } from "@/libs/dialog";
     let customTagInput = $state("");
     let taggedBlocks = $state<Array<{ id: string; content: string; rootId: string; hpath: string }>>([]);
     let tagSearchBusy = $state(false);
+    let tagSearchSeq = 0;
 
     async function doSearchTags(tag: string) {
       if (!app) return;
+      const seq = ++tagSearchSeq;
       tagSearchBusy = true;
       try {
         const isRiff = tag.includes("闪卡");
-        taggedBlocks = isRiff
+        const res = isRiff
           ? await app.searchRiffCardBlocks()
           : await app.searchBlocksByTag(tag);
+        if (seq !== tagSearchSeq) return;
+        taggedBlocks = res;
         showMessage(taggedBlocks.length ? `成功检索到 ${taggedBlocks.length} 个相关考点块！` : `未检索到包含 ${tag} 的内容块`, 2500, "info");
       } catch (err) {
+        if (seq !== tagSearchSeq) return;
         showMessage(`检索标签失败：${String(err instanceof Error ? err.message : err)}`, 3000, "error");
       } finally {
-        tagSearchBusy = false;
+        if (seq === tagSearchSeq) {
+          tagSearchBusy = false;
+        }
       }
     }
 
@@ -5736,22 +5747,29 @@ import { confirmDialogSync } from "@/libs/dialog";
     let docSearchQuery = $state("");
     let siyuanDocCandidates = $state<Array<{ id: string; title: string; hpath: string; box: string }>>([]);
     let siyuanDocBusy = $state(false);
+    let docSearchSeq = 0;
     let selectedDocIds = $state<Record<string, boolean>>({});
     const selectedDocCount = $derived(Object.keys(selectedDocIds).length);
 
     async function doSearchDocs(q: string) {
       if (!app) return;
+      const seq = ++docSearchSeq;
       siyuanDocBusy = true;
       selectedDocIds = {};
       try {
         const query = q.trim();
-        siyuanDocCandidates = query
+        const results = query
           ? await searchSiyuanDocCandidates(app, query)
           : (await app.searchSiyuanDocs(""));
+        if (seq !== docSearchSeq) return;
+        siyuanDocCandidates = results;
       } catch (e) {
+        if (seq !== docSearchSeq) return;
         showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
       } finally {
-        siyuanDocBusy = false;
+        if (seq === docSearchSeq) {
+          siyuanDocBusy = false;
+        }
       }
     }
 
@@ -5943,7 +5961,6 @@ import { confirmDialogSync } from "@/libs/dialog";
     let fixNote = $state("");
     function startRowFix(row: number) {
       if (importBusy) return;
-      const report = importReport;
       const sheet = sheetRowsCache.get(activeSheet);
       const abs = row - 1;
       const init = prepareRowFixInitialState(row, sheet?.[abs]);
@@ -5954,7 +5971,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (init.cells.length) return;
       void (async () => {
         const blk = await extractTextRowAt(importText, row);
-        if (fixRow !== row || importReport !== report) return;
+        if (fixRow !== row || !importReport) return;
         if (!blk) {
           fixNote = t("import.fixUnavailable");
           fixRow = null;
@@ -5996,11 +6013,13 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (activeBankId !== retryBankId) { importError = t("import.retryWrongBank"); return; }
       await runCommit(buildRetryMissingReport(retryPool, retryBatch, importReport?.updates));
     }
+
+import { lvxAutoRoot } from "../../libs/ui/svelte-action";
 </script>
 
 <svelte:window onkeydown={onKeydown} onclick={(e) => { onRichTextClick(e); onWindowClick(e); }} onauxclick={onRichTextClick} ondragover={(e) => { if (tabRoot?.contains(e.target as Node)) e.preventDefault(); }} ondrop={onDrop} />
 
-<div class="fn__flex-1 lv-exam-tab" class:lv-keyboard-open={keyboardOpen} bind:this={tabRoot} role="region" aria-label={t("tab.practice")}>
+<div class="fn__flex-1 lv-exam-tab" use:lvxAutoRoot={{ surface: "tab" }} class:lv-keyboard-open={keyboardOpen} bind:this={tabRoot} role="region" aria-label={t("tab.practice")}>
   <div class="block__icons" class:lv-focus-toolbar={view === "session" && !sessionDone}>
     <button class="lv-menu-btn" aria-label={t("menu.open")} aria-expanded={railOpen} bind:this={menuBtn} onclick={() => railOpen = true}><Icon name="menu" size={16} /></button>
     <!-- 原型 .breadcrumbs：题库 / 当前页（muted/当前 双色导航语境） -->
@@ -6022,8 +6041,8 @@ import { confirmDialogSync } from "@/libs/dialog";
     {/if}
     {#if plan}
       <span class="lv-focus-context lv-plan-context">
-      {#if plan.mode === "sprint"}<span class="lv-chip lv-chip--red num"><Icon name="flame" size={12} /> {t("entry.sprint")} D-{plan.daysToExam}</span>
-      {:else if plan.daysToExam != null}<span class="lv-chip amb num"><Icon name="clock" size={12} /> {t("entry.examIn")} {plan.daysToExam} {t("entry.days")}</span>{/if}
+      {#if plan.mode === "sprint"}<span class="lv-chip lv-chip--red num"><Icon name="flame" size={12} /> {t("entry.sprint")} {plan.daysToExam != null && plan.daysToExam < 0 ? "已结束" : `D-${plan.daysToExam}`}</span>
+      {:else if plan.daysToExam != null}<span class="lv-chip amb num"><Icon name="clock" size={12} /> {plan.daysToExam < 0 ? "考试已过" : `${t("entry.examIn")} ${plan.daysToExam} ${t("entry.days")}`}</span>{/if}
       {#if examProfileList.filter((p) => p.days != null && p.days >= 0).length > 1}
         <!-- 53-02 lite：多考期并存展示（计划锚定最近，其余一目了然） -->
         {#each examProfileList.filter((p) => p.days != null && p.days >= 0) as p, _pi (_pi)}
