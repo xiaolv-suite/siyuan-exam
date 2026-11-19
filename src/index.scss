@@ -810,3 +810,52 @@
         }
     }
 }
+
+
+/* ============================================================
+   DL2 深度现代视觉注入引擎 (XiaoLv Design Language 2.0 Injected Layer)
+   ============================================================ */
+@import "./libs/ui/lv-ui.css";
+
+// 1. 考试弹窗大视窗与毛玻璃拟态质感
+.b3-dialog__container.lv-exam-dialog,
+.b3-dialog__container:has([data-lv-ui]) {
+  border-radius: var(--lvx-r-xl, 16px) !important;
+  border: 1px solid var(--lvx-border, var(--lv-border)) !important;
+  box-shadow: var(--lvx-shadow-3, var(--lv-shadow-3)), var(--lvx-inner-sheen) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  overflow: hidden !important;
+}
+
+// 2. 考试卡片与排版卡 (Squircle Cards & Micro-interactions)
+.lv-exam-card,
+.lv-assemble-card,
+.lv-modal-card,
+.lv-card {
+  border-radius: 14px !important;
+  border: 1px solid var(--lvx-border, var(--lv-border)) !important;
+  box-shadow: var(--lvx-shadow-1, var(--lv-shadow-1)), var(--lvx-inner-sheen) !important;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+
+  &:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: var(--lvx-shadow-2, var(--lv-shadow-2)), var(--lvx-inner-sheen) !important;
+  }
+}
+
+// 3. 现代化药丸按钮 (Pill Action Buttons)
+.b3-button--text {
+  border-radius: 9999px !important;
+  font-weight: 600 !important;
+  background: var(--lvx-brand, var(--lv-accent)) !important;
+  color: var(--lvx-on-brand, var(--lv-contrast, #ffffff)) !important;
+  box-shadow: var(--lvx-shadow-1, var(--lv-shadow-1)) !important;
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+
+  &:hover {
+    filter: brightness(1.08) !important;
+    box-shadow: var(--lvx-shadow-2, var(--lv-shadow-2)) !important;
+    transform: translateY(-1px) !important;
+  }
+}
