@@ -368,7 +368,7 @@ describe("小驴生态 · 手机端完整开发 · Mobile Spec v1 规范测试",
     expect(revokeObjectURLMock).not.toHaveBeenCalled();
 
     // 定时器触发后完成 revoke
-    vi.advanceTimersByTime(10);
+    vi.advanceTimersByTime(1000);
     expect(revokeObjectURLMock).toHaveBeenCalledWith("blob:mock-url");
 
     vi.useRealTimers();

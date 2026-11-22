@@ -151,6 +151,13 @@ describe("54-03 多空题逐空判分", () => {
     expect(v.correctCount).toBe(3);
   });
 
+  it("多空填空题支持全角字符与零宽空格归一化判分", () => {
+    // 全角 ２ 与 带零宽空格的 Ｈ2Ｏ
+    const v = gradeMultiBlank(mbSpec, "Ｈ2Ｏ\u200B;;氧;;２");
+    expect(v.allCorrect).toBe(true);
+    expect(v.correctCount).toBe(3);
+  });
+
   describe("orderIndependent 无序可交换多空判分与防作弊验证 (Khan/Perseus 规范)", () => {
     const unorderedSpec = {
       v: 1 as const,

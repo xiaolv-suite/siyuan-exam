@@ -171,4 +171,24 @@ describe("attempts 落盘 v2 信封与迁移（TODO 0 组 schemaVersion）", () 
     expect(reloaded.size).toBe(1);
     expect(reloaded.all()[0].qid).toBe("q1");
   });
+
+  it("pruneQuestions 能够批量修剪指定题目的事件流水并持久化", async () => {
+    const s = new MemoryStorage();
+    const a = log(s);
+    a.append({ qid: "q-del-1", kind: "practice", mode: "m", verdict: "correct", myAnswer: null, sessionId: "s" });
+    a.append({ qid: "q-keep-2", kind: "practice", mode: "m", verdict: "correct", myAnswer: null, sessionId: "s" });
+    a.append({ qid: "q-del-1", kind: "practice", mode: "m", verdict: "wrong", myAnswer: null, sessionId: "s" });
+    await a.flush();
+    expect(a.size).toBe(3);
+
+    const pruned = a.pruneQuestions(new Set(["q-del-1"]));
+    expect(pruned).toBe(2);
+    expect(a.size).toBe(1);
+    await a.flush();
+
+    const reloaded = log(s);
+    await reloaded.load("d1");
+    expect(reloaded.size).toBe(1);
+    expect(reloaded.all()[0].qid).toBe("q-keep-2");
+  });
 });

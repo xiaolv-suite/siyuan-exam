@@ -16,6 +16,7 @@
     type SecretLevel,
   } from "@/core/printPro";
   import { openOrDownloadHtml, type MessageReporter } from "./services/printPaperService";
+  import { localDateKeyOf } from "@/core/checkinBridge";
 
   type PaperFormat = "exam" | "card" | "lecture" | "homework" | "answer" | "interactive";
 
@@ -69,7 +70,7 @@
       mainTitle = label;
       const totalScore = activeQuestions.reduce((sum, q) => sum + (q.score || 1), 0);
       subtitle = `考试时长：120 分钟 · 满分：${totalScore} 分 · 适用年级/范围：全卷综合`;
-      paperNo = `EXAM-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
+      paperNo = `EXAM-${localDateKeyOf(Date.now()).replace(/-/g, "")}`;
     }
   });
 

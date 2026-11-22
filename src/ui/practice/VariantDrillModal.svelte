@@ -23,6 +23,7 @@
     onclose: () => void;
     onpromoted?: (result: { seedQid: string; nextStage: string; streak: number; isMastered: boolean }) => void;
     onsaveVariantToBank?: (variantQ: Question) => Promise<void>;
+    t?: (key: string, fallback?: string) => string;
   }
 
   let {
@@ -34,10 +35,21 @@
     onclose,
     onpromoted,
     onsaveVariantToBank,
+    t: tProp,
   }: Props = $props();
+
+  // 2026-11-21 i18n 债务收敛：t 通道注入（缺省回退原中文），界面文案统一走 variant.* 键（支持 {var} 插值）
+  const t = (key: string, fallback = "", vars?: Record<string, string | number>): string => {
+    let v = tProp ? tProp(key, fallback) : fallback;
+    if (!v) v = fallback;
+    if (vars) for (const [name, value] of Object.entries(vars)) v = v.split(`{${name}}`).join(String(value));
+    return v;
+  };
 
   let selectedKind = $state<VariantKind>("near_transfer");
   let generating = $state(false);
+  // 2026-11-21 走查修复（P3）：真实驻留计时（打开弹窗→提交），替代恒写 15s 的伪用时
+  let openedAt = $state(Date.now());
   let generatedQuestion = $state<Question | null>(null);
   let isOfflineFallback = $state(false);
   let errorMessage = $state("");
@@ -67,6 +79,7 @@
 
   async function handleGenerate() {
     if (!seed || generating) return;
+    openedAt = Date.now();
     generating = true;
     errorMessage = "";
     generatedQuestion = null;
@@ -86,7 +99,7 @@
       generatedQuestion = res.question;
       isOfflineFallback = res.isOfflineFallback;
     } catch (e: any) {
-      errorMessage = e?.message || "生成变式题失败，请检查网络或 AI 配置";
+      errorMessage = e?.message || t("variant.generateFailed", "生成变式题失败，请检查网络或 AI 配置");
     } finally {
       generating = false;
     }
@@ -126,16 +139,16 @@
         myAnswer,
         sessionId: `s-var-${Date.now().toString(36)}`,
         queue: "wrong",
-        timeMs: 15000,
+        timeMs: Math.max(1000, Date.now() - openedAt),
       });
 
       if (isCorrect) {
         const nextStreak = (wrongItem?.streakCorrect ?? 0) + 1;
         const isMastered = nextStreak >= eliminateThreshold;
         if (isMastered) {
-          promotionNotice = `🏆 变式连续攻坚通过（连对 ${nextStreak}/${eliminateThreshold}）！该错题已晋级【🟢 已掌握】，已自动出库！`;
+          promotionNotice = t("variant.promotedMastered", "🏆 变式连续攻坚通过（连对 {streak}/{threshold}）！该错题已晋级【🟢 已掌握】，已自动出库！", {streak: nextStreak, threshold: eliminateThreshold});
         } else {
-          promotionNotice = `🎉 变式强化通过！阶梯晋升至【🟡 强化中】（连对 ${nextStreak}/${eliminateThreshold}），再通过 1 次即可彻底出库！`;
+          promotionNotice = t("variant.promotedStrengthening", "🎉 变式强化通过！阶梯晋升至【🟡 强化中】（连对 {streak}/{threshold}），再通过 1 次即可彻底出库！", {streak: nextStreak, threshold: eliminateThreshold});
         }
         if (onpromoted) {
           onpromoted({
@@ -146,7 +159,7 @@
           });
         }
       } else {
-        promotionNotice = `⚠️ 变式测验失分！打破虚假自信，阶梯连对重置回【🔴 待攻克】(0/${eliminateThreshold})，请深读下方变式解析！`;
+        promotionNotice = t("variant.promotedReset", "⚠️ 变式测验失分！打破虚假自信，阶梯连对重置回【🔴 待攻克】(0/{threshold})，请深读下方变式解析！", {threshold: eliminateThreshold});
         if (onpromoted) {
           onpromoted({
             seedQid: seed.id,
@@ -165,6 +178,9 @@
     try {
       await onsaveVariantToBank(generatedQuestion);
       savedToBank = true;
+    } catch (e: any) {
+      // 2026-11-21 走查修复（P3）：保存失败原先静默（finally 复位后无任何提示，假成功）
+      errorMessage = e?.message || t("variant.saveFailed", "保存变式题失败，请稍后重试");
     } finally {
       savingToBank = false;
     }
@@ -174,29 +190,29 @@
 <svelte:window onkeydown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
 
 {#if open && seed}
-  <button type="button" class="lv-variant-backdrop" aria-label="关闭" onclick={onclose}></button>
+  <button type="button" class="lv-variant-backdrop" aria-label={t("variant.closeAria", "关闭")} onclick={onclose}></button>
   <div class="lv-variant-wrap" role="dialog" aria-modal="true" aria-labelledby="lv-variant-title">
     <div tabindex="-1" class="lv-variant-card">
       <!-- 头部 -->
       <div class="lv-variant-header">
         <div class="lv-row" style="margin:0;gap:8px;align-items:center">
           <span class="lv-variant-title-icon"><Icon name="zap" size={15} /></span>
-          <span id="lv-variant-title" class="lv-variant-title">AI 考点变式衍生题机</span>
+          <span id="lv-variant-title" class="lv-variant-title">{t("variant.title", "AI 考点变式衍生题机")}</span>
           <span class="lv-chip" style="background:{stageConfig.color}22;color:{stageConfig.color};font-weight:600">
             {stageConfig.badge} (连对 {ladderProgress.streakCorrect}/{ladderProgress.threshold})
           </span>
         </div>
-        <button class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label="关闭"><Icon name="close" size={14} /></button>
+        <button class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label={t("variant.closeAria", "关闭")}><Icon name="close" size={14} /></button>
       </div>
 
       <!-- 原题回顾（可折叠） -->
       <div class="lv-variant-seed-box">
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0">
           <span class="lv-muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
-            <Icon name="bookmark" size={12} /> 针对原错题考点：<b>{seed.kp || "基础核心考点"}</b>
+            <Icon name="bookmark" size={12} /> {t("variant.seedKpLabel", "针对原错题考点：")}<b>{seed.kp || t("variant.seedKpFallback", "基础核心考点")}</b>
           </span>
           <button class="lv-btn sm lv-btn--ghost" style="padding:2px 8px;height:22px;font-size:11px" onclick={() => showSeedDetail = !showSeedDetail}>
-            {showSeedDetail ? "收起原题" : "速览原题 ▾"}
+            {showSeedDetail ? t("variant.seedCollapse", "收起原题") : t("variant.seedExpand", "速览原题 ▾")}
           </button>
         </div>
         {#if showSeedDetail}
@@ -212,7 +228,7 @@
                 {/each}
               </div>
             {/if}
-            <div class="seed-answer">标准答案：<b style="color:var(--lv-data-accent)">{seed.answer}</b></div>
+            <div class="seed-answer">{t("variant.correctAnswerLabel", "标准答案：")}<b style="color:var(--lv-data-accent)">{seed.answer}</b></div>
           </div>
         {/if}
       </div>
@@ -240,7 +256,7 @@
       <!-- 操作栏：生成按钮 -->
       <div class="lv-row" style="margin:12px 0;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
         <span class="lv-muted" style="font-size:12px">
-          选定维度：<b>{VARIANT_KINDS[selectedKind].label}</b> · {VARIANT_KINDS[selectedKind].instruction.slice(0, 36)}…
+          {t("variant.selectedKindLabel", "选定维度：")}<b>{VARIANT_KINDS[selectedKind].label}</b> · {VARIANT_KINDS[selectedKind].instruction.slice(0, 36)}…
         </span>
         <button
           class="lv-btn lv-btn--primary"
@@ -248,7 +264,7 @@
           onclick={handleGenerate}
         >
           <Icon name="zap" size={14} />
-          {generating ? "🤖 AI 考点变式衍生中…" : "✨ 衍生一道高仿变式题"}
+          {generating ? t("variant.generating", "🤖 AI 考点变式衍生中…") : t("variant.generateBtn", "✨ 衍生一道高仿变式题")}
         </button>
       </div>
 
@@ -264,7 +280,7 @@
       {#if isOfflineFallback && generatedQuestion}
         <div class="lv-variant-alert warning">
           <Icon name="wifi-off" size={14} />
-          <span>离线模式：已由本地启发式引擎完成变式衍生，作答结果可 100% 正常推动阶梯晋级。</span>
+          <span>{t("variant.offlineNotice", "离线模式：已由本地启发式引擎完成变式衍生，作答结果可 100% 正常推动阶梯晋级。")}</span>
         </div>
       {/if}
 
@@ -272,10 +288,10 @@
       {#if generatedQuestion}
         <div class="lv-variant-body">
           <div class="variant-tag-row">
-            <span class="lv-chip lv-chip--amb">🎯 {VARIANT_KINDS[selectedKind].label}变式</span>
-            <span class="lv-chip">{generatedQuestion.type === "single" ? "单选题" : generatedQuestion.type === "multiple" ? "多选题" : generatedQuestion.type === "judge" ? "判断题" : "填空题"}</span>
+            <span class="lv-chip lv-chip--amb">🎯 {t("variant.kindTag", "{kind}变式", {kind: VARIANT_KINDS[selectedKind].label})}</span>
+            <span class="lv-chip">{t("variant.typeSingle", "单选题")}</span>
             {#if generatedQuestion.difficulty}
-              <span class="lv-chip">难度：{generatedQuestion.difficulty}</span>
+              <span class="lv-chip">{t("variant.difficultyLabel", "难度：")}{generatedQuestion.difficulty}</span>
             {/if}
           </div>
 
@@ -326,7 +342,7 @@
                 type="text"
                 class="lv-input"
                 style="flex:1"
-                placeholder="请输入你的作答答案…"
+                placeholder={t("variant.answerPlaceholder", "请输入你的作答答案…")}
                 bind:value={myAnswer}
                 disabled={submitted}
                 onkeydown={(e) => { if (e.key === "Enter" && !submitted && myAnswer.trim()) handleSubmitAnswer(); }}
@@ -342,7 +358,7 @@
                 disabled={!myAnswer.trim()}
                 onclick={handleSubmitAnswer}
               >
-                <Icon name="check" size={14} /> 提交变式作答并核验
+                <Icon name="check" size={14} /> {t("variant.submitBtn", "提交变式作答并核验")}
               </button>
             </div>
           {/if}
@@ -352,11 +368,11 @@
             <div class="lv-variant-result-box" class:is-correct={gradeVerdict === "correct"} class:is-wrong={gradeVerdict === "wrong"}>
               <div class="result-head">
                 {#if gradeVerdict === "correct"}
-                  <span class="result-badge correct">✅ 回答正确！</span>
+                  <span class="result-badge correct">{t("variant.correctBadge", "✅ 回答正确！")}</span>
                 {:else}
-                  <span class="result-badge wrong">❌ 回答错误！</span>
+                  <span class="result-badge wrong">{t("variant.wrongBadge", "❌ 回答错误！")}</span>
                 {/if}
-                <span class="answer-info">正确答案：<b>{generatedQuestion.answer}</b></span>
+                <span class="answer-info">{t("variant.correctAnswerInfo", "正确答案：")}<b>{generatedQuestion.answer}</b></span>
               </div>
 
               {#if promotionNotice}
@@ -368,7 +384,7 @@
               <!-- 解析 -->
               {#if generatedQuestion.analysis}
                 <div class="variant-analysis">
-                  <div class="analysis-title"><Icon name="file" size={12} /> 变式详尽解析</div>
+                  <div class="analysis-title"><Icon name="file" size={12} /> {t("variant.analysisTitle", "变式详尽解析")}</div>
                   <div class="analysis-text">{generatedQuestion.analysis}</div>
                 </div>
               {/if}
@@ -383,7 +399,7 @@
                       onclick={handleSaveToBank}
                     >
                       <Icon name="save" size={13} />
-                      {savedToBank ? "✓ 已收录至题库" : savingToBank ? "收录中…" : "💾 保存此变式题到题库"}
+                      {savedToBank ? t("variant.savedChip", "✓ 已收录至题库") : savingToBank ? t("variant.savingChip", "收录中…") : t("variant.saveBtn", "💾 保存此变式题到题库")}
                     </button>
                   {/if}
                 </div>
@@ -391,7 +407,7 @@
                   class="lv-btn sm lv-btn--primary"
                   onclick={handleGenerate}
                 >
-                  <Icon name="zap" size={13} /> 再换一种变式维度挑战
+                  <Icon name="zap" size={13} /> {t("variant.regenerateBtn", "再换一种变式维度挑战")}
                 </button>
               </div>
             </div>

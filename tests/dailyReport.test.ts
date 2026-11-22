@@ -28,6 +28,8 @@ describe("今日战报", () => {
     expect(text).toContain("刷题：**2** 题 · 正确率 **100%**");
     expect(text).toContain("今日新消灭错题：**1**");
     expect(text).toContain("题库：库甲");
+    expect(text).toContain('custom-exam-report="1"');
+    expect(text).toContain('custom-exam-report-date="2026-10-11"');
   });
 
   it("当前库今日无作答时不混入昨天和其他库记录", async () => {
@@ -44,5 +46,28 @@ describe("今日战报", () => {
     app.attempts.append({ qid: "q-b", kind: "practice", mode: "quick", verdict: "correct", myAnswer: "A", sessionId: "s" });
     await app.writeDailyReport("bank-a", "库甲");
     expect(write.mock.calls[0][1]).toContain("刷题：**0** 题");
+  });
+
+  it("同一天二次生成或重启后，通过 SQL 反查已存在的战报块并原地 updateBlock，绝不重复追加新块", async () => {
+    const now = new Date(2026, 9, 11, 10).getTime();
+    const update = vi.fn(async () => {});
+    const querySql = vi.fn(async () => [{ id: "existing-report-block-001" }]);
+    const client = {
+      listQuestions: async () => [{ id: "q-a" }],
+      getNotebookConf: async () => ({ dailyNoteSavePath: "/daily" }),
+      sql: async () => [{ id: "daily-doc-123" }],
+      querySql,
+      updateBlock: update,
+      appendBlock: vi.fn(),
+    } as unknown as KernelApiClient;
+
+    const app = new ExamApp({ client, storage: new MemoryStorage(), now: () => now });
+    app.listBanks = () => [{ id: "bank-a", name: "库甲", createdAt: now }];
+    await app.attempts.load("test-device");
+    app.attempts.append({ qid: "q-a", kind: "practice", mode: "quick", verdict: "correct", myAnswer: "A", sessionId: "s" });
+
+    await app.writeDailyReport("bank-a", "库甲");
+    expect(querySql).toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith("existing-report-block-001", expect.stringContaining("刷题：**1** 题"));
   });
 });

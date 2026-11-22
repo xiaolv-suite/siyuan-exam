@@ -23,3 +23,5 @@ output/
 .jeikcode/codegraph/
 .zcode/
 .isolated-rig.json
+staging-backup/
+scripts/hot-reload-deploy.cjs

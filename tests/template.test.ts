@@ -4,8 +4,8 @@ import { buildTemplateWorkbook } from "../src/importer/template";
 import { autoMapExcel, parseExcelRows } from "../src/importer/pipeline";
 
 describe("官方模板（自洽性：生成的模板能被自己的导入器读回）", () => {
-  it("构建 → 读回 → 全部入库且无错误", () => {
-    const { buffer, filename } = buildTemplateWorkbook();
+  it("构建 → 读回 → 全部入库且无错误", async () => {
+    const { buffer, filename } = await buildTemplateWorkbook();
     expect(filename).toContain("xlsx");
     const wb = XLSX.read(buffer, { type: "array" });
     const rows: string[][] = XLSX.utils.sheet_to_json(wb.Sheets["题库模板"], { header: 1, defval: "" });
@@ -21,8 +21,8 @@ describe("官方模板（自洽性：生成的模板能被自己的导入器读�
     expect(r.ok[2].answer).toBe("对"); // 判断方言
   });
 
-  it("54 第三刀：数值/多空示例行自动带 answerSpec（随导入写块属性）", () => {
-    const { buffer } = buildTemplateWorkbook();
+  it("54 第三刀：数值/多空示例行自动带 answerSpec（随导入写块属性）", async () => {
+    const { buffer } = await buildTemplateWorkbook();
     const wb = XLSX.read(buffer, { type: "array" });
     const rows: string[][] = XLSX.utils.sheet_to_json(wb.Sheets["题库模板"], { header: 1, defval: "" });
     const { map } = autoMapExcel(rows[0].map(String));

@@ -49,8 +49,8 @@ describe("practiceKeyboardService", () => {
       answer: "B",
     };
 
-    it("returns exit_session on Escape", () => {
-      const res = resolveKeyboardAction({
+    it("returns exit_session on Escape when hasExplain is false, but close_explain when hasExplain is true", () => {
+      const resExit = resolveKeyboardAction({
         event: { key: "Escape" },
         view: "session",
         session: {
@@ -60,9 +60,57 @@ describe("practiceKeyboardService", () => {
           hasFeedback: false,
           canSubmit: false,
           doneCount: 0,
+          hasExplain: false,
         },
       });
-      expect(res).toEqual({ type: "exit_session" });
+      expect(resExit).toEqual({ type: "exit_session" });
+
+      const resClose = resolveKeyboardAction({
+        event: { key: "Escape" },
+        view: "session",
+        session: {
+          hasSession: true,
+          isSessionDone: false,
+          currentQuestion: dummyChoiceQ,
+          hasFeedback: false,
+          canSubmit: false,
+          doneCount: 0,
+          hasExplain: true,
+        },
+      });
+      expect(resClose).toEqual({ type: "close_explain" });
+    });
+
+    it("returns toggle_explain_collapse on Alt+X when hasExplain is true", () => {
+      const resToggle = resolveKeyboardAction({
+        event: { key: "x", altKey: true },
+        view: "session",
+        session: {
+          hasSession: true,
+          isSessionDone: false,
+          currentQuestion: dummyChoiceQ,
+          hasFeedback: false,
+          canSubmit: false,
+          doneCount: 0,
+          hasExplain: true,
+        },
+      });
+      expect(resToggle).toEqual({ type: "toggle_explain_collapse" });
+
+      const resIgnore = resolveKeyboardAction({
+        event: { key: "x", altKey: true },
+        view: "session",
+        session: {
+          hasSession: true,
+          isSessionDone: false,
+          currentQuestion: dummyChoiceQ,
+          hasFeedback: false,
+          canSubmit: false,
+          doneCount: 0,
+          hasExplain: false,
+        },
+      });
+      expect(resIgnore).toBeNull();
     });
 
     it("handles answering state actions: choice pick, confidence, fav, submit, prev", () => {
