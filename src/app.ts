@@ -5,6 +5,7 @@
 import { localDateKeyOf } from "./core/checkinBridge";
 import { KernelApiClient, KernelError } from "./kernel/client";
 import { HostBridge } from "./bridge/hostBridge";
+import { StorageGateway } from "./storage/storageGateway";
 import { SESSION_CHECKIN_KEY, validateSessionLedger, assertSafeSessionLedgerRestore } from "./core/sessionCheckinLedger";
 import { withSessionCheckinLock } from "./libs/session-checkin-lock";
 import type { StorageAdapter } from "./core/attemptLog";
@@ -295,8 +296,10 @@ export class ExamApp {
   readonly attempts: AttemptLog;
   private deckNameCache = new Map<string, { id: string; ts: number }>();
   private dueCardsCache = new Map<string, { due: Set<string>; ts: number }>();
+  /** 存储网关（S2 切片收敛治理中枢） */
+  readonly storageGateway: StorageGateway;
   /** 对象级保存确认（Q2/U06）：每个持久化目标独立状态，顶栏可定位失败对象 */
-  readonly saves = new SaveGate();
+  readonly saves: SaveGate;
   private replayCache: ReplayResult | null = null;
   private banks: BankInfo[] = [];
   private sampleBankCreation: Promise<BankInfo> | null = null;
@@ -311,19 +314,11 @@ export class ExamApp {
   private kpRelationsTooNew = false;
   private activeSession: PracticeSession | null = null;
   private mockRunSaveTail: Promise<void> = Promise.resolve();
-  /** 本地存储按键串行化：读改写操作不能互相覆盖（双击/多窗口同步时保留最后一次完整快照）。 */
-  private readonly storageWriteTails = new Map<string, Promise<void>>();
-  /** 读取失败与“键不存在”必须区分；出现读取错误时阻止后续写入覆盖未知的磁盘数据。 */
-  readonly storageReadErrors = new Map<string, string>();
-  /** 关键核心持久化存储键（若读取失败则全局锁定以防数据覆写） */
-  private static readonly CRITICAL_STORAGE_KEYS = new Set([
-    "banks",
-    "attempts/log",
-    "session/active",
-    "session/running",
-    "mock/run",
-    "mock/running",
-  ]);
+
+  get storageReadErrors(): Map<string, string> {
+    return this.storageGateway.storageReadErrors;
+  }
+  static readonly CRITICAL_STORAGE_KEYS = StorageGateway.CRITICAL_STORAGE_KEYS;
   static readonly TIER1_KEYS = TIER1_STORE_KEYS;
   static readonly TIER2_KEYS = TIER2_STORE_KEYS;
   static readonly ALL_STORE_KEYS = ALL_STORE_KEYS;
@@ -355,56 +350,31 @@ export class ExamApp {
   lastKernelError: KernelError | null = null;
 
   get storageReadonly(): boolean {
-    for (const key of this.storageReadErrors.keys()) {
-      if (ExamApp.CRITICAL_STORAGE_KEYS.has(key)) return true;
-    }
-    return false;
+    return this.storageGateway.storageReadonly;
   }
 
   /** UI-only auxiliary data still goes through the same read/write gate as
    * core stores. This keeps drafts, queues and preferences from racing or
    * overwriting an unreadable snapshot. */
   async loadAux<T>(key: string): Promise<T | undefined> {
-    try {
-      const value = (await this.deps.storage.load(key)) as T | undefined;
-      this.storageReadErrors.delete(key);
-      return value;
-    } catch (error) {
-      this.noteStorageReadError(key, error);
-      throw error;
-    }
+    return this.storageGateway.loadAux<T>(key);
   }
 
   async saveAux<T>(key: string, value: T | null): Promise<void> {
-    if (this.storageReadErrors.has(key)) {
-      throw new Error(`辅助数据 [${key}] 读取失败，已暂停覆盖写入；请重载思源后重试。`);
-    }
-    this.assertStorageWritable();
-    await this.queueStorageWrite(key, () => this.saves.runLatest(key, () => this.deps.storage.save(key, value)));
+    return this.storageGateway.saveAux<T>(key, value);
   }
 
   private noteStorageReadError(key: string, error: unknown) {
-    this.storageReadErrors.set(key, error instanceof Error ? error.message : String(error));
+    this.storageGateway.noteStorageReadError(key, error);
   }
 
   private assertStorageWritable() {
-    if (this.storageReadonly) throw new Error("插件数据读取失败，已暂停写入以避免覆盖原有数据；请重载思源后重试。");
+    this.storageGateway.assertStorageWritable();
   }
 
   /** 将同一键的读改写操作排队；失败不会阻塞后续重试，也不会让旧快照覆盖新快照。 */
   private queueStorageWrite(key: string, fn: () => Promise<void>): Promise<void> {
-    const prev = this.storageWriteTails.get(key) ?? Promise.resolve();
-    const next = prev.catch(() => undefined).then(fn);
-    this.storageWriteTails.set(key, next);
-    const cleanup = () => {
-      if (this.storageWriteTails.get(key) === next) this.storageWriteTails.delete(key);
-    };
-    // Handle both fulfillment and rejection on the cleanup branch. Using
-    // `void next.finally(...)` alone creates a second rejected promise when a
-    // write fails, surfacing as an unhandled page error even when the caller
-    // catches the original write promise to show a recoverable UI message.
-    void next.then(cleanup, cleanup);
-    return next;
+    return this.storageGateway.queueStorageWrite(key, fn);
   }
 
   /** 运行时连接标记（传输层 retryable 失败/恢复时回调；启动初值由探针设定） */
@@ -461,6 +431,8 @@ export class ExamApp {
   readonly bridge: HostBridge;
 
   constructor(readonly deps: ExamAppDeps) {
+    this.storageGateway = new StorageGateway(deps.storage, deps.now);
+    this.saves = this.storageGateway.saves;
     this.bridge = deps.bridge ?? new HostBridge(deps.client);
     this.attempts = new AttemptLog(
       deps.storage,
@@ -2106,6 +2078,7 @@ export class ExamApp {
 
   async flush(): Promise<void> {
     await this.attempts.flush();
+    await this.storageGateway.flush();
   }
 
   // ---------- 下一行动（U15 lite：持久化 + 去重 + 状态可回看） ----------

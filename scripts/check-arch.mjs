@@ -23,6 +23,7 @@ for (const f of [
   "src/core/mock.ts",
   "src/kernel/client.ts",
   "src/bridge/hostBridge.ts",
+  "src/storage/storageGateway.ts",
   "src/importer/pipeline.ts",
   "src/ai/client.ts",
   "src/ai/gen.ts",

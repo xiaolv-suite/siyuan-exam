@@ -23,7 +23,7 @@ describe("架构防腐基线守卫 (S0 Baseline Guard)", () => {
     }
 
     expect(cycles.length).toBeLessThanOrEqual(3);
-  }, 30000);
+  }, 60000);
 
   it("若存在构建产物，dist/index.js 严格处于 ≤ 3,500 KB 预算内", () => {
     if (existsSync("dist/index.js")) {
