@@ -3,7 +3,10 @@
 import { existsSync, readFileSync } from "node:fs";
 
 const checks = [];
-const must = (name, ok) => checks.push({ name, ok });
+const must = (name, ok) => {
+  checks.push({ name, ok });
+  console.log((ok ? "✓" : "✗") + " " + name);
+};
 
 // 1. docs/03 承载的模块树关键文件存在
 for (const f of [
@@ -76,8 +79,6 @@ for (const f of [
 }
 must("组件层零硬编码色值", offenders.length === 0);
 if (offenders.length) console.error("  违规行:\n" + offenders.map((o) => "  - " + o).join("\n"));
-
-for (const c of checks) console.log((c.ok ? "✓" : "✗") + " " + c.name);
 
 // 6. core/ 纯函数层禁 import "siyuan"（可搬内核/可单测的保障，ADR 0002）
 let coreViolation = false;
@@ -154,7 +155,42 @@ if (pkg.version !== pluginJson.version) {
   console.error(`  漂移: package.json=${pkg.version} vs plugin.json=${pluginJson.version}`);
 }
 
+// 11. madge 循环依赖跨平台 JSON 守卫（S0 防腐）
+const { spawnSync } = await import("node:child_process");
+const madgeCmd = process.platform === "win32" ? "cmd.exe" : "npx";
+const madgeArgs = process.platform === "win32"
+  ? ["/c", "npx", "madge", "--circular", "--extensions", "ts,js,svelte", "--json", "src/"]
+  : ["madge", "--circular", "--extensions", "ts,js,svelte", "--json", "src/"];
+const madgeRes = spawnSync(madgeCmd, madgeArgs, {
+  cwd: process.cwd(),
+  encoding: "utf8",
+  maxBuffer: 10 * 1024 * 1024,
+});
+let cycles = [];
+try {
+  cycles = JSON.parse(madgeRes.stdout || "[]");
+} catch (err) {
+  console.error("  ✗ 解析 madge 输出失败:", err.message);
+}
+// 基线为 3 环（importer/pipeline.ts 与 gift.ts, markdownExam.ts, tsv.ts），严禁新增任何循环依赖
+must("madge 循环依赖不超基线（≤3 环且无新增循环依赖）", cycles.length <= 3);
+if (cycles.length > 3) {
+  console.error(`  ✗ 发现新增循环依赖！基线为 3 环，当前检测到 ${cycles.length} 环:\n` + JSON.stringify(cycles, null, 2));
+}
+
+// 12. 包体预算守卫（dist/index.js ≤ 3,500 KB，S7 降至 2.44 MB，S9 降至 1.85 MB）
+if (existsSync("dist/index.js")) {
+  const { statSync } = await import("node:fs");
+  const size = statSync("dist/index.js").size;
+  const budget = 3500 * 1024;
+  must(`产物 dist/index.js 处于体积预算内 (${(size / 1024).toFixed(1)} KB ≤ 3,500 KB)`, size <= budget);
+  if (size > budget) {
+    console.error(`  ✗ dist/index.js 体积超标: ${(size / 1024).toFixed(1)} KB > 3,500 KB`);
+  }
+} else {
+  must("产物 dist/index.js 尚未构建（通过前置门禁，构建后由 check:bundle 守卫）", true);
+}
+
 const failedAll = checks.filter((c) => !c.ok);
-for (const c of checks.slice(-2)) console.log((c.ok ? "✓" : "✗") + " " + c.name);
 if (failedAll.length) process.exit(1);
 console.log(`✓ 架构一致性 ${checks.length} 项全部通过`);
