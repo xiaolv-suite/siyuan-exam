@@ -22,6 +22,11 @@
     "desktop-window"
   ],
   "disabledInPublish": true,
+  "publish": {
+    "resources": [
+      "chunks/sheetjs.js"
+    ]
+  },
   "displayName": {
     "default": "Lv Exam (Beta)",
     "zh-CN": "小驴考试"

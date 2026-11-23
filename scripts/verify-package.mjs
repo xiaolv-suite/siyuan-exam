@@ -14,6 +14,8 @@ const ALLOW = [
   /^README(\.en-US)?\.md$/,
   // 打包器拆出的 vendored 依赖 chunk（如 xlsx-C6P8P8QC.cjs / gen-BS969Kwy.cjs）
   /^[a-zA-Z0-9_.-]+-[A-Za-z0-9_-]{8}\.(cjs|js)$/,
+  // 独立 IIFE 动态分包 chunk（如 chunks/sheetjs.js）
+  /^chunks\/[a-zA-Z0-9_-]+\.(js|css)$/,
 ];
 
 if (!existsSync("package.zip")) {

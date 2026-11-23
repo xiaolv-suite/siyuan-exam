@@ -29,6 +29,8 @@ for (const f of [
   "src/domain/sessionFlowService.ts",
   "src/domain/wrongbookService.ts",
   "src/domain/mockService.ts",
+  "src/libs/chunk-loader.ts",
+  "src/chunks/sheetjs.ts",
   "src/importer/pipeline.ts",
   "src/ai/client.ts",
   "src/ai/gen.ts",
@@ -192,6 +194,12 @@ if (existsSync("dist/index.js")) {
   }
 } else {
   must("产物 dist/index.js 尚未构建（通过前置门禁，构建后由 check:bundle 守卫）", true);
+}
+
+// 13. S7 独立 IIFE 分包产物与资源声明守卫
+must("plugin.json 包含 publish.resources 分包资源声明", Array.isArray(pluginJson.publish?.resources) && pluginJson.publish.resources.includes("chunks/sheetjs.js"));
+if (existsSync("dist")) {
+  must("独立 IIFE 分包产物 dist/chunks/sheetjs.js 存在", existsSync("dist/chunks/sheetjs.js"));
 }
 
 const failedAll = checks.filter((c) => !c.ok);
