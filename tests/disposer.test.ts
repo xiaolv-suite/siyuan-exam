@@ -207,4 +207,56 @@ describe("真实生产插件类 (LvExamPlugin) 单轨 Disposer 治理与生命�
       await expect(plugin.onunload()).resolves.toBeUndefined();
     }
   });
+
+  it("负向 AST/源码守卫：断言 onunload 绝对零残留手动双轨清理语句", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const indexSrc = fs.readFileSync(path.resolve(__dirname, "../src/index.ts"), "utf8");
+
+    const match = indexSrc.match(/async\s+onunload\s*\(\)\s*\{([\s\S]*?)\n\s*openSetting\s*\(/);
+    expect(match).not.toBeNull();
+    const unloadBody = match![1];
+
+    // 负向断言：严格禁止 onunload 残留手动清理旁路
+    expect(unloadBody).not.toMatch(/window\.clearTimeout\(/);
+    expect(unloadBody).not.toMatch(/clearTimeout\(/);
+    expect(unloadBody).not.toMatch(/window\.clearInterval\(/);
+    expect(unloadBody).not.toMatch(/clearInterval\(/);
+    expect(unloadBody).not.toMatch(/removeEventListener\(/);
+    expect(unloadBody).not.toMatch(/eventBus\.off\(/);
+    expect(unloadBody).not.toMatch(/this\.cancelTier2Schedule\(/);
+    expect(unloadBody).not.toMatch(/this\.forceDestroyMobileDialog\(/);
+    expect(unloadBody).not.toMatch(/attempts\.dispose\(/);
+    expect(unloadBody).not.toMatch(/stopOfflineReprobe\(/);
+    expect(unloadBody).not.toMatch(/tabApps\.clear\(/);
+
+    // 正向断言：必须单轨调用 this.disposer.dispose()
+    expect(unloadBody).toMatch(/this\.disposer\.dispose\(\)/);
+  });
+
+  it("自愈 fallback 匿名 setTimeout 纳管到 disposer 且 onunload 能够可靠取消", async () => {
+    (window as any).siyuan = { ws: {} };
+    const p = new LvExamPlugin();
+    (p as any).i18n = {};
+    (p as any).name = "siyuan-exam";
+    (p as any).addIcons = () => {};
+    (p as any).addTopBar = () => ({ remove() {} });
+    (p as any).addCommand = () => {};
+    (p as any).addTab = () => ({});
+    (p as any).eventBus = { on: () => {}, off: () => {} };
+    (p as any).loadData = async () => null;
+    (p as any).saveData = async () => {};
+
+    const clearSpy = vi.spyOn(window, "clearTimeout");
+
+    await p.onload();
+    expect(p.disposer.size).toBeGreaterThanOrEqual(1);
+
+    await p.onunload();
+    expect(p.disposer.isDisposed).toBe(true);
+    expect(clearSpy).toHaveBeenCalled();
+
+    clearSpy.mockRestore();
+    delete (window as any).siyuan;
+  });
 });

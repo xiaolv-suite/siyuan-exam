@@ -207,6 +207,22 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       ),
     );
 
+    // 统一纳管全局 Dialog、Tab 实例、Tier2 调度与 API 全局别名
+    this.disposer.add(() => this.forceDestroyMobileDialog());
+    this.disposer.add(() => {
+      void this.tabApps.clear((instance) => unmount(instance));
+    });
+    this.disposer.add(() => this.cancelTier2Schedule());
+    this.disposer.add(() => {
+      if (typeof window !== "undefined") {
+        const w = window as unknown as Record<string, unknown>;
+        delete w.LvExam;
+        delete w.siyuanExam;
+        delete w.xiaolvExam;
+        delete w.lvExam;
+      }
+    });
+
     this.addIcons(`
 <symbol id="icon-lv-exam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
   <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" fill="none"/>
@@ -448,11 +464,12 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     // 防护第三方插件（如 sy-plugin-enhance）在手机端 onLayoutReady 抛错中断思源宿主插件遍历循环：
     // 若真实思源环境下 1500ms 后宿主仍未回调 onLayoutReady，主动自愈完成初始化
     if (typeof window !== "undefined" && (window as any).siyuan?.ws) {
-      window.setTimeout(() => {
+      const fallbackTimer = window.setTimeout(() => {
         if (!this.isUnloaded && this.appInitializing && !this.layoutReadyPromise) {
           void this.onLayoutReady();
         }
       }, 1500);
+      this.disposer.addTimeout(fallbackTimer);
     }
     safePerfMark("siyuan-exam-onload-end");
     safePerfMeasure("siyuan-exam-onload", "siyuan-exam-onload-start", "siyuan-exam-onload-end");
@@ -497,6 +514,17 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     try {
       this.examApp = await createExamApp(this);
       this.hostBridge = this.examApp.bridge;
+      this.disposer.add(() => {
+        if (this.examApp) {
+          if (typeof this.examApp.cancelTier2Schedule === "function") {
+            this.examApp.cancelTier2Schedule();
+          }
+          this.examApp.attempts.dispose();
+          this.examApp.stopOfflineReprobe();
+        }
+        this.hostBridge = null;
+        this.examApp = null;
+      });
       this.scheduleTier2Load();
       emitExamEvent("app-ready", { ready: true });
     } catch (e) {
@@ -701,10 +729,11 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
 
   /** 对外只读数据接口（TODO 21/24 组）：lv-exam:stats 广播（脱敏聚合，无题目内容） */
   private dispatchPublicStats() {
-    if (!this.examApp) return;
+    if (!this.examApp || this.isUnloaded) return;
     try {
       import("@/core/publicStats").then((m) => {
-        const d = this.examApp!.derived();
+        if (!this.examApp || this.isUnloaded) return;
+        const d = this.examApp.derived();
         const snapshot = m.buildPublicStats(d, this.examApp!.attempts.all(), streak(d)) as unknown as Record<
           string,
           unknown
@@ -825,49 +854,23 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
   }
 
   async onunload() {
-    this.cancelTier2Schedule();
     this.tier2LoadGeneration++;
     this.tier2Ready = false;
     if (this.examApp) {
-      if (typeof this.examApp.cancelTier2Schedule === "function") {
-        this.examApp.cancelTier2Schedule();
-      }
       this.examApp.tier2LoadGeneration = (this.examApp.tier2LoadGeneration || 0) + 1;
       this.examApp.isUnloaded = true;
     }
 
-    // 移动端宿主全屏 Dialog 清理（卸载期无条件同步销毁，禁止弹 confirm 阻塞）
-    this.forceDestroyMobileDialog();
-
-    // 37-02 卸载顺序：先最终落盘（此时 isUnloaded 允许物理存储写入），再统一 dispose
+    // 卸载前先最终落盘排空
     try {
       await this.examApp?.flush();
     } catch {
       /* 尽力而为：失败时由 dispose 收尾，不阻塞卸载 */
     }
 
-    // 统一资源治理中枢单轨释放：按序（LIFO）彻底释放全部 cleaner、EventBus、DOM 监听与定时器
+    // 统一资源治理中枢单轨释放：按序（LIFO）彻底释放全部 cleaner、EventBus、DOM 监听、定时器、Dialog、TabApps 与全局对象
     this.disposer.dispose();
 
-    // 清理公开 API 全局别名
-    if (typeof window !== "undefined") {
-      const w = window as unknown as Record<string, unknown>;
-      delete w.LvExam;
-      delete w.siyuanExam;
-      delete w.xiaolvExam;
-      delete w.lvExam;
-    }
-    try {
-      this.examApp?.attempts.dispose();
-      this.examApp?.stopOfflineReprobe();
-    } catch {
-      /* 卸载栅栏：防卸载后仍触发 saveData */
-    }
-    try {
-      await this.tabApps.clear((instance) => unmount(instance));
-    } catch (error) {
-      console.error("[LvExam] failed to unmount tabs during unload", error);
-    }
     this.isUnloaded = true;
   }
 
@@ -1036,7 +1039,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
           return;
         }
         try {
-          const kramdown = await this.examApp.deps.client.getBlockKramdown(blockId);
+          const kramdown = await this.examApp.bridge.getBlockKramdown(blockId);
           const source = combineBlockSources([kramdown]);
           const blockTitle = (nodeElement?.getAttribute?.("aria-label") || nodeElement?.getAttribute?.("data-type") || "笔记段落").trim();
           openPracticeView(this, "manual", {
@@ -1342,7 +1345,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
             if (!stmt) {
               const blockId = el.getAttribute("data-node-id") || el.dataset?.nodeId || "";
               if (blockId) {
-                const kd = await this.examApp!.deps.client.getBlockKramdown(blockId);
+                const kd = await this.examApp!.bridge.getBlockKramdown(blockId);
                 stmt = (kd.match(/\{\{([\s\S]*?)\}\}/)?.[1] ?? "").trim();
               }
             }
@@ -1388,7 +1391,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
             }
           }
           try {
-            const kramdown = await exam.deps.client.getBlockKramdown(blockId);
+            const kramdown = await exam.bridge.getBlockKramdown(blockId);
             const source = combineBlockSources([kramdown]);
             openPracticeView(this, "manual", {
               bankId: bank.id,
@@ -1422,7 +1425,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
             return;
           }
           try {
-            const kramdown = await exam.deps.client.getBlockKramdown(blockId);
+            const kramdown = await exam.bridge.getBlockKramdown(blockId);
             const { extractCardsFromExcerpt } = await import("@/core/excerptCard");
             const res = extractCardsFromExcerpt(
               {
@@ -1458,9 +1461,9 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
             return;
           }
           try {
-            const rows = await exam.deps.client.sql(`SELECT root_id, content FROM blocks WHERE id='${blockId.replace(/'/g, "''")}' LIMIT 1`);
+            const rows = await exam.bridge.sql(`SELECT root_id, content FROM blocks WHERE id='${blockId.replace(/'/g, "''")}' LIMIT 1`);
             const rootDocId = rows[0]?.root_id ? String(rows[0].root_id) : blockId;
-            const doc = await exam.deps.client.exportDocMarkdown(rootDocId);
+            const doc = await exam.bridge.exportDocMarkdown(rootDocId);
             const { extractCardsFromExcerpt } = await import("@/core/excerptCard");
             const res = extractCardsFromExcerpt(
               {
@@ -1503,7 +1506,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
             return;
           }
           try {
-            const kramdown = await exam.deps.client.getBlockKramdown(blockId);
+            const kramdown = await exam.bridge.getBlockKramdown(blockId);
             const source = combineBlockSources([kramdown]);
             if (!source.text) {
               showMessage(this.i18n["blockMenu.blockSourceEmpty"], 3600, "info");

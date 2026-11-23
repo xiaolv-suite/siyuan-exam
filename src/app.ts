@@ -404,7 +404,7 @@ export class ExamApp {
   private startOfflineReprobe() {
     if (this.offlineProbeTimer) return;
     this.offlineProbeTimer = setInterval(() => {
-      void this.deps.client.probe().then((p) => {
+      void this.bridge.probe().then((p) => {
         if (p.kernelOk) this.setKernelOnline(true);
       }).catch(() => undefined);
     }, 30_000);
@@ -435,7 +435,7 @@ export class ExamApp {
     this.saves = this.storageGateway.saves;
     this.bridge = deps.bridge ?? new HostBridge(deps.client);
     this.attempts = new AttemptLog(
-      deps.storage,
+      this.storageGateway.createAdapter(),
       "attempts/log",
       deps.now ?? (() => Date.now()),
       10,
@@ -454,7 +454,7 @@ export class ExamApp {
   async init(deviceId?: string, options?: { deferTier2?: boolean }): Promise<void> {
     this.deviceId = deviceId;
     try {
-      const probe = await this.deps.client.probe();
+      const probe = await this.bridge.probe();
       this.kernelOnline = probe.kernelOk;
       this.lastKernelError = probe.kernelOk ? null : new KernelError("retryable", "probe", "内核不可达");
       this.probeMessage = probe.kernelOk
@@ -589,69 +589,61 @@ export class ExamApp {
         })(),
         (async () => {
           try {
-            const banks = await this.deps.storage.load(BANK_REGISTRY_KEY);
-            if (Array.isArray(banks)) this.banks = banks as BankInfo[];
-            this.storageReadErrors.delete(BANK_REGISTRY_KEY);
+            const banks = await this.storageGateway.load<BankInfo[]>(BANK_REGISTRY_KEY);
+            if (Array.isArray(banks)) this.banks = banks;
           } catch (e) {
-            this.noteStorageReadError(BANK_REGISTRY_KEY, e);
             readErrors.push({ key: BANK_REGISTRY_KEY, error: e });
           }
         })(),
         (async () => {
           try {
-            const parsed = parseRegistry(await this.deps.storage.load(MATERIALS_KEY));
+            const parsed = parseRegistry(await this.storageGateway.load<string>(MATERIALS_KEY));
             this.materialsRegistry = parsed.registry;
             this.materialsVersionTooNew = parsed.versionTooNew;
-            this.storageReadErrors.delete(MATERIALS_KEY);
-          } catch (e) {
-            this.noteStorageReadError(MATERIALS_KEY, e);
+          } catch {
+            /* 错误已在 storageGateway 内记录 */
           }
         })(),
         (async () => {
           try {
-            const parsedNotes = parseNoteStore(await this.deps.storage.load(MATERIAL_NOTES_KEY));
+            const parsedNotes = parseNoteStore(await this.storageGateway.load<string>(MATERIAL_NOTES_KEY));
             this.materialNoteStore = parsedNotes.store;
-            this.storageReadErrors.delete(MATERIAL_NOTES_KEY);
-          } catch (e) {
-            this.noteStorageReadError(MATERIAL_NOTES_KEY, e);
+          } catch {
+            /* 错误已在 storageGateway 内记录 */
           }
         })(),
         (async () => {
           try {
-            const parsedLinks = parseLinkStore(await this.deps.storage.load(MATERIAL_QREFS_KEY));
+            const parsedLinks = parseLinkStore(await this.storageGateway.load<string>(MATERIAL_QREFS_KEY));
             this.materialLinkStore = parsedLinks.store;
-            this.storageReadErrors.delete(MATERIAL_QREFS_KEY);
-          } catch (e) {
-            this.noteStorageReadError(MATERIAL_QREFS_KEY, e);
+          } catch {
+            /* 错误已在 storageGateway 内记录 */
           }
         })(),
         (async () => {
           try {
-            const parsedMis = parseMisdiagnosis(await this.deps.storage.load(MISDIAGNOSIS_KEY));
+            const parsedMis = parseMisdiagnosis(await this.storageGateway.load<string>(MISDIAGNOSIS_KEY));
             this.misdiagnosisStore = parsedMis.store;
-            this.storageReadErrors.delete(MISDIAGNOSIS_KEY);
-          } catch (e) {
-            this.noteStorageReadError(MISDIAGNOSIS_KEY, e);
+          } catch {
+            /* 错误已在 storageGateway 内记录 */
           }
         })(),
         (async () => {
           try {
-            const parsedSyl = parseSyllabusDoc(await this.deps.storage.load(SYLLABUS_KEY));
+            const parsedSyl = parseSyllabusDoc(await this.storageGateway.load<string>(SYLLABUS_KEY));
             this.syllabus = parsedSyl.doc;
             this.syllabusTooNew = parsedSyl.versionTooNew;
-            this.storageReadErrors.delete(SYLLABUS_KEY);
-          } catch (e) {
-            this.noteStorageReadError(SYLLABUS_KEY, e);
+          } catch {
+            /* 错误已在 storageGateway 内记录 */
           }
         })(),
         (async () => {
           try {
-            const parsedKpRel = parseRelations(await this.deps.storage.load(KP_RELATIONS_KEY));
+            const parsedKpRel = parseRelations(await this.storageGateway.load<string>(KP_RELATIONS_KEY));
             this.kpRelations = parsedKpRel.doc;
             this.kpRelationsTooNew = parsedKpRel.versionTooNew;
-            this.storageReadErrors.delete(KP_RELATIONS_KEY);
-          } catch (e) {
-            this.noteStorageReadError(KP_RELATIONS_KEY, e);
+          } catch {
+            /* 错误已在 storageGateway 内记录 */
           }
         })(),
       ]);
@@ -667,9 +659,9 @@ export class ExamApp {
       }
 
       // 轨道 A：移除强制遍历全部笔记本的 openNotebook 保活循环，仅保留合法题库过滤
-      if (this.kernelOnline && this.banks.length > 0 && typeof (this.deps.client as any).listAllNotebooks === "function") {
+      if (this.kernelOnline && this.banks.length > 0 && typeof this.bridge.listAllNotebooks === "function") {
         try {
-          const allNotebooks = await (this.deps.client as any).listAllNotebooks();
+          const allNotebooks = await this.bridge.listAllNotebooks();
           if (Array.isArray(allNotebooks) && allNotebooks.length > 0) {
             const nbMap = new Map(allNotebooks.map((n: { id: string; closed?: boolean }) => [n.id, n]));
             const aliveBanks = this.banks.filter((b) => nbMap.has(b.notebookId || b.id));
@@ -746,9 +738,9 @@ export class ExamApp {
 
   /** 探测当前工作区是否已存在「🐴 小驴生态 / 小驴空间」统一宿主笔记本 */
   private async resolveUnifiedExamHubNotebook(): Promise<{ notebookId: string; rootPrefix: string } | null> {
-    if (typeof (this.deps.client as any).listNotebooks !== "function") return null;
+    if (typeof this.bridge.listNotebooks !== "function") return null;
     try {
-      const notebooks = await this.deps.client.listNotebooks();
+      const notebooks = await this.bridge.listNotebooks();
       if (!Array.isArray(notebooks) || notebooks.length === 0) return null;
       const hub = notebooks.find(
         (n) => /^(🐴\s*)?小驴(生态|空间|笔记本)/.test(n.name?.trim() || "")
@@ -765,12 +757,9 @@ export class ExamApp {
   /** 题库注册表保存：同 key 的后续快照排队，避免旧 banks 覆盖新增/删除结果。 */
   private async saveBankRegistry(): Promise<void> {
     await this.ensureTier2Loaded();
-    this.assertStorageWritable();
-    return this.saves.runLatest(BANK_REGISTRY_KEY, () =>
-      this.deps.storage.save(
-        BANK_REGISTRY_KEY,
-        this.banks.map((b) => ({ ...b, sampleQuestionIds: b.sampleQuestionIds ? { ...b.sampleQuestionIds } : undefined })),
-      ),
+    return this.storageGateway.save(
+      BANK_REGISTRY_KEY,
+      this.banks.map((b) => ({ ...b, sampleQuestionIds: b.sampleQuestionIds ? { ...b.sampleQuestionIds } : undefined })),
     );
   }
 
@@ -787,13 +776,13 @@ export class ExamApp {
       const bankId = `bank-${sha1like(`${hub.notebookId}:${rootHPath}:${Date.now()}`).slice(0, 12)}`;
       info = { id: bankId, notebookId: hub.notebookId, rootHPath, name: clean, createdAt: Date.now(), category };
     } else {
-      const notebookId = await this.deps.client.createNotebook(`题库/${clean}`);
+      const notebookId = await this.bridge.createNotebook(`题库/${clean}`);
       info = { id: notebookId, name: clean, createdAt: Date.now(), category };
     }
     const targetNbId = info.notebookId || info.id;
     const prefix = info.rootHPath || "";
     try {
-      await this.deps.client.createDocWithMd(
+      await this.bridge.createDocWithMd(
         targetNbId,
         `${prefix}/首页`,
         `# 题库：${clean}\n\n> 本题库由小驴考试管理。章节文档存放题目与试卷。\n> 可在练习台导入题目，或删除「示例题」文档后自建章节。\n`,
@@ -803,7 +792,7 @@ export class ExamApp {
     }
     // 章节骨架：按官方模板的考点分层示例（47-02 首五分钟任务的最短路径）
     try {
-      const docId = await this.deps.client.createDocWithMd(
+      const docId = await this.bridge.createDocWithMd(
         targetNbId,
         `${prefix}/示例题`,
         `# 示例题\n\n> 体验用：可直接开始练习/转闪卡；正式使用前可整篇删除。\n`,
@@ -814,7 +803,7 @@ export class ExamApp {
         makeQuestion({ type: "judge", stem: "错题连对 2 次后自动移出错题本。", options: [], answer: "对", kp: "示例/机制" }),
         makeQuestion({ type: "fill", stem: "FSRS 调度唯一需要理解的参数是期望____率。", options: [], answer: "保留", kp: "示例/记忆" }),
       ];
-      if (docId) await this.deps.client.appendQuestions(docId, samples);
+      if (docId) await this.bridge.appendQuestions(docId, samples);
     } catch (e) {
       pushDiagError({ source: "小驴考试", message: `示例题初始化未完成：${e instanceof Error ? e.message : String(e)}` });
     }
@@ -895,7 +884,7 @@ export class ExamApp {
         };
         this.banks.push(info);
       } else {
-        const notebookId = await this.deps.client.createNotebook(`题库/${bankName}`);
+        const notebookId = await this.bridge.createNotebook(`题库/${bankName}`);
         info = { id: notebookId, name: bankName, createdAt: Date.now(), category, sampleState: "pending" };
         // 先注册真实笔记本，后续失败可在同一库继续，不会再次新建笔记本。
         this.banks.push(info);
@@ -919,22 +908,22 @@ export class ExamApp {
       const planned = getQuestions().map((q) => ({ ...q, id: plannedIds[q.hash] ??= q.id }));
       // 必须在插题前落盘：请求写入成功但回执丢失、或插件重启时仍可沿用同一身份。
       await this.saveBankRegistry();
-      const kramdown = await this.deps.client.getBlockKramdown(docId);
+      const kramdown = await this.bridge.getBlockKramdown(docId);
       if (!kramdown) throw new Error("未读取到示例题文档原文，请恢复连接后重试");
       const existingIds = new Set(Array.from(kramdown.matchAll(/\bcustom-exam-id="([^"]+)"/g), ([, id]) => id));
       const missing = planned.filter((q) => !existingIds.has(q.id));
       if (missing.length) {
-        const written = await this.deps.client.appendQuestions(docId, missing);
+        const written = await this.bridge.appendQuestions(docId, missing);
         const confirmed = new Set(written.filter((item) => item.blockId).map((item) => item.qid));
         if (missing.some((q) => !confirmed.has(q.id))) {
           // SiYuan may commit every nested row while returning only a partial
           // doOperations list for one insertBlock request. Confirm the source
           // document before reporting an unknown write result or retrying.
-          const afterWrite = await this.deps.client.getBlockKramdown(docId);
+          const afterWrite = await this.bridge.getBlockKramdown(docId);
           const persisted = new Set(Array.from((afterWrite ?? "").matchAll(/\bcustom-exam-id="([^"]+)"/g), ([, id]) => id));
           if (missing.some((q) => !persisted.has(q.id))) throw new Error("未收到全部示例题的写入回执");
         }
-        if (typeof this.deps.client.setExamAttrs === "function") {
+        if (typeof this.bridge.setExamAttrs === "function") {
           for (const { qid, blockId } of written) {
             if (!blockId) continue;
             const pq = missing.find((q) => q.id === qid);
@@ -948,7 +937,7 @@ export class ExamApp {
             if (pq.family) extraAttrs["exam-family"] = JSON.stringify(pq.family);
             if (Object.keys(extraAttrs).length > 0) {
               try {
-                await this.deps.client.setExamAttrs(blockId, extraAttrs);
+                await this.bridge.setExamAttrs(blockId, extraAttrs);
               } catch { /* 容错 */ }
             }
           }
@@ -1010,7 +999,7 @@ export class ExamApp {
             if (qid in reasons) { delete reasons[qid]; changed = true; }
           }
           if (changed) {
-            await this.saves.runLatest(WRONG_REASON_KEY, () => this.deps.storage.save(WRONG_REASON_KEY, reasons));
+            await this.storageGateway.save(WRONG_REASON_KEY, reasons);
             this.wrongReasons = reasons as any;
           }
         }
@@ -1024,7 +1013,7 @@ export class ExamApp {
             if (qid in refs) { delete refs[qid]; changed = true; }
           }
           if (changed) {
-            await this.saves.runLatest("wrongbook/reflections", () => this.deps.storage.save("wrongbook/reflections", refs));
+            await this.storageGateway.save("wrongbook/reflections", refs);
             this.wrongReflections = refs as any;
           }
         }
@@ -1038,7 +1027,7 @@ export class ExamApp {
             if (qid in overlays) { delete overlays[qid]; changed = true; }
           }
           if (changed) {
-            await this.saves.runLatest("wrongbook/overlays", () => this.deps.storage.save("wrongbook/overlays", overlays));
+            await this.storageGateway.save("wrongbook/overlays", overlays);
             this.wrongOverlay = new Map(Object.entries(overlays as any));
           }
         }
@@ -1053,7 +1042,7 @@ export class ExamApp {
             if (qid in copy) { delete copy[qid]; changed = true; }
           }
           if (changed) {
-            await this.saves.runLatest(MATERIAL_QREFS_KEY, () => this.deps.storage.save(MATERIAL_QREFS_KEY, copy));
+            await this.storageGateway.save(MATERIAL_QREFS_KEY, copy);
             this.materialLinkStore = parseLinkStore(copy).store;
           }
         }
@@ -1123,8 +1112,8 @@ export class ExamApp {
     }
     const readDocumentIds = async (docId: string): Promise<string[] | null> => {
       // 旧客户端兼容；当前思源客户端始终提供原文接口。
-      if (typeof this.deps.client.getBlockKramdown !== "function") return null;
-      const raw = await this.deps.client.getBlockKramdown(docId);
+      if (typeof this.bridge.getBlockKramdown !== "function") return null;
+      const raw = await this.bridge.getBlockKramdown(docId);
       if (!raw) throw new Error("未读取到导入文档原文，请恢复连接后重试。");
       return Array.from(raw.matchAll(/\bcustom-exam-id="([^"]+)"/g), ([, id]) => id);
     };
@@ -1157,7 +1146,7 @@ export class ExamApp {
       }
       const pending = qs.filter((q) => !knownIds.has(q.id));
       for (const q of pending) submittedIds.add(q.id);
-      const writtenBlocks = pending.length ? await this.deps.client.appendQuestions(docId, pending) : [];
+      const writtenBlocks = pending.length ? await this.bridge.appendQuestions(docId, pending) : [];
       // 54-01 lite：结构化作答规则随导入写入块属性（custom-exam-answer-spec）——往返不丢；失败不影响题目入库
       // 55-05：主观采分点同理由（custom-exam-rubric），与 answerSpec 共用同一属性写入点
       for (const { qid, blockId } of writtenBlocks) {
@@ -1174,7 +1163,7 @@ export class ExamApp {
         const sourceBlockId = pq?.sourceBlockId;
         if (!spec && !rubric && !studyMeta && !secondaryKps?.length && !occlusion && !family && !sourceBlockId) continue;
         try {
-          await this.deps.client.setExamAttrs(blockId, {
+          await this.bridge.setExamAttrs(blockId, {
             ...(spec ? { "exam-answer-spec": JSON.stringify(spec) } : {}),
             ...(rubric ? { "exam-rubric": JSON.stringify(rubric) } : {}),
             ...(studyMeta ? { "exam-study-meta": JSON.stringify(studyMeta) } : {}),
@@ -1308,7 +1297,7 @@ export class ExamApp {
     // 而真实文档由宿主创建（真机走查实测出现同 hpath 双文档块，写入静默落空）
     const task = (async () => {
       const findExisting = async () => {
-        const existing = await this.deps.client.sql(
+        const existing = await this.bridge.sql(
           `SELECT id FROM blocks WHERE box='${notebookId.replace(/'/g, "''")}' AND hpath='${fullHPath.replace(/'/g, "''")}' AND type='d' ORDER BY updated DESC LIMIT 1`,
         );
         return existing[0]?.id ? String(existing[0].id) : "";
@@ -1323,7 +1312,7 @@ export class ExamApp {
       let lastErr: unknown;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
-          const created = await this.deps.client.createDocWithMd(notebookId, fullHPath, markdown ?? `# ${safeDocTitleFromHPath(fullHPath)}\n\n`);
+          const created = await this.bridge.createDocWithMd(notebookId, fullHPath, markdown ?? `# ${safeDocTitleFromHPath(fullHPath)}\n\n`);
           if (created) {
             this.ensuredDocIds.set(cacheKey, created);
             return created;
@@ -1373,9 +1362,9 @@ export class ExamApp {
     const { notebookId, hpath: fullHPath } = this.qualifyBankHPath(bankId, hpath);
     const cacheKey = `${notebookId}\0${fullHPath}`;
     let existingId = this.ensuredDocIds.get(cacheKey) || "";
-    if (!existingId && typeof this.deps.client.sql === "function") {
+    if (!existingId && typeof this.bridge.sql === "function") {
       try {
-        const rows = await this.deps.client.sql(
+        const rows = await this.bridge.sql(
           `SELECT id FROM blocks WHERE box='${notebookId.replace(/'/g, "''")}' AND hpath='${fullHPath.replace(/'/g, "''")}' AND type='d' ORDER BY updated DESC LIMIT 1`,
         );
         if (rows[0]?.id) existingId = String(rows[0].id);
@@ -1385,16 +1374,16 @@ export class ExamApp {
     }
     if (existingId) {
       this.ensuredDocIds.set(cacheKey, existingId);
-      if (typeof this.deps.client.updateBlock === "function") {
+      if (typeof this.bridge.updateBlock === "function") {
         try {
-          await this.deps.client.updateBlock(existingId, markdown);
+          await this.bridge.updateBlock(existingId, markdown);
         } catch {
           /* 宿主不支持直接 updateBlock 时保留原文档 */
         }
       }
       return existingId;
     }
-    const created = (await this.deps.client.createDocWithMd(notebookId, fullHPath, markdown)) || (await this.ensureDoc(bankId, hpath, markdown));
+    const created = (await this.bridge.createDocWithMd(notebookId, fullHPath, markdown)) || (await this.ensureDoc(bankId, hpath, markdown));
     if (created) this.ensuredDocIds.set(cacheKey, created);
     return created;
   }
@@ -1403,21 +1392,21 @@ export class ExamApp {
     const { notebookId, rootHPath } = this.resolveBankScope(bankId);
     const queryQuestions = () =>
       rootHPath
-        ? this.deps.client.listQuestions(notebookId, rootHPath)
-        : this.deps.client.listQuestions(notebookId);
+        ? this.bridge.listQuestions(notebookId, rootHPath)
+        : this.bridge.listQuestions(notebookId);
     let qs = await queryQuestions();
     if (
       qs.length === 0 &&
       this.kernelOnline &&
       this.banks.some((b) => b.id === bankId) &&
-      typeof (this.deps.client as any).listAllNotebooks === "function" &&
-      typeof (this.deps.client as any).openNotebook === "function"
+      typeof this.bridge.listAllNotebooks === "function" &&
+      typeof this.bridge.openNotebook === "function"
     ) {
       try {
-        const nbs = await (this.deps.client as any).listAllNotebooks();
+        const nbs = await this.bridge.listAllNotebooks();
         const nb = Array.isArray(nbs) ? nbs.find((n: { id: string; closed?: boolean }) => n.id === notebookId) : undefined;
         if (nb?.closed) {
-          await (this.deps.client as any).openNotebook(notebookId);
+          await this.bridge.openNotebook(notebookId);
           for (let i = 0; i < 6; i++) {
             await new Promise((r) => setTimeout(r, 350));
             qs = await queryQuestions();
@@ -1438,7 +1427,7 @@ export class ExamApp {
 
   /** 将单题作答次数、错题状态、错因标签与个人复盘反思同步回写至思源源题块 IAL 属性（离线或无块 ID 时静默跳过） */
   async syncQuestionStudyStateToBlock(qid: string, explicitBlockId?: string): Promise<void> {
-    if (!qid || !this.kernelOnline || typeof this.deps.client.setExamAttrs !== "function") return;
+    if (!qid || !this.kernelOnline || typeof this.bridge.setExamAttrs !== "function") return;
     const blockId = explicitBlockId || this.questionBlockMap.get(qid);
     if (!blockId) return;
     const d = this.derived();
@@ -1460,7 +1449,7 @@ export class ExamApp {
       "exam-reflection": reflection,
     };
     try {
-      await this.deps.client.setExamAttrs(blockId, attrs);
+      await this.bridge.setExamAttrs(blockId, attrs);
     } catch {
       /* 块属性回写尽力而为，不阻断主流程 */
     }
@@ -1481,9 +1470,9 @@ export class ExamApp {
         /* 该库读取失败 → 试下一个 */
       }
     }
-    if (typeof this.deps.client.getBlockAttrs === "function") {
+    if (typeof this.bridge.getBlockAttrs === "function") {
       try {
-        const attrs = await this.deps.client.getBlockAttrs(blockId);
+        const attrs = await this.bridge.getBlockAttrs(blockId);
         targetExamId = attrs["custom-exam-id"] || attrs["exam-id"] || "";
       } catch {
         /* 忽略 */
@@ -1505,14 +1494,14 @@ export class ExamApp {
   // ---------- 章节树（TODO 2.2：notebook→doc→heading 数据源） ----------
   async docTree(bankId: string) {
     const { notebookId, rootHPath } = this.resolveBankScope(bankId);
-    return rootHPath ? this.deps.client.docTree(notebookId, rootHPath) : this.deps.client.docTree(notebookId);
+    return rootHPath ? this.bridge.docTree(notebookId, rootHPath) : this.bridge.docTree(notebookId);
   }
 
   // ---------- 题目编辑（43-01 lite：块菜单「编辑」→ 浏览视图内联表单 → updateBlock 整块重写） ----------
   /** 标记考点（块菜单直通）：写 custom-exam-kp 并同步本地缓存对象 */
   async markQuestionKp(q: Question & { blockId?: string }, kp: string): Promise<void> {
     if (q.blockId && this.kernelOnline) {
-      await this.saves.run(`mark-kp/${q.blockId}`, () => this.deps.client.setExamAttrs(q.blockId!, { "exam-kp": kp }));
+      await this.saves.run(`mark-kp/${q.blockId}`, () => this.bridge.setExamAttrs(q.blockId!, { "exam-kp": kp }));
     }
     q.kp = kp || undefined;
   }
@@ -1574,9 +1563,9 @@ export class ExamApp {
     const oldMarkdown = questionToMarkdown(q);
     try {
       await this.saves.run(`edit-q/${q.blockId}`, () =>
-        this.deps.client.updateBlock(q.blockId, questionToMarkdown(next)),
+        this.bridge.updateBlock(q.blockId, questionToMarkdown(next)),
       );
-      const kd = await this.deps.client.getBlockKramdown(q.blockId);
+      const kd = await this.bridge.getBlockKramdown(q.blockId);
       if (!kd.includes(`exam-id="${q.id}"`) && !kd.includes(`exam-id='${q.id}'`)) {
         throw new Error("编辑读回异常：题目身份（exam-id）丢失");
       }
@@ -1585,7 +1574,7 @@ export class ExamApp {
       // previous markdown before surfacing the error so the UI and host cannot
       // silently diverge.
       try {
-        await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.deps.client.updateBlock(q.blockId, oldMarkdown));
+        await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.bridge.updateBlock(q.blockId, oldMarkdown));
       } catch (rollbackError) {
         throw Object.assign(new Error(`题目编辑失败且回滚失败，请保留当前页面并重载思源后核对：${String(rollbackError)}`), { cause: error });
       }
@@ -1598,13 +1587,13 @@ export class ExamApp {
       next.answerSpec = draft.answerSpec ?? undefined;
       specWasChanged = specChanged(q.answerSpec, draft.answerSpec);
       try {
-        await this.deps.client.setExamAttrs(q.blockId, {
+        await this.bridge.setExamAttrs(q.blockId, {
           "exam-answer-spec": draft.answerSpec ? JSON.stringify(draft.answerSpec) : "",
         });
       } catch (error) {
         // The answer specification changes grading semantics. A successful
         // block write with a failed attribute write is not a valid commit.
-        try { await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.deps.client.updateBlock(q.blockId, oldMarkdown)); }
+        try { await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.bridge.updateBlock(q.blockId, oldMarkdown)); }
         catch (rollbackError) { throw Object.assign(new Error(`答案规格写入失败且回滚失败：${String(rollbackError)}`), { cause: error }); }
         throw Object.assign(new Error(`答案规格写入失败，已恢复编辑前内容：${error instanceof Error ? error.message : String(error)}`), { cause: error });
       }
@@ -1616,11 +1605,11 @@ export class ExamApp {
       specWasChanged = specChanged(q.answerSpec, spec);
       next.answerSpec = spec;
       try {
-        await this.deps.client.setExamAttrs(q.blockId, {
+        await this.bridge.setExamAttrs(q.blockId, {
           "exam-answer-spec": spec ? JSON.stringify(spec) : "",
         });
       } catch (error) {
-        try { await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.deps.client.updateBlock(q.blockId, oldMarkdown)); }
+        try { await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.bridge.updateBlock(q.blockId, oldMarkdown)); }
         catch (rollbackError) { throw Object.assign(new Error(`答案规格写入失败且回滚失败：${String(rollbackError)}`), { cause: error }); }
         throw Object.assign(new Error(`答案规格写入失败，已恢复编辑前内容：${error instanceof Error ? error.message : String(error)}`), { cause: error });
       }
@@ -1628,11 +1617,11 @@ export class ExamApp {
     // 43-01：生命周期状态写块属性
     if (draft.status !== undefined && draft.status !== q.status) {
       try {
-        await this.deps.client.setExamAttrs(q.blockId, {
+        await this.bridge.setExamAttrs(q.blockId, {
           "exam-status": draft.status,
         });
       } catch (error) {
-        try { await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.deps.client.updateBlock(q.blockId, oldMarkdown)); }
+        try { await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.bridge.updateBlock(q.blockId, oldMarkdown)); }
         catch (rollbackError) { throw Object.assign(new Error(`生命周期状态写入失败且回滚失败：${String(rollbackError)}`), { cause: error }); }
         throw Object.assign(new Error(`生命周期状态写入失败，已恢复编辑前内容：${error instanceof Error ? error.message : String(error)}`), { cause: error });
       }
@@ -1701,9 +1690,9 @@ export class ExamApp {
         // Revision history is part of the edit receipt. Roll back the block
         // (and answer spec when applicable) if its durable snapshot fails.
         try {
-          await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.deps.client.updateBlock(q.blockId, oldMarkdown));
+          await this.saves.run(`edit-q-rollback/${q.blockId}`, () => this.bridge.updateBlock(q.blockId, oldMarkdown));
           if (q.type === "fill") {
-            await this.deps.client.setExamAttrs(q.blockId, {
+            await this.bridge.setExamAttrs(q.blockId, {
               "exam-answer-spec": q.answerSpec ? JSON.stringify(q.answerSpec) : "",
             });
           }
@@ -1738,7 +1727,7 @@ export class ExamApp {
       const previous = this.revisionCache;
       this.revisionCache = appendRevision(this.revisionCache, qid, entry);
       try {
-        await this.saves.runLatest(REVISIONS_KEY, () => this.deps.storage.save(REVISIONS_KEY, this.revisionCache));
+        await this.storageGateway.save(REVISIONS_KEY, this.revisionCache);
       } catch (e) {
         this.revisionCache = previous;
         throw e;
@@ -1793,7 +1782,7 @@ export class ExamApp {
     const mergedEventsCount = this.attempts.remapQuestionId(sourceQ.id, targetQ.id);
 
     // 4. 从思源删除重复题块
-    await this.deps.client.removeBlock(sourceQ.blockId);
+    await this.bridge.removeBlock(sourceQ.blockId);
 
     // 5. 立即持久化流水并使派生视图失效
     await this.flush();
@@ -1850,7 +1839,7 @@ export class ExamApp {
       const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
       map[qid] = { status: "archived", at, wrongCount: current?.wrongCount ?? 0 };
       try {
-        await this.saves.runLatest(key, () => this.deps.storage.save(key, map));
+        await this.storageGateway.save(key, map);
         this.wrongOverlay = new Map(Object.entries(map));
         this.invalidate();
       } catch (e) {
@@ -1889,7 +1878,7 @@ export class ExamApp {
         map[qid] = { status, at, wrongCount: current?.wrongCount ?? 0 };
       }
       try {
-        await this.saves.runLatest(key, () => this.deps.storage.save(key, map));
+        await this.storageGateway.save(key, map);
         this.wrongOverlay = new Map(Object.entries(map));
         this.invalidate();
       } catch (e) {
@@ -1915,7 +1904,7 @@ export class ExamApp {
       const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
       map[qid] = { status: "snoozed", at, wrongCount: current?.wrongCount ?? 0, until: at + days * 86_400_000 };
       try {
-        await this.saves.runLatest(key, () => this.deps.storage.save(key, map));
+        await this.storageGateway.save(key, map);
         this.wrongOverlay = new Map(Object.entries(map));
         this.invalidate();
       } catch (e) {
@@ -1961,7 +1950,7 @@ export class ExamApp {
         this.diagnosisDoc = appendDiagnosisToDoc(this.diagnosisDoc, entry);
       }
       try {
-        await this.saves.runLatest(key, () => this.deps.storage.save(key, map));
+        await this.storageGateway.save(key, map);
         this.wrongReflections = map;
       } catch (e) {
         this.wrongReflections = previous;
@@ -1977,10 +1966,10 @@ export class ExamApp {
         .join("\n");
       const noteMd = `{{{row\n${quoted}\n}}}\n{: custom-exam-note-id="${qid}-reflection" custom-exam-note-kind="note"}`;
       let prevNoteBlockId = this.reflectionNoteBlockIds.get(qid);
-      if (!prevNoteBlockId && typeof (this.deps.client as any).querySql === "function") {
+      if (!prevNoteBlockId && typeof this.bridge.querySql === "function") {
         try {
           const safeQid = qid.replace(/'/g, "''");
-          const rows = await (this.deps.client as any).querySql(
+          const rows = await this.bridge.querySql(
             `SELECT id FROM blocks WHERE instr(ial, 'custom-exam-note-id="${safeQid}-reflection"') > 0 LIMIT 1`
           );
           if (Array.isArray(rows) && rows[0]?.id) {
@@ -1990,10 +1979,10 @@ export class ExamApp {
         } catch { /* 忽略查询异常 */ }
       }
       try {
-        if (prevNoteBlockId && typeof this.deps.client.updateBlock === "function") {
-          await this.deps.client.updateBlock(prevNoteBlockId, noteMd);
-        } else if (typeof this.deps.client.appendBlock === "function") {
-          const added = await this.deps.client.appendBlock(blockId, noteMd);
+        if (prevNoteBlockId && typeof this.bridge.updateBlock === "function") {
+          await this.bridge.updateBlock(prevNoteBlockId, noteMd);
+        } else if (typeof this.bridge.appendBlock === "function") {
+          const added = await this.bridge.appendBlock(blockId, noteMd);
           if (Array.isArray(added) && added[0]) {
             this.reflectionNoteBlockIds.set(qid, added[0]);
           } else if (typeof added === "string" && added) {
@@ -2042,7 +2031,7 @@ export class ExamApp {
       const previous = this.wrongReasons;
       map[qid] = { reason, at: this.deps.now?.() ?? Date.now() };
       try {
-        await this.saves.runLatest(WRONG_REASON_KEY, () => this.deps.storage.save(WRONG_REASON_KEY, map));
+        await this.storageGateway.save(WRONG_REASON_KEY, map);
         this.wrongReasons = new Map(Object.entries(map).map(([k, v]) => [k, v.reason as "careless" | "unknown" | "trap"]));
         this.invalidate();
       } catch (e) {
@@ -2093,8 +2082,7 @@ export class ExamApp {
   }
 
   private async saveActions(list: ActionItem[]): Promise<void> {
-    this.assertStorageWritable();
-    await this.saves.runLatest(ACTIONS_KEY, () => this.deps.storage.save(ACTIONS_KEY, list));
+    await this.storageGateway.save(ACTIONS_KEY, list);
   }
 
   /** 加入行动（同 kind+qid 去重）；返回实际新增与跳过数 */
@@ -2179,7 +2167,7 @@ export class ExamApp {
       const now = this.deps.now ?? Date.now;
       const age = now() - (saved.updatedAt || saved.startedAt);
       if (age > DRAFT_DROP_MS) {
-        await this.saves.runLatest(SESSION_KEY, () => this.deps.storage.save(SESSION_KEY, null));
+        await this.storageGateway.save(SESSION_KEY, null);
         return null;
       }
       if (age > DRAFT_HIDE_MS) return null;
@@ -2221,7 +2209,7 @@ export class ExamApp {
     this.assertStorageWritable();
     const s = this.activeSession;
     if (!s) return;
-    if (s.phase === "finished") await this.saves.runLatest(SESSION_KEY, () => this.deps.storage.save(SESSION_KEY, null));
+    if (s.phase === "finished") await this.storageGateway.save(SESSION_KEY, null);
     else {
       // 不直接把可变 state 引用交给存储；下一次答题会改动同一对象。
       const snapshot: SessionState = {
@@ -2231,7 +2219,7 @@ export class ExamApp {
         answered: s.state.answered?.map((a) => ({ ...a })),
         requeued: s.state.requeued ? [...s.state.requeued] : undefined,
       };
-      await this.saves.runLatest(SESSION_KEY, () => this.deps.storage.save(SESSION_KEY, snapshot));
+      await this.storageGateway.save(SESSION_KEY, snapshot);
     }
   }
 
@@ -2240,7 +2228,7 @@ export class ExamApp {
     const previous = this.activeSession;
     this.activeSession = null;
     try {
-      await this.queueStorageWrite(SESSION_KEY, () => this.saves.runLatest(SESSION_KEY, () => this.deps.storage.save(SESSION_KEY, null)));
+      await this.storageGateway.save(SESSION_KEY, null);
     } catch (e) {
       this.activeSession = previous;
       throw e;
@@ -2257,7 +2245,7 @@ export class ExamApp {
       }
     }
     const docId = await this.ensureDoc(bankId, q.kp ? `/${q.kp.split("/")[0]}` : "/手工录入");
-    const writtenBlocks = await this.deps.client.appendQuestions(docId, [q]);
+    const writtenBlocks = await this.bridge.appendQuestions(docId, [q]);
     const blockId = writtenBlocks[0]?.blockId;
     if (blockId) {
       const attrs: Record<string, string> = {
@@ -2286,7 +2274,7 @@ export class ExamApp {
         attrs["exam-source-block"] = q.sourceBlockId;
       }
       try {
-        await this.deps.client.setExamAttrs(blockId, attrs);
+        await this.bridge.setExamAttrs(blockId, attrs);
       } catch { /* 如实降级：读回按旧口径 */ }
     }
     this.invalidate();
@@ -2321,7 +2309,7 @@ export class ExamApp {
       })
       .join("\n");
     const md = `{{{row\n${quoted}\n}}}\n{: custom-exam-note-id="${qid}-n-${Date.now().toString(36)}" custom-exam-note-kind="${kind}"}`;
-    await this.deps.client.appendBlock(resolvedBlockId, md);
+    await this.bridge.appendBlock(resolvedBlockId, md);
   }
 
   /** 收藏切换（写块属性；本地缓存同步更新避免整表刷新） */
@@ -2329,7 +2317,7 @@ export class ExamApp {
     if (!this.kernelOnline) throw new Error("离线：收藏题目需要内核可写");
     const next = !q.fav;
     if (q.blockId) {
-      await this.deps.client.setExamFav(q.blockId, next);
+      await this.bridge.setExamFav(q.blockId, next);
     }
     q.fav = next;
     return next;
@@ -2346,7 +2334,7 @@ export class ExamApp {
     for (const c of changes) {
       try {
         await this.saves.run(`batch-edit/${c.blockId}`, () =>
-          this.deps.client.setExamAttrs(c.blockId, { [BATCH_FIELD_ATTR[c.field]]: c.to }),
+          this.bridge.setExamAttrs(c.blockId, { [BATCH_FIELD_ATTR[c.field]]: c.to }),
         );
         ok++;
       } catch {
@@ -2376,7 +2364,7 @@ export class ExamApp {
     const escRoot = rootHPath.replace(/'/g, "''");
     const hpathCond = rootHPath ? ` AND (hpath='${escRoot}' OR hpath LIKE '${escRoot}/%')` : "";
     // 分页取全量（3.8.6 默认 64 行截断会让大批次静默漏删）；ORDER BY b.id 保证分页全序
-    const rows = await this.deps.client.sqlPaged<{ id?: string }>(
+    const rows = await this.bridge.sqlPaged<{ id?: string }>(
       `SELECT b.id AS id FROM blocks b
        JOIN attributes a ON a.block_id = b.id
        WHERE b.root_id IN (SELECT id FROM blocks WHERE box='${notebookId.replace(/'/g, "''")}' AND type='d'${hpathCond})
@@ -2388,7 +2376,7 @@ export class ExamApp {
       failed = 0;
     for (const id of ids) {
       try {
-        await this.saves.run(`rollback/${id}`, () => this.deps.client.removeBlock(id));
+        await this.saves.run(`rollback/${id}`, () => this.bridge.removeBlock(id));
         deleted++;
       } catch {
         failed++;
@@ -2404,7 +2392,7 @@ export class ExamApp {
     const rows: { key: string; bytes: number; present: boolean; error?: string }[] = [];
     for (const key of KNOWN_STORAGE_KEYS) {
       try {
-        const v = await this.deps.storage.load(key);
+        const v = await this.storageGateway.load(key);
         rows.push({ key, bytes: v === undefined ? 0 : JSON.stringify(v).length, present: v !== undefined });
       } catch (error) {
         // A read error is different from an absent key. Keep it visible so a
@@ -2656,10 +2644,7 @@ export class ExamApp {
 
   private async saveMaterialsRegistry(): Promise<void> {
     await this.ensureTier2Loaded();
-    this.assertStorageWritable();
-    await this.saves.runLatest(MATERIALS_KEY, () =>
-      this.deps.storage.save(MATERIALS_KEY, serializeRegistry(this.materialsRegistry)),
-    );
+    await this.storageGateway.save(MATERIALS_KEY, serializeRegistry(this.materialsRegistry));
   }
 
   /** 文件登记（120-02）：读文件 → 拷入工作区 assets（putFile）→ 注册/归并位置。
@@ -2674,7 +2659,7 @@ export class ExamApp {
     const guard = canCopyIntoAssets(file.size);
     if (!guard.ok) throw new Error(guard.reason ?? "文件不可拷入");
     const path = assetsPathFor(file.name);
-    await this.deps.client.putFile(path, file);
+    await this.bridge.putFile(path, file);
     const kind = kindFromFileName(file.name);
     const title = meta.title?.trim() || file.name.replace(/\.[^.]+$/, "");
     const result = registerMaterial(
@@ -2747,7 +2732,7 @@ export class ExamApp {
       for (const loc of material.locations) {
         if (loc.kind !== "assets") continue;
         try {
-          await this.deps.client.removeFile(loc.path);
+          await this.bridge.removeFile(loc.path);
         } catch { /* 附件已不在/删除失败：登记移除不受影响，UI 说明保留可能 */ }
       }
     }
@@ -2765,7 +2750,7 @@ export class ExamApp {
     if (questionsOfMaterial(this.materialLinkStore, materialId).length) {
       this.materialLinkStore = dropMaterialLinks(this.materialLinkStore, materialId);
       try {
-        await this.saves.runLatest(MATERIAL_QREFS_KEY, () => this.deps.storage.save(MATERIAL_QREFS_KEY, serializeLinkStore(this.materialLinkStore)));
+        await this.storageGateway.save(MATERIAL_QREFS_KEY, serializeLinkStore(this.materialLinkStore));
       } catch (e) {
         this.materialLinkStore = previousLinks;
         this.materialsRegistry = previousRegistry;
@@ -2782,10 +2767,7 @@ export class ExamApp {
 
   private async saveMaterialNotes(): Promise<void> {
     await this.ensureTier2Loaded();
-    this.assertStorageWritable();
-    await this.saves.runLatest(MATERIAL_NOTES_KEY, () =>
-      this.deps.storage.save(MATERIAL_NOTES_KEY, serializeNoteStore(this.materialNoteStore)),
-    );
+    await this.storageGateway.save(MATERIAL_NOTES_KEY, serializeNoteStore(this.materialNoteStore));
   }
 
   /** 新增笔记（绑定 materialId+revision；离线也可写——纯插件存储，不动原件） */
@@ -2840,7 +2822,7 @@ export class ExamApp {
     const previous = this.materialLinkStore;
     this.materialLinkStore = r.store;
     try {
-      await this.saves.runLatest(MATERIAL_QREFS_KEY, () => this.deps.storage.save(MATERIAL_QREFS_KEY, serializeLinkStore(this.materialLinkStore)));
+      await this.storageGateway.save(MATERIAL_QREFS_KEY, serializeLinkStore(this.materialLinkStore));
     } catch (e) {
       this.materialLinkStore = previous;
       throw e;
@@ -2857,7 +2839,7 @@ export class ExamApp {
     const previous = this.materialLinkStore;
     this.materialLinkStore = r.store;
     try {
-      await this.saves.runLatest(MATERIAL_QREFS_KEY, () => this.deps.storage.save(MATERIAL_QREFS_KEY, serializeLinkStore(this.materialLinkStore)));
+      await this.storageGateway.save(MATERIAL_QREFS_KEY, serializeLinkStore(this.materialLinkStore));
     } catch (e) {
       this.materialLinkStore = previous;
       throw e;
@@ -2878,7 +2860,7 @@ export class ExamApp {
     const previous = this.misdiagnosisStore;
     this.misdiagnosisStore = addMisdiagnosis(this.misdiagnosisStore, rec);
     try {
-      await this.saves.runLatest(MISDIAGNOSIS_KEY, () => this.deps.storage.save(MISDIAGNOSIS_KEY, serializeMisdiagnosis(this.misdiagnosisStore)));
+      await this.storageGateway.save(MISDIAGNOSIS_KEY, serializeMisdiagnosis(this.misdiagnosisStore));
     } catch (e) {
       this.misdiagnosisStore = previous;
       throw e;
@@ -2893,7 +2875,7 @@ export class ExamApp {
     const previous = this.misdiagnosisStore;
     this.misdiagnosisStore = markAdopted(this.misdiagnosisStore, qid, this.deps.now?.() ?? Date.now());
     try {
-      await this.saves.runLatest(MISDIAGNOSIS_KEY, () => this.deps.storage.save(MISDIAGNOSIS_KEY, serializeMisdiagnosis(this.misdiagnosisStore)));
+      await this.storageGateway.save(MISDIAGNOSIS_KEY, serializeMisdiagnosis(this.misdiagnosisStore));
     } catch (e) {
       this.misdiagnosisStore = previous;
       throw e;
@@ -2924,7 +2906,7 @@ export class ExamApp {
     const previous = this.syllabus;
     this.syllabus = { v: 1, meta, roots, importedAt: this.deps.now?.() ?? Date.now() };
     try {
-      await this.saves.runLatest(SYLLABUS_KEY, () => this.deps.storage.save(SYLLABUS_KEY, serializeSyllabus(this.syllabus)));
+      await this.storageGateway.save(SYLLABUS_KEY, serializeSyllabus(this.syllabus));
     } catch (e) {
       this.syllabus = previous;
       throw e;
@@ -2947,9 +2929,7 @@ export class ExamApp {
     const previous = this.kpRelations;
     this.kpRelations = { v: 1, relations: [...relations] };
     try {
-      await this.saves.runLatest(KP_RELATIONS_KEY, () =>
-        this.deps.storage.save(KP_RELATIONS_KEY, serializeRelations(this.kpRelations)),
-      );
+      await this.storageGateway.save(KP_RELATIONS_KEY, serializeRelations(this.kpRelations));
     } catch (e) {
       this.kpRelations = previous;
       throw e;
@@ -2998,7 +2978,7 @@ export class ExamApp {
     const cleared = new Set<string>();
     for (const key of KNOWN_STORAGE_KEYS) {
       try {
-        await this.queueStorageWrite(key, () => this.saves.runLatest(key, () => this.deps.storage.save(key, null)));
+        await this.storageGateway.save(key, null);
         receipts.push({ key, ok: true });
         cleared.add(key);
       } catch {
@@ -3045,7 +3025,7 @@ export class ExamApp {
       }
       try {
         await this.saves.run(`answer-update/${target.blockId}`, () =>
-          this.deps.client.setExamAttrs(target.blockId, {
+          this.bridge.setExamAttrs(target.blockId, {
             "exam-answer": u.q.answer,
             "exam-analysis": u.q.analysis ?? "",
             ...(u.q.alt?.length ? { "exam-alt": u.q.alt.join("|") } : {}),
@@ -3116,12 +3096,12 @@ export class ExamApp {
     const writeOrUpdateReportBlock = async (docId: string) => {
       const reportKey = `${docId}\0${ymd}\0${bankId}`;
       let existingBlockId = this.dailyReportBlockIds.get(reportKey);
-      if (!existingBlockId && typeof (this.deps.client as any).querySql === "function") {
+      if (!existingBlockId && typeof this.bridge.querySql === "function") {
         try {
           const safeDocId = docId.replace(/'/g, "''");
           const safeYmd = ymd.replace(/'/g, "''");
           const safeBankId = bankId.replace(/'/g, "''");
-          const rows = await (this.deps.client as any).querySql(
+          const rows = await this.bridge.querySql(
             `SELECT id FROM blocks WHERE root_id = '${safeDocId}' AND instr(ial, 'custom-exam-report-date="${safeYmd}"') > 0 AND instr(ial, 'custom-exam-bank="${safeBankId}"') > 0 LIMIT 1`
           );
           if (Array.isArray(rows) && rows[0]?.id) {
@@ -3130,16 +3110,16 @@ export class ExamApp {
           }
         } catch { /* 忽略查询异常 */ }
       }
-      if (existingBlockId && typeof this.deps.client.updateBlock === "function") {
+      if (existingBlockId && typeof this.bridge.updateBlock === "function") {
         try {
-          await this.saves.run(`daily-report/${ymd}`, () => this.deps.client.updateBlock(existingBlockId, md));
+          await this.saves.run(`daily-report/${ymd}`, () => this.bridge.updateBlock(existingBlockId, md));
           return;
         } catch {
           // 若用户在思源日记中删除了原战报块，清理失效缓存并自动回落到下方 appendBlock 重建
           this.dailyReportBlockIds.delete(reportKey);
         }
       }
-      const res = await this.saves.run(`daily-report/${ymd}`, () => this.deps.client.appendBlock(docId, md));
+      const res = await this.saves.run(`daily-report/${ymd}`, () => this.bridge.appendBlock(docId, md));
       const newBlockId = Array.isArray(res) ? res[0] : typeof res === "string" ? res : "";
       if (newBlockId) {
         this.dailyReportBlockIds.set(reportKey, newBlockId);
@@ -3151,16 +3131,16 @@ export class ExamApp {
       const { findTodayDailyNoteDocId } = await import("./libs/lv-notice-kit");
       let docId = await findTodayDailyNoteDocId().catch(() => null);
       if (!docId) {
-        const allNbs = await this.deps.client.listNotebooks();
+        const allNbs = await this.bridge.listNotebooks();
         const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
         const dailyNb = allNbs.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
           ?? allNbs.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
           ?? allNbs.find((n) => !isExcluded(n.name));
         if (dailyNb?.id) {
-          docId = await this.deps.client.createDailyNote(dailyNb.id).catch(() => null);
+          docId = await this.bridge.createDailyNote(dailyNb.id).catch(() => null);
         }
         if (!docId) {
-          docId = await this.deps.client.createDailyNote().catch(() => null);
+          docId = await this.bridge.createDailyNote().catch(() => null);
         }
       }
       if (docId) {
@@ -3193,7 +3173,7 @@ export class ExamApp {
         totalCalls: (v?.totalCalls ?? 0) + calls,
         last: { channelId, tokens, calls, at: this.deps.now?.() ?? Date.now() },
       };
-      await this.saves.runLatest("ai/usage", () => this.deps.storage.save("ai/usage", log));
+      await this.storageGateway.save("ai/usage", log);
     });
   }
 
@@ -3204,7 +3184,7 @@ export class ExamApp {
 
   // ---------- 题库包分享（v1.0；.sy.zip 原生格式） ----------
   async exportBankSyZip(bankId: string): Promise<{ zipPath: string; filename: string }> {
-    const { zipPath } = await this.deps.client.exportNotebookSy(bankId);
+    const { zipPath } = await this.bridge.exportNotebookSy(bankId);
     const filename = decodeURIComponent(zipPath.split("/").pop() ?? "bank.sy.zip");
     return { zipPath, filename };
   }
@@ -3213,8 +3193,8 @@ export class ExamApp {
    *  上传 .sy.zip → 扫描笔记本 → 自动登记「题库/」命名空间的新库（已知 id 与非题库笔记本不收），
    *  返回本次登记的名称列表（空=无新库，可能为同名覆盖导入）。浏览器/桌面同路径，不依赖 File.path */
   async importBankSyZip(file: Blob, filename = "bank.sy.zip"): Promise<{ registered: string[] }> {
-    await this.deps.client.importSyUpload(file, filename);
-    const all = await this.deps.client.listNotebooks();
+    await this.bridge.importSyUpload(file, filename);
+    const all = await this.bridge.listNotebooks();
     const known = new Set(this.banks.map((b) => b.id));
     const registered: string[] = [];
     for (const nb of all) {
@@ -3239,7 +3219,7 @@ export class ExamApp {
     await this.queueStorageWrite("estimate/history", async () => {
       const list = await this.loadAux<(typeof rec)[]>("estimate/history");
       const next = [...(list ?? []), { ...rec, at: this.deps.now?.() ?? Date.now() }].slice(-20);
-      await this.saves.runLatest("estimate/history", () => this.deps.storage.save("estimate/history", next));
+      await this.storageGateway.save("estimate/history", next);
     });
   }
 
@@ -3265,7 +3245,7 @@ export class ExamApp {
       currentEnter: snap.currentEnter ? { ...snap.currentEnter } : snap.currentEnter,
       qVersions: snap.qVersions ? { ...snap.qVersions } : snap.qVersions,
     };
-    const write = this.mockRunSaveTail.then(() => this.saves.runLatest(MOCK_RUN_KEY, () => this.deps.storage.save(MOCK_RUN_KEY, snapshot)));
+    const write = this.mockRunSaveTail.then(() => this.storageGateway.save(MOCK_RUN_KEY, snapshot));
     this.mockRunSaveTail = write.catch(() => undefined);
     await write;
   }
@@ -3284,7 +3264,7 @@ export class ExamApp {
     this.assertStorageWritable();
     const clear = this.mockRunSaveTail.then(async () => {
       this.saves.clear(MOCK_RUN_KEY);
-      await this.saves.runLatest(MOCK_RUN_KEY, () => this.deps.storage.save(MOCK_RUN_KEY, null));
+      await this.storageGateway.save(MOCK_RUN_KEY, null);
     });
     this.mockRunSaveTail = clear.catch(() => undefined);
     await clear;
@@ -3300,7 +3280,7 @@ export class ExamApp {
       const hms = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
       const hpath = `/导出/模考成绩单 ${ymd}-${hms}`;
       const { notebookId, hpath: fullHPath } = this.qualifyBankHPath(bankId, hpath);
-      return (await this.deps.client.createDocWithMd(notebookId, fullHPath, md)) || (await this.ensureDoc(bankId, hpath, md));
+      return (await this.bridge.createDocWithMd(notebookId, fullHPath, md)) || (await this.ensureDoc(bankId, hpath, md));
     });
   }
 
@@ -3321,7 +3301,7 @@ export class ExamApp {
     if (!docId) {
       let targetNotebook = notebookId;
       if (!targetNotebook) {
-        const notebooks = await this.deps.client.listNotebooks();
+        const notebooks = await this.bridge.listNotebooks();
         const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
         const preferredNb = notebooks.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
           ?? notebooks.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
@@ -3330,15 +3310,15 @@ export class ExamApp {
         targetNotebook = preferredNb?.id;
       }
       if (targetNotebook) {
-        docId = await this.deps.client.createDailyNote(targetNotebook).catch(() => null);
+        docId = await this.bridge.createDailyNote(targetNotebook).catch(() => null);
       }
       if (!docId) {
-        docId = await this.deps.client.createDailyNote().catch(() => null);
+        docId = await this.bridge.createDailyNote().catch(() => null);
       }
     }
     if (!docId) throw new Error("未能定位或创建今日日记文档");
     await withDocLock(docId, async () => {
-      await this.deps.client.appendBlock(docId!, markdown);
+      await this.bridge.appendBlock(docId!, markdown);
     });
     return { docId };
   }
@@ -3473,7 +3453,7 @@ export class ExamApp {
       if (existing >= 0) list[existing] = rec;
       else list.push(rec);
       while (list.length > 200) list.shift();
-      await this.saves.runLatest(MOCK_RESULTS_KEY, () => this.deps.storage.save(MOCK_RESULTS_KEY, list));
+      await this.storageGateway.save(MOCK_RESULTS_KEY, list);
     });
   }
 
@@ -3488,13 +3468,13 @@ export class ExamApp {
     const full = deckNameForBank(bankName);
     const cached = this.deckNameCache.get(full);
     if (cached && Date.now() - cached.ts < 60_000) return cached.id;
-    const decks = await this.deps.client.getRiffDecks();
+    const decks = await this.bridge.getRiffDecks();
     const found = decks.find((d) => d.name === full);
     if (found) {
       this.deckNameCache.set(full, { id: found.id, ts: Date.now() });
       return found.id;
     }
-    const createdId = await this.deps.client.createRiffDeck(full);
+    const createdId = await this.bridge.createRiffDeck(full);
     this.deckNameCache.set(full, { id: createdId, ts: Date.now() });
     return createdId;
   }
@@ -3513,7 +3493,7 @@ export class ExamApp {
       const { notebookId, hpath } = this.qualifyBankHPath(bankId, "/学习闪卡");
       let docId: string | undefined;
       try {
-        const rows = await this.deps.client.sql<{ id: string }>(
+        const rows = await this.bridge.sql<{ id: string }>(
           `SELECT id FROM blocks WHERE box = '${notebookId.replace(/'/g, "''")}' AND hpath = '${hpath.replace(/'/g, "''")}' AND type = 'd' LIMIT 1`,
         );
         docId = rows[0]?.id;
@@ -3522,7 +3502,7 @@ export class ExamApp {
       }
       if (!docId) {
         try {
-          docId = await this.deps.client.createDocWithMd(
+          docId = await this.bridge.createDocWithMd(
             notebookId,
             hpath,
             "# 学习闪卡册\n\n> 本卡册由小驴考试自动生成（卡片与题目）。正面思考，背面核对，已送入 FSRS 间隔重复卡包。\n",
@@ -3536,9 +3516,9 @@ export class ExamApp {
         // 使用 questionToFlashCardMarkdown 将每道题目转换为具有完美遮挡与答案解析的列表项卡片
         const markdown = questions.map((q) => questionToFlashCardMarkdown(q)).join("\n\n");
         try {
-          const newBlockIds = await this.deps.client.appendBlock(docId, markdown);
+          const newBlockIds = await this.bridge.appendBlock(docId, markdown);
           if (newBlockIds.length) {
-            await this.deps.client.addRiffCards(deckId, newBlockIds);
+            await this.bridge.addRiffCards(deckId, newBlockIds);
             return questions.length;
           }
         } catch (e) {
@@ -3550,7 +3530,7 @@ export class ExamApp {
     // 离线或降级路径：使用原题块 ID 送入卡包
     const blockIds = questions.map((q) => q.blockId).filter((s): s is string => !!s);
     if (!blockIds.length) return 0;
-    await this.deps.client.addRiffCards(deckId, blockIds);
+    await this.bridge.addRiffCards(deckId, blockIds);
     return blockIds.length;
   }
 
@@ -3567,13 +3547,13 @@ export class ExamApp {
     const { notebookId, hpath } = this.qualifyBankHPath(bankId, "/AI 闪卡");
     let docId: string | undefined;
     try {
-      const rows = await this.deps.client.sql<{ id: string }>(
+      const rows = await this.bridge.sql<{ id: string }>(
         `SELECT id FROM blocks WHERE box = '${notebookId.replace(/'/g, "''")}' AND hpath = '${hpath.replace(/'/g, "''")}' AND type = 'd' LIMIT 1`,
       );
       docId = rows[0]?.id;
     } catch { /* 查询失败走新建路径 */ }
     if (!docId) {
-      docId = await this.deps.client.createDocWithMd(
+      docId = await this.bridge.createDocWithMd(
         notebookId,
         hpath,
         "# AI 闪卡\n\n> 由错因/解析生成的最小卡候选（116-03）。删除本文档不影响题目与作答流水。\n",
@@ -3581,9 +3561,9 @@ export class ExamApp {
     }
     if (!docId) throw new Error("无法创建「AI 闪卡」文档");
     const markdown = cards.map((c) => `- 【AI·${c.type}】${c.front}\n  → ${c.back}（来源：${c.source}）`).join("\n");
-    const blockIds = await this.deps.client.appendBlock(docId, markdown);
+    const blockIds = await this.bridge.appendBlock(docId, markdown);
     if (!blockIds.length) throw new Error("卡块写入失败（内核未返回块 id）");
-    await this.deps.client.addRiffCards(deckId, blockIds);
+    await this.bridge.addRiffCards(deckId, blockIds);
     return { blockIds };
   }
 
@@ -3599,7 +3579,7 @@ export class ExamApp {
       }
       const deckId = await this.ensureDeck(bankName);
       if (!deckId) return [];
-      const cards = await this.deps.client.getDueCards(deckId);
+      const cards = await this.bridge.getDueCards(deckId);
       const due = new Set(cards.map((c) => String((c as { blockID?: string }).blockID ?? "")).filter(Boolean));
       this.dueCardsCache.set(name, { due, ts: now });
       if (!due.size) return [];
@@ -3642,11 +3622,11 @@ export class ExamApp {
     if (q.blockId && this.kernelOnline && rating != null) {
       try {
         deckId = await this.ensureDeck(bankName);
-        const ids = await this.deps.client.getCardIDsByBlockIDs([q.blockId], deckId);
+        const ids = await this.bridge.getCardIDsByBlockIDs([q.blockId], deckId);
         cardId = ids.get(q.blockId) ?? "";
         if (cardId) {
           hasCard = true;
-          await this.deps.client.reviewRiffCard(cardId, deckId, rating);
+          await this.bridge.reviewRiffCard(cardId, deckId, rating);
           writeResult = "ok";
         }
       } catch (e) {
@@ -3696,7 +3676,7 @@ export class ExamApp {
 
   /** 查询圈题：执行思源 SQL，把结果块中属于本题库的题挑出来（TODO 26.1 增补） */
   async queryQuestions(bankId: string, stmt: string): Promise<(Question & { blockId: string })[]> {
-    const rows = await this.deps.client.sql<Record<string, string>>(stmt);
+    const rows = await this.bridge.sql<Record<string, string>>(stmt);
     const ids = new Set(rows.map((r) => String(r.id ?? r.block_id ?? r.blockId ?? "")).filter(Boolean));
     if (!ids.size) return [];
     const all = await this.listQuestions(bankId);
@@ -3720,7 +3700,7 @@ export class ExamApp {
     try {
       const { renderMathDiagramsInText } = await import("./core/mathDiagram");
       const stemWithDiagrams = renderMathDiagramsInText(q.stem);
-      const raw = await this.deps.client.renderMarkdown(stemWithDiagrams);
+      const raw = await this.bridge.renderMarkdown(stemWithDiagrams);
       // P0-07：题干来自导入（不可信源），内核 md2html 透传裸 HTML——渲染产物必须过白名单
       const html = sanitizeRichHtml(raw);
       if (this.renderCache.size >= ExamApp.MAX_RENDER_CACHE) {
@@ -3871,7 +3851,7 @@ export class ExamApp {
     const prevStatus = q.status;
     q.status = targetStatus;
     try {
-      await this.deps.client.setExamAttrs(q.blockId, { "exam-status": targetStatus });
+      await this.bridge.setExamAttrs(q.blockId, { "exam-status": targetStatus });
       await this.appendRevision(q.id, {
         ts: this.deps.now?.() ?? Date.now(),
         answer: q.answer,
@@ -3902,7 +3882,7 @@ export class ExamApp {
     if (!this.kernelOnline) throw new Error("离线：标记争议需要内核可写");
     const dispute = createDisputeRecord(reason, note, this.deps.now?.() ?? Date.now());
     q.dispute = dispute;
-    await this.deps.client.setExamAttrs(q.blockId, {
+    await this.bridge.setExamAttrs(q.blockId, {
       "exam-dispute": JSON.stringify(dispute),
     });
     try {
@@ -3932,7 +3912,7 @@ export class ExamApp {
     if (!q.dispute) return q;
     const resolved = resolveDisputeRecord(q.dispute, resolution, this.deps.now?.() ?? Date.now());
     q.dispute = resolved;
-    await this.deps.client.setExamAttrs(q.blockId, {
+    await this.bridge.setExamAttrs(q.blockId, {
       "exam-dispute": JSON.stringify(resolved),
     });
     try {
@@ -3957,7 +3937,7 @@ export class ExamApp {
   async clearQuestionDispute(q: Question & { blockId: string }): Promise<Question> {
     if (!this.kernelOnline) throw new Error("离线：清除争议需要内核可写");
     delete q.dispute;
-    await this.deps.client.setExamAttrs(q.blockId, {
+    await this.bridge.setExamAttrs(q.blockId, {
       "exam-dispute": "",
     });
     this.invalidate();
@@ -3987,7 +3967,7 @@ export class ExamApp {
     const nextList = Array.from(currentTags);
     q.userTags = nextList.length > 0 ? nextList : undefined;
 
-    await this.deps.client.setExamAttrs(q.blockId, {
+    await this.bridge.setExamAttrs(q.blockId, {
       "exam-tags": nextList.join(","),
     });
     this.invalidate();
@@ -4058,7 +4038,7 @@ export class ExamApp {
     if (!this.kernelOnline) {
       throw new Error("思源内核离线，无法执行 OCR 识别。");
     }
-    const ocrData = await this.deps.client.assetOcr(assetPath);
+    const ocrData = await this.bridge.assetOcr(assetPath);
     return this.parseOcrTextToQuestion(ocrData.text, {
       fallbackSource: assetPath,
       ...options,
@@ -4073,7 +4053,7 @@ export class ExamApp {
     if (!this.kernelOnline) {
       throw new Error("思源内核离线，无法上传图片或执行 OCR 识别。");
     }
-    const assetPath = await this.deps.client.uploadAsset(file, filename);
+    const assetPath = await this.bridge.uploadAsset(file, filename);
     return this.ocrAndParseQuestion(assetPath, options);
   }
 
@@ -4278,7 +4258,7 @@ export class ExamApp {
       : `WHERE type='d' AND ${excludeDerived}`;
     const sql = `SELECT id, content, hpath, box FROM blocks ${whereClause} ORDER BY updated DESC LIMIT 100`;
     try {
-      const rows = await this.deps.client.sql<Record<string, string>>(sql);
+      const rows = await this.bridge.sql<Record<string, string>>(sql);
       return rows.map((r) => ({
         id: String(r.id ?? ""),
         title: String(r.content ?? "").trim() || "未命名文档",
@@ -4291,12 +4271,12 @@ export class ExamApp {
   }
 
   async importFromSiyuanDoc(docId: string, options?: import("./core/siyuanDocImporter").SiyuanImportOptions): Promise<import("./importer/pipeline").ImportReport> {
-    const docRes = await this.deps.client.exportDocMarkdown(docId);
+    const docRes = await this.bridge.exportDocMarkdown(docId);
     const rawMd = docRes.content || "";
     let title = docRes.title || "思源文档";
     let hpath = "";
     try {
-      const rows = await this.deps.client.sql<Record<string, string>>(
+      const rows = await this.bridge.sql<Record<string, string>>(
         `SELECT content, hpath FROM blocks WHERE id='${docId.replace(/'/g, "''")}' LIMIT 1`,
       );
       if (rows[0]) {
@@ -4315,8 +4295,8 @@ export class ExamApp {
     const batchItems: import("./core/siyuanDocImporter").SiyuanDocBatchItem[] = [];
     for (const id of docIds) {
       try {
-        const docRes = await this.deps.client.exportDocMarkdown(id);
-        const rows = await this.deps.client.sql<Record<string, string>>(
+        const docRes = await this.bridge.exportDocMarkdown(id);
+        const rows = await this.bridge.sql<Record<string, string>>(
           `SELECT content, hpath FROM blocks WHERE id='${id.replace(/'/g, "''")}' LIMIT 1`,
         );
         batchItems.push({
@@ -4337,7 +4317,7 @@ export class ExamApp {
     if (!cleanTag) return [];
     const sql = `SELECT id, content, root_id, hpath FROM blocks WHERE type IN ('p', 'l', 'i', 'h', 'tb', 's') AND content LIKE '%#${cleanTag}%' AND hpath NOT LIKE '/小驴考试/%' ORDER BY updated DESC LIMIT 150`;
     try {
-      const rows = await this.deps.client.sql<Record<string, string>>(sql);
+      const rows = await this.bridge.sql<Record<string, string>>(sql);
       return rows.map((r) => ({
         id: String(r.id ?? ""),
         content: String(r.content ?? "").trim(),
@@ -4353,7 +4333,7 @@ export class ExamApp {
     if (!this.kernelOnline) return [];
     const sql = `SELECT id, content, root_id, hpath FROM blocks WHERE (ial LIKE '%custom-riff-decks%' OR ial LIKE '%custom-card-%') AND hpath NOT LIKE '/小驴考试/%' ORDER BY updated DESC LIMIT 150`;
     try {
-      const rows = await this.deps.client.sql<Record<string, string>>(sql);
+      const rows = await this.bridge.sql<Record<string, string>>(sql);
       return rows.map((r) => ({
         id: String(r.id ?? ""),
         content: String(r.content ?? "").trim(),
@@ -4376,7 +4356,7 @@ export class ExamApp {
     if (!this.kernelOnline) throw new Error("思源内核离线，无法写入文档。");
     const { formatQuestionForNoteEmbed } = await import("./core/siyuanSyncDoc");
     const md = formatQuestionForNoteEmbed(q);
-    return this.deps.client.appendBlock(docId, md);
+    return this.bridge.appendBlock(docId, md);
   }
 
   async syncBankToSiyuanDoc(bankId?: string): Promise<{ docId: string; title: string; hpath: string }> {
@@ -4487,7 +4467,7 @@ export class ExamApp {
    * 当用户在思源笔记正文中勾选 [- [x]] 某个任务块时，将插件内对应 action 状态标记为 "done"
    */
   async syncActionsFromDoc(bankId?: string): Promise<{ syncedCount: number }> {
-    if (!this.kernelOnline || typeof this.deps.client.sql !== "function") {
+    if (!this.kernelOnline || typeof this.bridge.sql !== "function") {
       return { syncedCount: 0 };
     }
     const targetBank = bankId || this.listBanks()[0]?.id;
@@ -4497,7 +4477,7 @@ export class ExamApp {
     let docId = this.ensuredDocIds.get(`${notebookId}\0${hpath}`) || this.ensuredDocIds.get(`${targetBank}:/小驴考试/03 备考行动与复盘日志`);
     if (!docId) {
       try {
-        const rows = await this.deps.client.sql<{ id: string }>(
+        const rows = await this.bridge.sql<{ id: string }>(
           `SELECT id FROM blocks WHERE box='${notebookId.replace(/'/g, "''")}' AND hpath='${hpath.replace(/'/g, "''")}' AND type='d' LIMIT 1`,
         );
         if (Array.isArray(rows) && rows[0]?.id) {
@@ -4512,7 +4492,7 @@ export class ExamApp {
 
     let taskBlocks: Array<{ id: string; root_id: string; markdown?: string; content?: string; ial?: string; subtype?: string }>;
     try {
-      taskBlocks = await this.deps.client.sql(
+      taskBlocks = await this.bridge.sql(
         `SELECT id, root_id, markdown, content, ial, subtype FROM blocks WHERE root_id='${docId.replace(/'/g, "''")}' AND ial LIKE '%custom-exam-act-id=%'`,
       );
     } catch {

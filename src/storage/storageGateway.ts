@@ -11,6 +11,7 @@ export class StorageGateway {
   readonly saves: SaveGate;
   /** 本地存储按键串行化：读改写操作不能互相覆盖（保留最后一次完整快照） */
   private readonly storageWriteTails = new Map<string, Promise<void>>();
+  private readonly activeKeys = new Set<string>();
   /** 读取失败与“键不存在”必须区分；出现读取错误时阻止后续写入覆盖未知的磁盘数据。 */
   readonly storageReadErrors = new Map<string, string>();
 
@@ -54,9 +55,9 @@ export class StorageGateway {
   }
 
   /**
-   * UI 与辅助数据统一经由同一读写门控读取
+   * 统一读取门控（Tier1 / Tier2 / 辅助数据通用）
    */
-  async loadAux<T>(key: string): Promise<T | undefined> {
+  async load<T>(key: string): Promise<T | undefined> {
     try {
       const value = (await this.storage.load(key)) as T | undefined;
       this.storageReadErrors.delete(key);
@@ -68,22 +69,57 @@ export class StorageGateway {
   }
 
   /**
-   * UI 与辅助数据统一经由同一读写门控写入
+   * 统一写入门控（Tier1 / Tier2 / 辅助数据通用），全量入 queueStorageWrite 与 saves.runLatest
    */
-  async saveAux<T>(key: string, value: T | null): Promise<void> {
+  async save<T>(key: string, value: T | null): Promise<void> {
     if (this.storageReadErrors.has(key)) {
-      throw new Error(`辅助数据 [${key}] 读取失败，已暂停覆盖写入；请重载思源后重试。`);
+      throw new Error(`存储数据 [${key}] 读取失败，已暂停覆盖写入；请重载思源后重试。`);
     }
     this.assertStorageWritable();
     await this.queueStorageWrite(key, () => this.saves.runLatest(key, () => this.storage.save(key, value)));
   }
 
   /**
+   * UI 与辅助数据统一经由同一读写门控读取
+   */
+  async loadAux<T>(key: string): Promise<T | undefined> {
+    return this.load<T>(key);
+  }
+
+  /**
+   * UI 与辅助数据统一经由同一读写门控写入
+   */
+  async saveAux<T>(key: string, value: T | null): Promise<void> {
+    return this.save<T>(key, value);
+  }
+
+  /**
+   * 创建受网关全量治理的 StorageAdapter（供 AttemptLog 等子系统接入，确保写操作 100% 纳入网关锁与排空）
+   */
+  createAdapter(): StorageAdapter {
+    return {
+      load: async (key: string) => this.load(key),
+      save: async (key: string, value: unknown) => this.save(key, value),
+    };
+  }
+
+  /**
    * 将同一键的读改写操作排队；失败不会阻塞后续重试，也不会让旧快照覆盖新快照。
+   * 支持可重入写操作（在已有该 key 的写操作中调用直接执行，防止死锁）。
    */
   queueStorageWrite(key: string, fn: () => Promise<void>): Promise<void> {
+    if (this.activeKeys.has(key)) {
+      return fn();
+    }
     const prev = this.storageWriteTails.get(key) ?? Promise.resolve();
-    const next = prev.catch(() => undefined).then(fn);
+    const next = prev.catch(() => undefined).then(async () => {
+      this.activeKeys.add(key);
+      try {
+        await fn();
+      } finally {
+        this.activeKeys.delete(key);
+      }
+    });
     this.storageWriteTails.set(key, next);
     const cleanup = () => {
       if (this.storageWriteTails.get(key) === next) {

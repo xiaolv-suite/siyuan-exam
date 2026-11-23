@@ -158,26 +158,22 @@ if (pkg.version !== pluginJson.version) {
   console.error(`  漂移: package.json=${pkg.version} vs plugin.json=${pluginJson.version}`);
 }
 
-// 11. madge 循环依赖跨平台 JSON 守卫（S0 防腐）
-const { spawnSync } = await import("node:child_process");
-const madgeCmd = process.platform === "win32" ? "cmd.exe" : "npx";
-const madgeArgs = process.platform === "win32"
-  ? ["/c", "npx", "madge", "--circular", "--extensions", "ts,js,svelte", "--json", "src/"]
-  : ["madge", "--circular", "--extensions", "ts,js,svelte", "--json", "src/"];
-const madgeRes = spawnSync(madgeCmd, madgeArgs, {
-  cwd: process.cwd(),
-  encoding: "utf8",
-  maxBuffer: 10 * 1024 * 1024,
-});
-let cycles = [];
+// 11. madge 循环依赖防腐守卫（S0 防腐，依赖本地声明 madge）
+let cycles = null;
+let madgeExecOk = true;
 try {
-  cycles = JSON.parse(madgeRes.stdout || "[]");
+  const madge = (await import("madge")).default;
+  const res = await madge("src/", { fileExtensions: ["ts", "js", "svelte"] });
+  cycles = res.circular();
 } catch (err) {
-  console.error("  ✗ 解析 madge 输出失败:", err.message);
+  console.error("  ✗ 执行 madge 依赖分析失败:", err.message);
+  madgeExecOk = false;
 }
+
+must("madge 模块分析成功且输出有效数组", madgeExecOk && Array.isArray(cycles));
 // 基线为 3 环（importer/pipeline.ts 与 gift.ts, markdownExam.ts, tsv.ts），严禁新增任何循环依赖
-must("madge 循环依赖不超基线（≤3 环且无新增循环依赖）", cycles.length <= 3);
-if (cycles.length > 3) {
+must("madge 循环依赖不超基线（≤3 环且无新增循环依赖）", Array.isArray(cycles) && cycles.length <= 3);
+if (Array.isArray(cycles) && cycles.length > 3) {
   console.error(`  ✗ 发现新增循环依赖！基线为 3 环，当前检测到 ${cycles.length} 环:\n` + JSON.stringify(cycles, null, 2));
 }
 

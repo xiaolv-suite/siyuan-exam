@@ -308,6 +308,7 @@ export interface IHostBridge {
   renderMarkdown(markdown: string): Promise<string>;
   sql<T = Record<string, unknown>>(stmt: string, options?: KernelReadOptions): Promise<T[]>;
   sqlPaged<T = Record<string, unknown>>(stmt: string, pageSize?: number, options?: KernelReadOptions): Promise<T[]>;
+  querySql?<T = Record<string, unknown>>(stmt: string, options?: KernelReadOptions): Promise<T[]>;
   createNotebook(name: string): Promise<string>;
   createDocWithMd(notebook: string, hpath: string, markdown: string): Promise<string>;
   putFile(path: string, fileOrData: string | Blob | File): Promise<void>;
@@ -497,6 +498,10 @@ export class KernelApiClient implements IHostBridge {
   async sql<T = Record<string, unknown>>(stmt: string, options: KernelReadOptions = {}): Promise<T[]> {
     const r = await this.readPost("/api/query/sql", { stmt }, options);
     return (r.data as T[]) ?? [];
+  }
+
+  async querySql<T = Record<string, unknown>>(stmt: string, options: KernelReadOptions = {}): Promise<T[]> {
+    return this.sql<T>(stmt, options);
   }
 
   /**

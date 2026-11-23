@@ -119,4 +119,21 @@ describe("StorageGateway (S2 存储网关与锁收敛)", () => {
     // 限制仅允许 2 轮排空，预期因新写链继续进入而抛错
     await expect(gateway.flush(2, 2000)).rejects.toThrow(/超出最大排空轮次限制/);
   });
+
+  it("createAdapter 使 AttemptLog 等子系统写入全量纳入网关并在 flush 中可靠排空", async () => {
+    const storage = createMockStorage();
+    const gateway = new StorageGateway(storage);
+
+    const adapter = gateway.createAdapter();
+    const writePromise = adapter.save("attempts/log", { events: [1, 2, 3] });
+
+    // 验证写入已被网关的 storageWriteTails 纳管
+    expect(gateway.getActiveWriteKeys()).toContain("attempts/log");
+
+    await gateway.flush();
+    await writePromise;
+
+    expect(gateway.getActiveWriteKeys().length).toBe(0);
+    expect(storage.data.get("attempts/log")).toEqual({ events: [1, 2, 3] });
+  });
 });

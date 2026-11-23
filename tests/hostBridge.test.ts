@@ -78,4 +78,31 @@ describe("HostBridge (S1 宿主独立网桥)", () => {
     expect(typeof app.bridge.sql).toBe("function");
     expect(typeof app.bridge.setExamAttrs).toBe("function");
   });
+
+  it("ExamApp 生产路径真实经由 HostBridge 执行 SQL 与 IAL 调用（非影子态）", async () => {
+    const transport = createMockTransport({
+      "/api/attr/setBlockAttrs": {},
+      "/api/system/version": { version: "3.8.8" },
+      "/api/lute/md2html": { html: "<p>test</p>" },
+      "/api/query/sql": [{ count: 1 }],
+      "/api/riff/getRiffDecks": [],
+    });
+    const client = new KernelApiClient(transport);
+    const bridge = new HostBridge(client);
+
+    const setFavSpy = vi.spyOn(bridge, "setExamFav");
+    const probeSpy = vi.spyOn(bridge, "probe");
+
+    const storage = {
+      load: vi.fn().mockResolvedValue(undefined),
+      save: vi.fn().mockResolvedValue(undefined),
+    };
+
+    const app = new ExamApp({ client, storage, bridge });
+    await app.init();
+    expect(probeSpy).toHaveBeenCalled();
+
+    await app.toggleFav({ id: "q-1", blockId: "block-1", type: "single", stem: "题" } as any);
+    expect(setFavSpy).toHaveBeenCalledWith("block-1", true);
+  });
 });

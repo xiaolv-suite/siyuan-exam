@@ -35,6 +35,13 @@ export class HostBridge implements IHostBridge {
     return this.client.sqlPaged<T>(stmt, pageSize, options);
   }
 
+  querySql<T = Record<string, unknown>>(stmt: string, options?: KernelReadOptions): Promise<T[]> {
+    if (typeof (this.client as any).querySql === "function") {
+      return (this.client as any).querySql(stmt, options);
+    }
+    return this.sql<T>(stmt, options);
+  }
+
   // --- IAL 属性与收藏 ---
 
   getBlockAttrs(blockId: string): Promise<Record<string, string>> {
