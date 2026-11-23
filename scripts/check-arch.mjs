@@ -25,6 +25,7 @@ for (const f of [
   "src/kernel/client.ts",
   "src/bridge/hostBridge.ts",
   "src/storage/storageGateway.ts",
+  "src/domain/bankService.ts",
   "src/importer/pipeline.ts",
   "src/ai/client.ts",
   "src/ai/gen.ts",
