@@ -1,6 +1,7 @@
 import type { AppHost } from "./appContext";
 import { KernelError } from "../kernel/client";
 import { safePerfMark, safePerfMeasure } from "../core/perf";
+import { emitExamEvent } from "../core/bus";
 import {
   BANK_REGISTRY_KEY,
   MATERIALS_KEY,
@@ -44,21 +45,41 @@ export class AppLifecycleService {
 
   constructor(private app: AppHost) {}
 
+  setKernelOnline(ok: boolean): void {
+    if (this.kernelOnline === ok) return;
+    this.kernelOnline = ok;
+    if (ok) {
+      this.lastKernelError = null;
+      this.stopOfflineReprobe();
+    } else {
+      this.startOfflineReprobe();
+    }
+    emitExamEvent("kernel-connection", { online: ok });
+  }
+
+  setKernelError(error: KernelError): void {
+    this.lastKernelError = error;
+    // Fatal endpoint responses (auth/permission/validation/not-found) prove
+    // the host is reachable; only retryable transport failures are offline.
+    if (error.kind !== "fatal") this.setKernelOnline(false);
+    emitExamEvent("kernel-connection", {
+      online: this.kernelOnline,
+      category: error.category,
+      code: error.code,
+      message: error.message,
+    });
+  }
+
   startOfflineReprobe(): void {
     if (this.offlineProbeTimer) return;
-    this.offlineProbeTimer = setInterval(async () => {
-      try {
-        const probe = await this.app.bridge.probe();
-        if (probe.kernelOk) {
-          this.kernelOnline = true;
-          this.lastKernelError = null;
-          this.stopOfflineReprobe();
-          this.app.invalidate();
+    this.offlineProbeTimer = setInterval(() => {
+      void this.app.bridge.probe().then((probe: any) => {
+        if (probe?.kernelOk) {
+          this.setKernelOnline(true);
+          this.app.invalidate?.();
         }
-      } catch {
-        /* 继续探测 */
-      }
-    }, 5000);
+      }).catch(() => undefined);
+    }, 30_000);
   }
 
   stopOfflineReprobe(): void {
@@ -77,8 +98,9 @@ export class AppLifecycleService {
       this.probeMessage = probe.kernelOk
         ? `内核 ${probe.version} · md2html ${probe.md2html ? "✓" : "✗"} · SQL ${probe.query ? "✓" : "✗"} · riff ${probe.riff ? "✓" : "✗"}`
         : "内核不可达：将显示离线降级界面";
-    } catch {
+    } catch (e) {
       this.kernelOnline = false;
+      this.lastKernelError = new KernelError("retryable", "probe", String(e));
       this.probeMessage = "内核不可达：离线降级";
     }
     if (!this.kernelOnline) this.startOfflineReprobe();

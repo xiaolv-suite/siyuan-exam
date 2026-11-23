@@ -30,6 +30,12 @@ export class SessionFlowService {
 
   constructor(private readonly deps: SessionFlowDeps) {}
 
+  undoLastAttempt(sessionId: string, qid?: string): AttemptEvent | null {
+    const popped = this.deps.attempts.popLatest(sessionId, qid);
+    if (popped) this.deps.onInvalidate?.();
+    return popped;
+  }
+
   currentSession(): PracticeSession | null {
     return this.activeSession;
   }

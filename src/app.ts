@@ -25,7 +25,6 @@ import { TIER1_STORE_KEYS, TIER2_STORE_KEYS, ALL_STORE_KEYS } from "./constants"
 import { replay } from "./core/replayer";
 import { PracticeSession } from "./core/session";
 import { type QuestionLifecycleStatus, type QuestionRevision } from "./core/revision";
-import { filterEffectiveActiveWrongs, isWrongArchived as checkWrongArchived, type WrongOverlayRecord } from "./core/wrongState";
 import { SaveGate } from "./core/saveGate";
 import type { BankCategory } from "./core/bankCategory";
 import type { BatchField } from "./core/batchEdit";
@@ -130,8 +129,8 @@ export class ExamApp {
   queueStorageWrite(key: string, fn: () => Promise<void>): Promise<void> { return this.storageGateway.queueStorageWrite(key, fn); }
   kernelRecoveryHint(): string { return this.lifecycle.kernelRecoveryHint(); }
 
-  setKernelOnline(v: boolean) { this.lifecycle.kernelOnline = v; }
-  setKernelError(v: any) { this.lifecycle.lastKernelError = v; }
+  setKernelOnline(v: boolean) { this.lifecycle.setKernelOnline(v); }
+  setKernelError(v: any) { this.lifecycle.setKernelError(v); }
   init(deviceId?: string, options?: { deferTier2?: boolean }): Promise<void> { return this.lifecycle.init(deviceId, options); }
   // safePerfMark("siyuan-exam-tier2-start"); safePerfMark("siyuan-exam-tier2-end"); safePerfMeasure("siyuan-exam-tier2-load", "siyuan-exam-tier2-start", "siyuan-exam-tier2-end");
   scheduleTier2Load(): void { this.lifecycle.scheduleTier2Load(); }
@@ -177,21 +176,15 @@ export class ExamApp {
   appendRevision(qid: string, entry: QuestionRevision): Promise<void> { return this.questionService.appendRevision(qid, entry); }
 
   recordAttempt(input: Parameters<AttemptLog["append"]>[0]): AttemptEvent { return this.sessionFlow.recordAttempt(input); }
-  undoLastAttempt(sessionId: string, qid?: string): AttemptEvent | null { const popped = this.attempts.popLatest(sessionId, qid); if (popped) this.invalidate(); return popped; }
+  undoLastAttempt(sessionId: string, qid?: string): AttemptEvent | null { return this.sessionFlow.undoLastAttempt(sessionId, qid); }
   mergeDuplicateQuestions(targetQ: Question & { blockId: string }, sourceQ: Question & { blockId: string }) { return this.questionService.mergeDuplicateQuestions(targetQ, sourceQ); }
   derived(options?: { eliminateStreak?: number }): ReplayResult {
     if (options?.eliminateStreak !== undefined) return replay(this.attempts.all(), options);
     if (!this.replayCache) this.replayCache = replay(this.attempts.all());
     return this.replayCache;
   }
-  wrongItems(): WrongItem[] {
-    const now = this.deps.now?.() ?? Date.now();
-    return filterEffectiveActiveWrongs([...this.derived().wrongbook.values()], this.wrongOverlay as Map<string, WrongOverlayRecord>, now).sort((a, b) => b.wrongCount - a.wrongCount || b.firstWrongAt - a.firstWrongAt);
-  }
-  listArchivedWrongs(): WrongItem[] {
-    const overlay = this.wrongOverlay;
-    return [...this.derived().wrongbook.values()].filter((w) => checkWrongArchived(overlay.get(w.qid), w));
-  }
+  wrongItems(): WrongItem[] { return this.wrongbook.wrongItems(); }
+  listArchivedWrongs(): WrongItem[] { return this.wrongbook.listArchivedWrongs(); }
   isWrongArchived(qid: string): boolean { return this.wrongbook.isWrongArchived(qid); }
   async archiveWrong(qid: string): Promise<void> { await this.ensureTier2Loaded(); return this.wrongbook.archiveWrong(qid); }
   async unarchiveWrong(qid: string): Promise<void> { await this.ensureTier2Loaded(); return this.wrongbook.unarchiveWrong(qid); }
