@@ -15,6 +15,7 @@ import { combineBlockSources } from "./core/blockSource";
 import { registerExamDailySummary } from "./ecosystem/speedSwitch";
 import { TabAppRegistry } from "./core/tabAppRegistry";
 import { mountLvExamBridge } from "./core/examBridge";
+import { DisposerRegistry } from "./core/disposer";
 import type { Question } from "./core/types";
 import { lvNotify, lvBackup, lvLaunchpad, lvOmnisearch, lvSurfaceStack, getCleanBlockText, type LvSearchResultItem } from "./libs/lv-notice-kit";
 import { startReviewReminderScheduler, type ReviewReminderController } from "./core/reviewReminder";
@@ -98,6 +99,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
   examApp: ExamApp | null = null;
   /** 宿主独立网桥（S1 切片架构收敛） */
   hostBridge: HostBridge | null = null;
+  /** 统一资源治理中枢（S3 切片单一注销树） */
+  readonly disposer = new DisposerRegistry();
   private appInitializing = true;
   private layoutReadyPromise: Promise<void> | null = null;
   private queuedTab: { type: string; icon: string; title: string } | null = null;
@@ -122,16 +125,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
   private noticeHubCleaner?: () => void;
   /** Epoch 7：每日错题复习巡检控制器 */
   private reviewReminderCtrl?: ReviewReminderController;
-  /** 永久免打扰广播事件注销句柄 */
-  private muteForeverCleaner?: () => void;
-  /** Epoch 7 Phase 4：全生态一键灾备切面注销句柄 */
-  private backupCleaner?: () => void;
   /** Epoch 7 Phase 5：小驴罗盘注册注销句柄 */
   private launchpadCleaner?: () => void;
-  /** Epoch 7 Phase 5 Mobile：手机端小驴罗盘入口注销句柄 */
-  private launchpadMobileCleaner?: () => void;
-  /** Epoch 7 Phase 7：全生态穿透搜索提供者注销句柄 */
-  private omnisearchCleaner?: () => void;
   /** Mobile Dialog 承载实例（移动端降级形态） */
   private mobileDialog: Dialog | null = null;
   private mobileComponent: any = null;
@@ -139,7 +134,6 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
   private mobileSurfaceCleaner?: () => void;
   private mobileViewportCleaner?: () => void;
   private mobileCloseListener?: () => void;
-  private settingViewportCleaner?: () => void;
 
   /** 移动端原生设置弹窗软键盘守卫：键盘弹起时按 visualViewport 收缩容器，
    *  保证被聚焦的输入框始终落在可视区内（思源原生 Setting 弹窗不自带避让）。 */
@@ -161,11 +155,11 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     vv.addEventListener("resize", sync, { passive: true });
     vv.addEventListener("scroll", sync, { passive: true });
     window.addEventListener("resize", sync, { passive: true });
-    this.settingViewportCleaner = () => {
+    this.disposer.add(() => {
       vv.removeEventListener("resize", sync);
       vv.removeEventListener("scroll", sync);
       window.removeEventListener("resize", sync);
-    };
+    });
   }
 
   async onload() {
@@ -176,13 +170,15 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     if (this.isMobile) this.installSettingKeyboardViewportGuard();
 
     // 挂载罗盘全端统一入口（Protocol v1.7.5 Unified Entry 顶栏+悬浮球收敛）
-    this.launchpadMobileCleaner = lvLaunchpad.ensureUnifiedEntry(this);
+    this.disposer.add(lvLaunchpad.ensureUnifiedEntry(this));
 
     // Epoch 7 Phase 4：注册全生态一键联合灾备切面 (lvBackup)
-    this.backupCleaner = lvBackup.register(
-      "siyuan-exam",
-      async () => this.dumpData(),
-      async (data) => this.restoreData(data),
+    this.disposer.add(
+      lvBackup.register(
+        "siyuan-exam",
+        async () => this.dumpData(),
+        async (data) => this.restoreData(data),
+      ),
     );
 
     // Epoch 7 Phase 5：注册到小驴罗盘（顶栏收敛与极速二级行动直达，手机端直办）
@@ -201,11 +197,14 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
       onClick: () => this.openExamHome(),
       onAction: (action) => this.handleQuickAction(action),
     });
+    this.disposer.add(this.launchpadCleaner);
 
     // Epoch 7 Phase 7：注册全生态穿透搜索提供者 (lvOmnisearch)
-    this.omnisearchCleaner = lvOmnisearch.registerProvider(
-      "siyuan-exam",
-      (kw) => this.searchOmni(kw),
+    this.disposer.add(
+      lvOmnisearch.registerProvider(
+        "siyuan-exam",
+        (kw) => this.searchOmni(kw),
+      ),
     );
 
     this.addIcons(`
@@ -435,11 +434,16 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     this.settingDefaults = new Map([...this.settingUtils.settings].map(([k, item]) => [k, item.value]));
 
     this.eventBus.on("click-blockicon", this.boundBlockIcon);
+    this.disposer.add(() => this.eventBus.off("click-blockicon", this.boundBlockIcon));
     this.eventBus.on("open-menu-image", this.boundImageMenu);
+    this.disposer.add(() => this.eventBus.off("open-menu-image", this.boundImageMenu));
     this.eventBus.on("click-flashcard-action", this.boundFlashcardAction);
+    this.disposer.add(() => this.eventBus.off("click-flashcard-action", this.boundFlashcardAction));
     this.eventBus.on("open-menu-content", this.boundContentMenu);
+    this.disposer.add(() => this.eventBus.off("open-menu-content", this.boundContentMenu));
     this.eventBus.on("open-menu-blockref", this.boundBlockRefMenu);
-    window.addEventListener("message", this.boundWidgetMessage);
+    this.disposer.add(() => this.eventBus.off("open-menu-blockref", this.boundBlockRefMenu));
+    this.disposer.addEvent(window, "message", this.boundWidgetMessage);
 
     // 防护第三方插件（如 sy-plugin-enhance）在手机端 onLayoutReady 抛错中断思源宿主插件遍历循环：
     // 若真实思源环境下 1500ms 后宿主仍未回调 onLayoutReady，主动自愈完成初始化
@@ -516,6 +520,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         dailyGoal: () => Math.max(1, Number(this.settingUtils?.get?.("dailyGoal") ?? 10) || 10),
         findPlugin: (name) => (this.app as unknown as { plugins?: Array<{ name: string }> })?.plugins?.find?.((p) => p.name === name),
       });
+      if (this.speedSwitchHandle) this.disposer.add(this.speedSwitchHandle);
+
       // Epoch 7 Phase 2：启动每日错题复习提醒巡检与零点跨日刷新 (lvTicker.onDateCross)
       this.reviewReminderCtrl = startReviewReminderScheduler(
         this.examApp,
@@ -527,6 +533,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         },
         () => this.settingUtils?.get?.("reviewReminderEnabled") !== false,
       );
+      if (this.reviewReminderCtrl) this.disposer.add(this.reviewReminderCtrl);
 
       const handleMuteForever = (e: any) => {
         const cat = e?.detail?.category;
@@ -538,10 +545,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
           } catch { /* ignore */ }
         }
       };
-      window.addEventListener("lv-notice-mute-forever", handleMuteForever);
-      this.muteForeverCleaner = () => {
-        window.removeEventListener("lv-notice-mute-forever", handleMuteForever);
-      };
+      this.disposer.addEvent(window, "lv-notice-mute-forever", handleMuteForever);
     }
     // 47-04/48-06/Epoch 6：挂载考试服务桥公开 API（多别名 + 稳定命令入口 + 按需脱敏统计快照 + 概览）
     this.disposeLvExamBridge = mountLvExamBridge({
@@ -623,6 +627,9 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         this.disposeLvExamBridge = undefined;
       },
     });
+    if (this.disposeLvExamBridge) {
+      this.disposer.add(this.disposeLvExamBridge);
+    }
 
     // Epoch 6：监听闪卡学习完成事件（刷新跨插件学习统计 + 错题掌握状态双向联动消灭）
     this.cardsReviewedHandler = async (evt: Event) => {
@@ -665,7 +672,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
         console.warn("[LvExam] cardsReviewedHandler error:", err);
       }
     };
-    window.addEventListener("lv-cards:reviewed", this.cardsReviewedHandler);
+    this.disposer.addEvent(window, "lv-cards:reviewed", this.cardsReviewedHandler);
 
     // 版本更新引导 lite（TODO 23）：版本变化时提示查看 CHANGELOG
     const K = "lv-exam-last-version";
@@ -681,6 +688,9 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     }
     // Epoch 7：去中心化自协商统一通知系统生命周期接入
     this.noticeHubCleaner = lvNotify.registerPlugin("siyuan-exam");
+    if (this.noticeHubCleaner) {
+      this.disposer.add(this.noticeHubCleaner);
+    }
     this.dispatchPublicStats();
     safePerfMark("siyuan-exam-layoutready-end");
     safePerfMeasure("siyuan-exam-layoutready", "siyuan-exam-layoutready-start", "siyuan-exam-layoutready-end");
@@ -829,62 +839,23 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     // 移动端宿主全屏 Dialog 清理（卸载期无条件同步销毁，禁止弹 confirm 阻塞）
     this.forceDestroyMobileDialog();
 
-    // 原生设置弹窗软键盘守卫清理
-    this.settingViewportCleaner?.();
-    this.settingViewportCleaner = undefined;
-
-    // Epoch 7 Phase 7：注销全生态穿透搜索提供者
-    this.omnisearchCleaner?.();
-    this.omnisearchCleaner = undefined;
-
-    // Epoch 7 Phase 5：注销小驴罗盘注册入口与手机端入口
-    this.launchpadCleaner?.();
-    this.launchpadCleaner = undefined;
-    this.launchpadMobileCleaner?.();
-    this.launchpadMobileCleaner = undefined;
-
-    // Epoch 7 Phase 4：注销全生态一键灾备切面
-    this.backupCleaner?.();
-    this.backupCleaner = undefined;
-
-    // Epoch 7：去中心化统一通知系统生命周期交棒与复习定时器清理
-    this.reviewReminderCtrl?.dispose();
-    this.reviewReminderCtrl = undefined;
-    this.muteForeverCleaner?.();
-    this.muteForeverCleaner = undefined;
-    this.noticeHubCleaner?.();
-    this.noticeHubCleaner = undefined;
-
-    this.eventBus.off("click-blockicon", this.boundBlockIcon);
-    this.eventBus.off("open-menu-image", this.boundImageMenu);
-    this.eventBus.off("click-flashcard-action", this.boundFlashcardAction);
-    this.eventBus.off("open-menu-content", this.boundContentMenu);
-    this.eventBus.off("open-menu-blockref", this.boundBlockRefMenu);
-    window.removeEventListener("message", this.boundWidgetMessage);
-    // 48-05：雷切组件注销（注册/注销配对；重试定时器一并清理）
-    this.speedSwitchHandle?.dispose();
-    this.speedSwitchHandle = null;
-    if (this.cardsReviewedHandler) {
-      window.removeEventListener("lv-cards:reviewed", this.cardsReviewedHandler);
-      this.cardsReviewedHandler = undefined;
+    // 37-02 卸载顺序：先最终落盘（此时 isUnloaded 允许物理存储写入），再统一 dispose
+    try {
+      await this.examApp?.flush();
+    } catch {
+      /* 尽力而为：失败时由 dispose 收尾，不阻塞卸载 */
     }
-    // 47-04/48-06/Epoch 6：公开 API 随插件卸载（多别名安全移除，无孤儿全局）
-    if (this.disposeLvExamBridge) {
-      this.disposeLvExamBridge();
-      this.disposeLvExamBridge = undefined;
-    } else {
+
+    // 统一资源治理中枢单轨释放：按序（LIFO）彻底释放全部 cleaner、EventBus、DOM 监听与定时器
+    this.disposer.dispose();
+
+    // 清理公开 API 全局别名
+    if (typeof window !== "undefined") {
       const w = window as unknown as Record<string, unknown>;
       delete w.LvExam;
       delete w.siyuanExam;
       delete w.xiaolvExam;
       delete w.lvExam;
-    }
-    // 37-02 卸载顺序：先最终落盘（此时 dirty 仍在且 isUnloaded 仍为 false 允许物理存储写入），
-    // 再 dispose 清定时器，最后设置 isUnloaded 栅栏
-    try {
-      await this.examApp?.flush();
-    } catch {
-      /* 尽力而为：失败时 dirty 由 dispose 收尾，不阻塞卸载 */
     }
     try {
       this.examApp?.attempts.dispose();

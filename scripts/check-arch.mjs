@@ -21,6 +21,7 @@ for (const f of [
   "src/core/blockTemplate.ts",
   "src/core/planner.ts",
   "src/core/mock.ts",
+  "src/core/disposer.ts",
   "src/kernel/client.ts",
   "src/bridge/hostBridge.ts",
   "src/storage/storageGateway.ts",
