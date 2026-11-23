@@ -8,6 +8,9 @@ import { HostBridge } from "./bridge/hostBridge";
 import { StorageGateway } from "./storage/storageGateway";
 import { BankDomainService, type BankInfo } from "./domain/bankService";
 import { SessionFlowService } from "./domain/sessionFlowService";
+import { WrongbookService } from "./domain/wrongbookService";
+import { MockService, type MockRecord } from "./domain/mockService";
+export type { MockRecord };
 import { SESSION_CHECKIN_KEY, validateSessionLedger, assertSafeSessionLedgerRestore } from "./core/sessionCheckinLedger";
 import { withSessionCheckinLock } from "./libs/session-checkin-lock";
 import type { StorageAdapter } from "./core/attemptLog";
@@ -18,7 +21,6 @@ import {
   SESSION_KEY,
   WRONG_REASON_KEY,
   REVISIONS_KEY,
-  MOCK_RUN_KEY,
   ACTIONS_KEY,
   MATERIALS_KEY,
   MATERIAL_NOTES_KEY,
@@ -55,11 +57,6 @@ import { auditAttemptEvents, type DataAuditReport } from "./core/dataAudit";
 import { emitExamEvent } from "./core/bus";
 import type { MockRunSnapshot } from "./core/mock";
 import {
-  createDiagnosisEntry,
-  appendDiagnosisToDoc,
-  removeDiagnosisFromDoc,
-  getLatestDiagnosis as findLatestDiagnosis,
-  EMPTY_DIAGNOSIS_DOC,
   type SelfDiagnosisHistoryDoc,
 } from "./core/selfDiagnosis";
 import {
@@ -193,26 +190,7 @@ import {
 import { getStandardMathTaxonomyPreset } from "./core/taxonomyAdapter";
 
 export type { BankInfo } from "./domain/bankService";
-
-export interface MockRecord {
-  id: string; // 蓝图 id
-  /** 本次考试运行 id（r-…；与蓝图分离，同蓝图多次考试互不覆盖；旧记录无此字段） */
-  runId?: string;
-  name: string;
-  startedAt: number;
-  /** 交卷完成时刻（支持跨日场次时间审计与日期归属，旧记录可选容错） */
-  submittedAt?: number;
-  total: number;
-  full: number;
-  percent: number;
-  pass: boolean;
-  /** 分模块明细（历史详情回看；旧记录无此字段需容错） */
-  sections?: { name: string; score: number; full: number; correct: number; total: number }[];
-  /** 55-06 lite：累计延时秒（单次条件覆盖；成绩分组比较时"同卷不同条件"的明示依据；旧记录无此字段） */
-  extraTimeS?: number;
-}
-
-const MOCK_RESULTS_KEY = "mock/results";
+import { MOCK_RESULTS_KEY } from "./domain/mockService";
 
 /** 已知插件存储键（69-01 lite 盘点口径；docs/02 附录 B 的运行时子集） */
 const KNOWN_STORAGE_KEYS = [
@@ -302,7 +280,38 @@ export class ExamApp {
   set activeSession(s: PracticeSession | null) {
     (this.sessionFlow as any).activeSession = s;
   }
-  private mockRunSaveTail: Promise<void> = Promise.resolve();
+  /** 错题本与自诊断复盘领域服务（S6 切片架构解耦） */
+  readonly wrongbook: WrongbookService;
+  /** 全真模考与成绩单报表领域服务（S6 切片架构解耦） */
+  readonly mock: MockService;
+
+  get wrongOverlay(): Map<string, { status: string; at: number; wrongCount: number; until?: number }> {
+    return this.wrongbook.wrongOverlay;
+  }
+  set wrongOverlay(m: Map<string, { status: string; at: number; wrongCount: number; until?: number }>) {
+    this.wrongbook.wrongOverlay = m;
+  }
+
+  get wrongReflections(): Record<string, { text: string; at: number }> {
+    return this.wrongbook.wrongReflections;
+  }
+  set wrongReflections(r: Record<string, { text: string; at: number }>) {
+    this.wrongbook.wrongReflections = r;
+  }
+
+  get wrongReasons(): Map<string, "careless" | "unknown" | "trap"> {
+    return this.wrongbook.wrongReasons;
+  }
+  set wrongReasons(m: Map<string, "careless" | "unknown" | "trap">) {
+    this.wrongbook.wrongReasons = m;
+  }
+
+  get diagnosisDoc(): SelfDiagnosisHistoryDoc {
+    return this.wrongbook.diagnosisDoc;
+  }
+  set diagnosisDoc(d: SelfDiagnosisHistoryDoc) {
+    this.wrongbook.diagnosisDoc = d;
+  }
 
   get storageReadErrors(): Map<string, string> {
     return this.storageGateway.storageReadErrors;
@@ -452,6 +461,24 @@ export class ExamApp {
       now: deps.now,
       onSyncQuestionStudyState: (qid) => this.syncQuestionStudyStateToBlock(qid),
       onInvalidate: () => this.invalidate(),
+    });
+    this.wrongbook = new WrongbookService({
+      bridge: this.bridge,
+      storage: this.storageGateway,
+      ensureTier2Loaded: () => this.ensureTier2Loaded(),
+      assertStorageWritable: () => this.assertStorageWritable(),
+      isKernelOnline: () => this.kernelOnline,
+      questionBlockMap: this.questionBlockMap,
+      getDerivedWrongbook: () => this.derived().wrongbook,
+      syncQuestionStudyStateToBlock: (qid) => this.syncQuestionStudyStateToBlock(qid),
+      onInvalidate: () => this.invalidate(),
+      now: deps.now,
+    });
+    this.mock = new MockService({
+      bridge: this.bridge,
+      storage: this.storageGateway,
+      assertStorageWritable: () => this.assertStorageWritable(),
+      ensureDoc: (bankId, hpath) => this.ensureDoc(bankId, hpath),
     });
   }
 
@@ -759,48 +786,7 @@ export class ExamApp {
   private async cleanupBankAuxData(qids: Set<string>): Promise<void> {
     if (!qids.size) return;
     try {
-      // 1. 清理 wrongbook/reasons
-      await this.queueStorageWrite(WRONG_REASON_KEY, async () => {
-        const reasons = await this.loadAux<Record<string, unknown>>(WRONG_REASON_KEY);
-        if (reasons) {
-          let changed = false;
-          for (const qid of qids) {
-            if (qid in reasons) { delete reasons[qid]; changed = true; }
-          }
-          if (changed) {
-            await this.storageGateway.save(WRONG_REASON_KEY, reasons);
-            this.wrongReasons = reasons as any;
-          }
-        }
-      });
-      // 2. 清理 wrongbook/reflections
-      await this.queueStorageWrite("wrongbook/reflections", async () => {
-        const refs = await this.loadAux<Record<string, unknown>>("wrongbook/reflections");
-        if (refs) {
-          let changed = false;
-          for (const qid of qids) {
-            if (qid in refs) { delete refs[qid]; changed = true; }
-          }
-          if (changed) {
-            await this.storageGateway.save("wrongbook/reflections", refs);
-            this.wrongReflections = refs as any;
-          }
-        }
-      });
-      // 3. 清理 wrongbook/overlays
-      await this.queueStorageWrite("wrongbook/overlays", async () => {
-        const overlays = await this.loadAux<Record<string, unknown>>("wrongbook/overlays");
-        if (overlays) {
-          let changed = false;
-          for (const qid of qids) {
-            if (qid in overlays) { delete overlays[qid]; changed = true; }
-          }
-          if (changed) {
-            await this.storageGateway.save("wrongbook/overlays", overlays);
-            this.wrongOverlay = new Map(Object.entries(overlays as any));
-          }
-        }
-      });
+      await this.wrongbook.cleanupBankAuxData(qids);
       // 4. 清理 materials/qrefs
       await this.queueStorageWrite(MATERIAL_QREFS_KEY, async () => {
         const raw = await this.loadAux<unknown>(MATERIAL_QREFS_KEY);
@@ -1038,7 +1024,6 @@ export class ExamApp {
     return this.bankService.ensuredDocIds;
   }
   private questionBlockMap = new Map<string, string>();
-  private reflectionNoteBlockIds = new Map<string, string>();
   private dailyReportBlockIds = new Map<string, string>();
 
   private ensureDoc(bankId: string, hpath: string, markdown?: string): Promise<string> {
@@ -1447,244 +1432,72 @@ export class ExamApp {
   }
 
   isWrongArchived(qid: string): boolean {
-    const o = this.wrongOverlay.get(qid);
-    const w = this.derived().wrongbook.get(qid);
-    return checkWrongArchived(o, w);
+    return this.wrongbook.isWrongArchived(qid);
   }
 
   /** 顽固题封存归档（52-06）：彻底移出刷题与模考回流，但历史与统计完整保留 */
   async archiveWrong(qid: string): Promise<void> {
     await this.ensureTier2Loaded();
-    this.assertStorageWritable();
-    const key = "wrongbook/overlays";
-    await this.queueStorageWrite(key, async () => {
-      const current = this.derived().wrongbook.get(qid);
-      const v = await this.loadAux<Record<string, { status: string; at: number; wrongCount: number; until?: number }>>(key);
-      const previous = this.wrongOverlay;
-      const map = { ...(v ?? {}) };
-      const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
-      map[qid] = { status: "archived", at, wrongCount: current?.wrongCount ?? 0 };
-      try {
-        await this.storageGateway.save(key, map);
-        this.wrongOverlay = new Map(Object.entries(map));
-        this.invalidate();
-      } catch (e) {
-        this.wrongOverlay = previous;
-        throw e;
-      }
-    });
-    await this.syncQuestionStudyStateToBlock(qid);
-    emitExamEvent("wrongbook-changed", { qid, status: "archived" });
+    return this.wrongbook.archiveWrong(qid);
   }
 
   /** 解除归档（52-06）：将已归档错题恢复为活跃状态 */
   async unarchiveWrong(qid: string): Promise<void> {
-    await this.setWrongStatus(qid, "active");
+    await this.ensureTier2Loaded();
+    return this.wrongbook.unarchiveWrong(qid);
   }
 
   /** 手动处置（docs/02 附录 A）：mastered=已掌握 / removed=永久移除；此后更新的错误自动清覆盖 */
   async setWrongStatus(qid: string, status: "mastered" | "removed" | "active"): Promise<void> {
     await this.ensureTier2Loaded();
-    this.assertStorageWritable();
-    const key = "wrongbook/overlays";
-    await this.queueStorageWrite(key, async () => {
-      const current = this.derived().wrongbook.get(qid);
-      const v = await this.loadAux<Record<string, { status: string; at: number; wrongCount: number; until?: number }>>(key);
-      const previous = this.wrongOverlay;
-      const map = { ...(v ?? {}) };
-      if (status === "active") {
-        if (current?.status === "eliminated" || current?.status === "mastered") {
-          const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
-          map[qid] = { status: "active", at, wrongCount: current?.wrongCount ?? 0 };
-        } else {
-          delete map[qid];
-        }
-      } else {
-        const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
-        map[qid] = { status, at, wrongCount: current?.wrongCount ?? 0 };
-      }
-      try {
-        await this.storageGateway.save(key, map);
-        this.wrongOverlay = new Map(Object.entries(map));
-        this.invalidate();
-      } catch (e) {
-        this.wrongOverlay = previous;
-        throw e;
-      }
-    });
-    await this.syncQuestionStudyStateToBlock(qid);
-    emitExamEvent("wrongbook-changed", { qid, status }); // 48-02 lite：生态消费者按需重读
+    return this.wrongbook.setWrongStatus(qid, status);
   }
 
   /** 顽固题暂缓（52-06 lite）：days 天内不进错题重练/每日计划，到期自动回册；期间再错立即回册 */
   async snoozeWrong(qid: string, days = 7): Promise<void> {
-    if (!Number.isFinite(days) || days < 1 || days > 3650) throw new Error("暂缓天数应为 1–3650 的有限数字");
     await this.ensureTier2Loaded();
-    this.assertStorageWritable();
-    const key = "wrongbook/overlays";
-    await this.queueStorageWrite(key, async () => {
-      const current = this.derived().wrongbook.get(qid);
-      const v = await this.loadAux<Record<string, { status: string; at: number; wrongCount: number; until?: number }>>(key);
-      const previous = this.wrongOverlay;
-      const map = { ...(v ?? {}) };
-      const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
-      map[qid] = { status: "snoozed", at, wrongCount: current?.wrongCount ?? 0, until: at + days * 86_400_000 };
-      try {
-        await this.storageGateway.save(key, map);
-        this.wrongOverlay = new Map(Object.entries(map));
-        this.invalidate();
-      } catch (e) {
-        this.wrongOverlay = previous;
-        throw e;
-      }
-    });
-    await this.syncQuestionStudyStateToBlock(qid);
-    emitExamEvent("wrongbook-changed", { qid, status: "snoozed" });
+    return this.wrongbook.snoozeWrong(qid, days);
   }
 
-  // ---------- 错题自诊断（52-04）：四要素个人复盘短模板与时间轴，与官方解析分离存储 ----------
-  private diagnosisDoc: SelfDiagnosisHistoryDoc = EMPTY_DIAGNOSIS_DOC;
-
   private async loadDiagnosisDoc(): Promise<void> {
-    const v = await this.loadAux<SelfDiagnosisHistoryDoc>("wrongbook/diagnosis");
-    if (v && v.v === 1 && v.records) {
-      this.diagnosisDoc = v;
-    } else {
-      this.diagnosisDoc = { v: 1, records: {} };
-    }
+    return this.wrongbook.loadDiagnosisDoc();
   }
 
   /** 保存自诊断复盘（兼容旧版纯文本接口，内部同步升级至四要素结构，并同步回写思源源题块属性与子块） */
   async saveWrongReflection(qid: string, text: string): Promise<void> {
     await this.ensureTier2Loaded();
-    this.assertStorageWritable();
-    const key = "wrongbook/reflections";
-    const trimmed = text.trim();
-    await this.queueStorageWrite(key, async () => {
-      const v = await this.loadAux<Record<string, { text: string; at: number }>>(key);
-      const previous = this.wrongReflections;
-      const map = { ...(v ?? {}) };
-      const at = this.deps.now?.() ?? Date.now();
-      if (!trimmed) {
-        delete map[qid];
-        delete this.wrongReflections[qid];
-        this.diagnosisDoc = removeDiagnosisFromDoc(this.diagnosisDoc, qid);
-      } else {
-        map[qid] = { text: trimmed, at };
-        this.wrongReflections[qid] = { text: trimmed, at };
-        const entry = createDiagnosisEntry(qid, { thought: trimmed }, at);
-        this.diagnosisDoc = appendDiagnosisToDoc(this.diagnosisDoc, entry);
-      }
-      try {
-        await this.storageGateway.save(key, map);
-        this.wrongReflections = map;
-      } catch (e) {
-        this.wrongReflections = previous;
-        throw e;
-      }
-    });
-    await this.syncQuestionStudyStateToBlock(qid);
-    const blockId = this.questionBlockMap.get(qid);
-    if (blockId && this.kernelOnline && trimmed) {
-      const quoted = trimmed
-        .split(/\r?\n/)
-        .map((line, i) => (i === 0 ? `> ✍️ 【我的复盘反思】${line}` : `> ${line}`))
-        .join("\n");
-      const noteMd = `{{{row\n${quoted}\n}}}\n{: custom-exam-note-id="${qid}-reflection" custom-exam-note-kind="note"}`;
-      let prevNoteBlockId = this.reflectionNoteBlockIds.get(qid);
-      if (!prevNoteBlockId && typeof this.bridge.querySql === "function") {
-        try {
-          const safeQid = qid.replace(/'/g, "''");
-          const rows = await this.bridge.querySql(
-            `SELECT id FROM blocks WHERE instr(ial, 'custom-exam-note-id="${safeQid}-reflection"') > 0 LIMIT 1`
-          );
-          if (Array.isArray(rows) && rows[0]?.id) {
-            prevNoteBlockId = String(rows[0].id);
-            this.reflectionNoteBlockIds.set(qid, prevNoteBlockId);
-          }
-        } catch { /* 忽略查询异常 */ }
-      }
-      try {
-        if (prevNoteBlockId && typeof this.bridge.updateBlock === "function") {
-          await this.bridge.updateBlock(prevNoteBlockId, noteMd);
-        } else if (typeof this.bridge.appendBlock === "function") {
-          const added = await this.bridge.appendBlock(blockId, noteMd);
-          if (Array.isArray(added) && added[0]) {
-            this.reflectionNoteBlockIds.set(qid, added[0]);
-          } else if (typeof added === "string" && added) {
-            this.reflectionNoteBlockIds.set(qid, added);
-          }
-        }
-      } catch {
-        /* 题块子笔记写回尽力而为 */
-      }
-    }
+    return this.wrongbook.saveWrongReflection(qid, text);
   }
 
   /** 读取自诊断复盘（兼容旧版纯文本反思读取） */
   async loadWrongReflection(qid: string): Promise<{ text: string; at: number } | null> {
-    const v = (this.wrongReflections[qid] ?? null) as { text: string; at: number } | null;
-    if (v) return v;
-    const latest = findLatestDiagnosis(this.diagnosisDoc, qid);
-    if (latest && latest.thought) {
-      return { text: latest.thought, at: latest.at };
-    }
-    return null;
+    return this.wrongbook.loadWrongReflection(qid);
   }
-
-  private wrongReflections: Record<string, { text: string; at: number }> = {};
 
   private async loadWrongReflections(): Promise<void> {
-    const v = await this.loadAux<Record<string, { text: string; at: number }>>("wrongbook/reflections");
-    this.wrongReflections = v ?? {};
+    return this.wrongbook.loadWrongReflections();
   }
-
-  private wrongOverlay = new Map<string, { status: string; at: number; wrongCount: number; until?: number }>();
 
   private async loadWrongOverlay(): Promise<void> {
-    const v = await this.loadAux<Record<string, { status: string; at: number; wrongCount: number; until?: number }>>("wrongbook/overlays");
-    this.wrongOverlay = new Map(Object.entries(v ?? {}));
+    return this.wrongbook.loadWrongOverlay();
   }
-
-  /** 错因（单键 map；计划加权回流的数据源） */
-  private wrongReasons = new Map<string, "careless" | "unknown" | "trap">();
 
   async saveWrongReason(qid: string, reason: "careless" | "unknown" | "trap"): Promise<void> {
     await this.ensureTier2Loaded();
-    this.assertStorageWritable();
-    await this.queueStorageWrite(WRONG_REASON_KEY, async () => {
-      const map = { ...((await this.loadAux<Record<string, { reason: string; at: number }>>(WRONG_REASON_KEY)) ?? {}) };
-      const previous = this.wrongReasons;
-      map[qid] = { reason, at: this.deps.now?.() ?? Date.now() };
-      try {
-        await this.storageGateway.save(WRONG_REASON_KEY, map);
-        this.wrongReasons = new Map(Object.entries(map).map(([k, v]) => [k, v.reason as "careless" | "unknown" | "trap"]));
-        this.invalidate();
-      } catch (e) {
-        this.wrongReasons = previous;
-        throw e;
-      }
-    });
-    await this.syncQuestionStudyStateToBlock(qid);
+    return this.wrongbook.saveWrongReason(qid, reason);
   }
 
   async loadWrongReason(qid: string): Promise<string | undefined> {
-    const map = await this.loadAux<Record<string, { reason?: string }>>(WRONG_REASON_KEY);
-    return map?.[qid]?.reason;
+    return this.wrongbook.loadWrongReason(qid);
   }
 
   private async loadWrongReasons(): Promise<void> {
-    const map = await this.loadAux<Record<string, { reason?: string }>>(WRONG_REASON_KEY);
-    this.wrongReasons = new Map(
-      Object.entries(map ?? {})
-        .filter((e): e is [string, { reason: "careless" | "unknown" | "trap" }] => !!e[1]?.reason)
-        .map(([k, v]) => [k, v.reason]),
-    );
+    return this.wrongbook.loadWrongReasons();
   }
 
   /** 错因快照（计划引擎加权用；只读） */
   wrongReasonMap(): Map<string, "careless" | "unknown" | "trap"> {
-    return new Map(this.wrongReasons);
+    return this.wrongbook.wrongReasonMap();
   }
 
   invalidate() {
@@ -2761,57 +2574,20 @@ export class ExamApp {
   // ---------- 导出与模考历史（v0.5） ----------
   /** 模考运行快照（U19 最小）：同一 run 恢复答案/标旗/游标/真实剩余时间；交卷后清除 */
   async saveMockRun(snap: MockRunSnapshot): Promise<void> {
-    this.assertStorageWritable();
-    const snapshot = {
-      ...snap,
-      qids: [...snap.qids],
-      sectionOf: { ...snap.sectionOf },
-      scoreOf: { ...snap.scoreOf },
-      indefinite: [...snap.indefinite],
-      answers: snap.answers.map((a) => ({ ...a })),
-      flags: [...snap.flags],
-      sectionStart: { ...snap.sectionStart },
-      dwell: snap.dwell ? { ...snap.dwell } : snap.dwell,
-      currentEnter: snap.currentEnter ? { ...snap.currentEnter } : snap.currentEnter,
-      qVersions: snap.qVersions ? { ...snap.qVersions } : snap.qVersions,
-    };
-    const write = this.mockRunSaveTail.then(() => this.storageGateway.save(MOCK_RUN_KEY, snapshot));
-    this.mockRunSaveTail = write.catch(() => undefined);
-    await write;
+    return this.mock.saveMockRun(snap);
   }
 
   async loadMockRun(): Promise<MockRunSnapshot | null> {
-    try {
-      const v = await this.loadAux<MockRunSnapshot | null>(MOCK_RUN_KEY);
-      return v && Array.isArray(v.qids) && typeof v.startedAt === "number" ? v : null;
-    } catch (error) {
-      this.noteStorageReadError(MOCK_RUN_KEY, error);
-      return null;
-    }
+    return this.mock.loadMockRun();
   }
 
   async clearMockRun(): Promise<void> {
-    this.assertStorageWritable();
-    const clear = this.mockRunSaveTail.then(async () => {
-      this.saves.clear(MOCK_RUN_KEY);
-      await this.storageGateway.save(MOCK_RUN_KEY, null);
-    });
-    this.mockRunSaveTail = clear.catch(() => undefined);
-    await clear;
+    return this.mock.clearMockRun();
   }
 
   /** 模考成绩单写入题库"导出"文档（与错题册导出同通道，使用 withDocLock 串行保护） */
   async writeScoreDoc(bankId: string, md: string): Promise<string> {
-    return withDocLock(`${bankId}:export-score`, async () => {
-      await this.ensureDoc(bankId, "/导出");
-      const now = new Date();
-      const pad = (n: number) => String(n).padStart(2, "0");
-      const ymd = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-      const hms = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
-      const hpath = `/导出/模考成绩单 ${ymd}-${hms}`;
-      const { notebookId, hpath: fullHPath } = this.qualifyBankHPath(bankId, hpath);
-      return (await this.bridge.createDocWithMd(notebookId, fullHPath, md)) || (await this.ensureDoc(bankId, hpath, md));
-    });
+    return this.mock.writeScoreDoc(bankId, md);
   }
 
   /**
@@ -2973,23 +2749,11 @@ export class ExamApp {
 
   /** 模考成绩持久化（上限 200 条，FIFO） */
   async saveMockResult(rec: MockRecord): Promise<void> {
-    if (![rec.total, rec.full, rec.percent].every((v) => Number.isFinite(v)) || rec.total < 0 || rec.full < 0 || rec.total > rec.full || rec.percent < 0 || rec.percent > 100) {
-      throw new Error("模考成绩包含无效数字，得分不能超过总分");
-    }
-    this.assertStorageWritable();
-    await this.queueStorageWrite(MOCK_RESULTS_KEY, async () => {
-      const list = await this.listMockResults();
-      const existing = rec.runId ? list.findIndex((item) => item.runId === rec.runId) : -1;
-      if (existing >= 0) list[existing] = rec;
-      else list.push(rec);
-      while (list.length > 200) list.shift();
-      await this.storageGateway.save(MOCK_RESULTS_KEY, list);
-    });
+    return this.mock.saveMockResult(rec);
   }
 
   async listMockResults(): Promise<MockRecord[]> {
-    const v = await this.loadAux(MOCK_RESULTS_KEY);
-    return Array.isArray(v) ? (v as MockRecord[]) : [];
+    return this.mock.listMockResults();
   }
 
   // ---------- 记忆层（v0.2：riff 卡包 / 转卡 / 评级） ----------
