@@ -5,6 +5,7 @@
 import { fetchSyncPost, Plugin } from "siyuan";
 import { KernelApiClient, KernelError } from "./kernel/client";
 import type { KernelTransport, RequestOptions } from "./kernel/client";
+import { HostBridge } from "./bridge/hostBridge";
 import { ExamApp } from "./app";
 import type { ExamAppDeps } from "./app";
 import type { StorageAdapter } from "./core/attemptLog";
@@ -187,15 +188,18 @@ export async function createExamApp(plugin: Plugin, options?: { deferTier2?: boo
   // 运行时连接标记：retryable 失败翻离线、成功翻回在线（离线横幅与降级提示依赖它；
   // 启动初值仍由 init 的能力探针设定）
   let appRef: ExamApp | null = null;
+  const client = new KernelApiClient(makeTransport((ok, error) => {
+    if (ok) {
+      appRef?.setKernelOnline(true);
+      if (error) appRef?.setKernelError(error);
+    }
+    else if (error) appRef?.setKernelError(error);
+    else appRef?.setKernelOnline(false);
+  }));
+  const bridge = new HostBridge(client);
   const deps: ExamAppDeps = {
-    client: new KernelApiClient(makeTransport((ok, error) => {
-      if (ok) {
-        appRef?.setKernelOnline(true);
-        if (error) appRef?.setKernelError(error);
-      }
-      else if (error) appRef?.setKernelError(error);
-      else appRef?.setKernelOnline(false);
-    })),
+    client,
+    bridge,
     storage: makeStorage(plugin),
   };
   const app = new ExamApp(deps);

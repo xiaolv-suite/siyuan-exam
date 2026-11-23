@@ -4,6 +4,7 @@
 // ============================================================
 import { localDateKeyOf } from "./core/checkinBridge";
 import { KernelApiClient, KernelError } from "./kernel/client";
+import { HostBridge } from "./bridge/hostBridge";
 import { SESSION_CHECKIN_KEY, validateSessionLedger, assertSafeSessionLedgerRestore } from "./core/sessionCheckinLedger";
 import { withSessionCheckinLock } from "./libs/session-checkin-lock";
 import type { StorageAdapter } from "./core/attemptLog";
@@ -265,6 +266,7 @@ const KNOWN_STORAGE_KEYS = [
 export interface ExamAppDeps {
   client: KernelApiClient;
   storage: StorageAdapter;
+  bridge?: HostBridge;
   now?: () => number;
 }
 
@@ -456,7 +458,10 @@ export class ExamApp {
     }
   }
 
+  readonly bridge: HostBridge;
+
   constructor(readonly deps: ExamAppDeps) {
+    this.bridge = deps.bridge ?? new HostBridge(deps.client);
     this.attempts = new AttemptLog(
       deps.storage,
       "attempts/log",

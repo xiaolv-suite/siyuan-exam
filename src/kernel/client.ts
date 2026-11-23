@@ -291,7 +291,52 @@ export class HttpTransport implements KernelTransport {
   }
 }
 
-export class KernelApiClient {
+/**
+ * 宿主调用与内核访问统一抽象（HostBridge 契约）
+ */
+export interface IHostBridge {
+  probe(): Promise<ProbeResult>;
+  aiChat(msg: string): Promise<unknown>;
+  getNotebookConf(notebookId: string): Promise<{ name: string; dailyNoteSavePath: string }>;
+  createDailyNote(notebookId?: string): Promise<string>;
+  exportNotebookSy(notebookId: string): Promise<{ zipPath: string }>;
+  importSyUpload(file: Blob, filename?: string): Promise<void>;
+  listNotebooks(): Promise<{ id: string; name: string }[]>;
+  listAllNotebooks(): Promise<{ id: string; name: string; closed: boolean }[]>;
+  openNotebook(notebook: string): Promise<void>;
+  exportDocMarkdown(docId: string): Promise<{ title: string; content: string }>;
+  renderMarkdown(markdown: string): Promise<string>;
+  sql<T = Record<string, unknown>>(stmt: string, options?: KernelReadOptions): Promise<T[]>;
+  sqlPaged<T = Record<string, unknown>>(stmt: string, pageSize?: number, options?: KernelReadOptions): Promise<T[]>;
+  createNotebook(name: string): Promise<string>;
+  createDocWithMd(notebook: string, hpath: string, markdown: string): Promise<string>;
+  putFile(path: string, fileOrData: string | Blob | File): Promise<void>;
+  removeFile(path: string): Promise<void>;
+  appendBlock(parentId: string, markdown: string): Promise<string[]>;
+  appendQuestions(parentId: string, questions: Question[]): Promise<{ qid: string; blockId: string }[]>;
+  listQuestions(notebook: string, rootHPath?: string): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]>;
+  docTree(notebook: string, rootHPath?: string): Promise<{ docs: { id: string; title: string; hpath: string }[]; headings: { id: string; text: string; hpath: string; level: number }[] }>;
+  backlinks(blockId: string): Promise<{ docId: string; title: string; content: string }[]>;
+  getBlockAttrs(blockId: string): Promise<Record<string, string>>;
+  getBlockKramdown(blockId: string): Promise<string>;
+  setExamFav(blockId: string, on: boolean): Promise<void>;
+  setExamAttrs(blockId: string, attrs: Record<string, string>): Promise<void>;
+  removeBlock(blockId: string): Promise<void>;
+  deleteBlock(blockId: string): Promise<void>;
+  updateBlock(blockId: string, markdown: string): Promise<void>;
+  getDueCards(deckId: string): Promise<unknown[]>;
+  createRiffDeck(name: string): Promise<string>;
+  addRiffCards(deckId: string, blockIds: string[]): Promise<void>;
+  getRiffDecks(): Promise<{ id: string; name: string }[]>;
+  getCardIDsByBlockIDs(blockIds: string[], deckId?: string): Promise<Map<string, string>>;
+  reviewRiffCard(cardId: string, deckId: string, rating: 1 | 2 | 3 | 4): Promise<void>;
+  assetOcr(path: string): Promise<{ text: string; ocrJSON: Array<Record<string, string> | null> | null }>;
+  getImageOcrText(path: string): Promise<string>;
+  setImageOcrText(path: string, text: string): Promise<void>;
+  uploadAsset(file: Blob, filename?: string): Promise<string>;
+}
+
+export class KernelApiClient implements IHostBridge {
   private readonly pendingReads = new Map<string, { signature: string; controller: AbortController; promise: Promise<{ code: number; msg: string; data: unknown }> }>();
 
   constructor(private readonly t: KernelTransport) {}

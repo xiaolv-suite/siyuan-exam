@@ -7,6 +7,7 @@ import { mount, unmount, type Component } from "svelte";
 import manifest from "../plugin.json";
 import { createExamApp } from "./app-runtime";
 import type { ExamApp } from "./app";
+import type { HostBridge } from "./bridge/hostBridge";
 import { streak } from "./core/replayer";
 import { emitExamEvent } from "./core/bus";
 import { createExamTabDescriptor, findExamTabHeader, findOpenedExamTab, focusExamTab, observeTabOpen, openPracticeView, type ExamPluginLike, type PracticeViewRequest } from "./core/pluginTab";
@@ -95,6 +96,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
   private tabApps = new TabAppRegistry();
   /** 应用组装层（与基类 Plugin.app: App 无关，刻意改名避免遮蔽） */
   examApp: ExamApp | null = null;
+  /** 宿主独立网桥（S1 切片架构收敛） */
+  hostBridge: HostBridge | null = null;
   private appInitializing = true;
   private layoutReadyPromise: Promise<void> | null = null;
   private queuedTab: { type: string; icon: string; title: string } | null = null;
@@ -489,6 +492,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     }
     try {
       this.examApp = await createExamApp(this);
+      this.hostBridge = this.examApp.bridge;
       this.scheduleTier2Load();
       emitExamEvent("app-ready", { ready: true });
     } catch (e) {
