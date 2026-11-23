@@ -7,11 +7,12 @@ import { KernelApiClient, KernelError } from "./kernel/client";
 import { HostBridge } from "./bridge/hostBridge";
 import { StorageGateway } from "./storage/storageGateway";
 import { BankDomainService, type BankInfo } from "./domain/bankService";
+import { SessionFlowService } from "./domain/sessionFlowService";
 import { SESSION_CHECKIN_KEY, validateSessionLedger, assertSafeSessionLedgerRestore } from "./core/sessionCheckinLedger";
 import { withSessionCheckinLock } from "./libs/session-checkin-lock";
 import type { StorageAdapter } from "./core/attemptLog";
 import { AttemptLog } from "./core/attemptLog";
-import type { AttemptEvent, Question, ReplayResult, WrongItem, SessionState } from "./core/types";
+import type { AttemptEvent, Question, ReplayResult, WrongItem } from "./core/types";
 import {
   BANK_REGISTRY_KEY,
   SESSION_KEY,
@@ -33,11 +34,10 @@ import {
 import { safePerfMark, safePerfMeasure } from "./core/perf";
 import { replay } from "./core/replayer";
 import { reportDateKey, reportWindowStart } from "./core/reportWindow";
-import { PracticeSession, pickRandom, groupAdjacent } from "./core/session";
-import { randomSeedId, seededPickN } from "./core/random";
+import { PracticeSession, pickRandom } from "./core/session";
+import { seededPickN } from "./core/random";
 import { inferAnswerSpec } from "./core/structuredAnswer";
 import { appendRevision, checkPublishGuard, diffQuestion, formatDiffSummary, getQuestionLifecycle, LIFECYCLE_LABELS, specChanged, validateLifecycleTransition, type QuestionLifecycleStatus, type QuestionRevision, type RevisionStore } from "./core/revision";
-import { interleaveGroups } from "./core/interleave";
 import { deckNameForBank, selfRatingToRiffRating, pickSameKp, cramQueue, dailySet, dsrDailyReviewQueue, questionToFlashCardMarkdown } from "./core/memory";
 import { ratingOutcome, classifyWriteError, type RatingOutcomeView, type PendingRatingWrite } from "./core/ratingOutcome";
 import {
@@ -250,10 +250,6 @@ export interface ExamAppDeps {
   now?: () => number;
 }
 
-/** 过期草稿（TODO 2.4）：7 天隐藏不再续做入口，30 天清理（流水保留） */
-const DRAFT_HIDE_MS = 7 * 86_400_000;
-const DRAFT_DROP_MS = 30 * 86_400_000;
-
 /** 导入提交回执（U08）：读回确认只认真实读回的 qid；verified=false = 未能核实（离线/读回失败） */
 export interface ImportCommitResult {
   written: number;
@@ -298,7 +294,14 @@ export class ExamApp {
   private syllabusTooNew = false;
   private kpRelations: KpRelationsDoc = EMPTY_RELATIONS;
   private kpRelationsTooNew = false;
-  private activeSession: PracticeSession | null = null;
+  /** 作答引擎与会话流领域服务（S5 切片架构解耦） */
+  readonly sessionFlow: SessionFlowService;
+  get activeSession(): PracticeSession | null {
+    return this.sessionFlow.currentSession();
+  }
+  set activeSession(s: PracticeSession | null) {
+    (this.sessionFlow as any).activeSession = s;
+  }
   private mockRunSaveTail: Promise<void> = Promise.resolve();
 
   get storageReadErrors(): Map<string, string> {
@@ -443,6 +446,13 @@ export class ExamApp {
         this.storageReadErrors.delete("attempts/log");
       },
     );
+    this.sessionFlow = new SessionFlowService({
+      storage: this.storageGateway,
+      attempts: this.attempts,
+      now: deps.now,
+      onSyncQuestionStudyState: (qid) => this.syncQuestionStudyStateToBlock(qid),
+      onInvalidate: () => this.invalidate(),
+    });
   }
 
   /** 启动：能力探测（支持 options.deferTier2 分级推迟加载） */
@@ -1356,10 +1366,7 @@ export class ExamApp {
 
   // ---------- 流水与派生 ----------
   recordAttempt(input: Parameters<AttemptLog["append"]>[0]): AttemptEvent {
-    this.invalidate();
-    const ev = this.attempts.append(input);
-    void this.syncQuestionStudyStateToBlock(input.qid);
-    return ev;
+    return this.sessionFlow.recordAttempt(input);
   }
 
   /** 44-09 撤销会话最近一次提交的作答流水（支持按 sessionId 与 qid 校验） */
@@ -1740,7 +1747,7 @@ export class ExamApp {
 
   // ---------- 会话（单活动） ----------
   currentSession(): PracticeSession | null {
-    return this.activeSession;
+    return this.sessionFlow.currentSession();
   }
 
   async startSession(
@@ -1749,109 +1756,29 @@ export class ExamApp {
     bankId?: string,
     opts?: { interleave?: boolean; seed?: string },
   ): Promise<PracticeSession> {
-    if (this.activeSession && this.activeSession.phase === "running") {
-      throw new Error("已有进行中的会话：请先继续或放弃");
-    }
-    // 材料组排序（44-03 lite）：分块连排（默认，groupAdjacent）/ 交错打散（interleaveGroups，
-    // 防同材料组连续出现）；策略写入会话状态，结算页如实显示
-    const ordered = opts?.interleave ? interleaveGroups(questions) : groupAdjacent(questions);
-    this.activeSession = new PracticeSession(ordered, mode, undefined, this.deps.now ?? (() => Date.now()));
-    if (bankId) this.activeSession.state.bankId = bankId; // 37-05：会话归属题库
-    this.activeSession.state.order = opts?.interleave ? "interleaved" : "adjacent";
-    // 65-05 lite：seed 随 checkpoint 持久化（同 seed+同候选池=同卷序；结算页展示复现标识）
-    this.activeSession.state.seed = opts?.seed ?? randomSeedId();
-    await this.saveSession();
-    return this.activeSession;
+    return this.sessionFlow.startSession(questions, mode, bankId, opts);
   }
 
-  /** 最近一次 resume 剔除的缺失题（题库已删/读不到；UI 据此提示，37-05） */
-  lastResumeMissing: string[] = [];
+  get lastResumeMissing(): string[] {
+    return this.sessionFlow.lastResumeMissing;
+  }
+  set lastResumeMissing(m: string[]) {
+    this.sessionFlow.lastResumeMissing = m;
+  }
 
-  /** 恢复（含启动时）：questionLoader 负责按 qids 补题面；
-   *  过期草稿（2.4）：>7 天隐藏（返回 null 但保留），>30 天清理存储；
-   *  37-05：bankId 不匹配不跨库恢复；缺题如实剔除并记入 lastResumeMissing */
   async resumeSession(
     questionLoader: (qids: string[]) => Promise<Question[]>,
     expectedBankId?: string,
   ): Promise<PracticeSession | null> {
-    this.lastResumeMissing = [];
-    if (this.activeSession?.phase === "running") {
-      const bankId = this.activeSession.state.bankId;
-      return bankId && expectedBankId && bankId !== expectedBankId ? null : this.activeSession;
-    }
-    try {
-      const saved = await this.loadAux<SessionState>(SESSION_KEY);
-      if (!saved?.qids?.length || saved.finishedAt) return null;
-      if (saved.bankId && expectedBankId && saved.bankId !== expectedBankId) return null; // 跨库不串
-      const now = this.deps.now ?? Date.now;
-      const age = now() - (saved.updatedAt || saved.startedAt);
-      if (age > DRAFT_DROP_MS) {
-        await this.storageGateway.save(SESSION_KEY, null);
-        return null;
-      }
-      if (age > DRAFT_HIDE_MS) return null;
-      const found = Array.isArray(saved.inlineQuestions) && saved.inlineQuestions.length > 0
-        ? saved.inlineQuestions
-        : await questionLoader(saved.qids);
-      // 缺题如实剔除（删题/读不到），不用其他题顶替
-      const foundIds = new Set(found.map((q) => q.id));
-      this.lastResumeMissing = saved.qids.filter((id) => !foundIds.has(id));
-      // 每个卷面位置独立映射，不能按 qid 去重：答错排到队尾会让同一道题出现两次。
-      const positions = new Map<number, number>();
-      const qids: string[] = [];
-      saved.qids.forEach((id, pos) => {
-        if (!foundIds.has(id)) return;
-        positions.set(pos, qids.length);
-        qids.push(id);
-      });
-      if (!qids.length) return null;
-      const sanitized: SessionState = this.lastResumeMissing.length ? {
-        ...saved,
-        qids,
-        // 当前题删除时落到下一道保留题；前方删除题目时保持原当前题，末尾可保持完成位置。
-        cursor: [...positions.keys()].filter((pos) => pos < saved.cursor).length,
-        answered: saved.answered?.flatMap((a) => {
-          const pos = positions.get(a.pos);
-          return pos == null || saved.qids[a.pos] !== a.qid ? [] : [{ ...a, pos }];
-        }),
-        drafts: Object.fromEntries(Object.entries(saved.drafts).filter(([id]) => foundIds.has(id))),
-        requeued: saved.requeued?.filter((id) => foundIds.has(id)),
-      } : saved;
-      this.activeSession = new PracticeSession(found, saved.mode, sanitized, now);
-      return this.activeSession;
-    } catch {
-      return null;
-    }
+    return this.sessionFlow.resumeSession(questionLoader, expectedBankId);
   }
 
   async saveSession(): Promise<void> {
-    this.assertStorageWritable();
-    const s = this.activeSession;
-    if (!s) return;
-    if (s.phase === "finished") await this.storageGateway.save(SESSION_KEY, null);
-    else {
-      // 不直接把可变 state 引用交给存储；下一次答题会改动同一对象。
-      const snapshot: SessionState = {
-        ...s.state,
-        qids: [...s.state.qids],
-        drafts: { ...s.state.drafts },
-        answered: s.state.answered?.map((a) => ({ ...a })),
-        requeued: s.state.requeued ? [...s.state.requeued] : undefined,
-      };
-      await this.storageGateway.save(SESSION_KEY, snapshot);
-    }
+    return this.sessionFlow.saveSession();
   }
 
   async discardSession(): Promise<void> {
-    this.assertStorageWritable();
-    const previous = this.activeSession;
-    this.activeSession = null;
-    try {
-      await this.storageGateway.save(SESSION_KEY, null);
-    } catch (e) {
-      this.activeSession = previous;
-      throw e;
-    }
+    return this.sessionFlow.discardSession();
   }
 
   /** 手工录题：按考点落文档（无考点 → /手工录入），写块入库 */
