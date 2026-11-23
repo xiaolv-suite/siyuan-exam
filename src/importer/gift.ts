@@ -7,8 +7,8 @@
 import type { Question } from "../core/types";
 import { normalizeAnswer, questionHash, OPTION_LETTERS } from "../core/answer";
 import { newQuestionId, newBatchId } from "../core/ids";
-import type { ImportOptions, ImportReport, ImportError } from "./pipeline";
-import { validate } from "./pipeline";
+import type { ImportOptions, ImportReport, ImportError } from "./types";
+import { validate } from "./validator";
 
 interface GiftParsed {
   type: Question["type"];

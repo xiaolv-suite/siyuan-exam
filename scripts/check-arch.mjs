@@ -32,6 +32,9 @@ for (const f of [
   "src/libs/chunk-loader.ts",
   "src/chunks/sheetjs.ts",
   "src/importer/pipeline.ts",
+  "src/importer/types.ts",
+  "src/importer/validator.ts",
+  "src/importer/tabular.ts",
   "src/ai/client.ts",
   "src/ai/gen.ts",
   // v0.6-dev 新增契约模块（2026-10-03 与 docs/03 实际模块清单同步）
@@ -177,10 +180,10 @@ try {
 }
 
 must("madge 模块分析成功且输出有效数组", madgeExecOk && Array.isArray(cycles));
-// 基线为 3 环（importer/pipeline.ts 与 gift.ts, markdownExam.ts, tsv.ts），严禁新增任何循环依赖
-must("madge 循环依赖不超基线（≤3 环且无新增循环依赖）", Array.isArray(cycles) && cycles.length <= 3);
-if (Array.isArray(cycles) && cycles.length > 3) {
-  console.error(`  ✗ 发现新增循环依赖！基线为 3 环，当前检测到 ${cycles.length} 环:\n` + JSON.stringify(cycles, null, 2));
+// S8 彻底解除既有 3 环循环依赖，达成 0 环标准
+must("madge 循环依赖彻底清零（0 环无循环依赖）", Array.isArray(cycles) && cycles.length === 0);
+if (Array.isArray(cycles) && cycles.length > 0) {
+  console.error(`  ✗ 发现循环依赖！目标为 0 环，当前检测到 ${cycles.length} 环:\n` + JSON.stringify(cycles, null, 2));
 }
 
 // 12. 包体预算守卫（dist/index.js ≤ 3,500 KB，S7 降至 2.44 MB，S9 降至 1.85 MB）

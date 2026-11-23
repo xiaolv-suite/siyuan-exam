@@ -55,6 +55,8 @@ import { confirmDialogSync } from "@/libs/dialog";
     import { onExamEvent, emitExamEvent } from "@/core/bus";
     import { diagnoseQuestionRootCauses, type AdaptiveDiagnosisReport } from "@/core/diagnosticEngine";
     import PracticeSessionView from "./PracticeSessionView.svelte";
+    import PracticeTopBar from "./PracticeTopBar.svelte";
+    import AdaptiveDiagnosisModal from "./AdaptiveDiagnosisModal.svelte";
     import ShortcutsHelpModal from "./ShortcutsHelpModal.svelte";
     import BankGalleryModal from "./BankGalleryModal.svelte";
     import MarketplaceModal from "./MarketplaceModal.svelte";
@@ -413,7 +415,6 @@ import { confirmDialogSync } from "@/libs/dialog";
     import { escapeHtml, renderInlineText } from "../../libs/sanitize";
     import { summarizeLoad } from "@/ai/flashCandidates";
     import { resolveAiKey } from "@/ai/secrets";
-    import SaveStatus from "../shared/SaveStatus.svelte";
     import { SAMPLE_QUESTION_COUNT } from "@/core/sampleBank";
     import {
       normalizeSampleBankKind,
@@ -2240,7 +2241,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     // 否则组件挂载后数据变化不重算（真机走查实测：练完进错题本恒显空，重开页签才恢复）。
     let dataRev = $state(0);
     let railOpen = $state(false);
-    let menuBtn: HTMLButtonElement | null = null;
+    let menuBtn = $state<HTMLButtonElement | null>(null);
     function closeRail() { railOpen = false; menuBtn?.focus(); }
 
 
@@ -6063,78 +6064,37 @@ import { confirmDialogSync } from "@/libs/dialog";
 <svelte:window onkeydown={onKeydown} onclick={(e) => { onRichTextClick(e); onWindowClick(e); }} onauxclick={onRichTextClick} ondragover={(e) => { if (tabRoot?.contains(e.target as Node)) e.preventDefault(); }} ondrop={onDrop} />
 
 <div class="fn__flex-1 lv-exam-tab" class:lv-keyboard-open={keyboardOpen} bind:this={tabRoot} role="region" aria-label={t("tab.practice")}>
-  <div class="block__icons" class:lv-focus-toolbar={view === "session" && !sessionDone}>
-    <button class="lv-menu-btn" aria-label={t("menu.open")} aria-expanded={railOpen} bind:this={menuBtn} onclick={() => railOpen = true}><Icon name="menu" size={16} /></button>
-    <!-- 原型 .breadcrumbs：题库 / 当前页（muted/当前 双色导航语境） -->
-    {#if view === "session" && !sessionDone}<div class="lv-focus-brand"><Icon name="book" size={15} /><strong>{t("session.focusTitle", "专注练习")}</strong></div>{/if}
-    <div class="lv-crumbs" class:lv-focus-context={view === "session" && !sessionDone}>
-      <span class="lv-crumb">{bankName || t("guard.title")}</span>
-      <span class="lv-crumb-sep" aria-hidden="true">/</span>
-      <span class="lv-crumb-current">{t("tab.practice")}</span>
-    </div>
-    {#if app?.saves}<SaveStatus gate={app.saves} {t} />{/if}
-    <span class="fn__flex-1 lv-topbar-spacer"></span>
-    <button class="lv-btn lv-btn--ghost sm lv-palette-btn" onclick={() => paletteOpen = true} title="Ctrl / ⌘ K" aria-label="打开全局命令面板">
-      <Icon name="search" size={13} /> <span class="lv-palette-label">{t("palette.open")}</span> <span class="lv-kbd">⌘K</span>
-    </button>
-    {#if app && (offline || app.lastKernelError?.category === "auth" || app.lastKernelError?.category === "permission" || app.lastKernelError?.category === "validation" || app.lastKernelError?.category === "not-found")}
-      <span class="lv-chip lv-chip--amb" title={app.kernelRecoveryHint()} aria-label={app.kernelRecoveryHint()}>
-        {app.lastKernelError?.category === "auth" ? "未授权" : app.lastKernelError?.category === "permission" ? "无权限" : app.lastKernelError?.category === "validation" ? "输入有误" : app.lastKernelError?.category === "not-found" ? "接口不存在" : t("state.offline")}
-      </span>
-    {/if}
-    {#if plan}
-      <span class="lv-focus-context lv-plan-context">
-      {#if plan.mode === "sprint"}<span class="lv-chip lv-chip--red num"><Icon name="flame" size={12} /> {t("entry.sprint")} D-{plan.daysToExam}</span>
-      {:else if plan.daysToExam != null}<span class="lv-chip amb num"><Icon name="clock" size={12} /> {t("entry.examIn")} {plan.daysToExam} {t("entry.days")}</span>{/if}
-      {#if examProfileList.filter((p) => p.days != null && p.days >= 0).length > 1}
-        <!-- 53-02 lite：多考期并存展示（计划锚定最近，其余一目了然） -->
-        {#each examProfileList.filter((p) => p.days != null && p.days >= 0) as p, _pi (_pi)}
-          <span class="lv-chip num" title={t("entry.profileTip")}><Icon name="pin" size={12} /> {p.name} D-{p.days}</span>
-        {/each}
-      {/if}
-      {#if planTrace && planTrace.absentStreak >= 2}
-        <!-- 44-05 lite：连续缺席提醒（配额恒定不爆量，仅可见性） -->
-        <span class="lv-chip lv-chip--amb num" title={t("entry.absentTip")}><Icon name="alert-triangle" size={11} /> {t("entry.absent").replace("{n}", String(planTrace.absentStreak))}</span>
-      {:else if planTrace && planTrace.planned > 0 && planTrace.done >= 0}
-        <span class="lv-chip num" title={t("entry.yesterdayTip")}><Icon name="calendar" size={12} /> {t("entry.yesterday").replace("{p}", String(planTrace.planned)).replace("{d}", String(planTrace.done))}</span>
-      {/if}
-      {#if planTime && view !== "entry"}
-        <!-- 53-01 lite：分钟预算 chip（入口页已在 hero 卡内展示，避免重复） -->
-        <span class="lv-chip num" title={planTime.sourced ? t("entry.timeSourced") : t("entry.timeDefault")}>
-          <Icon name="hourglass" size={12} /> ~{planTime.minutes} {t("entry.minutes")}（{planTime.low}-{planTime.high}）
-        </span>
-      {/if}
-      </span>
-    {/if}
-      {#if checkinStreak != null && checkinStreak > 0}
-        <!-- 48-04 lite：打卡→考试只读投影（连续数由打卡单一实现计算，考试侧不自算） -->
-        <span class="lv-chip num lv-focus-context lv-checkin-chip" title={t("entry.checkinStreakTip")}><Icon name="flame" size={12} /> {t("entry.checkinStreak").replace("{n}", String(checkinStreak))}</span>
-      {/if}
-      <div class="lv-row lv-focus-context lv-bank-picker-group" style="margin:0;gap:6px;align-items:center">
-        {#if banks.length > 1}
-          <!-- 多库切换：紧凑圆角下拉框 -->
-          <select class="lv-select sm" style="max-width:160px" bind:value={activeBankId} onchange={onBankSwitch} disabled={importBusy || mSaving || aiMutationBusy || (view === "session" && !!session && !sessionDone) || (view === "recite" && !reciteDone && !!reciteQueue.length)} title={(view === "session" && !!session && !sessionDone) || (view === "recite" && !reciteDone && !!reciteQueue.length) ? t("bank.sessionHint") : importBusy || mSaving || aiMutationBusy ? t("bank.busyHint") : t("bank.label")} aria-label={t("bank.label", "切换当前题库")}>
-            {#each banks as b, _i (_i)}<option value={b.id}>{b.name}</option>{/each}
-          </select>
-        {:else if hasBank}
-          <span class="lv-chip sm">{bankName}</span>
-        {/if}
-        <button class="lv-btn sm lv-btn--ghost" onclick={() => { bankHubOpen = true; }} disabled={importBusy || mSaving || aiMutationBusy || (view === "session" && !!session && !sessionDone) || (view === "recite" && !reciteDone && !!reciteQueue.length)} title={t("bank.hubTitle")} aria-label={t("bank.hubTitle")}><Icon name="folder" size={13} /> <span class="lv-topbar-btn-label">{t("bank.hubTitle")}</span></button>
-        <button
-          type="button"
-          class="lv-btn sm lv-btn--ghost"
-          onclick={() => { marketplaceOpen = true; }}
-          disabled={importBusy || mSaving || aiMutationBusy || (view === "session" && !!session && !sessionDone) || (view === "recite" && !reciteDone && !!reciteQueue.length)}
-          title="题库与闪卡公共集市：精选公版题库与网络卡包"
-          aria-label="题库集市"
-        >
-          <Icon name="sparkles" size={13} /> <span class="lv-topbar-btn-label">🏛️ 题库集市</span>
-        </button>
-      </div>
-      <button type="button" class="lv-mobile-close-btn" aria-label="关闭" title="关闭" onclick={() => { lvLaunchpad.haptic(8); void plugin?.closeMobileDialog?.(); }}>
-        <Icon name="close" size={18} />
-      </button>
-  </div>
+  <!-- 移动端顶部关闭按钮由 PracticeTopBar 承载：class="lv-mobile-close-btn" -->
+  <PracticeTopBar
+    {view}
+    {sessionDone}
+    {railOpen}
+    {bankName}
+    {t}
+    {app}
+    {offline}
+    {plan}
+    {examProfileList}
+    {planTrace}
+    {planTime}
+    {checkinStreak}
+    {banks}
+    bind:activeBankId
+    {hasBank}
+    {importBusy}
+    {mSaving}
+    {aiMutationBusy}
+    {session}
+    {reciteDone}
+    {reciteQueue}
+    bind:menuBtn
+    onopenRail={() => railOpen = true}
+    onopenPalette={() => paletteOpen = true}
+    onbankSwitch={onBankSwitch}
+    onopenBankHub={() => { bankHubOpen = true; }}
+    onopenMarketplace={() => { marketplaceOpen = true; }}
+    oncloseMobile={() => { lvLaunchpad.haptic(8); void plugin?.closeMobileDialog?.(); }}
+  />
   <div class="lv-shell" class:lv-shell-focus={(view === "session" && !sessionDone) || (view === "recite" && !reciteDone)} class:lv-shell-tasknav-hidden={(view === "session" && !sessionDone) || (view === "recite" && !reciteDone)}>
     <Rail active="practice" taskactive={view === "marketplace" ? "marketplace" : view === "wrongbook" ? "wrong" : (view === "browse" ? "bank" : view === "manual" || view === "siyuan" || view === "import" || view === "ai" || view === "materials" ? "create" : "today")} tasknavhidden={view === "session" && !sessionDone || view === "recite" && !reciteDone} ontasknavigate={onTaskNav} {plugin} items={railItems} open={railOpen} onclose={closeRail}
       project={{ name: bankName || t("guard.title"), kicker: t("rail.projectKicker") }} onproject={() => (view = "entry")}
@@ -7322,61 +7282,11 @@ import { confirmDialogSync } from "@/libs/dialog";
       title={t("hotkeys.title")}
       onclose={() => hotkeysHelpOpen = false}
     />
-    {#if diagnosisModal}
-      <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭自适应诊断弹层" onclick={() => (diagnosisModal = null)}></button>
-      <div class="lv-hotkeys-wrap">
-        <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="错题自适应先修根因诊断" style="width:min(620px, 94vw);max-height:85vh;overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
-          <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 12px">
-            <div class="lv-dialog-title-wrap">
-              <span class="lv-dialog-title-icon"><Icon name="compass" size={13} /></span>
-              <span>错题自适应先修根因诊断</span>
-            </div>
-            <button class="lv-btn sm lv-btn--ghost" onclick={() => (diagnosisModal = null)} aria-label="关闭"><Icon name="close" size={13} /></button>
-          </div>
-          <div class="lv-card" style="padding:10px 14px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);margin-bottom:12px;border:1px solid var(--lv-border-subtle)">
-            <div style="font-size:12px;color:var(--lv-text-3)">目标考点：<b>{diagnosisModal.targetKp}</b></div>
-            <div style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--lv-text)">{diagnosisModal.summaryText}</div>
-          </div>
-          <h3 style="font-size:13px;font-weight:600;margin:12px 0 6px">🗺️ 推荐先修筑基与靶向攻克路线：</h3>
-          <div class="stack-sm">
-            {#each diagnosisModal.learningPath as stage, si (si)}
-              <div class="lv-diagnosis-stage"
-                class:lv-stage--root={stage.status === 'root_cause'}
-                class:lv-stage--shaky={stage.status === 'shaky'}
-                class:lv-stage--target={stage.status === 'untested'}
-                style="padding:10px 12px;background:var(--lv-surface);border:1px solid var(--lv-border);border-radius:var(--lv-r-1)">
-                <div style="font-weight:600;font-size:13px;display:flex;justify-content:space-between;align-items:center">
-                  <span>{stage.title}</span>
-                  <span class="lv-chip sm">{stage.status === 'root_cause' ? '薄弱根因' : (stage.status === 'shaky' ? '掌握不稳' : '冲刺目标')}</span>
-                </div>
-                {#if stage.recommendedQuestions.length > 0}
-                  <div class="lv-row" style="margin:6px 0 0;justify-content:space-between;align-items:center">
-                    <span style="font-size:12px;color:var(--lv-text-3)">
-                      推荐强化题量：共 {stage.recommendedQuestions.length} 题
-                    </span>
-                    <button
-                      type="button"
-                      class="lv-btn sm lv-btn--primary"
-                      style="font-size:11px;padding:2px 8px;display:inline-flex;align-items:center;gap:3px"
-                      onclick={() => {
-                        const qs = stage.recommendedQuestions;
-                        diagnosisModal = null;
-                        void startQuickPractice(qs, `已开启阶段【${stage.title}】针对性攻坚特训（共 ${qs.length} 题）`);
-                      }}
-                    >
-                      <Icon name="play" size={11} /> 攻坚此阶段
-                    </button>
-                  </div>
-                {/if}
-              </div>
-            {/each}
-          </div>
-          <div class="lv-row" style="margin-top:16px;justify-content:flex-end">
-            <button class="lv-btn sm lv-btn--primary" onclick={() => (diagnosisModal = null)}>关闭</button>
-          </div>
-        </div>
-      </div>
-    {/if}
+    <AdaptiveDiagnosisModal
+      {diagnosisModal}
+      onclose={() => (diagnosisModal = null)}
+      onstartQuickPractice={(qs, msg) => void startQuickPractice(qs, msg)}
+    />
     <PaperAssembleModal
       open={tabAssembleOpen}
       bankName={bankName || "试题组卷"}
@@ -7402,9 +7312,6 @@ import { confirmDialogSync } from "@/libs/dialog";
 
 <style>
   .lv-pad { padding: var(--lv-space-4) 22px var(--lv-space-9); overflow: auto; }
-  .lv-stage--root { border-left: 4px solid var(--lv-accent-seal) !important; }
-  .lv-stage--shaky { border-left: 4px solid var(--lv-accent) !important; }
-  .lv-stage--target { border-left: 4px solid var(--lv-brand) !important; }
   @container lv-exam (max-width: 680px) {
     .lv-session-floating-sheet {
       display: none !important;
