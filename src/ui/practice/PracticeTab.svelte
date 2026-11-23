@@ -2098,7 +2098,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       try {
         const res = await generateFlashCandidates({
           q,
-          client: app.deps.client,
+          client: app.bridge as any,
           app,
           aiConfig: aiSettings(),
           t,
@@ -3204,7 +3204,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           learnerAnswer: learnerAns,
           submitted,
           sessionId: session?.id ?? "",
-          client: app.deps.client,
+          client: app.bridge as any,
           aiConfig: aiSettings(),
         });
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
@@ -3259,7 +3259,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           sessionId: session.id,
           shownLevel: shown,
           shownTexts,
-          client: app.deps.client,
+          client: app.bridge as any,
           aiConfig: aiSettings(),
         });
 
@@ -3327,7 +3327,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           sessionId: session?.id ?? "",
           history,
           prompt,
-          client: app.deps.client,
+          client: app.bridge as any,
           aiConfig: aiSettings(),
           currentExplainText: explainText,
           t,
@@ -4425,7 +4425,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       void persistAiQueue();
       try {
         const r = await executeAiQuestionGeneration({
-          client: app.deps.client,
+          client: app.bridge as any,
           aiConfig: aiSettings(),
           material: requestMaterial,
           genOptions: requestOptions,
@@ -4468,7 +4468,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     /** 材料源扩展（v1.x）：从当前打开的文档载入（research/28 citation 载体；块引用随 v1.x 深化） */
     async function aiSourceFromCurrentDoc() {
       try {
-        const res = await extractAiSourceFromEditor(plugin, app.deps.client, t);
+        const res = await extractAiSourceFromEditor(plugin, app.bridge as any, t);
         if (!res) {
           showMessage(t("ai.noCurrentDoc"), 3600, "error");
           return;
@@ -4493,7 +4493,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       aiBusy = true; aiError = "";
       try {
         const r = await executeAiIssueRepair({
-          client: app.deps.client,
+          client: app.bridge as any,
           aiConfig: aiSettings(),
           rejected: rejected as import("@/ai/gen").GenIssue[],
           source,
@@ -4619,7 +4619,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       aiRegenBusy = q.id; aiError = "";
       try {
         const r = await executeRegenSingleCandidate({
-          client: app.deps.client,
+          client: app.bridge as any,
           aiConfig: aiSettings(),
           material: aiQueueMaterial,
           genOptions: aiQueueOptions ?? snapshotAiOptions(),
@@ -4798,8 +4798,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       try {
         showMessage("正在上传试卷图片并执行 OCR 文本提取…", 4000, "info");
         const fileName = (file as File).name || "scanned-paper.png";
-        const assetPath = await app.deps.client.uploadAsset(file, fileName);
-        const ocrData = await app.deps.client.assetOcr(assetPath);
+        const assetPath = await app.bridge.uploadAsset(file, fileName);
+        const ocrData = await app.bridge.assetOcr(assetPath);
         if (!ocrData?.text?.trim()) {
           showMessage("OCR 未在试卷图片中识别到文字内容，请确保图片清晰且无强烈反光", 4500, "error");
           return;
@@ -5865,7 +5865,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     async function aiExtractSiyuanDoc(docId: string, title: string) {
       if (!app || !docId) return;
       try {
-        const docRes = await app.deps.client.exportDocMarkdown(docId);
+        const docRes = await app.bridge.exportDocMarkdown(docId);
         const mdText = docRes.content || "";
         if (!mdText.trim()) {
           showMessage(`《${title}》文档内容为空，无法进行 AI 出题`, 3000, "info");

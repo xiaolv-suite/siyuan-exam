@@ -72,11 +72,12 @@ export async function tracebackToSourceBlock(options: TracebackOptions): Promise
   if (!blockId) return false;
 
   // 1. 若内核在线，先行利用 SQL 探测原块是否存在
-  if (plugin?.examApp?.kernelOnline && plugin?.examApp?.deps?.client?.sql) {
+  const sqlFn = plugin?.examApp?.bridge?.sql || plugin?.examApp?.deps?.client?.sql;
+  if (plugin?.examApp?.kernelOnline && sqlFn) {
     try {
-      const rows = await plugin.examApp.deps.client.sql(
-        `SELECT id, root_id FROM blocks WHERE id = '${blockId.replace(/'/g, "''")}' LIMIT 1`
-      );
+      const rows = await (plugin.examApp.bridge?.sql
+        ? plugin.examApp.bridge.sql(`SELECT id, root_id FROM blocks WHERE id = '${blockId.replace(/'/g, "''")}' LIMIT 1`)
+        : plugin.examApp.deps.client.sql(`SELECT id, root_id FROM blocks WHERE id = '${blockId.replace(/'/g, "''")}' LIMIT 1`));
       if (!rows || rows.length === 0) {
         lvNotify.capsule({
           source: "小驴考试",

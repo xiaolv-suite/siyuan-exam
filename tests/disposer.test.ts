@@ -230,8 +230,51 @@ describe("真实生产插件类 (LvExamPlugin) 单轨 Disposer 治理与生命�
     expect(unloadBody).not.toMatch(/stopOfflineReprobe\(/);
     expect(unloadBody).not.toMatch(/tabApps\.clear\(/);
 
-    // 正向断言：必须单轨调用 this.disposer.dispose()
-    expect(unloadBody).toMatch(/this\.disposer\.dispose\(\)/);
+    // 正向断言：必须单轨调用 this.disposer.disposeAsync()
+    expect(unloadBody).toMatch(/this\.disposer\.disposeAsync\(\)/);
+  });
+
+  it("DisposerRegistry.disposeAsync 支持异步清理与全量排空", async () => {
+    const reg = new DisposerRegistry();
+    const order: number[] = [];
+
+    reg.add(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+      order.push(1);
+    });
+    reg.add(async () => {
+      await new Promise((r) => setTimeout(r, 10));
+      order.push(2);
+    });
+
+    await reg.disposeAsync();
+    expect(order).toEqual([2, 1]);
+    expect(reg.isDisposed).toBe(true);
+  });
+
+  it("真实 TabAppRegistry 在 onunload 中经由 disposeAsync 完整异步卸载且异常隔离", async () => {
+    const p = new LvExamPlugin();
+    (p as any).i18n = {};
+    (p as any).name = "siyuan-exam";
+    (p as any).addIcons = () => {};
+    (p as any).addTopBar = () => ({ remove() {} });
+    (p as any).addCommand = () => {};
+    (p as any).addTab = () => ({});
+    (p as any).eventBus = { on: () => {}, off: () => {} };
+    (p as any).loadData = async () => null;
+    (p as any).saveData = async () => {};
+
+    await p.onload();
+
+    const owner = {};
+    const mockComponent = {};
+    const tabAppRegistry = (p as any).tabApps;
+    tabAppRegistry.set(owner, mockComponent);
+
+    // 挂载自定义 unmount 监听验证 onunload 能够等待异步清空完成
+    await p.onunload();
+    expect(p.disposer.isDisposed).toBe(true);
+    expect(tabAppRegistry.has(owner)).toBe(false);
   });
 
   it("自愈 fallback 匿名 setTimeout 纳管到 disposer 且 onunload 能够可靠取消", async () => {

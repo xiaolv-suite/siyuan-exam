@@ -6,10 +6,10 @@
 // ============================================================
 
 export interface IDisposable {
-  dispose(): void;
+  dispose(): void | Promise<void>;
 }
 
-export type DisposableFunction = () => void;
+export type DisposableFunction = () => void | Promise<void>;
 export type DisposableItem = IDisposable | DisposableFunction;
 
 export class DisposerRegistry implements IDisposable {
@@ -111,12 +111,12 @@ export class DisposerRegistry implements IDisposable {
 
   /**
    * 创建附属于本节点的子注销器，支持作用域级联清理。
-   * 当子注销器独立调用 dispose() 时，自动从父级注销摘除自身，杜绝引用泄漏。
+   * 当子注销器独立调用 dispose() 或 disposeAsync() 时，自动从父级注销摘除自身，杜绝引用泄漏。
    */
   public createChild(): DisposerRegistry {
     if (this._isDisposed) {
       const child = new DisposerRegistry();
-      child.dispose();
+      void child.disposeAsync();
       return child;
     }
     const child = new DisposerRegistry();
@@ -124,16 +124,58 @@ export class DisposerRegistry implements IDisposable {
 
     // 关键防泄漏守卫：为子实例挂钩销毁回调，从父级 children 集合摘除自身
     const originalDispose = child.dispose.bind(child);
+    const originalDisposeAsync = child.disposeAsync.bind(child);
+
     child.dispose = () => {
       this.children.delete(child);
       originalDispose();
+    };
+
+    child.disposeAsync = async () => {
+      this.children.delete(child);
+      await originalDisposeAsync();
     };
 
     return child;
   }
 
   /**
-   * 逆序释放所有已注册资源 (LIFO)
+   * 异步逆序释放所有已注册资源 (LIFO)，完整等待异步清理任务（如 TabAppRegistry 卸载）完成
+   */
+  public async disposeAsync(): Promise<void> {
+    if (this._isDisposed) return;
+    this._isDisposed = true;
+
+    // 1. 先释放所有子作用域（逆序）
+    const childList = [...this.children];
+    this.children.clear();
+    for (let i = childList.length - 1; i >= 0; i--) {
+      try {
+        await childList[i].disposeAsync();
+      } catch (e) {
+        console.error("[DisposerRegistry] Child disposer error:", e);
+      }
+    }
+
+    // 2. 逆序执行自身所有清理项 (LIFO)
+    const itemList = [...this.items];
+    this.items.clear();
+    for (let i = itemList.length - 1; i >= 0; i--) {
+      const item = itemList[i];
+      try {
+        if (typeof item === "function") {
+          await item();
+        } else if (item && typeof item.dispose === "function") {
+          await item.dispose();
+        }
+      } catch (e) {
+        console.error("[DisposerRegistry] Resource dispose error:", e);
+      }
+    }
+  }
+
+  /**
+   * 逆序释放所有已注册资源 (LIFO) 同步执行方法
    */
   public dispose(): void {
     if (this._isDisposed) return;
@@ -157,9 +199,15 @@ export class DisposerRegistry implements IDisposable {
       const item = itemList[i];
       try {
         if (typeof item === "function") {
-          item();
+          const res = item();
+          if (res && typeof (res as Promise<void>).catch === "function") {
+            void (res as Promise<void>).catch((e) => console.error("[DisposerRegistry] Async error:", e));
+          }
         } else if (item && typeof item.dispose === "function") {
-          item.dispose();
+          const res = item.dispose();
+          if (res && typeof (res as Promise<void>).catch === "function") {
+            void (res as Promise<void>).catch((e) => console.error("[DisposerRegistry] Async error:", e));
+          }
         }
       } catch (e) {
         console.error("[DisposerRegistry] Resource dispose error:", e);

@@ -209,8 +209,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
 
     // 统一纳管全局 Dialog、Tab 实例、Tier2 调度与 API 全局别名
     this.disposer.add(() => this.forceDestroyMobileDialog());
-    this.disposer.add(() => {
-      void this.tabApps.clear((instance) => unmount(instance));
+    this.disposer.add(async () => {
+      await this.tabApps.clear((instance) => unmount(instance));
     });
     this.disposer.add(() => this.cancelTier2Schedule());
     this.disposer.add(() => {
@@ -869,7 +869,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike {
     }
 
     // 统一资源治理中枢单轨释放：按序（LIFO）彻底释放全部 cleaner、EventBus、DOM 监听、定时器、Dialog、TabApps 与全局对象
-    this.disposer.dispose();
+    await this.disposer.disposeAsync();
 
     this.isUnloaded = true;
   }

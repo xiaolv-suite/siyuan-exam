@@ -159,6 +159,10 @@ export class HostBridge implements IHostBridge {
     return this.client.removeFile(path);
   }
 
+  getFileBytes(path: string): Promise<Uint8Array | null> {
+    return this.client.getFileBytes(path);
+  }
+
   // --- 闪卡与 Riff 牌组 ---
 
   getRiffDecks(): Promise<{ id: string; name: string }[]> {

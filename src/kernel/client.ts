@@ -335,6 +335,7 @@ export interface IHostBridge {
   getImageOcrText(path: string): Promise<string>;
   setImageOcrText(path: string, text: string): Promise<void>;
   uploadAsset(file: Blob, filename?: string): Promise<string>;
+  getFileBytes(path: string): Promise<Uint8Array | null>;
 }
 
 export class KernelApiClient implements IHostBridge {
@@ -861,6 +862,26 @@ export class KernelApiClient implements IHostBridge {
       throw new Error((r as { msg?: string }).msg || "上传文件到思源 assets 失败");
     }
     return assetPath;
+  }
+
+  /** 获取工作区文件二进制字节（/api/file/getFile 门面抽象） */
+  async getFileBytes(path: string): Promise<Uint8Array | null> {
+    const rawPath = path.startsWith("/data") ? path : `/data${path.startsWith("/") ? "" : "/"}${path}`;
+    try {
+      if (typeof fetch === "function") {
+        const res = await fetch("/api/file/getFile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ path: rawPath }),
+        });
+        if (!res.ok) return null;
+        const buf = await res.arrayBuffer();
+        return new Uint8Array(buf);
+      }
+    } catch {
+      return null;
+    }
+    return null;
   }
 }
 

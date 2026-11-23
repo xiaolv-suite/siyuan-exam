@@ -25,7 +25,7 @@ export async function fetchBlockBacklinks(
     return { error: t("state.offlineHint") };
   }
   try {
-    const links = (await app.deps.client.backlinks(blockId)) as BacklinkItem[];
+    const links = (await (app.bridge || app.deps?.client).backlinks(blockId)) as BacklinkItem[];
     return { links };
   } catch (e) {
     const error = t("browse.backlinksFailed").replace(

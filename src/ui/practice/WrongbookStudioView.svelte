@@ -189,8 +189,8 @@
     if (!app) return;
     const targetBank = variantQ.rootId || app.listBanks?.()[0]?.id;
     if (!targetBank) throw new Error("未定位到有效题库");
-    if (app.deps?.client?.appendQuestions) {
-      await app.deps.client.appendQuestions(targetBank, [variantQ]);
+    if (app.bridge?.appendQuestions) {
+      await app.bridge.appendQuestions(targetBank, [variantQ]);
       showExamNotice("💾 变式题已成功保存至题库！", 2500, "info");
     }
   }

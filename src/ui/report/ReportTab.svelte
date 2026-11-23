@@ -295,7 +295,7 @@
       e.stopPropagation();
       let nbId = "";
       try {
-        const rows = await app?.deps?.client?.sql(`SELECT box FROM blocks WHERE id = '${docId.replace(/'/g, "''")}' LIMIT 1`);
+        const rows = await app?.bridge?.sql(`SELECT box FROM blocks WHERE id = '${docId.replace(/'/g, "''")}' LIMIT 1`);
         if (rows && rows[0]?.box) nbId = String(rows[0].box);
       } catch { /* ignore */ }
       if (nbId) {
@@ -462,7 +462,7 @@
         const model = String(plugin?.settingUtils?.get?.("aiModel") ?? "gpt-4o-mini");
         const ch = endpoint && key
           ? new OpenAiChannel({ endpoint, apiKey: key, model }, (u, i) => fetch(u, i))
-          : new SiyuanAiChannel(app.deps.client);
+          : new SiyuanAiChannel(app.bridge as any);
         const cutoff = reportWindowStart(rangeDays);
         const events = reportEvents;
         let attempts = 0, correct = 0;
@@ -530,7 +530,7 @@
         const model = String(plugin?.settingUtils?.get?.("aiModel") ?? "gpt-4o-mini");
         const ch = endpoint && key
           ? new OpenAiChannel({ endpoint, apiKey: key, model }, (u, i) => fetch(u, i))
-          : new SiyuanAiChannel(app.deps.client);
+          : new SiyuanAiChannel(app.bridge as any);
         // 容量口径：错题重练队列前 10 题（53-01 估算；入口页今日计划不在此上下文，如实标注口径）
         const wrongItems = app.wrongItems();
         let redoQueue: Question[] = [];
