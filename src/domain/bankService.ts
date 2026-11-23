@@ -44,6 +44,7 @@ export interface BankDomainDeps {
   assertStorageWritable: () => void;
   isKernelOnline: () => boolean;
   questionBlockMap?: Map<string, string>;
+  onInvalidate?: () => void;
   now?: () => number;
 }
 
@@ -78,8 +79,41 @@ export class BankDomainService {
     return this.banks.find((b) => b.id === id);
   }
 
-  resolvePreferredBank(): BankInfo | undefined {
-    return this.banks[0];
+  private lastActiveBankId?: string;
+
+  recordActiveBank(bankId: string): void {
+    if (bankId && this.banks.some((b) => b.id === bankId)) {
+      this.lastActiveBankId = bankId;
+    }
+  }
+
+  resolvePreferredBank(notebookIdOrDocId?: string): BankInfo | null {
+    if (!this.banks.length) return null;
+    if (notebookIdOrDocId) {
+      const matched = this.banks.find((b) => (b.notebookId && b.notebookId === notebookIdOrDocId) || b.id === notebookIdOrDocId);
+      if (matched) return matched;
+    }
+    if (this.lastActiveBankId) {
+      const active = this.banks.find((b) => b.id === this.lastActiveBankId);
+      if (active) return active;
+    }
+    return this.banks[0] ?? null;
+  }
+
+  async updateBankCategory(id: string, category: BankCategory): Promise<BankInfo> {
+    const target = this.banks.find((b) => b.id === id);
+    if (!target) throw new Error("未找到对应题库");
+    const previous = [...this.banks];
+    target.category = category;
+    this.banks = [...this.banks];
+    try {
+      await this.saveBankRegistry();
+      this.deps.onInvalidate?.();
+      return target;
+    } catch (e) {
+      this.banks = previous;
+      throw e;
+    }
   }
 
   resolveBankScope(bankId: string): { notebookId: string; rootHPath: string } {

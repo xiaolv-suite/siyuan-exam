@@ -9,6 +9,7 @@ import type { StorageGateway } from "../storage/storageGateway";
 import { WRONG_REASON_KEY } from "../constants";
 import type { WrongItem } from "../core/types";
 import {
+  filterEffectiveActiveWrongs,
   isWrongArchived as checkWrongArchived,
   type WrongOverlayRecord,
 } from "../core/wrongState";
@@ -43,6 +44,21 @@ export class WrongbookService {
   readonly reflectionNoteBlockIds = new Map<string, string>();
 
   constructor(private readonly deps: WrongbookDeps) {}
+
+  wrongItems(): WrongItem[] {
+    const now = this.deps.now?.() ?? Date.now();
+    return filterEffectiveActiveWrongs(
+      [...this.deps.getDerivedWrongbook().values()],
+      this.wrongOverlay as Map<string, WrongOverlayRecord>,
+      now,
+    ).sort((a, b) => b.wrongCount - a.wrongCount || b.firstWrongAt - a.firstWrongAt);
+  }
+
+  listArchivedWrongs(): WrongItem[] {
+    const overlay = this.wrongOverlay;
+    const all = [...this.deps.getDerivedWrongbook().values()];
+    return all.filter((w) => checkWrongArchived(overlay.get(w.qid), w));
+  }
 
   async loadDiagnosisDoc(): Promise<void> {
     const v = await this.deps.storage.load<SelfDiagnosisHistoryDoc>("wrongbook/diagnosis");
