@@ -142,10 +142,8 @@ describe("错题原块深度穿透服务 (Error Notebook Deep Traceback)", () =>
       isMobile: false,
       examApp: {
         kernelOnline: true,
-        deps: {
-          client: {
-            sql: vi.fn().mockResolvedValue([]), // 空返回，原笔记已移出/删除
-          },
+        bridge: {
+          sql: vi.fn().mockResolvedValue([]), // 空返回，原笔记已移出/删除
         },
       },
     };

@@ -190,7 +190,7 @@ export async function executeMisdiagnosisWorkflow(
     sessionId,
     meta,
     userThought,
-    client: (app.bridge || app.deps?.client) as any,
+    client: app.bridge as any,
     aiConfig,
     app,
     t,

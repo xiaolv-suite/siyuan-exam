@@ -109,7 +109,7 @@ describe("materialManagementService", () => {
       const mockSql = vi.fn().mockResolvedValue([{ content: "知识点总结导图", hpath: "/数学/总结" }]);
       const mockApp = {
         kernelOnline: true,
-        deps: { client: { sql: mockSql } },
+        bridge: { sql: mockSql },
         registerMaterialFromLink: vi.fn().mockResolvedValue({
           material: { id: "m-3", title: "知识点总结导图" },
           deduped: false,
@@ -416,11 +416,8 @@ describe("materialManagementService", () => {
 
     it("extracts text from txt/md files via client getFile api", async () => {
       const mockApp = {
-        deps: {
-          client: {
-            baseUrl: "http://127.0.0.1:6806",
-            token: "test-token",
-          },
+        bridge: {
+          getFileBytes: vi.fn().mockResolvedValue(new TextEncoder().encode("这是txt大纲正文内容")),
         },
       };
 
@@ -430,24 +427,14 @@ describe("materialManagementService", () => {
         locations: [{ kind: "assets", path: "assets/outline.txt", mime: "text/plain", size: 100 }],
       } as any;
 
-      const origFetch = globalThis.fetch;
-      globalThis.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        arrayBuffer: async () => new TextEncoder().encode("这是txt大纲正文内容").buffer,
-      }) as any;
-
-      try {
-        const text = await extractMaterialDocText(mockApp, material);
-        expect(text).toBe("这是txt大纲正文内容");
-      } finally {
-        globalThis.fetch = origFetch;
-      }
+      const text = await extractMaterialDocText(mockApp, material);
+      expect(text).toBe("这是txt大纲正文内容");
     });
 
     it("bridges real file text to manual entry asynchronously", async () => {
       const mockApp = {
-        deps: {
-          client: { baseUrl: "http://127.0.0.1:6806", token: "tok" },
+        bridge: {
+          getFileBytes: vi.fn().mockResolvedValue(new TextEncoder().encode("马克思主义三大组成部分为哲学、政治经济学和科学社会主义。")),
         },
       };
       const material: MaterialDoc = {
@@ -458,27 +445,17 @@ describe("materialManagementService", () => {
         locations: [{ kind: "assets", path: "assets/mayuan.txt", mime: "text/plain", size: 50 }],
       } as any;
 
-      const origFetch = globalThis.fetch;
-      globalThis.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        arrayBuffer: async () => new TextEncoder().encode("马克思主义三大组成部分为哲学、政治经济学和科学社会主义。").buffer,
-      }) as any;
-
-      try {
-        const res = await bridgeMaterialToManualAsync(mockApp, material);
-        expect(res.source).toBe("政治 / 马原 / 核心考点讲义.txt");
-        expect(res.stem).toContain("马克思主义三大组成部分");
-        expect(res.toast).toContain("核心考点讲义.txt");
-      } finally {
-        globalThis.fetch = origFetch;
-      }
+      const res = await bridgeMaterialToManualAsync(mockApp, material);
+      expect(res.source).toBe("政治 / 马原 / 核心考点讲义.txt");
+      expect(res.stem).toContain("马克思主义三大组成部分");
+      expect(res.toast).toContain("核心考点讲义.txt");
     });
 
     it("bridges real file text to AI studio asynchronously", async () => {
       const mockApp = {
         listMaterialNotes: vi.fn().mockReturnValue([]),
-        deps: {
-          client: { baseUrl: "http://127.0.0.1:6806", token: "tok" },
+        bridge: {
+          getFileBytes: vi.fn().mockResolvedValue(new TextEncoder().encode("辛亥革命推翻了清王朝统治，结束了统治中国几千年的君主专制制度。")),
         },
       };
       const material: MaterialDoc = {
@@ -489,20 +466,10 @@ describe("materialManagementService", () => {
         locations: [{ kind: "assets", path: "assets/history.txt", mime: "text/plain", size: 50 }],
       } as any;
 
-      const origFetch = globalThis.fetch;
-      globalThis.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        arrayBuffer: async () => new TextEncoder().encode("辛亥革命推翻了清王朝统治，结束了统治中国几千年的君主专制制度。").buffer,
-      }) as any;
-
-      try {
-        const res = await bridgeMaterialToAiAsync(mockApp, material);
-        expect(res.content).toContain("【资料出处】历史 / 辛亥革命 / 近代史纲要.txt");
-        expect(res.content).toContain("辛亥革命推翻了清王朝统治");
-        expect(res.toast).toContain("近代史纲要.txt");
-      } finally {
-        globalThis.fetch = origFetch;
-      }
+      const res = await bridgeMaterialToAiAsync(mockApp, material);
+      expect(res.content).toContain("【资料出处】历史 / 辛亥革命 / 近代史纲要.txt");
+      expect(res.content).toContain("辛亥革命推翻了清王朝统治");
+      expect(res.toast).toContain("近代史纲要.txt");
     });
   });
 });

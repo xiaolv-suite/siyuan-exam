@@ -27,10 +27,8 @@ describe("backlinkNavigationService", () => {
       ];
       const mockApp = {
         kernelOnline: true,
-        deps: {
-          client: {
-            backlinks: vi.fn().mockResolvedValue(mockLinks),
-          },
+        bridge: {
+          backlinks: vi.fn().mockResolvedValue(mockLinks),
         },
       };
 
@@ -42,10 +40,8 @@ describe("backlinkNavigationService", () => {
     it("handles client error gracefully", async () => {
       const mockApp = {
         kernelOnline: true,
-        deps: {
-          client: {
-            backlinks: vi.fn().mockRejectedValue(new Error("RPC Timeout")),
-          },
+        bridge: {
+          backlinks: vi.fn().mockRejectedValue(new Error("RPC Timeout")),
         },
       };
 

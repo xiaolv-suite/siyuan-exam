@@ -124,10 +124,8 @@ describe("自诊断复盘与错因假设服务 (reflectionMisdiagnosisService)",
     const mockApp = {
       saveMisdiagnosis: vi.fn().mockResolvedValue(undefined),
       recordAiUsage: vi.fn().mockResolvedValue(undefined),
-      deps: {
-        client: {
-          aiChat: vi.fn().mockResolvedValue({ status: "ok", content: "AI 错误分析" }),
-        },
+      bridge: {
+        aiChat: vi.fn().mockResolvedValue({ status: "ok", content: "AI 错误分析" }),
       },
     } as unknown as ExamApp;
 

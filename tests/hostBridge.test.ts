@@ -105,4 +105,42 @@ describe("HostBridge (S1 宿主独立网桥)", () => {
     await app.toggleFav({ id: "q-1", blockId: "block-1", type: "single", stem: "题" } as any);
     expect(setFavSpy).toHaveBeenCalledWith("block-1", true);
   });
+
+  it("负向架构守卫：断言全仓 src/ 源码业务路径零残留 deps.client（仅允许 app.ts 装配构造处）", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+
+    function walkDir(dir: string): string[] {
+      const files: string[] = [];
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...walkDir(full));
+        } else if (/\.(ts|svelte)$/.test(entry.name)) {
+          files.push(full);
+        }
+      }
+      return files;
+    }
+
+    const srcFiles = walkDir(path.resolve(__dirname, "../src"));
+    const offenders: Array<{ file: string; line: number; text: string }> = [];
+
+    for (const file of srcFiles) {
+      const rel = path.relative(path.resolve(__dirname, ".."), file).replace(/\\/g, "/");
+      const content = fs.readFileSync(file, "utf8");
+      const lines = content.split("\n");
+      lines.forEach((l: string, idx: number) => {
+        if (/deps\.client/.test(l)) {
+          // 仅允许 src/app.ts 中的网桥构造装配行
+          if (rel === "src/app.ts" && l.includes("this.bridge = deps.bridge ?? new HostBridge(deps.client);")) {
+            return;
+          }
+          offenders.push({ file: rel, line: idx + 1, text: l.trim() });
+        }
+      });
+    }
+
+    expect(offenders).toEqual([]);
+  });
 });
