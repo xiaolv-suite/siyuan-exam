@@ -391,6 +391,11 @@
     padding-right: env(safe-area-inset-right, 0px) !important;
     background: var(--lv-canvas) !important;
     touch-action: manipulation;
+    overflow-x: hidden !important;
+
+    [class*="resize__"] {
+      display: none !important;
+    }
   }
 
   .b3-dialog__header {

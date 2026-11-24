@@ -96,6 +96,8 @@ mkdirSync(OUT_DIR, { recursive: true });
 
 const steps = [];
 const pageErrors = [];
+const consoleErrors = [];
+const unhandledRejections = [];
 const screenshots = [];
 function record(name, ok, detail = "") {
   steps.push({ name, ok, detail });
@@ -220,11 +222,23 @@ try {
 
   browser = await chromium.launch({ executablePath: chromePath, headless: !headed });
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  await context.addInitScript(() => {
+    window.__unhandledRejections = [];
+    window.addEventListener("unhandledrejection", (event) => {
+      window.__unhandledRejections.push(String(event.reason?.stack || event.reason?.message || event.reason));
+    });
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   page.on("pageerror", (err) => pageErrors.push(String(err?.stack ?? err)));
   page.on("console", (msg) => {
-    if (msg.text().includes("[handleInstall")) console.log(">>> BROWSER LOG:", msg.text());
+    if (msg.type() === "error") {
+      const text = msg.text();
+      // 严禁宽泛过滤，仅放行与插件无关的思源宿主底层网络探针异常 (如集市更新检测、favicon 404)
+      if (!text.includes("bazaar") && !text.includes("favicon") && !text.includes("checkUpdate")) {
+        consoleErrors.push(text);
+      }
+    }
   });
 
   const snap = async (file) => {
@@ -331,14 +345,18 @@ try {
   await moreDetails.locator("summary").click();
   const sceneButtonsCount = await moreDetails.locator("button").count();
   await snap("02-bank-gallery.png");
-  const modalCloseBtn = activeTab().locator('.lv-modal-close-btn, button[aria-label="关闭"]').first();
+  const modalCloseBtn = activeTab().locator('.lv-modal-close-btn').first();
   if (await modalCloseBtn.isVisible().catch(() => false)) {
     await modalCloseBtn.click();
   } else {
     await page.keyboard.press("Escape");
   }
-  await sleep(250);
-  const focusRestoredToTrigger = await bankHubTrigger.evaluate((el) => document.activeElement === el);
+  let focusRestoredToTrigger = false;
+  for (let i = 0; i < 30; i++) {
+    focusRestoredToTrigger = await bankHubTrigger.evaluate((el) => document.activeElement === el);
+    if (focusRestoredToTrigger) break;
+    await sleep(100);
+  }
   record(
     "4. 题库管理中心场景示例库默认折叠、展开含 5 类场景且关闭后归还焦点",
     defaultCollapsed && sceneButtonsCount === 5 && focusRestoredToTrigger,
@@ -882,6 +900,14 @@ try {
   const mobilePage = await context.newPage();
   await mobilePage.setViewportSize({ width: 390, height: 844 });
   mobilePage.on("pageerror", (e) => pageErrors.push(`[mobile] ${String(e)}`));
+  mobilePage.on("console", (msg) => {
+    if (msg.type() === "error") {
+      const text = msg.text();
+      if (!text.includes("bazaar") && !text.includes("favicon") && !text.includes("checkUpdate")) {
+        consoleErrors.push(`[mobile] ${text}`);
+      }
+    }
+  });
   const mobileUrl = `${BASE}/stage/build/mobile/`;
   await mobilePage.goto(mobileUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
   await mobilePage.addStyleTag({ content: "#message, #tempMessage { pointer-events: none !important; }" });
@@ -916,13 +942,19 @@ try {
   const mobilePanel = mobilePage.locator(".b3-dialog__container, .lv-exam-mobile-dialog-host, .lv-exam-tab").first();
   await mobilePanel.waitFor({ state: "visible", timeout: 15000 });
   const mobileBox = await mobilePanel.boundingBox();
+  const mobileOverflow = await mobilePage.evaluate(() => {
+    const el = document.querySelector(".b3-dialog__container") || document.querySelector(".lv-exam-mobile-dialog-host") || document.querySelector(".lv-exam-tab") || document.body;
+    return el ? Math.max(0, el.scrollWidth - el.clientWidth) : 0;
+  });
+  const mobileUnhandled = await mobilePage.evaluate(() => window.__unhandledRejections || []);
+  unhandledRejections.push(...mobileUnhandled.map((u) => `[mobile] ${u}`));
   await mobilePage.screenshot({ path: join(OUT_DIR, "10b-mobile-native.png") });
   await mobilePage.close();
 
   record(
-    "12c. 390×844 原生移动前端 /stage/build/mobile/ 装载插件走 isMobile 分支且工作台真实可见",
-    mobilePluginState.found && mobilePluginState.loaded && mobilePluginState.isMobile && Boolean(mobileBox && mobileBox.width > 0 && mobileBox.height > 0),
-    `isMobile=${mobilePluginState.isMobile}, width=${mobileBox?.width}, height=${mobileBox?.height}`,
+    "12c. 390×844 原生移动前端 /stage/build/mobile/ 装载插件走 isMobile 分支、工作台可见且横向零溢出",
+    mobilePluginState.found && mobilePluginState.loaded && mobilePluginState.isMobile && Boolean(mobileBox && mobileBox.width > 0 && mobileBox.height > 0) && mobileOverflow <= 2,
+    `isMobile=${mobilePluginState.isMobile}, width=${mobileBox?.width}, height=${mobileBox?.height}, scrollOverflow=${mobileOverflow}px`,
   );
 
   // ---------- 阶段 9：语种题目自动浮现「跟读测评」与音标胶囊 ----------
@@ -1076,7 +1108,12 @@ try {
     `cards=${mktCardsCount}, flashcardMode=${flashcardModeOk}, cloneBtn=${cloneBtnOk}, exportCardsBtn=${exportCardsBtnOk}, cloned=${clonedOk}`,
   );
 
-  record("16. 全程浏览器 0 未捕获页面异常", pageErrors.length === 0, `pageErrors=${pageErrors.length}`);
+  const desktopUnhandled = await page.evaluate(() => window.__unhandledRejections || []);
+  unhandledRejections.push(...desktopUnhandled);
+
+  record("16a. 全程浏览器 0 页面崩溃未捕获异常 (pageerror === 0)", pageErrors.length === 0, `pageErrors=${pageErrors.length}${pageErrors.length ? ": " + pageErrors.join("; ") : ""}`);
+  record("16b. 全程浏览器 0 未处理 Promise 拒绝 (unhandledrejection === 0)", unhandledRejections.length === 0, `unhandledRejections=${unhandledRejections.length}${unhandledRejections.length ? ": " + unhandledRejections.join("; ") : ""}`);
+  record("16c. 全程浏览器 0 控制台错误 (console.error === 0)", consoleErrors.length === 0, `consoleErrors=${consoleErrors.length}${consoleErrors.length ? ": " + consoleErrors.join("; ") : ""}`);
 } finally {
   await browser?.close().catch(() => undefined);
   if (keep) {
