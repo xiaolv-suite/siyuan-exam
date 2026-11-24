@@ -5982,6 +5982,13 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     async function runCommit(report: ImportReport): Promise<boolean> {
       if (importBusy) return false;
+      const missingAnswerCount = report.ok.filter(
+        (q) => (q.type === "single" || q.type === "multiple" || q.type === "judge") && !String(q.answer ?? "").trim(),
+      ).length;
+      if (missingAnswerCount > 0) {
+        importError = `有 ${missingAnswerCount} 道选择/判断题缺少参考答案，请先在预览区点击设答案按钮或移除后再入库。`;
+        return false;
+      }
       const targetBankId = activeBankId;
       const targetQuestions = [...questions];
       committing = true; importError = ""; updateResult = null;

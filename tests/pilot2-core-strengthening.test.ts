@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   extractRowBlockQuestions,
+  parseMarkdownTableToQuestions,
   parseQuestionsFromSiyuanDoc,
   parseSingleNaturalQuestion,
 } from "../src/core/siyuanDocImporter";
@@ -205,5 +206,60 @@ describe("Pilot 2 王牌核心：出题 6 题型/{{{row/图片公式无损解析
     expect(rendered).not.toContain("\\∈");
     expect(rendered).not.toContain("\\ℝ");
     expect(rendered).not.toContain("\\≥");
+  });
+
+  it("8. 自然格式选择题缺答案时严禁静默伪造 A，保留缺失态并触发 MISSING_ANSWER 巡检", async () => {
+    const noAnsRaw = [
+      "1. 下列关于操作系统调度的说法，正确的是（   ）",
+      "A. 先来先服务总是平均等待时间最短",
+      "B. 短作业优先可能导致长作业饥饿",
+      "C. 时间片轮转不能用于分时系统",
+      "D. 多级反馈队列不允许优先级降级",
+    ].join("\n");
+
+    const singleParsed = parseSingleNaturalQuestion(noAnsRaw, { docId: "doc-noans", title: "操作系统" });
+    expect(singleParsed).not.toBeNull();
+    expect(singleParsed!.type).toBe("single");
+    expect(singleParsed!.answer).toBe("");
+    expect(singleParsed!.answer).not.toBe("A");
+    expect(singleParsed!.status).toBe("draft");
+
+    const report = await parseQuestionsFromSiyuanDoc(noAnsRaw, { docId: "doc-noans", title: "操作系统" });
+    expect(report.ok.length).toBeGreaterThanOrEqual(1);
+    expect(report.ok[0].answer).toBe("");
+    expect(report.ok[0].lintIssues?.some((m) => m.includes("未检测到参考答案"))).toBe(true);
+  });
+
+  it("9. parseMarkdownTableToQuestions 完整支持 A-J 10 项选项列（含 E-J 不丢弃）", () => {
+    const mdTable = [
+      "| 题干 | 选项A | 选项B | 选项C | 选项D | E | F | G | H | I | J | 答案 | 考点 |",
+      "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+      "| 选出第10个字母对应项 | 甲 | 乙 | 丙 | 丁 | 戊 | 己 | 庚 | 辛 | 壬 | 癸 | J | 十天干 |",
+    ].join("\n");
+
+    const qs = parseMarkdownTableToQuestions(mdTable, { docId: "doc-tbl", title: "天干测试" });
+    expect(qs).toHaveLength(1);
+    expect(qs[0].type).toBe("single");
+    expect(qs[0].options).toEqual(["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"]);
+    expect(qs[0].answer).toBe("J");
+    expect(qs[0].kp).toBe("十天干");
+  });
+
+  it("10. getUiFoldPref 具备 read-aware LRU：高频读取的旧键不会被 500 上限淘汰", () => {
+    setUiFoldPref("exam:hot_old_key", true);
+    for (let i = 0; i < LV_UI_FOLDS_MAX_ENTRIES - 10; i++) {
+      setUiFoldPref(`exam:fill_${i}`, false);
+    }
+    // 此时 hot_old_key 位于队列最老位置；读取它应刷新其 LRU 顺序至尾部
+    expect(getUiFoldPref("exam:hot_old_key", false)).toBe(true);
+
+    // 再写入 30 个新键触发 500 上限裁剪：最老未读的 exam:fill_0 应被淘汰，而刚读过的 hot_old_key 仍保留
+    for (let i = 0; i < 30; i++) {
+      setUiFoldPref(`exam:tail_${i}`, true);
+    }
+    const raw = JSON.parse(localStorage.getItem(LV_UI_FOLDS_KEY) || "{}");
+    expect(Object.keys(raw).length).toBe(LV_UI_FOLDS_MAX_ENTRIES);
+    expect(raw["exam:fill_0"]).toBeUndefined();
+    expect(raw["exam:hot_old_key"]).toBe(true);
   });
 });

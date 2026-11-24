@@ -12,7 +12,7 @@ import { parseText } from "../importer/pipeline";
 import { newBatchId, newQuestionId } from "./ids";
 import type { Question, QuestionType } from "./types";
 import { makeQuestion, parseIal, questionFromBlock } from "./blockTemplate";
-import { questionHash } from "./answer";
+import { OPTION_LETTERS, questionHash } from "./answer";
 import { lintQuestion, autoFixQuestion, hasBlankPlaceholder } from "./questionLinter";
 import { safeDocTitleFromHPath } from "../libs/lv-notice-kit";
 
@@ -236,10 +236,10 @@ export function parseMarkdownTableToQuestions(
   const ansIdx = headerCells.findIndex((c) =>
     /答案|答|answer|back|释义|意思|定义|definition|meaning/.test(c),
   );
-  const optAIdx = headerCells.findIndex((c) => /选项\s*a|^a$/i.test(c));
-  const optBIdx = headerCells.findIndex((c) => /选项\s*b|^b$/i.test(c));
-  const optCIdx = headerCells.findIndex((c) => /选项\s*c|^c$/i.test(c));
-  const optDIdx = headerCells.findIndex((c) => /选项\s*d|^d$/i.test(c));
+  const optIndices = [...OPTION_LETTERS].map((L) => {
+    const lower = L.toLowerCase();
+    return headerCells.findIndex((c) => new RegExp(`选项\\s*${lower}\\b|^${lower}$`, "i").test(c));
+  });
   const analysisIdx = headerCells.findIndex((c) =>
     /解析|详解|出处|例句|analysis|note|example/.test(c),
   );
@@ -260,10 +260,9 @@ export function parseMarkdownTableToQuestions(
     if (!stem || !answer || /^-+$/.test(stem)) continue;
 
     const options: string[] = [];
-    if (optAIdx >= 0 && row[optAIdx]) options.push(row[optAIdx]);
-    if (optBIdx >= 0 && row[optBIdx]) options.push(row[optBIdx]);
-    if (optCIdx >= 0 && row[optCIdx]) options.push(row[optCIdx]);
-    if (optDIdx >= 0 && row[optDIdx]) options.push(row[optDIdx]);
+    for (const optIdx of optIndices) {
+      if (optIdx >= 0 && row[optIdx]) options.push(row[optIdx]);
+    }
 
     const isJudge = /^[对错正确错误√×vVxX]$/.test(answer);
     const type: QuestionType = options.length >= 2
@@ -630,10 +629,12 @@ export function parseSingleNaturalQuestion(item: string, docMeta: SiyuanDocMeta)
         type,
         stem,
         options,
-        answer: answer || "A",
+        // 严禁在缺答案时静默伪造 "A"：保留缺失态交由质检与校对面板显式补充或拦截入库
+        answer: answer || "",
         analysis,
         kp: docMeta.title,
         source: docMeta.title,
+        ...(answer ? {} : { status: "draft" as const }),
       });
       q.sourceKind = "real";
       return q;

@@ -44,7 +44,15 @@ export function getUiFoldPref(key: string, defaultValue = false): boolean {
   if (!key) return defaultValue;
   const store = readStore();
   if (Object.prototype.hasOwnProperty.call(store, key)) {
-    return Boolean(store[key]);
+    const val = Boolean(store[key]);
+    // Read-aware LRU: 命中时更新访问顺序至尾部，避免高频旧键被 500 上限淘汰
+    const keys = Object.keys(store);
+    if (keys[keys.length - 1] !== key) {
+      delete store[key];
+      store[key] = val;
+      writeStore(store);
+    }
+    return val;
   }
   return defaultValue;
 }
