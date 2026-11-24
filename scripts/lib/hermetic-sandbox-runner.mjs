@@ -181,6 +181,65 @@ export function performEmergencyCleanup({
   };
 }
 
+/**
+ * 启动受管 Chrome 并严格完成 PID 枚举与身份核验登记：
+ * 若启动后 PID 探针抛错、0 PID 匹配或归属校验拒绝，先关闭已启动的 ctx（防 Chrome 泄漏），
+ * 若 close 也失败则调用 markBrowserCloseError 并抛出 AggregateError 保留双错。
+ */
+export async function launchVerifiedBrowserContext({
+  chromium,
+  run,
+  chromePath,
+  headed = false,
+  viewport = { width: 1440, height: 960 },
+  extraBrowserArgs = [],
+  findChromePidsForProfileFn = findChromePidsForProfile,
+  markBrowserLaunchStarted,
+  markBrowserUnverified,
+  markBrowserCloseError,
+  registerBrowserPid,
+}) {
+  markBrowserLaunchStarted?.();
+  const ctx = await chromium.launchPersistentContext(run.browserProfileDir, {
+    executablePath: chromePath,
+    headless: !headed,
+    viewport,
+    args: [
+      "--no-first-run",
+      "--no-default-browser-check",
+      "--disable-popup-blocking",
+      "--disable-translate",
+      "--disable-features=Translate,OptimizationHints,MediaRouter",
+      `--window-size=${viewport.width},${viewport.height}`,
+      ...extraBrowserArgs,
+    ],
+  });
+
+  try {
+    const chromePids = findChromePidsForProfileFn(run.browserProfileDir, { chromePath });
+    if (!Array.isArray(chromePids) || chromePids.length === 0) {
+      markBrowserUnverified?.("0_matched_chrome_pids");
+      throw new Error(`[SANDBOX-BROWSER-UNVERIFIED] 0 chrome PIDs matched profile ${run.browserProfileDir}`);
+    }
+    for (const bpid of chromePids) {
+      registerBrowserPid(bpid);
+    }
+    return { ctx, chromePids };
+  } catch (probeErr) {
+    markBrowserUnverified?.(probeErr instanceof Error ? probeErr.message : String(probeErr));
+    try {
+      await ctx.close();
+    } catch (closeErr) {
+      markBrowserCloseError?.(closeErr);
+      throw new AggregateError(
+        [probeErr, closeErr],
+        `[SANDBOX-BROWSER-UNVERIFIED] Probe/ownership failed and ctx.close() also failed: ${closeErr instanceof Error ? closeErr.message : String(closeErr)}`,
+      );
+    }
+    throw probeErr;
+  }
+}
+
 export async function runInVerifiedHermeticSandbox(
   {
     port,
@@ -210,6 +269,7 @@ export async function runInVerifiedHermeticSandbox(
   let spawned = null;
   let kernel = null;
   let bodyThrew = false;
+  let bodyErrorObj = null;
   const browserEntries = [];
   let browserLaunchStarted = false;
   let browserUnverifiedReason = null;
@@ -334,6 +394,7 @@ export async function runInVerifiedHermeticSandbox(
     };
   } catch (err) {
     bodyThrew = true;
+    bodyErrorObj = err;
     throw err;
   } finally {
     if (registerSignals) {
@@ -482,8 +543,18 @@ export async function runInVerifiedHermeticSandbox(
     if (!hostCheck.ok) {
       throw new Error(`[HOST-POLLUTION] Host config changed! ${JSON.stringify(hostCheck)}`);
     }
-    if (cleanupErrors.length > 0 && !bodyThrew && dirDeleted === false) {
-      throw cleanupErrors[0];
+    if (cleanupErrors.length > 0) {
+      const cleanupMsg = cleanupErrors.map((e) => (e instanceof Error ? e.message : String(e))).join("; ");
+      if (bodyThrew && bodyErrorObj) {
+        const bodyList = bodyErrorObj instanceof AggregateError ? bodyErrorObj.errors : [bodyErrorObj];
+        throw new AggregateError(
+          [...bodyList, ...cleanupErrors],
+          `Sandbox body failed and cleanup recorded errors (dirDeleted=${dirDeleted}): ${cleanupMsg}`,
+        );
+      }
+      throw cleanupErrors.length === 1
+        ? cleanupErrors[0]
+        : new AggregateError(cleanupErrors, `Sandbox cleanup failed (${cleanupErrors.length} errors): ${cleanupMsg}`);
     }
   }
 }

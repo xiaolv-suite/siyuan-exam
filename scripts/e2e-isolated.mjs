@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import {
   assertSelfStartedSandboxOnly,
-  findChromePidsForProfile,
+  launchVerifiedBrowserContext,
   loadSharedSandbox,
   pickAvailableSandboxPort,
   runInVerifiedHermeticSandbox,
@@ -171,29 +171,19 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
     let context = null;
     let bodyErr = null;
     try {
-      markBrowserLaunchStarted();
-      context = await chromium.launchPersistentContext(run.browserProfileDir, {
-        executablePath: shared.CHROME_PATH,
-        headless: !headed,
+      const launched = await launchVerifiedBrowserContext({
+        chromium,
+        run,
+        chromePath: shared.CHROME_PATH,
+        headed,
         viewport: { width: 1440, height: 960 },
-        args: [
-          "--no-first-run",
-          "--no-default-browser-check",
-          "--disable-popup-blocking",
-          "--disable-translate",
-          "--disable-features=Translate,OptimizationHints,MediaRouter",
-          "--window-size=1440,960",
-        ],
+        markBrowserLaunchStarted,
+        markBrowserUnverified,
+        markBrowserCloseError,
+        registerBrowserPid,
       });
-
-      const chromePids = findChromePidsForProfile(run.browserProfileDir, { chromePath: shared.CHROME_PATH });
-      if (chromePids.length === 0) {
-        markBrowserUnverified("0_matched_chrome_pids");
-        throw new Error(`[SANDBOX-BROWSER-UNVERIFIED] 0 chrome PIDs matched profile ${run.browserProfileDir}`);
-      }
-      for (const bpid of chromePids) {
-        registerBrowserPid(bpid);
-      }
+      context = launched.ctx;
+      const chromePids = launched.chromePids;
       record(
         "1b. 受管 Chrome (CHROME_PATH + --user-data-dir) PID 校验登记成功",
         chromePids.length > 0,
@@ -1375,8 +1365,13 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
           await context.close();
         } catch (closeErr) {
           markBrowserCloseError(closeErr);
-          if (!bodyErr) throw closeErr;
-          console.error("[E2E] context.close() failed after test error:", closeErr);
+          if (bodyErr) {
+            throw new AggregateError(
+              [bodyErr, closeErr],
+              `[E2E] Body failed and context.close() also failed: ${closeErr instanceof Error ? closeErr.message : String(closeErr)}`,
+            );
+          }
+          throw closeErr;
         }
       }
     }

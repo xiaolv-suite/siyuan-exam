@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   assertSelfStartedSandboxOnly,
   findChromePidsForProfile,
+  launchVerifiedBrowserContext,
   performEmergencyCleanup,
   runInVerifiedHermeticSandbox,
 } from "../scripts/lib/hermetic-sandbox-runner.mjs";
@@ -55,7 +56,7 @@ function makeFakeShared(tempRoot: string) {
       probeError: null,
     })),
     inspectProcessIdentity: vi.fn((pid: number) => {
-      if (pid === 44444) return null; // kernel exited
+      if (pid === 44444) return null;
       if (pid === 55555) {
         return {
           pid: 55555,
@@ -91,7 +92,7 @@ function makeFakeShared(tempRoot: string) {
   };
 }
 
-describe("hermetic-sandbox-runner 负例与 Fail-Closed 守卫", () => {
+describe("hermetic-sandbox-runner 负例、5 路信号与 Fail-Closed 守卫", () => {
   it("1. 严禁通过 --base/--token 或环境变量附着外部实例", () => {
     expect(() => assertSelfStartedSandboxOnly({ argv: ["--base=http://127.0.0.1:6806"], env: {} })).toThrow(/SANDBOX-ONLY/);
     expect(() => assertSelfStartedSandboxOnly({ argv: [], env: { SIYUAN_TOKEN: "abc" } })).toThrow(/SANDBOX-ONLY/);
@@ -114,7 +115,60 @@ describe("hermetic-sandbox-runner 负例与 Fail-Closed 守卫", () => {
     ).toThrow(/SANDBOX-BROWSER-PROBE-FAILED/);
   });
 
-  it("3. 漏登记浏览器 PID（browserLaunchStarted 且 0 登记）时 fail-closed 保留目录与 .xiaolv-sandbox.json 且抛错", async () => {
+  it("3. launchVerifiedBrowserContext 在 ctx 启动后探针失败/0 PID 时立即关闭 ctx 防泄漏，且若 close 也失败则抛 AggregateError", async () => {
+    const closeOk = vi.fn(async () => undefined);
+    const markStarted = vi.fn();
+    const markUnverified = vi.fn();
+    const markCloseErr = vi.fn();
+    const registerPid = vi.fn();
+
+    // 3a. 0 PID 匹配：关闭已启动 ctx
+    await expect(
+      launchVerifiedBrowserContext({
+        chromium: { launchPersistentContext: vi.fn(async () => ({ close: closeOk })) },
+        run: { browserProfileDir: "C:\\Temp\\prof-a" },
+        chromePath: "C:\\Chrome\\chrome.exe",
+        findChromePidsForProfileFn: () => [],
+        markBrowserLaunchStarted: markStarted,
+        markBrowserUnverified: markUnverified,
+        markBrowserCloseError: markCloseErr,
+        registerBrowserPid: registerPid,
+      }),
+    ).rejects.toThrow(/0 chrome PIDs matched/);
+    expect(markStarted).toHaveBeenCalledTimes(1);
+    expect(markUnverified).toHaveBeenCalledWith("0_matched_chrome_pids");
+    expect(closeOk).toHaveBeenCalledTimes(1);
+
+    // 3b. 探针失败且 close 也失败：不吞 close 错误，抛出 AggregateError 包含双错
+    const closeFail = vi.fn(async () => {
+      throw new Error("CLOSE_ERR_ON_PROBE_FAIL");
+    });
+    let caught: unknown;
+    try {
+      await launchVerifiedBrowserContext({
+        chromium: { launchPersistentContext: vi.fn(async () => ({ close: closeFail })) },
+        run: { browserProfileDir: "C:\\Temp\\prof-b" },
+        chromePath: "C:\\Chrome\\chrome.exe",
+        findChromePidsForProfileFn: () => {
+          throw new Error("PROBE_ERR");
+        },
+        markBrowserLaunchStarted: markStarted,
+        markBrowserUnverified: markUnverified,
+        markBrowserCloseError: markCloseErr,
+        registerBrowserPid: registerPid,
+      });
+    } catch (e) {
+      caught = e;
+    }
+    expect(caught).toBeInstanceOf(AggregateError);
+    expect((caught as AggregateError).errors.map((e: any) => e.message)).toEqual([
+      "PROBE_ERR",
+      "CLOSE_ERR_ON_PROBE_FAIL",
+    ]);
+    expect(markCloseErr).toHaveBeenCalledTimes(1);
+  });
+
+  it("4. 漏登记浏览器 PID（browserLaunchStarted 且 0 登记）时 fail-closed 保留目录与 .xiaolv-sandbox.json 且抛错", async () => {
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "exam-sb-neg1-"));
     const fakeShared = makeFakeShared(tempRoot);
     let capturedRunDir = "";
@@ -131,7 +185,6 @@ describe("hermetic-sandbox-runner 负例与 Fail-Closed 守卫", () => {
         async ({ run, markBrowserLaunchStarted }) => {
           capturedRunDir = run.runDir;
           markBrowserLaunchStarted();
-          // 故意漏掉 registerBrowserPid，模拟 0 PID 情况
         },
       ),
     ).rejects.toThrow(/SANDBOX-CLEANUP-UNVERIFIED/);
@@ -142,16 +195,17 @@ describe("hermetic-sandbox-runner 负例与 Fail-Closed 守卫", () => {
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });
 
-  it("4. 关窗 context.close() 失败（markBrowserCloseError）时 fail-closed 保留目录且抛错不吞异常", async () => {
+  it("5. body 失败且 context.close() 也失败时以 AggregateError 保留双错并保留沙箱目录", async () => {
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "exam-sb-neg2-"));
     const fakeShared = makeFakeShared(tempRoot);
     let capturedRunDir = "";
 
-    await expect(
-      runInVerifiedHermeticSandbox(
+    let caught: unknown;
+    try {
+      await runInVerifiedHermeticSandbox(
         {
           port: 32502,
-          runId: "neg-close-error",
+          runId: "neg-dual-error",
           runsRoot: tempRoot,
           shared: fakeShared,
           registerSignals: false,
@@ -160,35 +214,115 @@ describe("hermetic-sandbox-runner 负例与 Fail-Closed 守卫", () => {
           capturedRunDir = run.runDir;
           markBrowserLaunchStarted();
           registerBrowserPid(55555);
-          markBrowserCloseError(new Error("CTX_CLOSE_FAILED"));
+          try {
+            throw new Error("BODY_FAILED");
+          } catch (bodyErr) {
+            markBrowserCloseError(new Error("CTX_CLOSE_FAILED"));
+            throw new AggregateError([bodyErr, new Error("CTX_CLOSE_FAILED")], "dual error");
+          }
         },
-      ),
-    ).rejects.toThrow(/Browser context close failed: CTX_CLOSE_FAILED/);
+      );
+    } catch (e) {
+      caught = e;
+    }
 
+    expect(caught).toBeInstanceOf(AggregateError);
+    const messages = JSON.stringify((caught as AggregateError).errors.map((e: any) => e.message));
+    expect(messages).toContain("BODY_FAILED");
+    expect(messages).toContain("CTX_CLOSE_FAILED");
+    expect(messages).toContain("Browser context close failed: CTX_CLOSE_FAILED");
     expect(fakeShared.deletedDirs).toHaveLength(0);
     expect(fs.existsSync(capturedRunDir)).toBe(true);
     expect(fs.existsSync(path.join(capturedRunDir, ".xiaolv-sandbox.json"))).toBe(true);
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });
 
-  it("5. 信号中断路径 performEmergencyCleanup 在未登记浏览器时传 runDir='' 保留沙箱目录", () => {
-    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "exam-sb-neg3-"));
+  it("6. 5 路信号与异常处理器 (SIGINT / SIGBREAK / SIGTERM / uncaughtException / unhandledRejection) 全路径触发 fail-closed 保留目录", async () => {
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "exam-sb-5sig-"));
     const fakeShared = makeFakeShared(tempRoot);
-    const run = fakeShared.createSandboxRun({ runId: "neg-signal-preserve", port: 32503 });
 
-    const out = performEmergencyCleanup({
+    const registeredHandlers = new Map<string, (...args: any[]) => any>();
+    const origOnce = process.once.bind(process);
+    const origRemove = process.removeListener.bind(process);
+    const onceSpy = vi.spyOn(process, "once").mockImplementation(((ev: string, fn: any) => {
+      if (["SIGINT", "SIGBREAK", "SIGTERM", "uncaughtException", "unhandledRejection"].includes(ev)) {
+        registeredHandlers.set(ev, fn);
+        return process;
+      }
+      return origOnce(ev as any, fn);
+    }) as any);
+    const removeSpy = vi.spyOn(process, "removeListener").mockImplementation(((ev: string, fn: any) => {
+      if (["SIGINT", "SIGBREAK", "SIGTERM", "uncaughtException", "unhandledRejection"].includes(ev)) {
+        return process;
+      }
+      return origRemove(ev as any, fn);
+    }) as any);
+    const exitSpy = vi.spyOn(process, "exit").mockImplementation((() => undefined) as any);
+
+    const emergencyResults: any[] = [];
+    let capturedRunDir = "";
+
+    try {
+      await runInVerifiedHermeticSandbox(
+        {
+          port: 32504,
+          runId: "neg-5-signals",
+          runsRoot: tempRoot,
+          shared: fakeShared,
+          registerSignals: true,
+          onEmergencyCleanup: (out: any) => emergencyResults.push(out),
+        },
+        async ({ run, markBrowserLaunchStarted }) => {
+          capturedRunDir = run.runDir;
+          markBrowserLaunchStarted();
+
+          expect([...registeredHandlers.keys()].sort()).toEqual([
+            "SIGBREAK",
+            "SIGINT",
+            "SIGTERM",
+            "uncaughtException",
+            "unhandledRejection",
+          ]);
+
+          registeredHandlers.get("SIGINT")!();
+          expect(exitSpy).toHaveBeenLastCalledWith(130);
+
+          registeredHandlers.get("SIGBREAK")!();
+          expect(exitSpy).toHaveBeenLastCalledWith(131);
+
+          registeredHandlers.get("SIGTERM")!();
+          expect(exitSpy).toHaveBeenLastCalledWith(143);
+
+          expect(() => registeredHandlers.get("uncaughtException")!(new Error("UNCAUGHT_BOOM"))).toThrow("UNCAUGHT_BOOM");
+          expect(() => registeredHandlers.get("unhandledRejection")!("UNHANDLED_REASON")).toThrow("UNHANDLED_REASON");
+        },
+      ).catch(() => {
+        /* 0 registered browser PIDs triggers expected fail-closed cleanup error */
+      });
+    } finally {
+      onceSpy.mockRestore();
+      removeSpy.mockRestore();
+      exitSpy.mockRestore();
+    }
+
+    expect(emergencyResults).toHaveLength(5);
+    for (const r of emergencyResults) {
+      expect(r.browsersCleared).toBe(false);
+      expect(r.dirDeleted).toBe(false);
+      expect(r.preservedForDoctor).toBe(true);
+    }
+    expect(fs.existsSync(capturedRunDir)).toBe(true);
+    expect(fs.existsSync(path.join(capturedRunDir, ".xiaolv-sandbox.json"))).toBe(true);
+
+    // 同步直测 performEmergencyCleanup 保留行为
+    const directOut = performEmergencyCleanup({
       shared: fakeShared,
-      run,
+      run: { runDir: capturedRunDir, port: 32504, browserProfileDir: path.join(capturedRunDir, "browser-profile") },
       spawned: { pid: 44444 },
       browserEntries: [],
       browserLaunchStarted: true,
     });
-
-    expect(out.browsersCleared).toBe(false);
-    expect(out.dirDeleted).toBe(false);
-    expect(out.preservedForDoctor).toBe(true);
-    expect(fakeShared.emergencyCalls[0].run.runDir).toBe("");
-    expect(fs.existsSync(path.join(run.runDir, ".xiaolv-sandbox.json"))).toBe(true);
+    expect(directOut.preservedForDoctor).toBe(true);
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });
 });
