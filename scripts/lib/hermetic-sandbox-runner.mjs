@@ -203,6 +203,7 @@ export async function launchVerifiedBrowserContext({
   chromePath,
   headed = false,
   viewport = { width: 1440, height: 960 },
+  serviceWorkers,
   extraBrowserArgs = [],
   findChromePidsForProfileFn = findChromePidsForProfile,
   markBrowserLaunchStarted,
@@ -215,6 +216,7 @@ export async function launchVerifiedBrowserContext({
     executablePath: chromePath,
     headless: !headed,
     viewport,
+    ...(serviceWorkers ? { serviceWorkers } : {}),
     args: [
       "--no-first-run",
       "--no-default-browser-check",

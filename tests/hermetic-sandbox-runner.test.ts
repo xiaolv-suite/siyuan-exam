@@ -139,18 +139,21 @@ describe("hermetic-sandbox-runner 唯一主进程门禁、双错与 5 路信号�
   it("3. launchVerifiedBrowserContext 严格要求恰好 1 个无 --type= 主进程：1主+子进程放行 / 仅子进程0主拒绝 / 多主拒绝 / probe+close 双错 AggregateError", async () => {
     const registerPid = vi.fn();
 
-    // 3a. 1 主 + 2 子进程放行并登记全部
+    // 3a. 1 主 + 2 子进程放行并登记全部，且透传 serviceWorkers: "block"
     const close3a = vi.fn(async () => undefined);
+    const launch3a = vi.fn(async () => ({ close: close3a }));
     const okLaunch = await launchVerifiedBrowserContext({
-      chromium: { launchPersistentContext: vi.fn(async () => ({ close: close3a })) },
+      chromium: { launchPersistentContext: launch3a },
       run: { browserProfileDir: "C:\\Temp\\prof-ok" },
       chromePath: "C:\\Chrome\\chrome.exe",
+      serviceWorkers: "block",
       findChromePidsForProfileFn: () => ({ mainPids: [101], subPids: [102, 103], allPids: [101, 102, 103] }),
       markBrowserLaunchStarted: vi.fn(),
       markBrowserUnverified: vi.fn(),
       markBrowserCloseError: vi.fn(),
       registerBrowserPid: registerPid,
     });
+    expect(launch3a).toHaveBeenCalledWith("C:\\Temp\\prof-ok", expect.objectContaining({ serviceWorkers: "block" }));
     expect(okLaunch.mainPid).toBe(101);
     expect(okLaunch.subPids).toEqual([102, 103]);
     expect(registerPid.mock.calls.map((c) => c[0])).toEqual([101, 102, 103]);

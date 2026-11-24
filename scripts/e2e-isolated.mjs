@@ -63,7 +63,41 @@ if (!existsSync(shared.CHROME_PATH)) {
 
 let hostBeforeRecord = null;
 let hostAfterRecord = null;
+let hostUnchangedOk = null;
+let fatalError = null;
+const reportFile = join(OUT_DIR, "report.json");
 
+function persistReport() {
+  try {
+    writeFileSync(
+      reportFile,
+      JSON.stringify(
+        {
+          finishedAt: new Date().toISOString(),
+          port,
+          runId,
+          hostBefore: hostBeforeRecord,
+          hostAfter: hostAfterRecord,
+          hostHashesUnchanged: hostUnchangedOk,
+          fatalError,
+          steps,
+          pageErrors,
+          unhandledRejections,
+          consoleErrors,
+          httpErrors,
+          screenshots,
+        },
+        null,
+        2,
+      ),
+      "utf8",
+    );
+  } catch (err) {
+    console.error("[E2E] Failed to persist report.json:", err);
+  }
+}
+
+try {
 const sandboxSummary = await runInVerifiedHermeticSandbox(
   {
     port,
@@ -175,6 +209,10 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         chromePath: shared.CHROME_PATH,
         headed,
         viewport: { width: 1440, height: 960 },
+        // 阻止思源原生 stage/build/*/main.js 在同源 desktop/mobile 多次加载下触发
+        // navigator.serviceWorker.register(...).then(reg => { reg.update(); }) 浮空更新竞态；
+        // 绝不过滤 pageerror / unhandledrejection 运行期错误监听器。
+        serviceWorkers: "block",
         markBrowserLaunchStarted,
         markBrowserUnverified,
         markBrowserCloseError,
@@ -187,10 +225,17 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
           `mainPid=${mainPid}, subPids=[${subPids.join(", ")}]`,
         );
 
+      await context.exposeFunction("__lvReportUnhandledRejection", (msg) => {
+        unhandledRejections.push(String(msg));
+      });
       await context.addInitScript(() => {
         window.__unhandledRejections = [];
         window.addEventListener("unhandledrejection", (event) => {
-          window.__unhandledRejections.push(String(event.reason?.stack || event.reason?.message || event.reason));
+          const msg = String(event.reason?.stack || event.reason?.message || event.reason);
+          window.__unhandledRejections.push(msg);
+          if (typeof window.__lvReportUnhandledRejection === "function") {
+            void window.__lvReportUnhandledRejection(msg).catch(() => undefined);
+          }
         });
       });
 
@@ -1176,7 +1221,12 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         return el ? Math.max(0, el.scrollWidth - el.clientWidth) : 0;
       });
       const mobileUnhandled = await mobilePage.evaluate(() => window.__unhandledRejections || []);
-      unhandledRejections.push(...mobileUnhandled.map((u) => `[mobile] ${u}`));
+      for (const u of mobileUnhandled) {
+        const tagged = `[mobile] ${u}`;
+        if (!unhandledRejections.includes(u) && !unhandledRejections.includes(tagged)) {
+          unhandledRejections.push(tagged);
+        }
+      }
       await mobilePage.screenshot({ path: join(OUT_DIR, "10b-mobile-native.png") });
       await mobilePage.close();
 
@@ -1343,13 +1393,24 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       );
 
       const desktopUnhandled = await page.evaluate(() => window.__unhandledRejections || []);
-      unhandledRejections.push(...desktopUnhandled);
+      for (const msg of desktopUnhandled) {
+        if (!unhandledRejections.includes(msg)) unhandledRejections.push(msg);
+      }
 
-      record("16a. 全程浏览器 0 页面崩溃未捕获异常 (pageerror === 0)", pageErrors.length === 0, `pageErrors=${pageErrors.length}`);
+      if (pageErrors.length) console.error("[E2E] pageErrors details:\n" + pageErrors.map((e, i) => `  [${i + 1}] ${e}`).join("\n"));
+      if (unhandledRejections.length) console.error("[E2E] unhandledRejections details:\n" + unhandledRejections.map((e, i) => `  [${i + 1}] ${e}`).join("\n"));
+      if (consoleErrors.length) console.error("[E2E] consoleErrors details:\n" + consoleErrors.map((e, i) => `  [${i + 1}] ${e}`).join("\n"));
+      if (httpErrors.length) console.error("[E2E] httpErrors details:\n" + httpErrors.map((e, i) => `  [${i + 1}] ${e}`).join("\n"));
+
+      record(
+        "16a. 全程浏览器 0 页面崩溃未捕获异常 (pageerror === 0)",
+        pageErrors.length === 0,
+        `pageErrors=${pageErrors.length}${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`,
+      );
       record(
         "16b. 全程浏览器 0 未处理 Promise 拒绝 (unhandledrejection === 0)",
         unhandledRejections.length === 0,
-        `unhandledRejections=${unhandledRejections.length}`,
+        `unhandledRejections=${unhandledRejections.length}${unhandledRejections.length ? ": " + unhandledRejections.join(" | ") : ""}`,
       );
       record("16c. 全程浏览器 0 控制台错误 (console.error === 0)", consoleErrors.length === 0, `consoleErrors=${consoleErrors.length}${consoleErrors.length ? ": " + consoleErrors.join(" | ") : ""}`);
       record("16d. 全程同源请求 0 HTTP≥400 (httpErrors === 0)", httpErrors.length === 0, `httpErrors=${httpErrors.length}${httpErrors.length ? ": " + httpErrors.join("; ") : ""}`);
@@ -1359,7 +1420,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
 );
 
 hostAfterRecord = sandboxSummary.hostAfter;
-const hostUnchangedOk =
+hostUnchangedOk =
   hostBeforeRecord?.workspaceJson === hostAfterRecord?.workspaceJson &&
   hostBeforeRecord?.portJson === hostAfterRecord?.portJson;
 record(
@@ -1367,27 +1428,19 @@ record(
   hostUnchangedOk,
   `workspaceJson=${hostAfterRecord?.workspaceJson?.slice(0, 12)}, portJson=${hostAfterRecord?.portJson?.slice(0, 12)}`,
 );
-
-const reportFile = join(OUT_DIR, "report.json");
-writeFileSync(
-  reportFile,
-  JSON.stringify(
-    {
-      finishedAt: new Date().toISOString(),
-      port,
-      runId,
-      hostBefore: hostBeforeRecord,
-      hostAfter: hostAfterRecord,
-      hostHashesUnchanged: hostUnchangedOk,
-      steps,
-      pageErrors,
-      consoleErrors,
-      httpErrors,
-      screenshots,
-    },
-    null,
-    2,
-  ),
-  "utf8",
-);
+} catch (err) {
+  fatalError = err instanceof Error ? (err.stack || err.message) : String(err);
+  throw err;
+} finally {
+  if (!hostAfterRecord) {
+    try {
+      hostAfterRecord = shared.captureHostConfigHashes();
+      hostUnchangedOk =
+        hostBeforeRecord != null &&
+        hostBeforeRecord.workspaceJson === hostAfterRecord.workspaceJson &&
+        hostBeforeRecord.portJson === hostAfterRecord.portJson;
+    } catch {}
+  }
+  persistReport();
+}
 console.log(`\n========== e2e:isolated 完成（${steps.filter((s) => s.ok).length}/${steps.length}）· 截图与报告：${OUT_DIR} ==========`);
