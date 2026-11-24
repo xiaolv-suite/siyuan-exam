@@ -195,4 +195,15 @@ describe("Pilot 2 王牌核心：出题 6 题型/{{{row/图片公式无损解析
     expect(sanitized).toContain('data-prevent-swipe="true"');
     expect(sanitized).not.toContain("data-type");
   });
+
+  it("7. 核心推导解析区双反斜杠 LaTeX 命令（\\\\in / \\\\mathbb{R} / \\\\ge）洁净渲染，绝不残留 \\∈ 或 \\ℝ", () => {
+    const analysis = "由于任意实数 $x \\\\in \\\\mathbb{R}$ 均满足 $x^2 \\\\ge 0$，且函数在 $\\\\mathbb{R}$ 上连续。";
+    const rendered = sanitizeRichHtml(renderMathInText(analysis));
+    expect(rendered).toContain("∈");
+    expect(rendered).toContain("ℝ");
+    expect(rendered).toContain("≥");
+    expect(rendered).not.toContain("\\∈");
+    expect(rendered).not.toContain("\\ℝ");
+    expect(rendered).not.toContain("\\≥");
+  });
 });

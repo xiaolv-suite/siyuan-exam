@@ -208,13 +208,28 @@ export function validateLatexSyntax(text: string): LatexValidationIssue {
   return { valid: true };
 }
 
+const STRUCTURAL_LATEX_COMMANDS = new Set([
+  "mathbb", "mathrm", "text", "mathbf", "frac", "sqrt", "vec", "ce", "lim",
+  "wideparen", "overparen", "widearc", "overarc", "sfrac", "ang", "celsius",
+  "perthousand", "textperthousand", "permil", "parallelogram", "degree", "begin", "end",
+]);
+
+function collapseDoubleEscapedLatexCmds(s: string): string {
+  return s.replace(/(^|[^\\])\\\\([a-zA-Z]+)\b/g, (full, pre: string, cmd: string) => {
+    if (STRUCTURAL_LATEX_COMMANDS.has(cmd) || Object.prototype.hasOwnProperty.call(LATEX_SYMBOLS_MAP, cmd)) {
+      return `${pre}\\${cmd}`;
+    }
+    return full;
+  });
+}
+
 /**
- * 规范化 LaTeX 公式语法（支持消除 OCR 常见空格分裂、括号转换）
+ * 规范化 LaTeX 公式语法（支持消除 OCR 常见空格分裂、括号转换与双反斜杠命令还原）
  */
 export function normalizeLatexFormula(raw: string): string {
   if (!raw) return "";
 
-  let s = raw;
+  let s = collapseDoubleEscapedLatexCmds(raw);
 
   // 1. 将 LaTeX 括号 \( ... \) 转换为 $ ... $（自动 trim 括号内两端空格）
   s = s.replace(/\\\(\s*([\s\S]*?)\s*\\\)/g, "$$$1$$");
@@ -266,7 +281,7 @@ export function renderSemanticLatex(latex: string, displayMode = false): string 
   const trimmed = latex.trim();
   if (!trimmed) return "";
 
-  let s = escapeHtml(trimmed);
+  let s = escapeHtml(collapseDoubleEscapedLatexCmds(trimmed));
 
   // 0. 解析矩阵与行列式：\begin{pmatrix} ... \end{pmatrix} / bmatrix / vmatrix / matrix
   s = s.replace(

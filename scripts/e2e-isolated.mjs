@@ -744,15 +744,23 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       const collapsedInitially = (await longFoldBtn.getAttribute("aria-expanded")) === "false";
       await longFoldBtn.click();
       const expandedAfterClick = (await longFoldBtn.getAttribute("aria-expanded")) === "true";
+      const analysisTextRendered = await activeTab().locator("#lv-stage-analysis").innerText();
+      const analysisLatexClean =
+        analysisTextRendered.includes("∈") &&
+        analysisTextRendered.includes("ℝ") &&
+        analysisTextRendered.includes("≥") &&
+        !analysisTextRendered.includes("\\∈") &&
+        !analysisTextRendered.includes("\\ℝ") &&
+        !analysisTextRendered.includes("\\≥");
       const foldStored = await page.evaluate(() => localStorage.getItem("lv_ui_prefs_folds_v1") || "");
       await snap("04c-long-analysis-fold.png");
       await activeTab().getByRole("button", { name: /结束练习/ }).click();
       await sleep(250);
       if (await confirmBtn.isVisible().catch(() => false)) await confirmBtn.click();
       record(
-        "8a. 超长解析 (>8行) 折叠与 lv_ui_prefs_folds_v1 记忆落盘",
-        collapsedInitially && expandedAfterClick && foldStored.includes("exam:analysis_long_fold"),
-        `collapsedInitially=${collapsedInitially}, expandedAfterClick=${expandedAfterClick}`,
+        "8a. 超长解析 (>8行) 折叠、记忆落盘与核心推导 LaTeX 无反斜杠残余",
+        collapsedInitially && expandedAfterClick && analysisLatexClean && foldStored.includes("exam:analysis_long_fold"),
+        `collapsedInitially=${collapsedInitially}, expandedAfterClick=${expandedAfterClick}, analysisLatexClean=${analysisLatexClean}`,
       );
 
       // ---------- 阶段 5：错题本核验 + 原块溯源 + 首页归档 + 背诵续做 ----------

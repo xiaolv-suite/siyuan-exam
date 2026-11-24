@@ -1022,17 +1022,9 @@ details summary {
     position: relative;
     overflow: hidden;
     &::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      transform: translateX(-100%);
-      background: linear-gradient(
-        100deg,
-        transparent 30%,
-        var(--b3-theme-primary-lighter, rgba(255, 255, 255, 0.45)) 50%,
-        transparent 70%
-      );
-      animation: lv-sheen 2.6s ease-in-out infinite;
+      content: none;
+      display: none;
+      animation: none;
     }
   }
 }
