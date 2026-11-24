@@ -8,6 +8,7 @@ import {
   launchVerifiedBrowserContext,
   performEmergencyCleanup,
   runInVerifiedHermeticSandbox,
+  runWithVerifiedBrowserContext,
 } from "../scripts/lib/hermetic-sandbox-runner.mjs";
 
 function makeFakeShared(tempRoot: string) {
@@ -57,9 +58,9 @@ function makeFakeShared(tempRoot: string) {
     })),
     inspectProcessIdentity: vi.fn((pid: number) => {
       if (pid === 44444) return null;
-      if (pid === 55555) {
+      if ([101, 102, 103, 55555].includes(pid)) {
         return {
-          pid: 55555,
+          pid,
           name: "chrome.exe",
           executablePath: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
           creationTimeMs: 1000,
@@ -68,8 +69,8 @@ function makeFakeShared(tempRoot: string) {
       return null;
     }),
     verifyBrowserProcessOwnership: vi.fn((proc: any) => ({
-      owned: Boolean(proc && proc.pid === 55555),
-      reason: proc?.pid === 55555 ? "ok" : "mismatch",
+      owned: Boolean(proc && [101, 102, 103, 55555].includes(proc.pid)),
+      reason: proc ? "ok" : "mismatch",
     })),
     cleanupVerifiedBrowserPids: vi.fn(async (entries: any[]) =>
       entries.map((e) => ({ pid: e.pid, terminated: true, released: true })),
@@ -92,16 +93,36 @@ function makeFakeShared(tempRoot: string) {
   };
 }
 
-describe("hermetic-sandbox-runner 负例、5 路信号与 Fail-Closed 守卫", () => {
+describe("hermetic-sandbox-runner 唯一主进程门禁、双错与 5 路信号守卫", () => {
   it("1. 严禁通过 --base/--token 或环境变量附着外部实例", () => {
     expect(() => assertSelfStartedSandboxOnly({ argv: ["--base=http://127.0.0.1:6806"], env: {} })).toThrow(/SANDBOX-ONLY/);
     expect(() => assertSelfStartedSandboxOnly({ argv: [], env: { SIYUAN_TOKEN: "abc" } })).toThrow(/SANDBOX-ONLY/);
     expect(() => assertSelfStartedSandboxOnly({ argv: [], env: {} })).not.toThrow();
   });
 
-  it("2. findChromePidsForProfile 在探针异常或输出损坏时 fail-closed 抛错，不返回空数组", () => {
+  it("2. findChromePidsForProfile 精确区分无 --type= 主进程与 --type= 子进程，探针异常时 fail-closed 抛错", () => {
+    const chromeExe = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+    const prof = "C:\\Temp\\prof-main";
+    const probeJson = JSON.stringify([
+      { pid: 101, exe: chromeExe, cmd: `"${chromeExe}" --no-first-run --user-data-dir="${prof}"` },
+      { pid: 102, exe: chromeExe, cmd: `"${chromeExe}" --type=gpu-process --user-data-dir="${prof}"` },
+      { pid: 103, exe: chromeExe, cmd: `"${chromeExe}" --type=renderer --user-data-dir="${prof}"` },
+      { pid: 201, exe: chromeExe, cmd: `"${chromeExe}" --user-data-dir="C:\\Temp\\other-prof"` },
+      { pid: 301, exe: "C:\\Other\\chrome.exe", cmd: `"C:\\Other\\chrome.exe" --user-data-dir="${prof}"` },
+    ]);
+
+    const res = findChromePidsForProfile(prof, {
+      chromePath: chromeExe,
+      execSyncFn: () => probeJson,
+    });
+    expect(res).toEqual({
+      mainPids: [101],
+      subPids: [102, 103],
+      allPids: [101, 102, 103],
+    });
+
     expect(() =>
-      findChromePidsForProfile("C:\\Temp\\prof", {
+      findChromePidsForProfile(prof, {
         execSyncFn: () => {
           throw new Error("CIM_FAIL");
         },
@@ -109,40 +130,72 @@ describe("hermetic-sandbox-runner 负例、5 路信号与 Fail-Closed 守卫", (
     ).toThrow(/SANDBOX-BROWSER-PROBE-FAILED/);
 
     expect(() =>
-      findChromePidsForProfile("C:\\Temp\\prof", {
+      findChromePidsForProfile(prof, {
         execSyncFn: () => "{not-json",
       }),
     ).toThrow(/SANDBOX-BROWSER-PROBE-FAILED/);
   });
 
-  it("3. launchVerifiedBrowserContext 在 ctx 启动后探针失败/0 PID 时立即关闭 ctx 防泄漏，且若 close 也失败则抛 AggregateError", async () => {
-    const closeOk = vi.fn(async () => undefined);
-    const markStarted = vi.fn();
-    const markUnverified = vi.fn();
-    const markCloseErr = vi.fn();
+  it("3. launchVerifiedBrowserContext 严格要求恰好 1 个无 --type= 主进程：1主+子进程放行 / 仅子进程0主拒绝 / 多主拒绝 / probe+close 双错 AggregateError", async () => {
     const registerPid = vi.fn();
 
-    // 3a. 0 PID 匹配：关闭已启动 ctx
+    // 3a. 1 主 + 2 子进程放行并登记全部
+    const close3a = vi.fn(async () => undefined);
+    const okLaunch = await launchVerifiedBrowserContext({
+      chromium: { launchPersistentContext: vi.fn(async () => ({ close: close3a })) },
+      run: { browserProfileDir: "C:\\Temp\\prof-ok" },
+      chromePath: "C:\\Chrome\\chrome.exe",
+      findChromePidsForProfileFn: () => ({ mainPids: [101], subPids: [102, 103], allPids: [101, 102, 103] }),
+      markBrowserLaunchStarted: vi.fn(),
+      markBrowserUnverified: vi.fn(),
+      markBrowserCloseError: vi.fn(),
+      registerBrowserPid: registerPid,
+    });
+    expect(okLaunch.mainPid).toBe(101);
+    expect(okLaunch.subPids).toEqual([102, 103]);
+    expect(registerPid.mock.calls.map((c) => c[0])).toEqual([101, 102, 103]);
+
+    // 3b. 仅子进程（0 主进程）拒绝且先关闭 ctx
+    const close0Main = vi.fn(async () => undefined);
+    const markUnverified0 = vi.fn();
     await expect(
       launchVerifiedBrowserContext({
-        chromium: { launchPersistentContext: vi.fn(async () => ({ close: closeOk })) },
-        run: { browserProfileDir: "C:\\Temp\\prof-a" },
+        chromium: { launchPersistentContext: vi.fn(async () => ({ close: close0Main })) },
+        run: { browserProfileDir: "C:\\Temp\\prof-0main" },
         chromePath: "C:\\Chrome\\chrome.exe",
-        findChromePidsForProfileFn: () => [],
-        markBrowserLaunchStarted: markStarted,
-        markBrowserUnverified: markUnverified,
-        markBrowserCloseError: markCloseErr,
-        registerBrowserPid: registerPid,
+        findChromePidsForProfileFn: () => ({ mainPids: [], subPids: [102, 103], allPids: [102, 103] }),
+        markBrowserLaunchStarted: vi.fn(),
+        markBrowserUnverified: markUnverified0,
+        markBrowserCloseError: vi.fn(),
+        registerBrowserPid: vi.fn(),
       }),
-    ).rejects.toThrow(/0 chrome PIDs matched/);
-    expect(markStarted).toHaveBeenCalledTimes(1);
-    expect(markUnverified).toHaveBeenCalledWith("0_matched_chrome_pids");
-    expect(closeOk).toHaveBeenCalledTimes(1);
+    ).rejects.toThrow(/Expected exactly 1 main chrome\.exe process.*got 0/);
+    expect(markUnverified0).toHaveBeenCalledWith("0_main_chrome_pids");
+    expect(close0Main).toHaveBeenCalledTimes(1);
 
-    // 3b. 探针失败且 close 也失败：不吞 close 错误，抛出 AggregateError 包含双错
+    // 3c. 多主进程（>1 无 --type=）拒绝且先关闭 ctx
+    const closeMultiMain = vi.fn(async () => undefined);
+    const markUnverifiedMulti = vi.fn();
+    await expect(
+      launchVerifiedBrowserContext({
+        chromium: { launchPersistentContext: vi.fn(async () => ({ close: closeMultiMain })) },
+        run: { browserProfileDir: "C:\\Temp\\prof-multi" },
+        chromePath: "C:\\Chrome\\chrome.exe",
+        findChromePidsForProfileFn: () => ({ mainPids: [101, 202], subPids: [102], allPids: [101, 202, 102] }),
+        markBrowserLaunchStarted: vi.fn(),
+        markBrowserUnverified: markUnverifiedMulti,
+        markBrowserCloseError: vi.fn(),
+        registerBrowserPid: vi.fn(),
+      }),
+    ).rejects.toThrow(/Expected exactly 1 main chrome\.exe process.*got 2/);
+    expect(markUnverifiedMulti).toHaveBeenCalledWith("multiple_main_chrome_pids:2");
+    expect(closeMultiMain).toHaveBeenCalledTimes(1);
+
+    // 3d. 探针失败且 close 也失败：抛出 AggregateError 包含双错
     const closeFail = vi.fn(async () => {
       throw new Error("CLOSE_ERR_ON_PROBE_FAIL");
     });
+    const markCloseErr = vi.fn();
     let caught: unknown;
     try {
       await launchVerifiedBrowserContext({
@@ -152,10 +205,10 @@ describe("hermetic-sandbox-runner 负例、5 路信号与 Fail-Closed 守卫", (
         findChromePidsForProfileFn: () => {
           throw new Error("PROBE_ERR");
         },
-        markBrowserLaunchStarted: markStarted,
-        markBrowserUnverified: markUnverified,
+        markBrowserLaunchStarted: vi.fn(),
+        markBrowserUnverified: vi.fn(),
         markBrowserCloseError: markCloseErr,
-        registerBrowserPid: registerPid,
+        registerBrowserPid: vi.fn(),
       });
     } catch (e) {
       caught = e;
@@ -195,42 +248,57 @@ describe("hermetic-sandbox-runner 负例、5 路信号与 Fail-Closed 守卫", (
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });
 
-  it("5. body 失败且 context.close() 也失败时以 AggregateError 保留双错并保留沙箱目录", async () => {
+  it("5. 真实 fake context.close() 抛错触发 body + close 双错 AggregateError（不手调 markBrowserCloseError）且保留沙箱目录", async () => {
     const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "exam-sb-neg2-"));
     const fakeShared = makeFakeShared(tempRoot);
     let capturedRunDir = "";
+
+    const fakeClose = vi.fn(async () => {
+      throw new Error("REAL_FAKE_CTX_CLOSE_FAILED");
+    });
+    const fakeChromium = {
+      launchPersistentContext: vi.fn(async () => ({ close: fakeClose })),
+    };
 
     let caught: unknown;
     try {
       await runInVerifiedHermeticSandbox(
         {
           port: 32502,
-          runId: "neg-dual-error",
+          runId: "neg-real-ctx-dual-error",
           runsRoot: tempRoot,
           shared: fakeShared,
           registerSignals: false,
         },
-        async ({ run, markBrowserLaunchStarted, registerBrowserPid, markBrowserCloseError }) => {
+        async ({ run, markBrowserLaunchStarted, markBrowserUnverified, markBrowserCloseError, registerBrowserPid }) => {
           capturedRunDir = run.runDir;
-          markBrowserLaunchStarted();
-          registerBrowserPid(55555);
-          try {
-            throw new Error("BODY_FAILED");
-          } catch (bodyErr) {
-            markBrowserCloseError(new Error("CTX_CLOSE_FAILED"));
-            throw new AggregateError([bodyErr, new Error("CTX_CLOSE_FAILED")], "dual error");
-          }
+          await runWithVerifiedBrowserContext(
+            {
+              chromium: fakeChromium,
+              run,
+              chromePath: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+              findChromePidsForProfileFn: () => ({ mainPids: [101], subPids: [102], allPids: [101, 102] }),
+              markBrowserLaunchStarted,
+              markBrowserUnverified,
+              markBrowserCloseError,
+              registerBrowserPid,
+            },
+            async () => {
+              throw new Error("BODY_FAILED");
+            },
+          );
         },
       );
     } catch (e) {
       caught = e;
     }
 
+    expect(fakeClose).toHaveBeenCalledTimes(1);
     expect(caught).toBeInstanceOf(AggregateError);
-    const messages = JSON.stringify((caught as AggregateError).errors.map((e: any) => e.message));
+    const messages = (caught as AggregateError).errors.map((e: any) => e.message).join(" | ");
     expect(messages).toContain("BODY_FAILED");
-    expect(messages).toContain("CTX_CLOSE_FAILED");
-    expect(messages).toContain("Browser context close failed: CTX_CLOSE_FAILED");
+    expect(messages).toContain("REAL_FAKE_CTX_CLOSE_FAILED");
+    expect(messages).toContain("SANDBOX-CLEANUP-PRESERVED");
     expect(fakeShared.deletedDirs).toHaveLength(0);
     expect(fs.existsSync(capturedRunDir)).toBe(true);
     expect(fs.existsSync(path.join(capturedRunDir, ".xiaolv-sandbox.json"))).toBe(true);
@@ -314,7 +382,6 @@ describe("hermetic-sandbox-runner 负例、5 路信号与 Fail-Closed 守卫", (
     expect(fs.existsSync(capturedRunDir)).toBe(true);
     expect(fs.existsSync(path.join(capturedRunDir, ".xiaolv-sandbox.json"))).toBe(true);
 
-    // 同步直测 performEmergencyCleanup 保留行为
     const directOut = performEmergencyCleanup({
       shared: fakeShared,
       run: { runDir: capturedRunDir, port: 32504, browserProfileDir: path.join(capturedRunDir, "browser-profile") },

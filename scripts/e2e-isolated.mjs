@@ -12,10 +12,10 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 import {
   assertSelfStartedSandboxOnly,
-  launchVerifiedBrowserContext,
   loadSharedSandbox,
   pickAvailableSandboxPort,
   runInVerifiedHermeticSandbox,
+  runWithVerifiedBrowserContext,
 } from "./lib/hermetic-sandbox-runner.mjs";
 
 const args = new Set(process.argv.slice(2));
@@ -168,10 +168,8 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       () => undefined,
     );
 
-    let context = null;
-    let bodyErr = null;
-    try {
-      const launched = await launchVerifiedBrowserContext({
+    await runWithVerifiedBrowserContext(
+      {
         chromium,
         run,
         chromePath: shared.CHROME_PATH,
@@ -181,14 +179,13 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         markBrowserUnverified,
         markBrowserCloseError,
         registerBrowserPid,
-      });
-      context = launched.ctx;
-      const chromePids = launched.chromePids;
-      record(
-        "1b. 受管 Chrome (CHROME_PATH + --user-data-dir) PID 校验登记成功",
-        chromePids.length > 0,
-        `pids=[${chromePids.join(", ")}]`,
-      );
+      },
+      async ({ ctx: context, mainPid, subPids, chromePids }) => {
+        record(
+          "1b. 受管 Chrome 唯一主进程 (--type= 过滤) + 子进程集合 PID 校验登记成功",
+          Number.isInteger(mainPid) && mainPid > 0 && chromePids.length >= 1,
+          `mainPid=${mainPid}, subPids=[${subPids.join(", ")}]`,
+        );
 
       await context.addInitScript(() => {
         window.__unhandledRejections = [];
@@ -1356,25 +1353,8 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       );
       record("16c. 全程浏览器 0 控制台错误 (console.error === 0)", consoleErrors.length === 0, `consoleErrors=${consoleErrors.length}${consoleErrors.length ? ": " + consoleErrors.join(" | ") : ""}`);
       record("16d. 全程同源请求 0 HTTP≥400 (httpErrors === 0)", httpErrors.length === 0, `httpErrors=${httpErrors.length}${httpErrors.length ? ": " + httpErrors.join("; ") : ""}`);
-    } catch (err) {
-      bodyErr = err;
-      throw err;
-    } finally {
-      if (context) {
-        try {
-          await context.close();
-        } catch (closeErr) {
-          markBrowserCloseError(closeErr);
-          if (bodyErr) {
-            throw new AggregateError(
-              [bodyErr, closeErr],
-              `[E2E] Body failed and context.close() also failed: ${closeErr instanceof Error ? closeErr.message : String(closeErr)}`,
-            );
-          }
-          throw closeErr;
-        }
-      }
-    }
+      },
+    );
   },
 );
 

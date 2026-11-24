@@ -98,7 +98,7 @@ export function findChromePidsForProfile(
       `[SANDBOX-BROWSER-PROBE-FAILED] Cannot enumerate chrome.exe processes: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
-  if (!out) return [];
+  if (!out) return { mainPids: [], subPids: [], allPids: [] };
   let parsed;
   try {
     parsed = JSON.parse(out);
@@ -108,7 +108,8 @@ export function findChromePidsForProfile(
     );
   }
   const list = Array.isArray(parsed) ? parsed : [parsed];
-  const pids = [];
+  const mainSet = new Set();
+  const subSet = new Set();
   for (const item of list) {
     const actualExe = item?.exe ? path.resolve(String(item.exe)).toLowerCase().replace(/\\/g, "/") : "";
     if (!actualExe || actualExe !== normChrome) continue;
@@ -116,10 +117,20 @@ export function findChromePidsForProfile(
     const m = rawCmd.match(/(?:^|\s)--user-data-dir=(?:"([^"]+)"|(\S+))/i);
     const actualProfile = m ? path.resolve(m[1] || m[2] || "").toLowerCase().replace(/\\/g, "/") : "";
     if (actualProfile && actualProfile === normTarget && Number.isInteger(item?.pid) && item.pid > 0) {
-      pids.push(item.pid);
+      if (/(?:^|\s)--type=/i.test(rawCmd)) {
+        subSet.add(item.pid);
+      } else {
+        mainSet.add(item.pid);
+      }
     }
   }
-  return pids;
+  const mainPids = [...mainSet];
+  const subPids = [...subSet].filter((pid) => !mainSet.has(pid));
+  return {
+    mainPids,
+    subPids,
+    allPids: [...mainPids, ...subPids],
+  };
 }
 
 function readSandboxMarkerSafe(run) {
@@ -216,15 +227,28 @@ export async function launchVerifiedBrowserContext({
   });
 
   try {
-    const chromePids = findChromePidsForProfileFn(run.browserProfileDir, { chromePath });
-    if (!Array.isArray(chromePids) || chromePids.length === 0) {
-      markBrowserUnverified?.("0_matched_chrome_pids");
-      throw new Error(`[SANDBOX-BROWSER-UNVERIFIED] 0 chrome PIDs matched profile ${run.browserProfileDir}`);
+    const probed = findChromePidsForProfileFn(run.browserProfileDir, { chromePath });
+    const mainPids = Array.isArray(probed) ? probed : Array.isArray(probed?.mainPids) ? probed.mainPids : [];
+    const subPids = Array.isArray(probed) ? [] : Array.isArray(probed?.subPids) ? probed.subPids : [];
+
+    if (mainPids.length === 0) {
+      markBrowserUnverified?.("0_main_chrome_pids");
+      throw new Error(
+        `[SANDBOX-BROWSER-UNVERIFIED] Expected exactly 1 main chrome.exe process (without --type=), got 0 (subprocesses=${subPids.length})`,
+      );
     }
+    if (mainPids.length > 1) {
+      markBrowserUnverified?.(`multiple_main_chrome_pids:${mainPids.length}`);
+      throw new Error(
+        `[SANDBOX-BROWSER-UNVERIFIED] Expected exactly 1 main chrome.exe process (without --type=), got ${mainPids.length}: [${mainPids.join(", ")}]`,
+      );
+    }
+
+    const chromePids = [...new Set([mainPids[0], ...subPids])];
     for (const bpid of chromePids) {
       registerBrowserPid(bpid);
     }
-    return { ctx, chromePids };
+    return { ctx, mainPid: mainPids[0], subPids, chromePids };
   } catch (probeErr) {
     markBrowserUnverified?.(probeErr instanceof Error ? probeErr.message : String(probeErr));
     try {
@@ -237,6 +261,34 @@ export async function launchVerifiedBrowserContext({
       );
     }
     throw probeErr;
+  }
+}
+
+/**
+ * 托管受管 Chrome 上下文的完整生命周期（启动+唯一主进程核验 → 执行回调 → 必关 ctx 且不吞 close 异常）。
+ * 若回调已抛出 bodyErr 且 ctx.close() 也抛错，则抛出 AggregateError([bodyErr, closeErr]) 保留双错。
+ */
+export async function runWithVerifiedBrowserContext(opts, fn) {
+  const launched = await launchVerifiedBrowserContext(opts);
+  let bodyErr = null;
+  try {
+    return await fn(launched);
+  } catch (err) {
+    bodyErr = err;
+    throw err;
+  } finally {
+    try {
+      await launched.ctx.close();
+    } catch (closeErr) {
+      opts.markBrowserCloseError?.(closeErr);
+      if (bodyErr) {
+        throw new AggregateError(
+          [bodyErr, closeErr],
+          `[E2E] Body failed and context.close() also failed: ${closeErr instanceof Error ? closeErr.message : String(closeErr)}`,
+        );
+      }
+      throw closeErr;
+    }
   }
 }
 
