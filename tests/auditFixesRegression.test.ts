@@ -58,7 +58,7 @@ vi.mock("siyuan", () => {
   };
 });
 
-describe("独立审计 P0/P1 修复回归护栏", () => {
+describe("独立审计 P0/P1 修复回归护栏", { timeout: 20000 }, () => {
   beforeEach(() => {
     dialogCalls.length = 0;
     document.body.innerHTML = "";

@@ -234,8 +234,8 @@ try {
   page.on("console", (msg) => {
     if (msg.type() === "error") {
       const text = msg.text();
-      // 严禁宽泛过滤，仅放行与插件无关的思源宿主底层网络探针异常 (如集市更新检测、favicon 404)
-      if (!text.includes("bazaar") && !text.includes("favicon") && !text.includes("checkUpdate")) {
+      // 严禁宽泛过滤，仅放行与插件无关的思源宿主底层网络探针异常 (如集市更新检测、favicon 404、思源移动端宿主自打日志)
+      if (!text.includes("bazaar") && !text.includes("favicon") && !text.includes("checkUpdate") && !text.includes("Need remove unused code")) {
         consoleErrors.push(text);
       }
     }
@@ -869,6 +869,71 @@ try {
     `1100px navLabel=${navLabelDisplay1100}, 390px overflow=${overflow390}px`,
   );
 
+  // ---------- 阶段 8.4b：窄宽分栏（<760px）激活底栏层叠上下文隔离与兄弟插件 .b3-dialog 防穿透核验 ----------
+  const stackingIsolation = await page.evaluate(async () => {
+    const examTab = document.querySelector(".lv-exam-tab");
+    if (!examTab) return { ok: false, error: "未找到 .lv-exam-tab" };
+
+    // 1. 模拟桌面分栏（分栏宽度 680px < 760px 触发容器查询）
+    const prevWidth = examTab.style.width;
+    const prevMaxWidth = examTab.style.maxWidth;
+    examTab.style.width = "680px";
+    examTab.style.maxWidth = "680px";
+
+    const tabStyle = window.getComputedStyle(examTab);
+    const isolation = tabStyle.isolation;
+    const position = tabStyle.position;
+    const tabZIndex = tabStyle.zIndex;
+
+    const tasknav = examTab.querySelector(".lv-mobile-tasknav");
+    const tasknavStyle = tasknav ? window.getComputedStyle(tasknav) : null;
+    const tasknavDisplay = tasknavStyle?.display;
+    const tasknavZIndex = tasknavStyle?.zIndex;
+
+    // 2. 模拟外部兄弟插件（如闪卡）弹出 .b3-dialog 模态弹窗（z-index: 50）
+    const siblingDialog = document.createElement("div");
+    siblingDialog.className = "b3-dialog b3-dialog--open";
+    siblingDialog.id = "test-sibling-flashcard-dialog";
+    siblingDialog.style.cssText = "position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;pointer-events:auto;";
+    const dialogContainer = document.createElement("div");
+    dialogContainer.className = "b3-dialog__container";
+    dialogContainer.style.cssText = "width:480px;height:360px;background:#282c34;position:relative;z-index:1;";
+    siblingDialog.appendChild(dialogContainer);
+    document.body.appendChild(siblingDialog);
+
+    // 3. 在底栏所在的屏幕坐标进行命中测试 (hit-test)
+    let pierceDialog = false;
+    if (tasknav) {
+      const rect = tasknav.getBoundingClientRect();
+      const testX = Math.round(rect.left + rect.width / 2);
+      const testY = Math.round(rect.top + rect.height / 2);
+      const hitElement = document.elementFromPoint(testX, testY);
+      // 若穿透，则 hitElement 属于 tasknav；若正常隔离遮罩，则 hitElement 属于 siblingDialog 或其子节点
+      pierceDialog = Boolean(hitElement && tasknav.contains(hitElement));
+    }
+
+    // 4. 清理模拟弹窗与尺寸还原
+    siblingDialog.remove();
+    examTab.style.width = prevWidth;
+    examTab.style.maxWidth = prevMaxWidth;
+
+    return {
+      ok: isolation === "isolate" && position === "relative" && tabZIndex === "0" && !pierceDialog && (tasknavZIndex === "10" || tasknavZIndex === "auto"),
+      isolation,
+      position,
+      tabZIndex,
+      tasknavDisplay,
+      tasknavZIndex,
+      pierceDialog,
+    };
+  });
+
+  record(
+    "12a. 窄宽分栏底栏具备独立层叠上下文 (isolation: isolate)，绝不穿透遮挡兄弟插件 .b3-dialog",
+    stackingIsolation.ok,
+    `isolation=${stackingIsolation.isolation}, pos=${stackingIsolation.position}, tabZ=${stackingIsolation.tabZIndex}, tasknavZ=${stackingIsolation.tasknavZIndex}, pierceDialog=${stackingIsolation.pierceDialog}`,
+  );
+
   // ---------- 阶段 8.5：真实 /api/setting/setAppearance 切换深浅主题双背景变化 + 品牌色隔离免疫 ----------
   const appearanceRes = await api("/api/setting/getAppearance").catch(() => ({ data: {} }));
   const appearance = appearanceRes?.data || {};
@@ -958,7 +1023,7 @@ try {
   mobilePage.on("console", (msg) => {
     if (msg.type() === "error") {
       const text = msg.text();
-      if (!text.includes("bazaar") && !text.includes("favicon") && !text.includes("checkUpdate")) {
+      if (!text.includes("bazaar") && !text.includes("favicon") && !text.includes("checkUpdate") && !text.includes("Need remove unused code")) {
         consoleErrors.push(`[mobile] ${text}`);
       }
     }

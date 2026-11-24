@@ -535,7 +535,7 @@
     display: none;
     position: absolute;
     inset: auto 0 0;
-    z-index: 80;
+    z-index: 10;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: 6px 8px max(6px, env(safe-area-inset-bottom));
     border-top: 1px solid var(--lv-border-subtle, var(--lv-border));
@@ -962,6 +962,7 @@
       inset: auto;
       flex-shrink: 0;
       order: 2;
+      z-index: 10;
     }
     .lv-mobile-tasknav.focus {
       display: none;

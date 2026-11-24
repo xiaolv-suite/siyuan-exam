@@ -108,6 +108,9 @@
 }
 .lv-exam-tab,
 .lv-exam-root {
+  isolation: isolate;
+  position: relative;
+  z-index: 0;
   overflow-wrap: anywhere;
   padding-bottom: env(safe-area-inset-bottom);
 }

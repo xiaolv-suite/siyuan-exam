@@ -3,6 +3,13 @@
 // 设计基准：design/prototype/index.html；规范：docs/12；总册：docs/13
 @use "./scss/lv-base";
 
+.lv-exam-tab,
+.lv-exam-root {
+  isolation: isolate;
+  position: relative;
+  z-index: 0;
+}
+
 .lv-exam-tab {
   &, *, *::before, *::after {
     box-sizing: border-box;
@@ -22,6 +29,9 @@
     fill: none;
   }
 
+  isolation: isolate;
+  position: relative;
+  z-index: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -81,6 +91,7 @@
     inset: auto;
     flex-shrink: 0;
     order: 2;
+    z-index: 10;
   }
 
   .lv-shell.lv-shell-focus .lv-mobile-tasknav,
