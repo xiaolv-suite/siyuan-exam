@@ -870,68 +870,110 @@ try {
   );
 
   // ---------- 阶段 8.4b：窄宽分栏（<760px）激活底栏层叠上下文隔离与兄弟插件 .b3-dialog 防穿透核验 ----------
-  const stackingIsolation = await page.evaluate(async () => {
-    const examTab = document.querySelector(".lv-exam-tab");
-    if (!examTab) return { ok: false, error: "未找到 .lv-exam-tab" };
+  const stackingIsolation = await reportTab().evaluate(async (examTab) => {
+    if (!examTab) return { ok: false, error: "未找到可见的 .lv-exam-tab" };
+
+    const initialRect = examTab.getBoundingClientRect();
+    if (initialRect.width === 0 || initialRect.height === 0) {
+      return { ok: false, error: `examTab 处于不可见状态: width=${initialRect.width}, height=${initialRect.height}` };
+    }
 
     // 1. 模拟桌面分栏（分栏宽度 680px < 760px 触发容器查询）
     const prevWidth = examTab.style.width;
     const prevMaxWidth = examTab.style.maxWidth;
+    const prevFlex = examTab.style.flex;
     examTab.style.width = "680px";
     examTab.style.maxWidth = "680px";
+    examTab.style.flex = "0 0 680px";
 
+    const tabRect = examTab.getBoundingClientRect();
     const tabStyle = window.getComputedStyle(examTab);
     const isolation = tabStyle.isolation;
     const position = tabStyle.position;
     const tabZIndex = tabStyle.zIndex;
 
+    // 2. 验证 680px 分栏下激活可见的 .lv-mobile-tasknav 及其底栏按钮
     const tasknav = examTab.querySelector(".lv-mobile-tasknav");
-    const tasknavStyle = tasknav ? window.getComputedStyle(tasknav) : null;
-    const tasknavDisplay = tasknavStyle?.display;
-    const tasknavZIndex = tasknavStyle?.zIndex;
+    if (!tasknav) {
+      examTab.style.width = prevWidth;
+      examTab.style.maxWidth = prevMaxWidth;
+      examTab.style.flex = prevFlex;
+      return { ok: false, error: "未找到 .lv-mobile-tasknav" };
+    }
 
-    // 2. 模拟外部兄弟插件（如闪卡）弹出 .b3-dialog 模态弹窗（z-index: 50）
+    const tasknavStyle = window.getComputedStyle(tasknav);
+    const tasknavDisplay = tasknavStyle.display;
+    const tasknavZIndex = tasknavStyle.zIndex;
+
+    const taskButtons = Array.from(tasknav.querySelectorAll(".lv-mobile-task, button"));
+    const visibleBtn = taskButtons.find((btn) => {
+      const r = btn.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    }) || taskButtons[0];
+
+    const targetEl = visibleBtn || tasknav;
+    const navRect = targetEl.getBoundingClientRect();
+    const testX = Math.round(navRect.left + navRect.width / 2);
+    const testY = Math.round(navRect.top + navRect.height / 2);
+
+    // 3. 先断言打开弹窗前：坐标严格命中可见底栏按钮，证明底栏在分栏状态正常置底可见
+    const hitBefore = document.elementFromPoint(testX, testY);
+    const hitTasknavBefore = Boolean(hitBefore && tasknav.contains(hitBefore));
+
+    // 4. 模拟外部兄弟插件（如闪卡）弹出 .b3-dialog 模态弹窗（z-index: 50），覆盖底栏坐标
     const siblingDialog = document.createElement("div");
     siblingDialog.className = "b3-dialog b3-dialog--open";
     siblingDialog.id = "test-sibling-flashcard-dialog";
-    siblingDialog.style.cssText = "position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;pointer-events:auto;";
+    siblingDialog.style.cssText =
+      "position:fixed;inset:0;z-index:50;background:rgba(0,0,0,0.6);display:flex;align-items:flex-end;justify-content:center;pointer-events:auto;";
     const dialogContainer = document.createElement("div");
     dialogContainer.className = "b3-dialog__container";
-    dialogContainer.style.cssText = "width:480px;height:360px;background:#282c34;position:relative;z-index:1;";
+    dialogContainer.style.cssText = "width:520px;height:420px;margin-bottom:20px;background:#282c34;position:relative;z-index:1;";
     siblingDialog.appendChild(dialogContainer);
     document.body.appendChild(siblingDialog);
 
-    // 3. 在底栏所在的屏幕坐标进行命中测试 (hit-test)
-    let pierceDialog = false;
-    if (tasknav) {
-      const rect = tasknav.getBoundingClientRect();
-      const testX = Math.round(rect.left + rect.width / 2);
-      const testY = Math.round(rect.top + rect.height / 2);
-      const hitElement = document.elementFromPoint(testX, testY);
-      // 若穿透，则 hitElement 属于 tasknav；若正常隔离遮罩，则 hitElement 属于 siblingDialog 或其子节点
-      pierceDialog = Boolean(hitElement && tasknav.contains(hitElement));
-    }
+    // 5. 再断言打开模态弹窗后：同一坐标必须严格命中 .b3-dialog 或其子节点，绝不可穿透命中底栏，且绝不空命中
+    const hitAfter = document.elementFromPoint(testX, testY);
+    const hitDialogAfter = Boolean(hitAfter && siblingDialog.contains(hitAfter));
+    const pierceDialog = Boolean(hitAfter && tasknav.contains(hitAfter));
 
-    // 4. 清理模拟弹窗与尺寸还原
+    // 6. 清理模拟弹窗与尺寸还原
     siblingDialog.remove();
     examTab.style.width = prevWidth;
     examTab.style.maxWidth = prevMaxWidth;
+    examTab.style.flex = prevFlex;
+
+    const ok =
+      tabRect.width > 0 &&
+      isolation === "isolate" &&
+      position === "relative" &&
+      tabZIndex === "0" &&
+      tasknavDisplay === "grid" &&
+      tasknavZIndex === "10" &&
+      hitTasknavBefore === true &&
+      hitDialogAfter === true &&
+      pierceDialog === false;
 
     return {
-      ok: isolation === "isolate" && position === "relative" && tabZIndex === "0" && !pierceDialog && (tasknavZIndex === "10" || tasknavZIndex === "auto"),
+      ok,
+      tabWidth: Math.round(tabRect.width),
       isolation,
       position,
       tabZIndex,
       tasknavDisplay,
       tasknavZIndex,
+      hitTasknavBefore,
+      hitDialogAfter,
       pierceDialog,
+      hitBeforeTag: hitBefore ? `${hitBefore.tagName}.${hitBefore.className}` : "null",
+      hitAfterTag: hitAfter ? `${hitAfter.tagName}.${hitAfter.className}` : "null",
     };
   });
 
   record(
     "12a. 窄宽分栏底栏具备独立层叠上下文 (isolation: isolate)，绝不穿透遮挡兄弟插件 .b3-dialog",
     stackingIsolation.ok,
-    `isolation=${stackingIsolation.isolation}, pos=${stackingIsolation.position}, tabZ=${stackingIsolation.tabZIndex}, tasknavZ=${stackingIsolation.tasknavZIndex}, pierceDialog=${stackingIsolation.pierceDialog}`,
+    `width=${stackingIsolation.tabWidth}px, isolation=${stackingIsolation.isolation}, pos=${stackingIsolation.position}, tabZ=${stackingIsolation.tabZIndex}, tasknavZ=${stackingIsolation.tasknavZIndex}, hitBefore=${stackingIsolation.hitTasknavBefore}(${stackingIsolation.hitBeforeTag}), hitAfterDialog=${stackingIsolation.hitDialogAfter}(${stackingIsolation.hitAfterTag}), pierceDialog=${stackingIsolation.pierceDialog}`,
   );
 
   // ---------- 阶段 8.5：真实 /api/setting/setAppearance 切换深浅主题双背景变化 + 品牌色隔离免疫 ----------
