@@ -6,7 +6,15 @@
 // 任何组件不得硬编码色值，只能消费本文件与 b3 变量。
 // ============================================================
 
-:root {
+:where(
+  .lv-exam-tab,
+  .lv-exam-root,
+  .lv-exam-dialog,
+  .lv-exam-mobile-dialog,
+  .lv-exam-mobile-dialog-host,
+  .lv-exam-exit-dialog,
+  .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+) {
   /* R54 palette primitives. Components consume the scoped --lv-* aliases;
      keeping these values here lets the visual language stay stable across
      host themes while dark mode remains explicit below. */
@@ -229,10 +237,8 @@
 
   /* —— 浮层遮罩（V04 抽屉/对话框背板；中性深色，token 定义） —— */
   --lv-overlay: rgba(17, 21, 40, 0.46);
-}
 
-/* 深浅两档阴影（统一多层叠加：近距小模糊加远距大模糊，方向统一向下） */
-:root {
+  /* 深浅两档阴影（统一多层叠加：近距小模糊加远距大模糊，方向统一向下） */
   --lv-sh-1: 0 1px 2px rgba(24, 24, 36, 0.03), 0 2px 6px -1px rgba(24, 24, 36, 0.025);
   --lv-sh-2: 0 3px 6px -1px rgba(24, 24, 36, 0.04), 0 10px 24px -4px rgba(24, 24, 36, 0.05);
   --lv-sh-card: 0 1px 2px rgba(24, 24, 36, 0.02), 0 8px 24px -4px rgba(24, 24, 36, 0.04);
@@ -246,25 +252,18 @@
     0 2px 5px rgba(79, 70, 229, 0.25),
     0 10px 24px -6px rgba(79, 70, 229, 0.45),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
 
-/* 视图入场（自主现代阻尼曲线：微上浮 + 柔和显现；reduced-motion 全局禁用） */
-@keyframes lv-appear {
-  from {
-    opacity: 0.6;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-body.dark,
-body.body--dark,
-.b3-theme-dark,
-html[data-theme="dark"],
-html[data-theme-mode="dark"] {
+  &[data-lv-theme="dark"],
+  :is(
+    body.dark,
+    body.body--dark,
+    body.theme--dark,
+    .theme--dark,
+    .b3-theme-dark,
+    html[data-theme="dark"],
+    html[data-theme-mode="dark"],
+    [data-lv-theme="dark"]
+  ) & {
   --lv-accent: #818cf8;
   --lv-accent-hi: #a5b4fc;
   --lv-accent-soft: rgba(129, 140, 248, 0.14);
@@ -380,4 +379,17 @@ html[data-theme-mode="dark"] {
   --lv-btn-primary-bg: var(--lv-accent);
   --lv-btn-primary-shadow: none;
   --lv-btn-primary-shadow-hover: none;
+  }
+}
+
+/* 视图入场（自主现代阻尼曲线：微上浮 + 柔和显现；reduced-motion 作用域内禁用） */
+@keyframes lv-appear {
+  from {
+    opacity: 0.6;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

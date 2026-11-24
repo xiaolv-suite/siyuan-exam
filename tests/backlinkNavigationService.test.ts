@@ -1,4 +1,13 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import * as fs from "node:fs";
+import * as path from "node:path";
+
+vi.mock("siyuan", () => ({
+  openTab: vi.fn().mockResolvedValue({ id: "tab-backlink" }),
+  openMobileFileById: vi.fn(),
+}));
+
+import { openTab, openMobileFileById } from "siyuan";
 import {
   fetchBlockBacklinks,
   openSiYuanTarget,
@@ -11,6 +20,10 @@ describe("backlinkNavigationService", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   describe("fetchBlockBacklinks", () => {
@@ -64,6 +77,39 @@ describe("backlinkNavigationService", () => {
 
       openSiYuanTarget({}, "doc-1", "block-2026");
       expect(openMock).toHaveBeenCalledWith("siyuan://blocks/block-2026");
+    });
+
+    it("calls static openTab on desktop when host app is present (no dynamic import('siyuan'))", () => {
+      const hostApp = { id: "host-app" };
+      openSiYuanTarget({ app: hostApp }, "doc-1", "block-1", undefined, undefined, { position: "right" });
+      expect(openTab).toHaveBeenCalledWith({
+        app: hostApp,
+        doc: {
+          id: "block-1",
+          action: ["cb-get-hl", "cb-get-focus", "cb-get-all"],
+        },
+        position: "right",
+        openNewTab: true,
+      });
+    });
+
+    it("calls static openMobileFileById on mobile", async () => {
+      const hostApp = { id: "host-app" };
+      openSiYuanTarget({ app: hostApp, isMobile: true }, "doc-1", "block-m1");
+      await Promise.resolve();
+      expect(openMobileFileById).toHaveBeenCalledWith(
+        hostApp,
+        "block-m1",
+        ["cb-get-hl", "cb-get-focus", "cb-get-all"],
+      );
+    });
+
+    it("source file contains zero dynamic import('siyuan')", () => {
+      const src = fs.readFileSync(
+        path.resolve(__dirname, "../src/ui/practice/services/backlinkNavigationService.ts"),
+        "utf8",
+      );
+      expect(src).not.toMatch(/import\s*\(\s*["'`]siyuan["'`]\s*\)/);
     });
   });
 

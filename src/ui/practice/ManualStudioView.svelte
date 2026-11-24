@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import { validateLatexSyntax } from "@/core/math";
+  import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
   import { computeStemSimilarity, splitRawOptionsText } from "@/core/textDiff";
   import type { Question, QuestionLifecycleStatus } from "../../core/types";
   import StudioSubNav from "./StudioSubNav.svelte";
@@ -810,7 +811,7 @@
       </div>
       <div class="lv-preview-face">
         <span class="lv-chip lv-chip--acc">{t("qtype." + mType)}</span>
-        <h3>{@html sanitizeRichHtml(renderMathInText(renderMathDiagramsInText(mStem.trim() || t("manual.stemPlaceholder"))))}</h3>
+        <h3>{@html sanitizeRichHtml(renderMathAndDiagramsInText(mStem.trim() || t("manual.stemPlaceholder"), renderMathInText, renderMathDiagramsInText))}</h3>
         {#if mType === "single" || mType === "multiple"}
           <div class="lv-preview-options">
             {#each mOptions as option, i (i)}

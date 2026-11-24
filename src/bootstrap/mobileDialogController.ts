@@ -2,6 +2,7 @@ import { Dialog } from "siyuan";
 import { mount, unmount } from "svelte";
 import manifest from "../../plugin.json";
 import { lvLaunchpad, lvSurfaceStack } from "@/libs/lv-notice-kit";
+import { watchSiYuanTheme } from "@/libs/lv-theme";
 import { isExamHistoryArmed, requestExitExamWithConfirm, disarmExamHistory } from "@/core/examHistoryGuard";
 import { loadTabComponent, rememberOpenTab } from "./tabRegistrars";
 import type { PluginHost } from "./pluginContext";
@@ -12,6 +13,7 @@ export class MobileDialogController {
   private currentMobileTabType: string | null = null;
   private mobileSurfaceCleaner?: () => void;
   private mobileViewportCleaner?: () => void;
+  private mobileThemeCleaner?: () => void;
   private mobileCloseListener?: () => void;
 
   constructor(private plugin: PluginHost) {}
@@ -73,6 +75,8 @@ export class MobileDialogController {
     dialog.element.classList.add("lv-exam-mobile-dialog");
     dialog.element.querySelector?.(".b3-dialog")?.classList.add("lv-exam-mobile-dialog");
     dialog.element.querySelector?.(".b3-dialog__container")?.classList.add("lv-exam-dialog");
+    this.mobileThemeCleaner?.();
+    this.mobileThemeCleaner = watchSiYuanTheme(dialog.element);
     const hostEl = dialog.element.querySelector(".lv-exam-mobile-dialog-host");
     if (hostEl) {
       const el = document.createElement("div");
@@ -219,6 +223,8 @@ export class MobileDialogController {
     }
     this.mobileViewportCleaner?.();
     this.mobileViewportCleaner = undefined;
+    this.mobileThemeCleaner?.();
+    this.mobileThemeCleaner = undefined;
     this.mobileSurfaceCleaner?.();
     this.mobileSurfaceCleaner = undefined;
     if (this.mobileComponent) {

@@ -22,12 +22,14 @@
     import type { ActionItem } from "@/core/actions";
     import SaveStatus from "../shared/SaveStatus.svelte";
     import { lvLaunchpad, showDocTreeNativeMenu } from "@/libs/lv-notice-kit";
+    import { watchSiYuanTheme } from "@/libs/lv-theme";
     import { emitExamEvent, onExamEvent } from "@/core/bus";
     import { openPracticeView, type ExamPluginLike } from "@/core/pluginTab";
     import type { AttemptEvent, Question } from "@/core/types";
     import { reportWindowStart, reportDateKey } from "@/core/reportWindow";
 
     let { plugin, examApp }: { plugin: ExamPluginLike; examApp?: ExamApp | null } = $props();
+    let tabRoot: HTMLDivElement | undefined;
     let appOverride = $state<ExamApp | null>(null);
     const app = $derived<ExamApp | null>(appOverride ?? examApp ?? (plugin?.examApp as ExamApp | undefined) ?? null);
     const i18n = $derived(plugin?.i18n ?? {});
@@ -692,6 +694,7 @@
       else loading = true;
 
       const offs = [
+        ...(tabRoot ? [watchSiYuanTheme(tabRoot)] : []),
         onExamEvent("app-ready", () => {
           appOverride = plugin?.examApp ?? null;
           if (appOverride) initReport();
@@ -1058,7 +1061,7 @@
 
 <svelte:window onclick={(e) => { if (reportMoreOpen && reportMoreRoot && !reportMoreRoot.contains(e.target as Node)) reportMoreOpen = false; }} />
 
-<div class="fn__flex-1 lv-exam-tab">
+<div class="fn__flex-1 lv-exam-tab" bind:this={tabRoot}>
   <div class="block__icons">
     <button class="lv-menu-btn" aria-label={t("menu.open")} aria-expanded={railOpen} bind:this={menuBtn} onclick={() => railOpen = true}><Icon name="menu" size={16} /></button>
     <div class="lv-crumbs">

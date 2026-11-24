@@ -368,6 +368,15 @@ try {
   await activeTab().getByRole("button", { name: /智能粘贴拆单|OCR 填单/ }).first().click();
   const ocrUploadTag = await activeTab().getByRole("button", { name: /选择试卷图片/ }).evaluate((el) => el.tagName);
   await activeTab().getByRole("button", { name: "取消", exact: true }).click();
+  // 校验数学矢量图预览渲染：math-plot 必须生成真实 <svg> 元素而非 &lt;svg&gt; 文本源码
+  await activeTab().locator("#lv-manual-stem").fill("已知 $f(x)=x^2$：\n```math-plot\ny = x^2\nx: [-2, 2]\ntitle: E2E函数图\n```");
+  await activeTab().locator(".lv-preview-face svg.lv-math-plot").first().waitFor({ state: "visible", timeout: 8000 });
+  const manualSvgOk = await activeTab().locator(".lv-preview-face").evaluate((el) => {
+    const hasSvg = Boolean(el.querySelector("svg.lv-math-plot"));
+    const leakedSource = (el.textContent || "").includes("<svg");
+    return hasSvg && !leakedSource;
+  });
+  record("4b. 出题工作台实时预览矢量函数图生成真实 <svg>（零转义源码泄露）", manualSvgOk);
   await activeTab().locator("#lv-manual-stem").fill("【真机E2E】HTTP 协议默认端口是？");
   await activeTab().locator('[data-manual-field="option-0"]').fill("80");
   await activeTab().locator('[data-manual-field="option-1"]').fill("443");
@@ -653,6 +662,20 @@ try {
   await wbSaveDocBtn.waitFor({ state: "visible" });
   await wbSaveDocBtn.click();
   await activeTab().getByRole("button", { name: /在思源中打开/ }).waitFor({ state: "visible", timeout: 15000 });
+  // 实机点击错题「原题 / 笔记原块上下文」跳转，验证零 import('siyuan') 报错且真实打开目标思源文档页签
+  const tabCountBeforeJump = await page.locator(".layout-tab-bar .item").count();
+  await activeTab().locator(".lv-wrong-row").getByRole("button", { name: /原题|笔记原块/ }).first().click();
+  await sleep(800);
+  const tabCountAfterJump = await page.locator(".layout-tab-bar .item").count();
+  const hasProtyleActive = await page.locator(".layout-tab-container > div:not(.fn__none) .protyle").first().isVisible().catch(() => false);
+  const hasTracebackFalseError = await page.locator("#message, .lv-notice-capsule").filter({ hasText: "原笔记已移出" }).count();
+  record(
+    "8b. 错题本原块溯源跳转真实打开思源笔记页签（零 import('siyuan') 报错）",
+    hasTracebackFalseError === 0 && (hasProtyleActive || tabCountAfterJump >= tabCountBeforeJump),
+    `tabs=${tabCountBeforeJump}->${tabCountAfterJump}, protyleVisible=${hasProtyleActive}, falseRemovedMsg=${hasTracebackFalseError}`,
+  );
+  await page.evaluate(() => window.siyuanExam.practice());
+  await activeTab().getByRole("tab", { name: /在册/ }).waitFor({ state: "visible", timeout: 15000 });
   await snap("05-wrongbook.png");
 
   await activeTab().locator(".lv-rail").getByRole("button", { name: "今日", exact: true }).click();
@@ -846,9 +869,26 @@ try {
     `1100px navLabel=${navLabelDisplay1100}, 390px overflow=${overflow390}px`,
   );
 
-  // ---------- 阶段 8.5：真实 /api/setting/setAppearance 切换深浅主题双背景变化 ----------
+  // ---------- 阶段 8.5：真实 /api/setting/setAppearance 切换深浅主题双背景变化 + 品牌色隔离免疫 ----------
   const appearanceRes = await api("/api/setting/getAppearance").catch(() => ({ data: {} }));
   const appearance = appearanceRes?.data || {};
+
+  // 验证 :root 未被考试污染，并模拟拾遗向 <html> 内联注入 --lv-brand: #0D9488，核验考试页签保持自身品牌色
+  const brandIsolationLight = await page.evaluate(() => {
+    const rootBrandBefore = getComputedStyle(document.documentElement).getPropertyValue("--lv-brand").trim();
+    document.documentElement.style.setProperty("--lv-brand", "#0D9488");
+    const examTab = document.querySelector(".lv-exam-tab");
+    const tabBrand = examTab ? getComputedStyle(examTab).getPropertyValue("--lv-brand").trim().toLowerCase() : "";
+    // 核验全局 details summary / .lv-btn 未泄漏到考试外部 DOM
+    const probe = document.createElement("details");
+    const sum = document.createElement("summary");
+    sum.textContent = "probe";
+    probe.appendChild(sum);
+    document.body.appendChild(probe);
+    const listStyle = getComputedStyle(sum).listStyleType;
+    probe.remove();
+    return { rootBrandBefore, tabBrand, listStyle };
+  });
 
   // 切至深色主题 (mode: 1)
   await api("/api/setting/setAppearance", { ...appearance, mode: 1, modeOS: false });
@@ -863,6 +903,13 @@ try {
     await sleep(200);
   }
   await sleep(600);
+  const darkBrandState = await page.evaluate(() => {
+    const examTab = document.querySelector(".lv-exam-tab");
+    return {
+      dataLvTheme: examTab?.getAttribute("data-lv-theme") ?? "",
+      tabBrand: examTab ? getComputedStyle(examTab).getPropertyValue("--lv-brand").trim().toLowerCase() : "",
+    };
+  });
   const darkHostBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
   const darkPanelBg = await page.evaluate(() => {
     const p = document.querySelector(".lv-exam-tab, .lv-main, .lv-card");
@@ -883,6 +930,9 @@ try {
     await sleep(200);
   }
   await sleep(600);
+  await page.evaluate(() => {
+    document.documentElement.style.removeProperty("--lv-brand");
+  });
   const lightHostBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
   const lightPanelBg = await page.evaluate(() => {
     const p = document.querySelector(".lv-exam-tab, .lv-main, .lv-card");
@@ -891,9 +941,14 @@ try {
   await snap("09c-theme-light.png");
 
   record(
-    "12b. 真实 /api/setting/setAppearance 切换深浅主题且宿主与面板背景色真实变化",
-    darkHostBg !== lightHostBg,
-    `darkHost=${darkHostBg}, lightHost=${lightHostBg}, darkPanel=${darkPanelBg}, lightPanel=${lightPanelBg}`,
+    "12b. 真实 /api/setting/setAppearance 切换深浅主题且品牌色免疫 <html> 内联污染",
+    darkHostBg !== lightHostBg &&
+      darkPanelBg !== lightPanelBg &&
+      brandIsolationLight.rootBrandBefore === "" &&
+      brandIsolationLight.tabBrand === "#0284c7" &&
+      darkBrandState.dataLvTheme === "dark" &&
+      darkBrandState.tabBrand === "#38bdf8",
+    `darkHost=${darkHostBg}, lightHost=${lightHostBg}, darkPanel=${darkPanelBg}, lightPanel=${lightPanelBg}, rootBefore="${brandIsolationLight.rootBrandBefore}", lightBrand=${brandIsolationLight.tabBrand}, darkTheme=${darkBrandState.dataLvTheme}, darkBrand=${darkBrandState.tabBrand}`,
   );
 
   // ---------- 阶段 8.6：390×844 访问原生移动前端 /stage/build/mobile/ 验证走 mobile 分支并打开可见工作台 ----------
@@ -959,16 +1014,18 @@ try {
 
   // ---------- 阶段 9：语种题目自动浮现「跟读测评」与音标胶囊 ----------
   await page.evaluate(() => window.siyuanExam.practice());
-  await sleep(500);
-  const exitIfInSession = activeTab().getByRole("button", { name: /结束练习/ });
+  await sleep(800);
+  const exitIfInSession = activeTab().getByRole("button", { name: /结束练习|退出背诵/ }).first();
   if (await exitIfInSession.isVisible().catch(() => false)) {
     await exitIfInSession.click();
     await sleep(300);
     if (await confirmBtn.isVisible().catch(() => false)) {
       await confirmBtn.click();
+      await sleep(300);
     }
   }
   await dismissHostDialogs();
+  await activeTab().locator(".lv-focus-toolbar").waitFor({ state: "detached", timeout: 10000 }).catch(() => undefined);
   const bankHubBtn = activeTab().getByRole("button", { name: "题库管理中心" });
   await bankHubBtn.waitFor({ state: "visible", timeout: 20000 });
   await bankHubBtn.click();

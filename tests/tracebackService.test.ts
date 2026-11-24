@@ -264,4 +264,38 @@ describe("错题原块深度穿透服务 (Error Notebook Deep Traceback)", () =>
     expect(shouldRenderButton(qWithBlock)).toBe(true);
     expect(shouldRenderButton(qWithoutBlock)).toBe(false);
   });
+
+  it("10. tracebackService 源码零动态 import('siyuan') 且 bridge.sql 存在记录时正常打开原块", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(
+      path.resolve(__dirname, "../src/ui/practice/services/tracebackService.ts"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/import\s*\(\s*["'`]siyuan["'`]\s*\)/);
+
+    const { openTab } = await import("siyuan");
+    (openTab as any).mockClear();
+    const fakePlugin = {
+      app: { id: "mock-app" },
+      isMobile: false,
+      examApp: {
+        kernelOnline: true,
+        bridge: {
+          sql: vi.fn().mockResolvedValue([{ id: "b-sql-ok", root_id: "doc-1" }]),
+        },
+      },
+    };
+    const ok = await tracebackToSourceBlock({
+      plugin: fakePlugin,
+      blockId: "b-sql-ok",
+      isMobile: false,
+    });
+    expect(ok).toBe(true);
+    expect(openTab).toHaveBeenCalledWith({
+      app: fakePlugin.app,
+      doc: { id: "b-sql-ok" },
+      keepCursor: false,
+    });
+  });
 });

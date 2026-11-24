@@ -130,10 +130,25 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     setupEarlyEcosystem(this);
     registerLaunchpad(this);
 
-    this.disposer.add(() => this.mobileController.forceDestroyMobileDialog());
+    // LIFO 逆序释放：先销毁移动弹窗与页签（触发 Svelte onDestroy 补存最后作答），再排空写链，最后清理 examApp
+    this.disposer.add(() => {
+      if (this.examApp) {
+        if (typeof this.examApp.cancelTier2Schedule === "function") {
+          this.examApp.cancelTier2Schedule();
+        }
+        this.examApp.attempts.dispose();
+        this.examApp.stopOfflineReprobe();
+      }
+      this.hostBridge = null;
+      this.examApp = null;
+    });
+    this.disposer.add(async () => {
+      await this.examApp?.flush();
+    });
     this.disposer.add(async () => {
       await this.tabApps.clear((instance) => unmount(instance));
     });
+    this.disposer.add(() => this.mobileController.forceDestroyMobileDialog());
     this.disposer.add(() => this.cancelTier2Schedule());
     this.disposer.add(() => {
       if (typeof window !== "undefined") {
@@ -225,17 +240,6 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     try {
       this.examApp = await createExamApp(this);
       this.hostBridge = this.examApp.bridge;
-      this.disposer.add(() => {
-        if (this.examApp) {
-          if (typeof this.examApp.cancelTier2Schedule === "function") {
-            this.examApp.cancelTier2Schedule();
-          }
-          this.examApp.attempts.dispose();
-          this.examApp.stopOfflineReprobe();
-        }
-        this.hostBridge = null;
-        this.examApp = null;
-      });
       this.scheduleTier2Load();
       emitExamEvent("app-ready", { ready: true });
     } catch (e) {
@@ -299,16 +303,14 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     this.tier2Ready = false;
     if (this.examApp) {
       this.examApp.tier2LoadGeneration = (this.examApp.tier2LoadGeneration || 0) + 1;
-      this.examApp.isUnloaded = true;
     }
 
-    try {
-      await this.examApp?.flush();
-    } catch {
-      /* ignore */
+    await this.disposer.disposeAsync();
+
+    if (this.examApp) {
+      this.examApp.isUnloaded = true;
     }
     this.isUnloaded = true;
-    await this.disposer.disposeAsync();
   }
 
   openSetting(): void {

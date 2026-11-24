@@ -6,6 +6,9 @@
     import { lvMascot } from "../../libs/ui/mascots";
     import { resolveEffectiveMotion } from "../../libs/lv-ui-prefs";
     import { armExamHistory, disarmExamHistory } from "../../core/examHistoryGuard";
+import { watchSiYuanTheme } from "../../libs/lv-theme";
+import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
+import { sanitizeRichHtml } from "@/libs/sanitize";
 
     /** 切屏计数（docs/11 S6：失焦与后台切屏计次进报告，不阻断） */
     function recordScreenSwitch() {
@@ -548,6 +551,7 @@
       document.addEventListener("fullscreenchange", updateFullscreenState);
       document.addEventListener("visibilitychange", onVisibilityChange);
       const offs = [
+        ...(tabRoot ? [watchSiYuanTheme(tabRoot)] : []),
         onExamEvent("app-ready", () => {
           appOverride = plugin?.examApp ?? null;
           if (appOverride) initMock();
@@ -822,15 +826,26 @@
     }
 
     let shortLinedPaper = $state(readLocal("lv-exam/lined-paper") === "1");
+    const renderMockStemFallback = (raw: string): string =>
+      raw ? sanitizeRichHtml(renderMathAndDiagramsInText(raw)) : "";
     let stemHtml = $state("");
     let stemHtmlFor = $state("");
     $effect(() => {
       const q = currentQ;
       if (!q || view !== "exam" || !app) { stemHtml = ""; stemHtmlFor = ""; return; }
-      stemHtml = ""; stemHtmlFor = q.id;
-      void app.renderStem(q).then((html) => {
-        if (html && stemHtmlFor === q.id) stemHtml = html;
-      });
+      const cachedStem = app.peekRenderedStem?.(q) ?? "";
+      stemHtmlFor = q.id;
+      stemHtml = cachedStem || renderMockStemFallback(q.stem);
+      if (!cachedStem) {
+        void app.renderStem(q).then((html) => {
+          if (html && stemHtmlFor === q.id && html !== stemHtml) stemHtml = html;
+        });
+      }
+      const nextQid = session?.state.qids[cursor + 1];
+      const nextQ = nextQid ? questionMap.get(nextQid) : undefined;
+      if (nextQ && !app.peekRenderedStem?.(nextQ)) {
+        void app.renderStem(nextQ).catch(() => undefined);
+      }
     });
 
     import {
@@ -2497,11 +2512,7 @@
           onclose={() => (scratchpadOpen = false)}
         />
         <span class="lv-chip lv-chip--acc">{t("qtype." + currentQ.type)}</span>
-      {#if stemHtml}
-        <div class="lv-stem lv-rich b3-typography" class:lv-stem--lg={examFontSize === "large"} class:lv-stem--xl={examFontSize === "xlarge"}>{@html stemHtml}</div>
-      {:else}
-        <div class="lv-stem" class:lv-stem--lg={examFontSize === "large"} class:lv-stem--xl={examFontSize === "xlarge"}>{currentQ.stem}</div>
-      {/if}
+      <div class="lv-stem lv-rich b3-typography" class:lv-stem--lg={examFontSize === "large"} class:lv-stem--xl={examFontSize === "xlarge"}>{@html stemHtml || renderMockStemFallback(currentQ.stem)}</div>
       {#if currentQ.occlusion}
         <div class="lv-occlusion-wrap" style="margin:10px 0 14px;border-radius:var(--lv-r-2, 10px);overflow:hidden;border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-1);max-width:520px">
           {@html renderOcclusionSvg(currentQ.occlusion, { activeMaskId: currentQ.occlusion.activeMaskId, revealedMaskIds: [] })}

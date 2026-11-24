@@ -69,6 +69,10 @@ export class MockService {
     }
   }
 
+  async flush(): Promise<void> {
+    await this.mockRunSaveTail.catch(() => undefined);
+  }
+
   async clearMockRun(): Promise<void> {
     this.deps.assertStorageWritable();
     const clear = this.mockRunSaveTail.then(async () => {

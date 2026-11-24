@@ -236,8 +236,10 @@
     font-size: 20px !important;
   }
 
-  .lv-input, .lv-select, .lv-textarea, input:not([type="checkbox"]):not([type="radio"]), select, textarea {
-    font-size: 16px !important;
+  :where(.lv-exam-tab, .lv-exam-root, .lv-exam-dialog, .lv-exam-mobile-dialog, .b3-dialog:has(.lv-exam-setting-control)) {
+    .lv-input, .lv-select, .lv-textarea, input:not([type="checkbox"]):not([type="radio"]), select, textarea {
+      font-size: 16px !important;
+    }
   }
 
   .lv-exam-mobile-dialog .lv-mobile-tasknav {
@@ -298,11 +300,10 @@
   overflow: auto;
 }
 
-// ── body 级原生弹窗高对比度与无障碍加固 (Epoch 5) ──────────────
+// ── body 级原生弹窗高对比度与无障碍加固 (Epoch 5，严格限定考试自身弹窗) ──
 @media (forced-colors: active) {
-  .b3-dialog:has(.b3-dialog__content),
-  .b3-dialog:has(.b3-dialog__action),
-  .b3-dialog {
+  .b3-dialog:has([class*="lv-exam-"], [id*="lv-exam-"], .lv-exam-tab, .lv-exam-setting-control),
+  .lv-exam-mobile-dialog {
     .b3-dialog__container {
       border: 2px solid CanvasText !important;
       background: Canvas !important;
@@ -348,9 +349,8 @@
 }
 
 @media (prefers-contrast: more) {
-  .b3-dialog:has(.b3-dialog__content),
-  .b3-dialog:has(.b3-dialog__action),
-  .b3-dialog {
+  .b3-dialog:has([class*="lv-exam-"], [id*="lv-exam-"], .lv-exam-tab, .lv-exam-setting-control),
+  .lv-exam-mobile-dialog {
     .b3-dialog__container {
       border: 2px solid var(--lv-text) !important;
     }

@@ -231,6 +231,12 @@ export class CardBridgeService {
     return all.filter((q) => ids.has(q.blockId));
   }
 
+  peekRenderedStem(q: Question): string {
+    if (!q?.stem) return "";
+    const key = `${q.id}#${sha1like(q.stem)}`;
+    return this.renderCache.get(key) ?? "";
+  }
+
   async renderStem(q: Question): Promise<string> {
     const key = `${q.id}#${sha1like(q.stem)}`;
     if (this.renderCache.has(key)) {

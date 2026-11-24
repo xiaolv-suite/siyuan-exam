@@ -196,7 +196,7 @@ export class ExamApp {
   async loadWrongReason(qid: string): Promise<string | undefined> { return this.wrongbook.loadWrongReason(qid); }
   wrongReasonMap(): Map<string, "careless" | "unknown" | "trap"> { return this.wrongbook.wrongReasonMap(); }
   invalidate() { this.replayCache = null; }
-  async flush(): Promise<void> { await this.attempts.flush(); await this.storageGateway.flush(); }
+  async flush(): Promise<void> { await this.mock.flush(); await this.attempts.flush(); await this.storageGateway.flush(); }
 
   loadActions(): Promise<ActionItem[]> { return this.actionService.loadActions(); }
   saveActions(list: ActionItem[]): Promise<void> { return this.actionService.saveActions(list); }
@@ -285,6 +285,7 @@ export class ExamApp {
   listPendingRatings() { return this.cardBridge.listPendingRatings(); }
   clearPendingRating(sessionId: string, qid: string) { return this.cardBridge.clearPendingRating(sessionId, qid); }
   queryQuestions(bankId: string, stmt: string) { return this.cardBridge.queryQuestions(bankId, stmt); }
+  peekRenderedStem(q: Question) { return this.cardBridge.peekRenderedStem(q); }
   renderStem(q: Question) { return this.cardBridge.renderStem(q); }
   invalidateRenderCache(qid?: string) { this.cardBridge.invalidateRenderCache(qid); }
   recitePool(questions: Question[]) { return this.cardBridge.recitePool(questions); }

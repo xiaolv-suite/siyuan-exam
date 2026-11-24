@@ -15,6 +15,8 @@
   import type { ScratchpadMode } from "@/core/scratchpad";
   import { renderOcclusionSvg } from "@/core/imageOcclusion";
   import { shuffleAnswerChoices } from "@/core/answerChoices";
+  import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
+  import { sanitizeRichHtml } from "@/libs/sanitize";
   import { notifyInline, notifyCapsule } from "../../libs/notice";
   import { lvLaunchpad } from "@/libs/lv-notice-kit";
 
@@ -626,7 +628,7 @@
             ontoggleExpand={ontoggleMaterialExpand}
             onjumpSibling={onjumpSibling}
           />
-          {#if stemHtml}<div class="lv-stem lv-rich b3-typography" class:lv-stem--lg={studyFontSize === "large"} class:lv-stem--xl={studyFontSize === "xlarge"}>{@html stemHtml}</div>{:else}<div class="lv-stem" class:lv-stem--lg={studyFontSize === "large"} class:lv-stem--xl={studyFontSize === "xlarge"}>{q.stem}</div>{/if}
+          <div class="lv-stem lv-rich b3-typography" class:lv-stem--lg={studyFontSize === "large"} class:lv-stem--xl={studyFontSize === "xlarge"}>{@html stemHtml || sanitizeRichHtml(renderMathAndDiagramsInText(q.stem))}</div>
           {#if q.occlusion}
             <div class="lv-occlusion-wrap" style="margin:10px 0 14px;border-radius:var(--lv-r-2, 10px);overflow:hidden;border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-1)">
               {@html renderOcclusionSvg(q.occlusion, { activeMaskId: q.occlusion.activeMaskId, revealedMaskIds: feedback ? [q.occlusion.activeMaskId || ""] : [] })}

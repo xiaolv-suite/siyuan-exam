@@ -1,5 +1,6 @@
 import { openTab, showMessage } from "siyuan";
 import { mount, unmount, type Component } from "svelte";
+import { watchSiYuanTheme } from "@/libs/lv-theme";
 import {
   createExamTabDescriptor,
   findExamTabHeader,
@@ -46,6 +47,7 @@ export function registerTabs(plugin: PluginHost): void {
   // 页签工厂闭包持有运行时实例；custom.data 会被思源保存布局并 JSON 序列化，
   // 因此不能把 Plugin / ExamApp 放进其中（Plugin.app.plugins 会形成循环引用）。
   const tabs: string[] = [TAB_PRACTICE, TAB_MOCK, TAB_REPORT];
+  const themeWatchers = new WeakMap<object, () => void>();
   for (const type of tabs) {
     const mountTabDom = async (custom: any) => {
       if (!custom?.element) return;
@@ -53,6 +55,8 @@ export function registerTabs(plugin: PluginHost): void {
       if (plugin.tabApps.has(custom) && existingTab && custom.element.contains(existingTab)) {
         return;
       }
+      themeWatchers.get(custom)?.();
+      themeWatchers.delete(custom);
       if (plugin.tabApps.has(custom)) {
         void plugin.tabApps.destroy(custom, (instance) => {
           try { unmount(instance); } catch {}
@@ -68,8 +72,14 @@ export function registerTabs(plugin: PluginHost): void {
       el.classList.add("fn__flex-1", "lv-exam-tab");
       el.style.height = "100%";
       custom.element.appendChild(el);
+      const unwatchTheme = watchSiYuanTheme(el);
+      themeWatchers.set(custom, unwatchTheme);
       const component = await loadTabComponent(type);
-      if (plugin.isUnloaded) return;
+      if (plugin.isUnloaded) {
+        unwatchTheme();
+        themeWatchers.delete(custom);
+        return;
+      }
       const instance = mount(component, {
         target: el,
         props: { plugin, examApp: plugin.examApp },
@@ -83,6 +93,8 @@ export function registerTabs(plugin: PluginHost): void {
         mountTabDom(custom || this);
       },
       destroy() {
+        themeWatchers.get(this)?.();
+        themeWatchers.delete(this);
         void plugin.tabApps.destroy(this, (instance) => unmount(instance)).catch((error) => {
           console.error(`[LvExam] failed to unmount tab: ${type}`, error);
         });

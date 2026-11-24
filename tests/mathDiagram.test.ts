@@ -6,8 +6,10 @@ import {
   renderPieChartSvg,
   renderNumberLineSvg,
   renderMathDiagramsInText,
+  renderMathAndDiagramsInText,
 } from "../src/core/mathDiagram";
 import { renderSemanticLatex } from "../src/core/math";
+import { buildCompactQuestionSheetPro, buildInteractiveReviewSheetPro } from "../src/core/printPro";
 
 describe("数学矢量图表与高阶公式引擎 (mathDiagram & math)", () => {
   describe("1. 函数图像直角坐标系绘制 (renderFunctionPlotSvg)", () => {
@@ -229,6 +231,50 @@ interval: [-1, 3)
       const plotSvg = renderFunctionPlotSvg("y = x", { xRange: [2, 2], yRange: [3, 3] });
       expect(plotSvg).not.toContain("NaN");
       expect(plotSvg).toContain("<svg");
+    });
+  });
+
+  describe("5. 公式与矢量图表组合渲染及 printPro 回归（防 SVG 被 escapeHtml 转义）", () => {
+    it("renderMathAndDiagramsInText 同步渲染 $x^2$ 与 math-plot SVG，绝不将 <svg> 转义为源码", () => {
+      const md = [
+        "已知函数 $f(x) = x^2 - 1$ 与 <script>alert(1)</script> 图像如下：",
+        "```math-plot",
+        "y = x^2 - 1",
+        "x: [-3, 3]",
+        "title: 抛物线",
+        "```",
+        "求最小值。",
+      ].join("\n");
+
+      const html = renderMathAndDiagramsInText(md);
+      expect(html).toContain("<svg");
+      expect(html).toContain("lv-math-plot");
+      expect(html).not.toContain("&lt;svg");
+      expect(html).not.toContain("<script>");
+      expect(html).toContain("&lt;script&gt;");
+    });
+
+    it("printPro A4 试卷与交互式讲题卷导出中的 math-plot/math-diagram 保留真实 <svg> 标签", () => {
+      const q: any = {
+        id: "q-svg-1",
+        type: "single",
+        stem: "求 $f(x)=x^2$ 最小值：\n```math-plot\ny = x^2\nx: [-2, 2]\n```",
+        options: ["0", "1", "2", "3"],
+        answer: "A",
+        analysis: "几何辅助：\n```math-diagram\ntriangle: A(140, 30), B(50, 160), C(230, 160)\n```",
+        expansion: "数轴区间：\n```math-numberline\nrange: [-2, 4]\ninterval: [0, 2)\n```",
+      };
+
+      const paperHtml = buildCompactQuestionSheetPro("SVG回归卷", [q]);
+      expect(paperHtml).toContain("<svg");
+      expect(paperHtml).toContain("lv-math-plot");
+      expect(paperHtml).not.toContain("&lt;svg");
+
+      const interactiveHtml = buildInteractiveReviewSheetPro("交互SVG卷", [q]);
+      expect(interactiveHtml).toContain("lv-math-plot");
+      expect(interactiveHtml).toContain("lv-math-geometry");
+      expect(interactiveHtml).toContain("lv-math-numberline");
+      expect(interactiveHtml).not.toContain("&lt;svg");
     });
   });
 });

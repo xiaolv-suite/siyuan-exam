@@ -7,6 +7,7 @@ import {
   showExamNotice,
 } from "@/libs/notice";
 import { lvActivity, lvLaunchpad } from "@/libs/lv-notice-kit";
+import { watchSiYuanTheme } from "@/libs/lv-theme";
 import { armExamHistory, disarmExamHistory } from "@/core/examHistoryGuard";
 const showMessage = (msg: string, timeout = 3000, type: "info" | "error" = "info") => {
   showExamNotice(msg, timeout, type);
@@ -14,7 +15,7 @@ const showMessage = (msg: string, timeout = 3000, type: "info" | "error" = "info
 import manifest from "../../../plugin.json";
 import { getBridgeSafely } from "@/libs/ecosystem-bridge-kit";
 import { renderMathInText } from "@/core/math";
-import { renderMathDiagramsInText } from "@/core/mathDiagram";
+import { renderMathDiagramsInText, renderMathAndDiagramsInText } from "@/core/mathDiagram";
 import { auditForgettingRisks } from "@/core/forgettingRisk";
 import { cbmScan, cbmSettleSummary } from "@/core/cbm";
 import { rankWeakTags, sampleWeakSpotDrill } from "@/core/weakSpot";
@@ -1808,6 +1809,9 @@ import { confirmDialogSync } from "@/libs/dialog";
         onExamEvent("wrongbook-changed", onDataChanged),
         onExamEvent("date-crossed", () => { onDataChanged(); rebuildPlan(); }),
       ];
+      if (tabRoot) {
+        offs.push(watchSiYuanTheme(tabRoot));
+      }
 
       // 思源编辑器原位改题热回流：当用户在思源文档中修改了题面/答案再切回插件页签时，自动刷新题库
       let lastHotRefreshAt = 0;
@@ -5484,7 +5488,9 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     const openInSiYuan = (rootId: string, blockId?: string, opt?: any) => openSiYuanTarget(plugin, rootId, blockId, showMessage, t, opt);
 
-    // ---------- 题面富文本（md2html；离线回退纯文本） ----------
+    // ---------- 题面富文本（同步命中缓存/本地富文本直出防闪烁，异步 md2html 升级） ----------
+    const renderStemFallback = (raw: string): string =>
+      raw ? sanitizeRichHtml(renderMathAndDiagramsInText(raw)) : "";
     let stemHtml = $state("");
     let stemHtmlFor = $state("");
     let materialHtml = $state("");
@@ -5493,18 +5499,38 @@ import { confirmDialogSync } from "@/libs/dialog";
       void sessionRev; // 类实例非响应式：以推进版本号驱动题面重渲染
       const q = view === "session" ? session?.current : view === "recite" ? reciteQueue[reciteCursor] : null;
       if (!q) { stemHtml = ""; stemHtmlFor = ""; materialHtml = ""; materialHtmlFor = ""; return; }
-      // 竞态防护（27 组）：异步返回时校验仍是当前题才应用
-      stemHtml = ""; stemHtmlFor = q.id;
-      void app.renderStem(q).then((html) => {
-        if (html && stemHtmlFor === q.id) stemHtml = html;
-      });
-      // 共用材料同样走 md2html 缓存管线（长材料/公式的可读性）
+      // 优先同步命中 renderCache 或本地富文本兜底，严禁切题瞬间置空 stemHtml="" 引发原始 Markdown 闪烁
+      const cachedStem = app?.peekRenderedStem?.(q) ?? "";
+      stemHtmlFor = q.id;
+      stemHtml = cachedStem || renderStemFallback(q.stem);
+      if (!cachedStem && app) {
+        void app.renderStem(q).then((html) => {
+          if (html && stemHtmlFor === q.id && html !== stemHtml) stemHtml = html;
+        });
+      }
+      // 后台预热下一题题面缓存，连续作答切题即刻同步命中
+      const nextQid = view === "session" ? session?.state?.qids?.[session.state.cursor + 1] : undefined;
+      const nextQ = view === "session"
+        ? (nextQid ? questionMap.get(nextQid) : undefined)
+        : view === "recite"
+          ? reciteQueue[reciteCursor + 1]
+          : undefined;
+      if (nextQ && app && !app.peekRenderedStem?.(nextQ)) {
+        void app.renderStem(nextQ).catch(() => undefined);
+      }
+      // 共用材料同样走 md2html 缓存管线（同材料相邻切题不置空）
       const mat = q.group ? materialByGroup.get(q.group) : undefined;
       if (!mat) { materialHtml = ""; materialHtmlFor = ""; return; }
-      materialHtml = ""; materialHtmlFor = mat.id;
-      void app.renderStem(mat).then((html) => {
-        if (html && materialHtmlFor === mat.id) materialHtml = html;
-      });
+      const cachedMat = app?.peekRenderedStem?.(mat) ?? "";
+      if (materialHtmlFor !== mat.id) {
+        materialHtmlFor = mat.id;
+        materialHtml = cachedMat || renderStemFallback(mat.stem);
+      }
+      if (!cachedMat && app) {
+        void app.renderStem(mat).then((html) => {
+          if (html && materialHtmlFor === mat.id && html !== materialHtml) materialHtml = html;
+        });
+      }
     });
 
     /** 键盘流（docs/11 映射表）：会话 A-F/⏎/J；背诵 空格翻开、1-4 自评；composition（中文输入法）期间不响应 */
