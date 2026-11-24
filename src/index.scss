@@ -541,6 +541,16 @@
       background: var(--lv-surface-2, rgba(125, 125, 125, 0.06)) !important;
     }
 
+    &:has(.lv-uipref) {
+      flex-direction: column !important;
+      align-items: stretch !important;
+      gap: 10px !important;
+
+      .lv-uipref {
+        max-width: 100% !important;
+      }
+    }
+
     .b3-label__text {
       line-height: 1.45 !important;
       font-size: 14px !important;
@@ -818,10 +828,10 @@
 
             .b3-button--text,
             #confirmDialogConfirmBtn {
-                background: var(--lv-accent, #6366f1) !important;
-                color: var(--lv-contrast, #ffffff) !important;
-                font-weight: 650 !important;
-                box-shadow: 0 2px 8px color-mix(in srgb, var(--lv-accent, #6366f1) 28%, transparent) !important;
+                background: var(--lv-accent) !important;
+                color: var(--lv-on-accent, #ffffff) !important;
+                font-weight: 600 !important;
+                box-shadow: var(--lv-btn-primary-shadow) !important;
             }
         }
     }

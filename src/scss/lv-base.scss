@@ -969,11 +969,13 @@ details summary {
   }
 
   /* 行间数学公式水平横滚保护（防撑破移动端布局） */
+  .lv-math-block-wrap,
   .katex-display,
   .math-display {
     max-width: 100%;
     overflow-x: auto;
     overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
     padding: 4px 0;
     scrollbar-width: thin;
   }
@@ -1013,8 +1015,7 @@ details summary {
     display: block;
     height: 100%;
     border-radius: var(--lv-radius-pill);
-    background: var(--lv-accent-grad);
-    box-shadow: 0 0 6px color-mix(in srgb, var(--lv-accent) 30%, transparent);
+    background: var(--lv-accent);
     transition: width var(--lv-dur-view) var(--lv-ease-out);
   }
   &--sheen i {
@@ -1155,9 +1156,9 @@ input[type="range"] {
   }
 }
 
-/* —— Hero 卡（原型 home 首屏：渐变纸面 + focus-label 引导 + 大数字预算位） —— */
+/* —— Hero 卡（doc#22 v2 克制白底 + 柔和 1px 细边，去渐变噪音） —— */
 .lv-hero {
-  background: linear-gradient(135deg, var(--lv-surface), color-mix(in srgb, var(--lv-brand) 7%, var(--lv-surface)));
+  background: var(--lv-surface);
   border: 1px solid var(--lv-border);
   box-shadow: var(--lv-sh-card);
 }
@@ -2591,24 +2592,24 @@ input[type="range"] {
   transform: translateY(-0.5px) scale(0.985);
 }
 .lv-mode .lv-mode-icon {
-  color: var(--lv-accent);
+  color: var(--lv-text-2);
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--lv-r-2);
-  background: var(--lv-accent-soft);
+  background: var(--lv-surface-2);
+  border: 1px solid var(--lv-border);
   flex-shrink: 0;
   font-size: var(--lv-font-size-stat);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--lv-accent) 18%, transparent);
   transition: transform var(--lv-dur-micro) var(--lv-ease-out), background-color var(--lv-dur-micro) var(--lv-ease-out);
 }
-.lv-mode-icon--quick { background: var(--lv-amber-soft) !important; color: var(--lv-amber) !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--lv-amber) 22%, transparent) !important; }
-.lv-mode-icon--daily { background: var(--lv-accent-soft) !important; color: var(--lv-accent) !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--lv-accent) 22%, transparent) !important; }
-.lv-mode-icon--wrong { background: var(--lv-red-soft) !important; color: var(--lv-red) !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--lv-red) 22%, transparent) !important; }
-.lv-mode-icon--recite { background: color-mix(in srgb, var(--lv-accent) 15%, transparent) !important; color: var(--lv-accent) !important; box-shadow: var(--lv-sh-1) !important; }
-.lv-mode-icon--cram { background: color-mix(in srgb, var(--lv-amber) 24%, var(--lv-red-soft)) !important; color: var(--lv-red) !important; box-shadow: 0 2px 8px color-mix(in srgb, var(--lv-red) 16%, transparent) !important; }
-.lv-mode-icon--fav { background: color-mix(in srgb, var(--lv-amber) 20%, transparent) !important; color: var(--lv-amber) !important; box-shadow: var(--lv-sh-1) !important; }
+.lv-mode-icon--quick { background: var(--lv-surface-2) !important; color: var(--lv-text-2) !important; box-shadow: none !important; }
+.lv-mode-icon--daily { background: var(--lv-accent-soft) !important; color: var(--lv-accent) !important; border-color: transparent !important; box-shadow: none !important; }
+.lv-mode-icon--wrong { background: var(--lv-red-soft) !important; color: var(--lv-red) !important; border-color: transparent !important; box-shadow: none !important; }
+.lv-mode-icon--recite { background: var(--lv-surface-2) !important; color: var(--lv-accent) !important; box-shadow: none !important; }
+.lv-mode-icon--cram { background: var(--lv-amber-soft) !important; color: var(--lv-amber) !important; border-color: transparent !important; box-shadow: none !important; }
+.lv-mode-icon--fav { background: var(--lv-surface-2) !important; color: var(--lv-amber) !important; box-shadow: none !important; }
 .lv-mode:hover:not(:disabled) .lv-mode-icon {
   transform: scale(1.06);
   background: color-mix(in srgb, var(--lv-accent) 16%, var(--lv-surface));

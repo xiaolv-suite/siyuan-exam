@@ -2204,7 +2204,7 @@
   .lv-heat i.l3 { background: color-mix(in srgb, var(--lv-accent) 72%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
   .lv-heat i.l4 { background: var(--lv-accent); box-shadow: 0 1px 3px color-mix(in srgb, var(--lv-accent) 40%, transparent); }
   .progress { height: 7px; border-radius: var(--lv-radius-pill); background: var(--lv-surface-2); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--lv-text) 10%, transparent); overflow: hidden; }
-  .progress i { display: block; height: 100%; border-radius: var(--lv-radius-pill); background: var(--lv-accent-grad); }
+  .progress i { display: block; height: 100%; border-radius: var(--lv-radius-pill); background: var(--lv-accent); }
   .progress i.ok { background: var(--lv-green); }
   .progress i.mid { background: var(--lv-amber); }
   .progress i.low { background: var(--lv-red); }

@@ -43,7 +43,7 @@ const RICH_ALLOWED_TAGS = [
 const RICH_ALLOWED_ATTR = [
   "class", "style", "id", "href", "src", "alt", "title",
   "colspan", "rowspan", "start", "type", "checked", "disabled",
-  "data-latex",
+  "data-latex", "data-prevent-swipe",
   // 矢量图表属性
   "viewBox", "viewbox", "x1", "y1", "x2", "y2", "points", "d", "fill",
   "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin", "opacity",

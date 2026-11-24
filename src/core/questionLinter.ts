@@ -200,6 +200,8 @@ export function lintQuestion(q: Partial<Question>): QuestionLintReport {
       });
       score -= 25;
     }
+  } else if (type === "material") {
+    // 材料背景题干（允许无标准答案，仅检查题干有效性与过短）
   } else {
     // 4. 简答与主观题
     if (!answer && !q.analysis) {

@@ -409,7 +409,7 @@
     width: 60%;
     height: 100%;
     border-radius: 9999px;
-    background: linear-gradient(90deg, var(--lv-brand, #3b82f6), var(--lv-accent, #a855f7));
+    background: var(--lv-accent);
     animation: socraticSlide 1.4s ease-in-out infinite;
   }
 

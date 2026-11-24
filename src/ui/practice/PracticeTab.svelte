@@ -500,17 +500,36 @@ import { confirmDialogSync } from "@/libs/dialog";
     let touchStartX = 0;
     let touchStartY = 0;
     let touchStartTime = 0;
+    let touchPreventSwipe = false;
 
     function onTouchStart(e: TouchEvent) {
       if (e.touches.length !== 1) return;
+      const targetEl = e.target instanceof Element ? e.target : null;
+      touchPreventSwipe = Boolean(
+        targetEl?.closest(
+          '[data-prevent-swipe="true"], .katex-display, .math-display, .lv-math-block-wrap, [data-type="NodeTable"], .table, table, pre, .lv-math-diagram, .lv-math-plot',
+        ),
+      );
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
       touchStartTime = Date.now();
     }
 
     function onTouchEnd(e: TouchEvent) {
+      if (touchPreventSwipe) {
+        touchPreventSwipe = false;
+        return;
+      }
       if (view !== "session" || !session) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const targetEl = e.target instanceof Element ? e.target : null;
+      if (
+        targetEl?.closest(
+          '[data-prevent-swipe="true"], .katex-display, .math-display, .lv-math-block-wrap, [data-type="NodeTable"], .table, table, pre, .lv-math-diagram, .lv-math-plot',
+        )
+      ) {
+        return;
+      }
 
       const swipe = detectHorizontalSwipe(e, {
         startX: touchStartX,
@@ -2360,9 +2379,8 @@ import { confirmDialogSync } from "@/libs/dialog";
     const tracebackBlock = (blockId: string, rootId?: string) => {
       void tracebackToSourceBlock({ plugin, blockId, rootId, isMobile: plugin.isMobile });
     };
-    /** 错题本队列渲染上限（ux §3 virtualize-lists / Mobile Spec v1 性能纪律）：
-     *  首屏 ≤50 条，避免数百重 DOM 拖慢移动端与窄屏滚动。计数徽标/打印/特训等操作仍按全量筛选口径。 */
-    let wbQueueLimit = $state(50);
+    /** 错题本队列渲染上限（doc#21 v4：题库 30 / 错题 20 分页） */
+    let wbQueueLimit = $state(20);
     const shownWrongQueue = $derived(filteredWrongQueue.slice(0, wbQueueLimit));
     const wbQueueHasMore = $derived(filteredWrongQueue.length > wbQueueLimit);
 
@@ -5207,8 +5225,8 @@ import { confirmDialogSync } from "@/libs/dialog";
         }, 0); // 焦点入菜单，Esc/Tab 语义成立
       }
     }
-    /** 题库浏览渲染上限（Mobile Spec v1 性能纪律：首屏 ≤50 条） */
-    let browseLimit = $state(50);
+    /** 题库浏览渲染上限（doc#21 v4：题库 30 / 错题 20 分页） */
+    let browseLimit = $state(30);
     let searchText = $state("");
     /** 搜索防抖（体验/perf）：大题库逐键全量过滤掉帧；180ms 尾随，编程赋值走 setSearch 即时生效 */
     let searchDebounced = $state("");
@@ -6485,7 +6503,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {filteredWrongQueue}
       {shownWrongQueue}
       {wbQueueHasMore}
-      onloadMoreWbQueue={() => (wbQueueLimit += 50)}
+      onloadMoreWbQueue={() => (wbQueueLimit += 20)}
       {archivedWrongList}
       {eliminatedWrongList}
       {cbmHighrisk}
@@ -6870,7 +6888,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {summarizeLoad}
       {getQuestionLifecycle}
       {hasMore}
-      onbrowseLimit200={() => (browseLimit = 50)}
+      onbrowseLimit200={() => (browseLimit = 30)}
       onapplyNamedView={(v) => void applyNamedView(v)}
       ondeleteNamedView={() => void deleteNamedView()}
       onsaveCurrentView={() => void saveCurrentView()}
@@ -6974,7 +6992,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onsubmitResolveDispute={(q) => void submitResolveDispute(q)}
       onsubmitClearDispute={(q) => void submitClearDispute(q)}
       onsubmitFlagDispute={(q) => void submitFlagDispute(q)}
-      onloadMore={() => (browseLimit += 50)}
+      onloadMore={() => (browseLimit += 30)}
     />
   {:else if view === "siyuan"}
     <SiyuanStudioView

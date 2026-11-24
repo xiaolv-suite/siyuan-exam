@@ -83,6 +83,33 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     import { openSiYuanTarget } from "../practice/services/backlinkNavigationService";
     import ScratchpadDrawer from "../practice/ScratchpadDrawer.svelte";
     import PaperAssembleModal from "../practice/PaperAssembleModal.svelte";
+    import {
+      getUiFoldPref,
+      setUiFoldPref,
+      isLongAnalysisText,
+      previewLongAnalysisText,
+    } from "../../core/uiFoldPrefs";
+
+    const LONG_ANALYSIS_FOLD_KEY = "exam:analysis_long_fold";
+    let mockLongAnalysisCollapsed = $state(getUiFoldPref(LONG_ANALYSIS_FOLD_KEY, true));
+    function toggleMockLongAnalysisFold() {
+      const next = !mockLongAnalysisCollapsed;
+      mockLongAnalysisCollapsed = next;
+      setUiFoldPref(LONG_ANALYSIS_FOLD_KEY, next);
+    }
+    function protectHorizontalScroll(node: HTMLElement, _dep?: unknown) {
+      const mark = () => {
+        node
+          .querySelectorAll<HTMLElement>(
+            '.katex-display, .math-display, .lv-math-block-wrap, .table, [data-type="NodeTable"], table, pre, svg.lv-math-diagram, svg.lv-math-plot',
+          )
+          .forEach((el) => {
+            el.setAttribute("data-prevent-swipe", "true");
+          });
+      };
+      mark();
+      return { update() { mark(); } };
+    }
     
     let { plugin, examApp }: { plugin: ExamPluginLike; examApp?: ExamApp | null } = $props();
     let appOverride = $state<ExamApp | null>(null);
@@ -2512,7 +2539,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
           onclose={() => (scratchpadOpen = false)}
         />
         <span class="lv-chip lv-chip--acc">{t("qtype." + currentQ.type)}</span>
-      <div class="lv-stem lv-rich b3-typography" class:lv-stem--lg={examFontSize === "large"} class:lv-stem--xl={examFontSize === "xlarge"}>{@html stemHtml || renderMockStemFallback(currentQ.stem)}</div>
+      <div class="lv-stem lv-rich b3-typography" class:lv-stem--lg={examFontSize === "large"} class:lv-stem--xl={examFontSize === "xlarge"} use:protectHorizontalScroll={stemHtml || currentQ.stem}>{@html stemHtml || renderMockStemFallback(currentQ.stem)}</div>
       {#if currentQ.occlusion}
         <div class="lv-occlusion-wrap" style="margin:10px 0 14px;border-radius:var(--lv-r-2, 10px);overflow:hidden;border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-1);max-width:520px">
           {@html renderOcclusionSvg(currentQ.occlusion, { activeMaskId: currentQ.occlusion.activeMaskId, revealedMaskIds: [] })}
@@ -3414,7 +3441,20 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
                     </button>
                   {/if}
                 </div>
-                {#if q?.analysis}<div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px"><span class="lv-badge" style="margin-right:4px">解析</span>{q.analysis}</div>{/if}
+                {#if q?.analysis}
+                  {@const isLong = isLongAnalysisText(q.analysis)}
+                  <div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px;white-space:pre-wrap">
+                    <span class="lv-badge" style="margin-right:4px">解析</span>
+                    {#if isLong}
+                      <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:11px;min-height:24px" aria-expanded={!mockLongAnalysisCollapsed} onclick={toggleMockLongAnalysisFold}>
+                        {mockLongAnalysisCollapsed ? `展开完整解析（共 ${q.analysis.split(/\r?\n/).length} 行）` : "收起长解析"}
+                      </button>
+                      <div style="margin-top:4px">{mockLongAnalysisCollapsed ? previewLongAnalysisText(q.analysis) : q.analysis}</div>
+                    {:else}
+                      {q.analysis}
+                    {/if}
+                  </div>
+                {/if}
                 {#if q?.expansion}<div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px;padding:3px 8px;background:var(--lv-surface-2);border-left:2px solid var(--lv-accent);border-radius:2px"><span style="color:var(--lv-accent);font-weight:600">💡 思路拓展：</span>{q.expansion}</div>{/if}
               </div>
             {/each}
@@ -3508,8 +3548,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
   .lv-opt-check.box::after { border-radius: 1.5px; }
   .lv-opt.sel .lv-opt-check { border-color: transparent; background: var(--lv-accent); }
   .lv-opt.sel .lv-opt-check::after { transform: scale(1); }
-  .lv-opt.sel { border-color: var(--lv-accent); background: color-mix(in srgb, var(--lv-accent-soft) 85%, var(--lv-surface)); box-shadow: 0 0 0 1.5px var(--lv-accent), 0 3px 10px color-mix(in srgb, var(--lv-accent) 18%, transparent); }
-  .lv-opt.sel .key { background: var(--lv-accent); border-color: var(--lv-accent); color: var(--lv-on-accent, #fff); box-shadow: 0 2px 8px color-mix(in srgb, var(--lv-accent) 28%, transparent); transform: scale(1.04); }
+  .lv-opt.sel { border-color: var(--lv-accent); background: var(--lv-accent-soft); box-shadow: 0 0 0 1px var(--lv-accent); }
+  .lv-opt.sel .key { background: var(--lv-accent); border-color: var(--lv-accent); color: var(--lv-on-accent, #fff); }
   .lv-opt.eliminated { opacity: 0.45; background: var(--lv-surface-2) !important; border-style: dashed !important; }
   .lv-opt.eliminated .lv-opt-text { text-decoration: line-through; }
   .lv-opt.eliminated .key { opacity: 0.6; text-decoration: line-through; }
@@ -3533,18 +3573,18 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
   .lv-cell:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--lv-sh-2); border-color: var(--lv-border-hover, var(--lv-accent)); }
   .lv-cell:active:not(:disabled) { transform: scale(0.96); }
   .lv-cell.done { background: var(--lv-accent-soft); color: var(--lv-accent); border-color: color-mix(in srgb, var(--lv-accent) 36%, transparent); font-weight: var(--lv-font-weight-bold); }
-  .lv-cell.flag { position: relative; outline: 2px solid var(--lv-amber); outline-offset: -2px; border-color: var(--lv-amber); background: color-mix(in srgb, var(--lv-amber-soft) 40%, var(--lv-surface)); box-shadow: 0 0 6px color-mix(in srgb, var(--lv-amber) 25%, transparent); }
-  .lv-cell.flag::after { content: ""; position: absolute; top: 3.5px; right: 3.5px; width: 6px; height: 6px; border-radius: var(--lv-radius-round, 9999px); background: var(--lv-amber); box-shadow: 0 0 4px color-mix(in srgb, var(--lv-amber) 50%, transparent); }
-  .lv-cell.cur { background: var(--lv-accent); color: var(--lv-on-accent, #fff); border-color: transparent; box-shadow: 0 0 0 2px var(--lv-surface), 0 0 0 4.5px var(--lv-accent), var(--lv-sh-2); transform: translateY(-1px); z-index: 2; }
+  .lv-cell.flag { position: relative; outline: 1.5px solid var(--lv-amber); outline-offset: -2px; border-color: var(--lv-amber); background: var(--lv-amber-soft); }
+  .lv-cell.flag::after { content: ""; position: absolute; top: 3.5px; right: 3.5px; width: 6px; height: 6px; border-radius: var(--lv-radius-round, 9999px); background: var(--lv-amber); }
+  .lv-cell.cur { background: var(--lv-accent); color: var(--lv-on-accent, #fff); border-color: transparent; box-shadow: 0 0 0 2px var(--lv-surface), 0 0 0 3.5px var(--lv-accent); transform: translateY(-1px); z-index: 2; }
   .lv-card.lv-question { box-shadow: var(--lv-sh-card), var(--lv-inset-highlight, inset 0 1px 0 transparent); border-radius: var(--lv-r-3); border: 1px solid var(--lv-border-subtle, var(--lv-border)); }
   .lv-score-card { box-shadow: var(--lv-sh-card), var(--lv-inset-highlight, inset 0 1px 0 transparent); border-radius: var(--lv-r-3); border: 1px solid var(--lv-border-subtle, var(--lv-border)); }
-  .lv-score-card .lv-chip.grn { background: var(--lv-green-soft); color: var(--lv-green); font-weight: var(--lv-font-weight-semibold); box-shadow: 0 0 10px color-mix(in srgb, var(--lv-green) 35%, transparent); }
-  .lv-score-card .lv-chip.red { background: var(--lv-red-soft); color: var(--lv-red); font-weight: var(--lv-font-weight-semibold); box-shadow: 0 0 8px color-mix(in srgb, var(--lv-red) 25%, transparent); }
+  .lv-score-card .lv-chip.grn { background: var(--lv-green-soft); color: var(--lv-green); font-weight: var(--lv-font-weight-semibold); }
+  .lv-score-card .lv-chip.red { background: var(--lv-red-soft); color: var(--lv-red); font-weight: var(--lv-font-weight-semibold); }
   .lv-empty { border: 1.5px dashed var(--lv-border); border-radius: var(--lv-r-3); padding: var(--lv-space-7); text-align: center; color: var(--lv-text-3); background: color-mix(in srgb, var(--lv-surface-2) 40%, var(--lv-surface)); }
   .lv-skeleton { height: 160px; border-radius: var(--lv-r-3); background: linear-gradient(100deg, var(--lv-surface-2) 40%, var(--lv-surface) 50%, var(--lv-surface-2) 60%); background-size: 200% 100%; animation: lv-shim 1.4s infinite; }
   @keyframes lv-shim { to { background-position: -200% 0; } }
   .progress { height: 6px; border-radius: var(--lv-radius-pill); background: var(--lv-surface-2); overflow: hidden; }
-  .progress i { display: block; height: 100%; background: var(--lv-accent-grad); border-radius: var(--lv-radius-pill); }
+  .progress i { display: block; height: 100%; background: var(--lv-accent); border-radius: var(--lv-radius-pill); }
   @media (prefers-reduced-motion: reduce) { .lv-skeleton { animation: none; } .lv-opt, .lv-btn { transition: none; } }
   @container lv-exam (max-width: 680px) {
     .lv-bp-table {

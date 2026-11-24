@@ -131,30 +131,49 @@ export function questionFromBlock(input: FromBlockInput): Question | null {
   });
   // 题块内容有两种来源：SQL content 通常只有外层 row 的文本，
   // 而 kramdown/fixture 可能包含完整的嵌套 row。只有明确进入第二层 row
-  // 时才把引用行当解析，避免把题干中的 Markdown blockquote 误吞掉。
+  // 时才把内容当解析，避免把题干中的 Markdown blockquote 误吞掉。
   const hasNestedRow = rawLines.filter((l) => l.trim() === "{{{row").length > 1;
   let rowDepth = 0;
+  let inCodeFence = false;
   const analysisLines: string[] = [];
   const options: string[] = [];
   const stemLines: string[] = [];
   for (const raw of rawLines) {
     const l = raw.trim();
+    if (l.startsWith("```")) {
+      inCodeFence = !inCodeFence;
+      if (hasNestedRow && rowDepth >= 2) analysisLines.push(raw.trimEnd());
+      else stemLines.push(raw.trimEnd());
+      continue;
+    }
+    if (inCodeFence) {
+      if (hasNestedRow && rowDepth >= 2) analysisLines.push(raw.trimEnd());
+      else stemLines.push(raw.trimEnd());
+      continue;
+    }
     if (!l || l.startsWith("{: ")) continue;
-    if (l === "{{{row") {
+    // 清理思源 Kramdown 列表项/引用块行内嵌入的块 ID IAL（如 `* {: id="..."}A. 选项` 或 `> {: id="..."}解析`）
+    const cleanedLine = l
+      .replace(/^([-*+]\s+)\{:\s*(?:[a-zA-Z_][\w-]*="(?:[^"\\]|\\.)*"\s*)+\}\s*/, "$1")
+      .replace(/^(>\s*)\{:\s*(?:[a-zA-Z_][\w-]*="(?:[^"\\]|\\.)*"\s*)+\}\s*/, "$1")
+      .replace(/\s*\{:\s*(?=[^}]*\bid=")(?:[a-zA-Z_][\w-]*="(?:[^"\\]|\\.)*"\s*)+\}\s*$/g, "")
+      .trim();
+    if (!cleanedLine) continue;
+    if (cleanedLine === "{{{row") {
       rowDepth += 1;
       continue;
     }
-    if (l === "}}}") {
+    if (cleanedLine === "}}}") {
       rowDepth = Math.max(0, rowDepth - 1);
       continue;
     }
-    if (hasNestedRow && rowDepth >= 2 && l.startsWith(">")) {
-      analysisLines.push(l.replace(/^>\s?/, ""));
+    if (hasNestedRow && rowDepth >= 2) {
+      analysisLines.push(cleanedLine.startsWith(">") ? cleanedLine.replace(/^>\s?/, "") : cleanedLine);
       continue;
     }
-    const m = l.match(/^[-*]\s*([A-J])[.)]\s*(.+)$/);
+    const m = cleanedLine.match(/^[-*+]\s*([A-J])[.)、]\s*(.+)$/);
     if (m) options[letterIdx(m[1])] = m[2];
-    else stemLines.push(l);
+    else stemLines.push(cleanedLine);
   }
   // 压缩稀疏数组
   const denseOptions: string[] = [];

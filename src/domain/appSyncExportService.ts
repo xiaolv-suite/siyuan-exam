@@ -337,7 +337,15 @@ export class AppSyncExportService {
 
   async importFromSiyuanDoc(docId: string, options?: import("../core/siyuanDocImporter").SiyuanImportOptions): Promise<import("../importer/pipeline").ImportReport> {
     const docRes = await this.app.bridge.exportDocMarkdown(docId);
-    const rawMd = docRes.content || "";
+    let rawMd = docRes.content || "";
+    try {
+      if (typeof this.app.bridge.getBlockKramdown === "function") {
+        const kramdown = await this.app.bridge.getBlockKramdown(docId);
+        if (kramdown && (/\{\{\{row/.test(kramdown) || /(?:custom-)?exam-type\s*=/.test(kramdown))) {
+          rawMd = kramdown;
+        }
+      }
+    } catch { /* 容错回退 exportDocMarkdown */ }
     let title = docRes.title || "思源文档";
     let hpath = "";
     try {
@@ -361,6 +369,15 @@ export class AppSyncExportService {
     for (const id of docIds) {
       try {
         const docRes = await this.app.bridge.exportDocMarkdown(id);
+        let markdown = docRes.content || "";
+        try {
+          if (typeof this.app.bridge.getBlockKramdown === "function") {
+            const kramdown = await this.app.bridge.getBlockKramdown(id);
+            if (kramdown && (/\{\{\{row/.test(kramdown) || /(?:custom-)?exam-type\s*=/.test(kramdown))) {
+              markdown = kramdown;
+            }
+          }
+        } catch { /* 容错回退 exportDocMarkdown */ }
         const rows = await this.app.bridge.sql<Record<string, string>>(
           `SELECT content, hpath FROM blocks WHERE id='${id.replace(/'/g, "''")}' LIMIT 1`,
         );
@@ -368,7 +385,7 @@ export class AppSyncExportService {
           docId: id,
           title: rows[0]?.content?.trim() || docRes.title || "思源文档",
           hpath: rows[0]?.hpath || "",
-          markdown: docRes.content || "",
+          markdown,
         });
       } catch { /* 容错跳过不可读文档 */ }
     }

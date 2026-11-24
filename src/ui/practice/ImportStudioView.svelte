@@ -1085,9 +1085,9 @@
                       </div>
                     {/if}
 
-                    <div class="lv-row" style="margin:4px 0 0;gap:8px;align-items:center">
-                      <span class="lv-muted" style="font-size:11px;min-width:60px">💡 试题解析：</span>
-                      <input class="lv-input sm" style="flex:1;font-size:12px" bind:value={q.analysis} placeholder="试题解析与破题思路（可选）…" aria-label="试题解析" />
+                    <div class="lv-row" style="margin:4px 0 0;gap:8px;align-items:flex-start">
+                      <span class="lv-muted" style="font-size:11px;min-width:60px;padding-top:6px">💡 试题解析：</span>
+                      <textarea class="lv-input lv-textarea sm" rows={q.analysis && q.analysis.includes("\n") ? 3 : 1} style="flex:1;font-size:12px;min-height:32px;resize:vertical!important" bind:value={q.analysis} placeholder="试题解析与破题思路（可选）…" aria-label="试题解析"></textarea>
                     </div>
                   </div>
                 {/each}

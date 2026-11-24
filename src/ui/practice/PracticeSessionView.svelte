@@ -19,6 +19,12 @@
   import { sanitizeRichHtml } from "@/libs/sanitize";
   import { notifyInline, notifyCapsule } from "../../libs/notice";
   import { lvLaunchpad } from "@/libs/lv-notice-kit";
+  import {
+    getUiFoldPref,
+    setUiFoldPref,
+    isLongAnalysisText,
+    previewLongAnalysisText,
+  } from "@/core/uiFoldPrefs";
 
   interface Props {
     session: PracticeSession;
@@ -371,11 +377,41 @@
   let stageAnalysisOpen = $state(true);
   let stageSourceOpen = $state(false);
   let rubricDeductionsOnly = $state(false);
+  const LONG_ANALYSIS_FOLD_KEY = "exam:analysis_long_fold";
+  let longAnalysisCollapsed = $state(getUiFoldPref(LONG_ANALYSIS_FOLD_KEY, true));
+  const curAnalysisLines = $derived(curQ?.analysis ? curQ.analysis.split(/\r?\n/).length : 0);
+  const curIsLongAnalysis = $derived(isLongAnalysisText(curQ?.analysis));
+
+  function toggleLongAnalysisFold() {
+    const next = !longAnalysisCollapsed;
+    longAnalysisCollapsed = next;
+    setUiFoldPref(LONG_ANALYSIS_FOLD_KEY, next);
+  }
+
+  function protectHorizontalScroll(node: HTMLElement, _dep?: unknown) {
+    const mark = () => {
+      node
+        .querySelectorAll<HTMLElement>(
+          '.katex-display, .math-display, .lv-math-block-wrap, .table, [data-type="NodeTable"], table, pre, svg.lv-math-diagram, svg.lv-math-plot',
+        )
+        .forEach((el) => {
+          el.setAttribute("data-prevent-swipe", "true");
+        });
+    };
+    mark();
+    return {
+      update() {
+        mark();
+      },
+    };
+  }
+
   $effect(() => {
     const qid = curQ?.id;
     stageHintOpen = Boolean(qid && session?.getExposures?.(qid).includes("hint"));
     stageAnalysisOpen = true;
     stageSourceOpen = false;
+    longAnalysisCollapsed = getUiFoldPref(LONG_ANALYSIS_FOLD_KEY, true);
     void explainText;
     explainCollapsed = false;
   });
@@ -628,7 +664,7 @@
             ontoggleExpand={ontoggleMaterialExpand}
             onjumpSibling={onjumpSibling}
           />
-          <div class="lv-stem lv-rich b3-typography" class:lv-stem--lg={studyFontSize === "large"} class:lv-stem--xl={studyFontSize === "xlarge"}>{@html stemHtml || sanitizeRichHtml(renderMathAndDiagramsInText(q.stem))}</div>
+          <div class="lv-stem lv-rich b3-typography" class:lv-stem--lg={studyFontSize === "large"} class:lv-stem--xl={studyFontSize === "xlarge"} use:protectHorizontalScroll={stemHtml || q.stem}>{@html stemHtml || sanitizeRichHtml(renderMathAndDiagramsInText(q.stem))}</div>
           {#if q.occlusion}
             <div class="lv-occlusion-wrap" style="margin:10px 0 14px;border-radius:var(--lv-r-2, 10px);overflow:hidden;border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-1)">
               {@html renderOcclusionSvg(q.occlusion, { activeMaskId: q.occlusion.activeMaskId, revealedMaskIds: feedback ? [q.occlusion.activeMaskId || ""] : [] })}
@@ -644,7 +680,7 @@
             </div>
           {/if}
           <p class="lv-muted lv-qtype-guide" style="margin:8px 0 14px" role="note">{t("session.guide." + q.type)}</p>
-          {#key session.id + ":" + curProgress.done}
+          {#key session.id + ":" + q.id + ":" + session.state.cursor}
           {#if isChoiceQuestion(q)}
             {@const baseChoices = answerChoices(q)}
             {@const choices = shuffleOptions && q.type !== "judge" ? shuffleAnswerChoices(baseChoices, q.id) : baseChoices}
@@ -900,15 +936,30 @@
               </div>
             {/if}
             {#if q.analysis}
-              <!-- benchmark-fusion 阶2：核心推导（提交后解锁；默认展开保留既有可读性，可折叠降噪） -->
+              <!-- benchmark-fusion 阶2：核心推导（提交后解锁；>8行超长解析支持折叠记忆 lv_ui_prefs_folds_v1） -->
               <div class="lv-analysis" style="padding:10px 14px">
-                <button type="button" class="lv-btn sm lv-btn--ghost" style="margin:0;padding:2px 8px;display:inline-flex;align-items:center;gap:4px"
-                  aria-expanded={stageAnalysisOpen} aria-controls="lv-stage-analysis"
-                  onclick={() => (stageAnalysisOpen = !stageAnalysisOpen)}>
-                  <Icon name="book" size={12} /> {t("session.stageAnalysis", "核心推导")}
-                </button>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                  <button type="button" class="lv-btn sm lv-btn--ghost" style="margin:0;padding:2px 8px;display:inline-flex;align-items:center;gap:4px"
+                    aria-expanded={stageAnalysisOpen} aria-controls="lv-stage-analysis"
+                    onclick={() => (stageAnalysisOpen = !stageAnalysisOpen)}>
+                    <Icon name="book" size={12} /> {t("session.stageAnalysis", "核心推导")}
+                  </button>
+                  {#if stageAnalysisOpen && curIsLongAnalysis}
+                    <button
+                      type="button"
+                      class="lv-btn sm lv-btn--ghost"
+                      data-testid="toggle-long-analysis"
+                      aria-expanded={!longAnalysisCollapsed}
+                      onclick={toggleLongAnalysisFold}
+                      style="margin:0;padding:2px 8px;font-size:12px"
+                    >
+                      {longAnalysisCollapsed ? `展开完整解析（共 ${curAnalysisLines} 行）` : "收起长解析"}
+                    </button>
+                  {/if}
+                </div>
                 {#if stageAnalysisOpen}
-                  <div id="lv-stage-analysis" style="margin:8px 0 0;white-space:pre-wrap;font-size:var(--lv-font-size-body);color:var(--lv-text-2)">{q.analysis}</div>
+                  {@const analysisText = curIsLongAnalysis && longAnalysisCollapsed ? previewLongAnalysisText(q.analysis) : q.analysis}
+                  <div id="lv-stage-analysis" class="lv-rich" style="margin:8px 0 0;white-space:pre-wrap;font-size:var(--lv-font-size-body);color:var(--lv-text-2)" use:protectHorizontalScroll={analysisText}>{@html sanitizeRichHtml(renderMathAndDiagramsInText(analysisText))}</div>
                 {/if}
               </div>
             {/if}
@@ -1397,11 +1448,11 @@
   .lv-opt.right .lv-opt-check { background: var(--lv-green); }
   .lv-opt.wrong .lv-opt-check { background: var(--lv-red); }
   .lv-opt.sel .lv-opt-check::after, .lv-opt.right .lv-opt-check::after, .lv-opt.wrong .lv-opt-check::after { transform: scale(1); }
-  .lv-opt.sel { border-color: var(--lv-accent); background: color-mix(in srgb, var(--lv-accent-soft) 85%, var(--lv-surface)); box-shadow: 0 0 0 1.5px var(--lv-accent), 0 3px 10px color-mix(in srgb, var(--lv-accent) 18%, transparent); }
-  .lv-opt.sel .key { background: var(--lv-accent); border-color: var(--lv-accent); color: var(--lv-on-accent, #fff); box-shadow: 0 2px 8px color-mix(in srgb, var(--lv-accent) 28%, transparent); transform: scale(1.04); }
-  .lv-opt.right { border-color: var(--lv-green); background: var(--lv-green-soft); box-shadow: 0 0 0 1px var(--lv-green), 0 4px 14px color-mix(in srgb, var(--lv-green) 18%, transparent); }
+  .lv-opt.sel { border-color: var(--lv-accent); background: var(--lv-accent-soft); box-shadow: 0 0 0 1px var(--lv-accent); }
+  .lv-opt.sel .key { background: var(--lv-accent); border-color: var(--lv-accent); color: var(--lv-on-accent, #fff); }
+  .lv-opt.right { border-color: var(--lv-green); background: var(--lv-green-soft); box-shadow: 0 0 0 1px var(--lv-green); }
   .lv-opt.right .key { background: var(--lv-green); border-color: var(--lv-green); color: var(--lv-on-green, #fff); }
-  .lv-opt.wrong { border-color: var(--lv-red); background: var(--lv-red-soft); box-shadow: 0 0 0 1px var(--lv-red), 0 4px 14px color-mix(in srgb, var(--lv-red) 18%, transparent); }
+  .lv-opt.wrong { border-color: var(--lv-red); background: var(--lv-red-soft); box-shadow: 0 0 0 1px var(--lv-red); }
   .lv-opt.wrong .key { background: var(--lv-red); border-color: var(--lv-red); color: var(--lv-on-red, #fff); }
   .lv-opt.eliminated { opacity: 0.45; background: var(--lv-surface-2) !important; border-style: dashed !important; }
   .lv-opt.eliminated .lv-opt-text { text-decoration: line-through; }
@@ -1410,17 +1461,16 @@
   .lv-feedback.good { border-color: color-mix(in srgb, var(--lv-green) 26%, var(--lv-border)); border-left-color: var(--lv-green); background: color-mix(in srgb, var(--lv-green-soft) 85%, var(--lv-surface)); color: var(--lv-green); box-shadow: var(--lv-sh-1); }
   /* —— 作答动作区（吸收小驴闪卡 Floating Dock 浮岛悬浮底座质感：圆角聚拢 + 毛玻璃 + 微微弹性） —— */
   .lv-answer-actions {
-    margin-top: 18px;
-    padding: 12px 18px;
-    border-radius: var(--lv-r-4, 20px);
-    background: color-mix(in srgb, var(--lv-surface-2) 75%, var(--lv-surface));
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-radius: var(--lv-r-3, 10px);
+    background: var(--lv-surface-2);
     border: 1px solid var(--lv-border);
-    box-shadow: var(--lv-sh-card), var(--lv-inset-card);
-    backdrop-filter: blur(10px);
+    box-shadow: var(--lv-sh-card);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     transition: box-shadow var(--lv-dur-view, 0.2s) ease;
     /* 2026-11-17 走查：900px 视口下确认按钮随长题干折叠出视口，滚动时吸底常驻可点 */
     position: sticky;
@@ -1432,9 +1482,9 @@
   .lv-answer-actions .lv-explain-group > .lv-select {
     min-height: 38px;
     height: 38px;
-    border-radius: 9999px;
+    border-radius: var(--lv-r-2, 8px);
     font-weight: var(--lv-font-weight-semibold, 600);
-    padding: 0 18px;
+    padding: 0 16px;
     transition: transform var(--lv-dur-micro, 0.15s) ease, background-color var(--lv-dur-micro) ease;
   }
   .lv-answer-actions .lv-explain-group > .lv-select {

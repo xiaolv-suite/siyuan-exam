@@ -337,8 +337,12 @@ export function renderSemanticLatex(latex: string, displayMode = false): string 
     return `${parts[0]}°${parts[1]}'${parts[2]}''`;
   });
 
-  // 0.8 解析正体字与文本块：\mathrm{...}、\text{...}
-  s = s.replace(/\\(?:mathrm|text)\{([^{}]+)\}/g, "$1");
+  // 0.8 解析正体字、数集黑板粗体与文本块：\mathrm{...}、\text{...}、\mathbb{R}
+  s = s.replace(/\\mathbb\{([^{}]+)\}/g, (_m, bb: string) => {
+    const BB: Record<string, string> = { R: "ℝ", N: "ℕ", Z: "ℤ", Q: "ℚ", C: "ℂ" };
+    return BB[bb.trim()] ?? bb;
+  });
+  s = s.replace(/\\(?:mathrm|text|mathbf)\{([^{}]+)\}/g, "$1");
 
   // 1. 解析分式 \frac{A}{B}
   s = s.replace(
@@ -463,7 +467,7 @@ export function renderMathInText(text: string): string {
   return chunks
     .map((chunk) => {
       if (chunk.type === "blockMath") {
-        return `<div class="lv-math-block-wrap">${renderLatex(chunk.content, true)}</div>`;
+        return `<div class="lv-math-block-wrap" data-prevent-swipe="true">${renderLatex(chunk.content, true)}</div>`;
       }
       if (chunk.type === "inlineMath") {
         return renderLatex(chunk.content, false);
