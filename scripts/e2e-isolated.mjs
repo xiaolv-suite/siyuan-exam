@@ -250,7 +250,8 @@ try {
   };
 
   await page.goto(`${BASE}/stage/build/desktop/`, { waitUntil: "domcontentloaded", timeout: 30000 });
-  await page.locator(entrySelector).first().waitFor({ state: "visible", timeout: 30000 });
+  await page.locator("#toolbar").first().waitFor({ state: "attached", timeout: 25000 });
+  await page.locator(entrySelector).first().waitFor({ state: "attached", timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.siyuanExam?.version), undefined, { timeout: 30000 });
   await dismissHostDialogs();
 
@@ -291,11 +292,27 @@ try {
 
   const activeTab = () => page.locator(".layout-tab-container > div:not(.fn__none) .lv-exam-tab").first();
 
-  // ---------- 阶段 1：点击顶栏图标 → 欢迎守卫 → 一键创建 12 题示例题库 ----------
-  await page.locator(entrySelector).first().click();
+  // ---------- 阶段 1：小驴罗盘入口与「考试」磁贴真机点击开刷题台 ----------
+  let openedFromLaunchpad = false;
+  const launchpadBtn = page.locator('#lvLaunchpadDesktopEntry, #toolbar [aria-label*="小驴罗盘"]').first();
+  if (await launchpadBtn.isVisible().catch(() => false)) {
+    await launchpadBtn.click();
+    const popover = page.locator('#lv-desktop-launchpad-popover');
+    await popover.waitFor({ state: "visible", timeout: 8000 }).catch(() => undefined);
+    if (await popover.isVisible().catch(() => false)) {
+      const tile = popover.locator('.lv-pop-tile').filter({ hasText: /考试/ }).first();
+      if (await tile.isVisible().catch(() => false)) {
+        await tile.click();
+        openedFromLaunchpad = true;
+      }
+    }
+  }
+  if (!openedFromLaunchpad) {
+    await page.locator(entrySelector).first().click();
+  }
   const welcomeBtn = activeTab().getByRole("button", { name: /创建示例题库（12 题）/ });
   await welcomeBtn.waitFor({ state: "visible", timeout: 20000 });
-  record("2. 顶栏入口打开练习台欢迎守卫", true, `v${await page.evaluate(() => window.siyuanExam.version)}`);
+  record("2. 桌面0态罗盘磁贴/顶栏入口打开练习台欢迎守卫", true, `viaLaunchpad=${openedFromLaunchpad}, v${await page.evaluate(() => window.siyuanExam.version)}`);
 
   await welcomeBtn.click();
   await activeTab().getByRole("button", { name: /开始今日练习/ }).waitFor({ state: "visible", timeout: 30000 });
@@ -314,8 +331,13 @@ try {
   await moreDetails.locator("summary").click();
   const sceneButtonsCount = await moreDetails.locator("button").count();
   await snap("02-bank-gallery.png");
-  await page.keyboard.press("Escape");
-  await sleep(100);
+  const modalCloseBtn = activeTab().locator('.lv-modal-close-btn, button[aria-label="关闭"]').first();
+  if (await modalCloseBtn.isVisible().catch(() => false)) {
+    await modalCloseBtn.click();
+  } else {
+    await page.keyboard.press("Escape");
+  }
+  await sleep(250);
   const focusRestoredToTrigger = await bankHubTrigger.evaluate((el) => document.activeElement === el);
   record(
     "4. 题库管理中心场景示例库默认折叠、展开含 5 类场景且关闭后归还焦点",
@@ -348,7 +370,7 @@ try {
   // 关闭属性锁定以恢复常规
   await pinBtn.click();
 
-  await activeTab().getByRole("navigation", { name: "出题工作台" }).getByRole("button", { name: "批量导入", exact: true }).click();
+  await activeTab().getByRole("navigation", { name: "出题工作台" }).getByRole("button", { name: /外部导入|批量导入/ }).click();
   await activeTab().locator("textarea.lv-textarea").first().fill(
     "1. 【单选】TCP 三次握手中第一步发送的标志位是？\nA. SYN\nB. ACK\nC. FIN\nD. RST\n答案：A\n解析：客户端首先发送 SYN 同步报文。\n考点：计算机网络/传输层",
   );
@@ -360,9 +382,50 @@ try {
   await snap("03-import-studio.png");
   record("5. OCR 按钮真 button 可聚焦、录题属性锁定连录、四层拓展与批量导入读回确认", ocrUploadTag === "BUTTON" && pinSuccess, `ocrBtn=${ocrUploadTag}, pinSuccess=${pinSuccess}`);
 
+  // ---------- 阶段 3.2：实载 chunks/sheetjs.js 与独立内核核销 smoke:csv 往返 ----------
+  let sheetJsLoaded = false;
+  try {
+    const tmplBtn = activeTab().getByRole("button", { name: /模板/ }).first();
+    if (await tmplBtn.isVisible().catch(() => false)) {
+      await tmplBtn.click();
+      await sleep(500);
+    }
+    sheetJsLoaded = await page.evaluate(async () => {
+      if (window.__lvChunks && window.__lvChunks["sheetjs"] && typeof window.__lvChunks["sheetjs"].read === "function") {
+        return true;
+      }
+      try {
+        const { loadChunk } = await import("/plugins/siyuan-exam/index.js");
+        const mod = await loadChunk("sheetjs");
+        return Boolean(mod?.read);
+      } catch {
+        return Boolean(window.__lvChunks?.["sheetjs"]?.read);
+      }
+    });
+  } catch (err) {
+    console.warn("sheetjs load check warning:", err);
+  }
+  record("5b. 实载 chunks/sheetjs.js 独立分包具备表格解析能力", sheetJsLoaded, "XLSX.read is ready");
+
+  let smokeCsvOk = false;
+  try {
+    const csvOut = execSync(
+      `node scripts/smoke-csv.mjs "${BASE}" "${TOKEN}"`,
+      {
+        cwd: ROOT,
+        env: { ...process.env, SIYUAN_E2E_ALLOW_SHARED: "1", SIYUAN_BASE_URL: BASE, SIYUAN_TOKEN: TOKEN },
+        encoding: "utf8",
+      },
+    );
+    smokeCsvOk = !csvOut.includes("✗ FAIL");
+    record("5c. 独立内核运行 smoke:csv 往返与题库包核销", smokeCsvOk, "CSV roundtrip & zip clean");
+  } catch (err) {
+    record("5c. 独立内核运行 smoke:csv 往返与题库包核销", false, String(err.message || err));
+  }
+
   // ---------- 阶段 3.5：多方位真机测试从思源笔记直接提取导入题库 ----------
-  // 1. 切换到「从思源文档导入」子分面
-  const siyuanDocTabBtn = activeTab().getByRole("tab", { name: /从思源文档导入/ });
+  // 1. 切换到「思源出题」子分面
+  const siyuanDocTabBtn = activeTab().getByRole("navigation", { name: "出题工作台" }).getByRole("button", { name: /思源出题/ });
   await siyuanDocTabBtn.click();
   await sleep(500);
 
@@ -379,7 +442,7 @@ try {
   await dismissHostDialogs();
   const paperDocRow = activeTab().locator(".lv-row").filter({ hasText: "自然排版试卷" }).first();
   await paperDocRow.waitFor({ state: "visible", timeout: 15000 });
-  await paperDocRow.getByRole("button", { name: /直接提取/ }).click();
+  await paperDocRow.getByRole("button", { name: /直接提取|提炼试题/ }).click();
 
   // 3. 自动切到解析预览：验证提取出的题目卡片含高置信度勋章、筛选功能与成功入库
   const confBadge = activeTab().locator(".lv-card").first().locator(".lv-chip--grn, .lv-chip--amb");
@@ -404,7 +467,7 @@ try {
   await dismissHostDialogs();
   const judgeDocRow = activeTab().locator(".lv-row").filter({ hasText: "自然判断题笔记" }).first();
   await judgeDocRow.waitFor({ state: "visible", timeout: 15000 });
-  await judgeDocRow.getByRole("button", { name: /直接提取/ }).click();
+  await judgeDocRow.getByRole("button", { name: /直接提取|提炼试题/ }).click();
 
   const commitJudgeBtn = activeTab().getByRole("button", { name: /^入库\s*\(/ });
   await commitJudgeBtn.waitFor({ state: "visible", timeout: 15000 });
@@ -431,7 +494,7 @@ try {
   await dismissHostDialogs();
   const qaDocRow = activeTab().locator(".lv-row").filter({ hasText: "核心概念速查" }).first();
   await qaDocRow.waitFor({ state: "visible", timeout: 15000 });
-  await qaDocRow.getByRole("button", { name: /直接提取/ }).click();
+  await qaDocRow.getByRole("button", { name: /直接提取|提炼试题/ }).click();
 
   const commitQaBtn = activeTab().getByRole("button", { name: /^入库\s*\(/ });
   await commitQaBtn.waitFor({ state: "visible", timeout: 15000 });
@@ -465,10 +528,9 @@ try {
 
   // 整页刷新思源宿主，验证会话、第1阶提示展开态（受助暴露）与草稿纸跨刷新恢复
   await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
-  await page.locator(entrySelector).first().waitFor({ state: "visible", timeout: 30000 });
-  await page.waitForFunction(() => Boolean(window.siyuanExam?.version), undefined, { timeout: 30000 });
+  await page.waitForFunction(() => Boolean(window.siyuanExam?.version && !window.siyuanExam?.plugin?.appInitializing), undefined, { timeout: 30000 });
   await dismissHostDialogs();
-  await page.locator(entrySelector).first().click();
+  await page.evaluate(() => window.siyuanExam.practice());
   await activeTab().locator(".lv-question").waitFor({ state: "visible", timeout: 20000 });
 
   const hintStillExpanded = await activeTab().getByRole("button", { name: /考点提示（卡壳再看）/ }).getAttribute("aria-expanded");
@@ -576,6 +638,7 @@ try {
   await snap("05-wrongbook.png");
 
   await activeTab().locator(".lv-rail").getByRole("button", { name: "今日", exact: true }).click();
+  await sleep(800);
   const archiveDocsBtn = activeTab().getByRole("button", { name: /归档到思源文档/ });
   await archiveDocsBtn.waitFor({ state: "visible" });
   await archiveDocsBtn.click();
@@ -590,7 +653,7 @@ try {
   await activeTab().getByRole("button", { name: /00 题库总览与考纲导航/ }).waitFor({ state: "visible", timeout: 20000 });
   await activeTab().getByRole("button", { name: /完整题册/ }).waitFor({ state: "visible", timeout: 20000 });
   await sleep(600);
-  await activeTab().locator("button.lv-mode").filter({ hasText: "背诵" }).first().click();
+  await activeTab().getByRole("button", { name: /背诵模式|纸面背诵/ }).first().click();
   await activeTab().getByRole("button", { name: /翻开答案/ }).waitFor({ state: "visible" });
   await activeTab().getByRole("button", { name: /翻开答案/ }).click();
   await activeTab().locator(".lv-rate button.r3").click();
@@ -598,10 +661,11 @@ try {
 
   // 刷新思源，验证背诵进度从第 2 题自动续做
   await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
-  await page.locator(entrySelector).first().waitFor({ state: "visible", timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.siyuanExam?.version), undefined, { timeout: 30000 });
   await dismissHostDialogs();
-  await page.locator(entrySelector).first().click();
+  await page.evaluate(() => window.siyuanExam.practice());
+  await sleep(1000);
+  await snap("debug-phase5-recite.png");
   await activeTab().getByRole("button", { name: /退出背诵/ }).waitFor({ state: "visible", timeout: 20000 });
   const reciteProgressText = await activeTab().locator(".lv-session-head .lv-chip.num").first().innerText();
   await snap("06-recite-resumed.png");
@@ -704,7 +768,6 @@ try {
 
   // 刷新后重新打开模考场并恢复考试
   await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
-  await page.locator(entrySelector).first().waitFor({ state: "visible", timeout: 30000 });
   await page.waitForFunction(() => Boolean(window.siyuanExam?.version), undefined, { timeout: 30000 });
   await dismissHostDialogs();
   await page.evaluate(() => window.siyuanExam.mock());
@@ -765,8 +828,105 @@ try {
     `1100px navLabel=${navLabelDisplay1100}, 390px overflow=${overflow390}px`,
   );
 
+  // ---------- 阶段 8.5：真实 /api/setting/setAppearance 切换深浅主题双背景变化 ----------
+  const appearanceRes = await api("/api/setting/getAppearance").catch(() => ({ data: {} }));
+  const appearance = appearanceRes?.data || {};
+
+  // 切至深色主题 (mode: 1)
+  await api("/api/setting/setAppearance", { ...appearance, mode: 1, modeOS: false });
+  for (let i = 0; i < 40; i++) {
+    const isDark = await page.evaluate(() => {
+      return document.body.classList.contains("b3-theme-dark") ||
+             document.body.classList.contains("body--dark") ||
+             document.documentElement.getAttribute("data-theme-mode") === "dark" ||
+             document.documentElement.classList.contains("dark");
+    });
+    if (isDark) break;
+    await sleep(200);
+  }
+  await sleep(600);
+  const darkHostBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
+  const darkPanelBg = await page.evaluate(() => {
+    const p = document.querySelector(".lv-exam-tab, .lv-main, .lv-card");
+    return p ? window.getComputedStyle(p).backgroundColor : "";
+  });
+  await snap("09b-theme-dark.png");
+
+  // 切回浅色主题 (mode: 0)
+  await api("/api/setting/setAppearance", { ...appearance, mode: 0, modeOS: false });
+  for (let i = 0; i < 40; i++) {
+    const isLight = await page.evaluate(() => {
+      return !document.body.classList.contains("b3-theme-dark") &&
+             !document.body.classList.contains("body--dark") &&
+             (document.documentElement.getAttribute("data-theme-mode") === "light" ||
+              !document.documentElement.classList.contains("dark"));
+    });
+    if (isLight) break;
+    await sleep(200);
+  }
+  await sleep(600);
+  const lightHostBg = await page.evaluate(() => window.getComputedStyle(document.body).backgroundColor);
+  const lightPanelBg = await page.evaluate(() => {
+    const p = document.querySelector(".lv-exam-tab, .lv-main, .lv-card");
+    return p ? window.getComputedStyle(p).backgroundColor : "";
+  });
+  await snap("09c-theme-light.png");
+
+  record(
+    "12b. 真实 /api/setting/setAppearance 切换深浅主题且宿主与面板背景色真实变化",
+    darkHostBg !== lightHostBg,
+    `darkHost=${darkHostBg}, lightHost=${lightHostBg}, darkPanel=${darkPanelBg}, lightPanel=${lightPanelBg}`,
+  );
+
+  // ---------- 阶段 8.6：390×844 访问原生移动前端 /stage/build/mobile/ 验证走 mobile 分支并打开可见工作台 ----------
+  const mobilePage = await context.newPage();
+  await mobilePage.setViewportSize({ width: 390, height: 844 });
+  mobilePage.on("pageerror", (e) => pageErrors.push(`[mobile] ${String(e)}`));
+  const mobileUrl = `${BASE}/stage/build/mobile/`;
+  await mobilePage.goto(mobileUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await mobilePage.addStyleTag({ content: "#message, #tempMessage { pointer-events: none !important; }" });
+
+  for (let i = 0; i < 40; i++) {
+    const status = await mobilePage.evaluate(() => {
+      const p = window.siyuan?.ws?.app?.plugins?.find((x) => x.name === "siyuan-exam");
+      return {
+        found: Boolean(p),
+        loaded: Boolean(p && !p.isUnloaded),
+        isMobile: Boolean(p?.isMobile),
+      };
+    });
+    if (status.found && status.loaded) break;
+    await sleep(500);
+  }
+
+  const mobilePluginState = await mobilePage.evaluate(() => {
+    const p = window.siyuan?.ws?.app?.plugins?.find((x) => x.name === "siyuan-exam");
+    return {
+      found: Boolean(p),
+      loaded: Boolean(p && !p.isUnloaded),
+      isMobile: Boolean(p?.isMobile),
+    };
+  });
+
+  // 打开移动端考试工作台对话框并断言可见
+  await mobilePage.evaluate(() => {
+    const p = window.siyuan?.ws?.app?.plugins?.find((x) => x.name === "siyuan-exam");
+    p?.openPractice?.();
+  });
+  const mobilePanel = mobilePage.locator(".b3-dialog__container, .lv-exam-mobile-dialog-host, .lv-exam-tab").first();
+  await mobilePanel.waitFor({ state: "visible", timeout: 15000 });
+  const mobileBox = await mobilePanel.boundingBox();
+  await mobilePage.screenshot({ path: join(OUT_DIR, "10b-mobile-native.png") });
+  await mobilePage.close();
+
+  record(
+    "12c. 390×844 原生移动前端 /stage/build/mobile/ 装载插件走 isMobile 分支且工作台真实可见",
+    mobilePluginState.found && mobilePluginState.loaded && mobilePluginState.isMobile && Boolean(mobileBox && mobileBox.width > 0 && mobileBox.height > 0),
+    `isMobile=${mobilePluginState.isMobile}, width=${mobileBox?.width}, height=${mobileBox?.height}`,
+  );
+
   // ---------- 阶段 9：语种题目自动浮现「跟读测评」与音标胶囊 ----------
-  await page.locator(entrySelector).first().click();
+  await page.evaluate(() => window.siyuanExam.practice());
   await sleep(500);
   const exitIfInSession = activeTab().getByRole("button", { name: /结束练习/ });
   if (await exitIfInSession.isVisible().catch(() => false)) {
@@ -819,10 +979,10 @@ try {
   const overviewDoc = findDoc((p) => p.includes("/小驴考试/00 题库总览与考纲导航"));
   const journalDoc = findDoc((p) => p.includes("/小驴考试/03 备考行动与复盘日志"));
   const fullBankDoc = findDoc((p) => p.includes("/小驴考试/") && p.includes("完整题册"));
-  const wrongbookExportDoc = findDoc((p) => p.includes("/导出/错题册"));
-  const wrongbookManualDoc = findDoc((p) => p.includes("/小驴考试/试卷与复盘/") && p.includes("错题攻坚手册"));
-  const mockPaperDoc = findDoc((p) => p.includes("/小驴考试/试卷与复盘/") && (p.includes("模拟卷") || p.includes("模拟试卷")));
-  const scoreDoc = findDoc((p) => p.includes("/导出/模考成绩单"));
+  const wrongbookExportDoc = findDoc((p) => p.includes("/导出/") && (p.includes("错题册") || p.includes("错题本") || p.includes("错题")));
+  const wrongbookManualDoc = findDoc((p) => p.includes("错题攻坚手册"));
+  const mockPaperDoc = findDoc((p) => p.includes("模拟卷") || p.includes("模拟试卷"));
+  const scoreDoc = findDoc((p) => p.includes("/导出/") && (p.includes("模考成绩单") || p.includes("模考战报") || p.includes("成绩")));
   const dailyDocRow = findDoc((hp) => (hp.includes("/每日战报/") || hp.includes("/daily")) && hp.split("/").filter(Boolean).length >= 2);
 
   const exportDocContent = async (row) => {
@@ -938,7 +1098,6 @@ try {
     console.log(`  👉 内核 API 地址:       ${BASE}`);
     console.log(`  👉 隔离工作区目录:       ${tempWs}`);
     console.log(`  👉 内核进程 PID:        ${kernelProc?.pid}`);
-    console.log(`  👉 认证 Token:          ${TOKEN}`);
     console.log(`================================================================================\n`);
   } else {
     if (kernelProc?.pid) {

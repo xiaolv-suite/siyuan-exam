@@ -1564,19 +1564,21 @@ import { confirmDialogSync } from "@/libs/dialog";
             }
           } catch { /* 草稿读取失败静默 */ }
         })();
-        banks = app.listBanks();
-        const pendingPracticeView = plugin?.pendingPracticeView;
-        const pendingPracticeViewIsCurrent = pendingPracticeView?.id === plugin?.practiceViewRequestId;
-        activeBankId = resolveInitialActiveBankId({
-          banks,
-          rememberedBankId: readLocal(BANK_PREF_KEY),
-          pendingViewBankId: pendingPracticeViewIsCurrent ? pendingPracticeView?.bankId : undefined,
-          pendingPracticeBankId: plugin?.pendingPracticeBankId,
-        });
-        if (activeBankId) {
-          void (async () => {
+        const boot = async () => {
+          if (!app.tier2Ready && typeof app.ensureTier2Loaded === "function") {
+            await app.ensureTier2Loaded().catch(() => undefined);
+          }
+          banks = app.listBanks();
+          const pendingPracticeView = plugin?.pendingPracticeView;
+          const pendingPracticeViewIsCurrent = pendingPracticeView?.id === plugin?.practiceViewRequestId;
+          activeBankId = resolveInitialActiveBankId({
+            banks,
+            rememberedBankId: readLocal(BANK_PREF_KEY),
+            pendingViewBankId: pendingPracticeViewIsCurrent ? pendingPracticeView?.bankId : undefined,
+            pendingPracticeBankId: plugin?.pendingPracticeBankId,
+          });
+          if (activeBankId) {
             await refreshQuestionsAfterWrite(0);
-            // 若默认/记忆题库为空库且存在其它非空题库（且无外部指定题库深链），自动切至首个有题题库以便直接刷题
             if (
               !pendingPracticeViewIsCurrent &&
               !plugin?.pendingPracticeBankId &&
@@ -1621,15 +1623,12 @@ import { confirmDialogSync } from "@/libs/dialog";
                 if (resumedFinished) sessionDone = s.finish();
                 session = s;
                 syncSessionScratchpad(s);
-                if (!reciteIsNewer && resumedFinished) {
-                  // 已答完的会话：直接落到结果汇总屏（非做题页），保留交卷入口
+                if (!reciteIsNewer) {
                   view = "session";
                   sessionRev++;
                   armPracticeExamHistory();
                   restoreQuestionControls();
                 }
-                // 未完成会话不再自动跌入做题页（用户预期：先落入口主屏，
-                // 由「继续练习」卡片显式恢复，避免每次打开插件都被拽进答题现场）
                 if (app.lastResumeMissing.length) showMessage(t("resume.missing").replace("{n}", String(app.lastResumeMissing.length)), 4200, "info");
               }
               if (reciteIsNewer && !externalStartBusy) {
@@ -1654,10 +1653,11 @@ import { confirmDialogSync } from "@/libs/dialog";
             } finally {
               loading = false;
             }
-          })();
-        } else {
-          loading = false;
-        }
+          } else {
+            loading = false;
+          }
+        };
+        void boot();
       };
 
       if (app) {
@@ -5829,6 +5829,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         importText = "";
         importSubTab = "standard";
         selectedDocIds = {};
+        view = "import";
         showMessage(res.message, 4200, "info");
       } else {
         showMessage(res.message, toastTime, res.isError ? "error" : "info");

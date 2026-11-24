@@ -436,6 +436,9 @@
       loading = true;
       errorMsg = "";
       try {
+        if (!app.tier2Ready && typeof app.ensureTier2Loaded === "function") {
+          await app.ensureTier2Loaded().catch(() => undefined);
+        }
         const banks = app.listBanks();
         banksList = banks;
         if (!banks.length) {

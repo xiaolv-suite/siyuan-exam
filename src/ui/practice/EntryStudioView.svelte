@@ -164,7 +164,7 @@
     onopenInSiYuan,
   }: Props = $props();
 
-  let mobileToolsOpen = $state(false);
+  let mobileToolsOpen = $state(typeof window !== "undefined" ? window.innerWidth > 600 : true);
 </script>
 
 {#if !hasBank}

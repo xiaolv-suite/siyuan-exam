@@ -53,10 +53,12 @@
   let wasOpen = false;
 
   $effect(() => {
-    if (open && dialogEl) {
+    if (open) {
       if (!wasOpen) {
         wasOpen = true;
         returnFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      }
+      if (dialogEl) {
         queueMicrotask(() => dialogEl?.focus());
       }
     } else if (!open && wasOpen) {

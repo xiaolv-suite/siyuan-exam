@@ -614,6 +614,9 @@
       resetAiResults();
       errorMsg = "";
       try {
+        if (!app.tier2Ready && typeof app.ensureTier2Loaded === "function") {
+          await app.ensureTier2Loaded().catch(() => undefined);
+        }
         const d = app.derived();
         const { streak } = await import("@/core/replayer");
         bankOptions = app.listBanks();
