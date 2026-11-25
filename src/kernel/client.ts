@@ -295,7 +295,7 @@ export class HttpTransport implements KernelTransport {
  * 宿主调用与内核访问统一抽象（HostBridge 契约）
  */
 export interface IHostBridge {
-  probe(): Promise<ProbeResult>;
+  probe(options?: { light?: boolean }): Promise<ProbeResult>;
   aiChat(msg: string): Promise<unknown>;
   getNotebookConf(notebookId: string): Promise<{ name: string; dailyNoteSavePath: string }>;
   createDailyNote(notebookId?: string): Promise<string>;
@@ -389,8 +389,9 @@ export class KernelApiClient implements IHostBridge {
     return this.t.post(endpoint, payload, { retries: 0, retryable: false, ...overrides });
   }
 
-  /** 启动探测：任何一项失败只置位 false，不抛出（离线降级的依据） */
-  async probe(): Promise<ProbeResult> {
+  /** 启动探测：任何一项失败只置位 false，不抛出（离线降级的依据）
+   *  light=true 时仅探 /api/system/version，消除冷启动 4 次串行探测阻塞。 */
+  async probe(options?: { light?: boolean }): Promise<ProbeResult> {
     const r: ProbeResult = { kernelOk: false, version: "", md2html: false, query: false, riff: false };
     try {
       const v = await this.readPost("/api/system/version", {});
@@ -399,24 +400,17 @@ export class KernelApiClient implements IHostBridge {
     } catch {
       return r;
     }
-    try {
-      await this.renderMarkdown("x");
-      r.md2html = true;
-    } catch {
-      /* md2html 不可用 */
+    if (options?.light) {
+      return r;
     }
-    try {
-      await this.readPost("/api/query/sql", { stmt: "SELECT 1" });
-      r.query = true;
-    } catch {
-      /* SQL 不可用 */
-    }
-    try {
-      await this.readPost("/api/riff/getRiffDecks", {});
-      r.riff = true;
-    } catch {
-      /* riff 不可用 */
-    }
+    const [mdRes, sqlRes, riffRes] = await Promise.allSettled([
+      this.renderMarkdown("x"),
+      this.readPost("/api/query/sql", { stmt: "SELECT 1" }),
+      this.readPost("/api/riff/getRiffDecks", {}),
+    ]);
+    r.md2html = mdRes.status === "fulfilled";
+    r.query = sqlRes.status === "fulfilled";
+    r.riff = riffRes.status === "fulfilled";
     return r;
   }
 

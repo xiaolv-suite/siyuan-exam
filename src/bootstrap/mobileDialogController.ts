@@ -25,7 +25,10 @@ export class MobileDialogController {
     const vv = window.visualViewport;
     let baseHeight = Math.max(window.innerHeight || 0, Math.round(vv.height || 0));
     const sync = () => {
-      const dialogEl = document.querySelector<HTMLElement>(".b3-dialog:has(.lv-exam-setting-control)");
+      const dialogEl =
+        document.querySelector<HTMLElement>(".b3-dialog.lv-exam-setting-dialog") ??
+        document.querySelector<HTMLElement>(".lv-exam-setting-control")?.closest<HTMLElement>(".b3-dialog") ??
+        null;
       if (!dialogEl?.isConnected) return;
       const currentInner = window.innerHeight || 0;
       const currentH = Math.round(vv.height || currentInner);
@@ -72,9 +75,10 @@ export class MobileDialogController {
       },
     });
 
-    dialog.element.classList.add("lv-exam-mobile-dialog");
-    dialog.element.querySelector?.(".b3-dialog")?.classList.add("lv-exam-mobile-dialog");
-    dialog.element.querySelector?.(".b3-dialog__container")?.classList.add("lv-exam-dialog");
+    dialog.element.classList.add("lv-exam-mobile-dialog", "lv-exam-dialog-host");
+    dialog.element.querySelector?.(".b3-dialog")?.classList.add("lv-exam-mobile-dialog", "lv-exam-dialog-host");
+    const mobileContainer = dialog.element.querySelector?.(".b3-dialog__container");
+    mobileContainer?.classList.add("lv-exam-dialog");
     this.mobileThemeCleaner?.();
     this.mobileThemeCleaner = watchSiYuanTheme(dialog.element);
     const hostEl = dialog.element.querySelector(".lv-exam-mobile-dialog-host");
@@ -94,6 +98,9 @@ export class MobileDialogController {
           target: el,
           props: { plugin: this.plugin, examApp: this.plugin.examApp },
         });
+        if (mobileContainer && el.querySelector(".lv-mobile-close-btn")) {
+          mobileContainer.classList.add("lv-has-mobile-close-btn");
+        }
       });
     }
 

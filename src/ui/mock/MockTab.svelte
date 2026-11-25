@@ -109,6 +109,9 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
           )
           .forEach((el) => {
             el.setAttribute("data-prevent-swipe", "true");
+            if (el.tagName === "TABLE" && el.parentElement?.tagName === "DIV") {
+              el.parentElement.classList.add("lv-table-scroll-wrap");
+            }
           });
       };
       mark();

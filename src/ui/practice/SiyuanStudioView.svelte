@@ -124,7 +124,7 @@
   <StudioSubNav currentView="siyuan" {t} {onchangeView} />
 
   <!-- 返回按钮与标签面包屑 -->
-  <div class="lv-row" style="margin-bottom:8px">
+  <div class="lv-row lv-studio-crumb-row" style="margin-bottom:8px">
     <button
       class="lv-btn lv-btn--ghost lv-mobile-back"
       onclick={onback}

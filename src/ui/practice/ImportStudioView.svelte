@@ -408,7 +408,7 @@
     <p>{t("head.import.desc")}</p>
   </div>
   <StudioSubNav currentView="import" {t} {onchangeView} />
-  <div class="lv-row">
+  <div class="lv-row lv-studio-crumb-row">
     <button class="lv-btn lv-btn--ghost lv-mobile-back" onclick={onback} style="display:inline-flex;align-items:center;gap:4px"><Icon name="chev-left" size={13} /> {t("import.back")}</button>
     <span class="lv-chip">{t("import.title")}</span>
   </div>

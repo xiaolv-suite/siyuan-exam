@@ -213,7 +213,7 @@ export class HostBridge implements IHostBridge {
 
   // --- 探测能力 ---
 
-  probe(): Promise<ProbeResult> {
-    return this.client.probe();
+  probe(options?: { light?: boolean }): Promise<ProbeResult> {
+    return this.client.probe(options);
   }
 }

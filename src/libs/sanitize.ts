@@ -112,6 +112,13 @@ export function sanitizeRichHtml(html: string): string {
       element.removeAttribute("style");
     }
   }
+  // 为表格的直接 div 容器补标 lv-table-scroll-wrap，免除 CSS 父选择器查找
+  for (const table of Array.from(doc.querySelectorAll("table"))) {
+    const parent = table.parentElement;
+    if (parent && parent.tagName === "DIV") {
+      parent.classList.add("lv-table-scroll-wrap");
+    }
+  }
   return doc.body.innerHTML;
 }
 

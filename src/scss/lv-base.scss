@@ -28,7 +28,7 @@
   .lv-exam-root,
   .lv-exam-dialog,
   .lv-exam-mobile-dialog,
-  .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+  .lv-exam-dialog-host
 ) {
   ::-webkit-scrollbar {
     width: 6px;
@@ -123,7 +123,7 @@
   .lv-exam-mobile-dialog,
   .lv-exam-mobile-dialog-host,
   .lv-exam-exit-dialog,
-  .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+  .lv-exam-dialog-host
 ) {
 
 /* —— 卡片（static / hover 抬升 / 沉浸浮层）
@@ -930,7 +930,7 @@ details summary {
 
   .table,
   [data-type="NodeTable"],
-  div:has(> table) {
+  .lv-table-scroll-wrap {
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -1598,7 +1598,7 @@ input[type="range"] {
     .lv-exam-mobile-dialog,
     .lv-exam-mobile-dialog-host,
     .lv-exam-exit-dialog,
-    .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+    .lv-exam-dialog-host
   ) {
     --lv-accent: Highlight;
     --lv-accent-hi: Highlight;
@@ -1756,7 +1756,7 @@ input[type="range"] {
     .lv-exam-mobile-dialog,
     .lv-exam-mobile-dialog-host,
     .lv-exam-exit-dialog,
-    .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+    .lv-exam-dialog-host
   ) {
     --lv-border: color-mix(in srgb, var(--lv-text) 45%, transparent);
     --lv-ctl-border: var(--lv-text);
@@ -1810,7 +1810,7 @@ input[type="range"] {
   .lv-exam-mobile-dialog,
   .lv-exam-mobile-dialog-host,
   .lv-exam-exit-dialog,
-  .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+  .lv-exam-dialog-host
 ) {
 /* —— 命令面板（规范 v6 §5.2：⌘K 全局命令；键盘优先） —— */
 .lv-palette-overlay {
@@ -2311,7 +2311,7 @@ input[type="range"] {
     display: none !important;
   }
 
-  .lv-studio-nav + .lv-row:has(.lv-mobile-back):not(:has(.lv-btn--primary)) {
+  .lv-studio-nav + .lv-row.lv-studio-crumb-row {
     display: none !important;
   }
 
@@ -2671,7 +2671,7 @@ input[type="range"] {
     .lv-exam-mobile-dialog,
     .lv-exam-mobile-dialog-host,
     .lv-exam-exit-dialog,
-    .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+    .lv-exam-dialog-host
   ) {
     button.lv-chip,
     .lv-chip[role="button"],
@@ -2706,7 +2706,7 @@ input[type="range"] {
     .lv-exam-mobile-dialog,
     .lv-exam-mobile-dialog-host,
     .lv-exam-exit-dialog,
-    .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+    .lv-exam-dialog-host
   ) {
     &,
     &::before,
@@ -2764,7 +2764,7 @@ input[type="range"] {
 .lv-exam-mobile-dialog,
 .lv-exam-mobile-dialog-host,
 .lv-exam-exit-dialog,
-.b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control) {
+.lv-exam-dialog-host {
   --b3-theme-primary: var(--lv-accent);
   --b3-theme-on-primary: var(--lv-on-accent);
   --b3-theme-primary-light: var(--lv-accent-soft);

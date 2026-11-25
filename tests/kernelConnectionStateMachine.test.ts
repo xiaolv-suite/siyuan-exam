@@ -99,20 +99,52 @@ describe("ExamApp 内核断线与恢复状态机 (KernelConnectionStateMachine)"
     expect(events[0]).toEqual({ online: true });
   });
 
-  it("后台重探定时器触发探测成功时，自动翻转回在线并清空旧错误与定时器", async () => {
+  it("后台重探定时器退避至 60s 触发探测成功时，自动翻转回在线并清空旧错误与定时器", async () => {
     // 1. 离线
     app.setKernelError(new KernelError("retryable", "/api/query/sql", "内核离线", null, undefined, "network"));
     expect(app.kernelOnline).toBe(false);
     probeMock.mockClear();
 
-    // 2. 快进 30s 触发重探
+    // 2. 30s 内不提前重探
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(probeMock).toHaveBeenCalled();
+    expect(probeMock).not.toHaveBeenCalled();
 
-    // 3. 验证已自愈恢复在线
+    // 3. 快进至 60s 触发重探（light 模式）
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(probeMock).toHaveBeenCalledWith({ light: true });
+
+    // 4. 验证已自愈恢复在线
     expect(app.kernelOnline).toBe(true);
     expect(app.lastKernelError).toBeNull();
     expect((app.lifecycle as any).offlineProbeTimer).toBeNull();
+  });
+
+  it("后台重探具备 document.hidden 门控与单飞防叠加", async () => {
+    let resolveProbe!: (v: any) => void;
+    probeMock.mockImplementation(() => new Promise((r) => { resolveProbe = r; }));
+
+    app.setKernelError(new KernelError("retryable", "/api/query/sql", "内核离线", null, undefined, "network"));
+    probeMock.mockClear();
+
+    const origHidden = Object.getOwnPropertyDescriptor(document, "hidden");
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    try {
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(probeMock).not.toHaveBeenCalled();
+    } finally {
+      if (origHidden) Object.defineProperty(document, "hidden", origHidden);
+      else delete (document as any).hidden;
+    }
+
+    // 页面可见后第 1 个 60s 发起单飞请求，第 2 个 60s 在未返回时不叠加并发
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(probeMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(probeMock).toHaveBeenCalledTimes(1);
+
+    resolveProbe({ kernelOk: true, version: "3.8.8", md2html: true, query: true, riff: true });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(app.kernelOnline).toBe(true);
   });
 
   it("stopOfflineReprobe 正确排空定时器引用", () => {

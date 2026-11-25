@@ -70,7 +70,12 @@
         if (target && target.isConnected) {
           target.focus();
         } else {
-          const fallback = document.querySelector<HTMLElement>('button[aria-label*="题库管理"], .lv-topbar button:has(.lv-topbar-btn-label)');
+          const fallback =
+            document.querySelector<HTMLElement>('button[aria-label*="题库管理"]') ??
+            Array.from(document.querySelectorAll<HTMLElement>('.lv-topbar button')).find((btn) =>
+              Boolean(btn.querySelector('.lv-topbar-btn-label')),
+            ) ??
+            null;
           fallback?.focus();
         }
       };

@@ -7,6 +7,10 @@ export function scheduleTier2Load(plugin: PluginHost): void {
     plugin.tier2ScheduledTimer = undefined;
     plugin.tier2IdleId = undefined;
     if (plugin.isUnloaded || plugin.tier2Ready) return;
+    if (typeof document !== "undefined" && document.hidden) {
+      scheduleTier2Load(plugin);
+      return;
+    }
     void ensureTier2Loaded(plugin).catch((err) => {
       console.warn(`[LvExam] Background Tier 2 load failed: ${err instanceof Error ? err.message : String(err)}`);
     });
@@ -15,14 +19,18 @@ export function scheduleTier2Load(plugin: PluginHost): void {
   plugin.tier2ScheduledTimer = setTimeout(() => {
     plugin.tier2ScheduledTimer = undefined;
     if (plugin.isUnloaded || plugin.tier2Ready) return;
+    if (typeof document !== "undefined" && document.hidden) {
+      scheduleTier2Load(plugin);
+      return;
+    }
     if (typeof window !== "undefined" && typeof (window as any).requestIdleCallback === "function") {
       try {
-        plugin.tier2IdleId = (window as any).requestIdleCallback(() => trigger(), { timeout: 2000 });
+        plugin.tier2IdleId = (window as any).requestIdleCallback(() => trigger(), { timeout: 5000 });
         return;
       } catch { /* ignore and fallback */ }
     }
-    plugin.tier2ScheduledTimer = setTimeout(trigger, 120);
-  }, 1500);
+    plugin.tier2ScheduledTimer = setTimeout(trigger, 200);
+  }, 15_000);
 }
 
 export function cancelTier2Schedule(plugin: PluginHost): void {
@@ -48,7 +56,8 @@ export function ensureTier2Loaded(plugin: PluginHost): Promise<void> {
   if (plugin.tier2Ready) return Promise.resolve();
   if (plugin.tier2LoadingPromise) return plugin.tier2LoadingPromise;
   cancelTier2Schedule(plugin);
-  const flight = (async () => {
+  let flight: Promise<void> | undefined;
+  flight = (async () => {
     try {
       if (!plugin.examApp && !plugin.isUnloaded) {
         await plugin.onLayoutReady();
@@ -62,7 +71,7 @@ export function ensureTier2Loaded(plugin: PluginHost): Promise<void> {
       plugin.tier2Ready = false;
       throw err;
     } finally {
-      if (plugin.tier2LoadingPromise === flight) {
+      if (flight && plugin.tier2LoadingPromise === flight) {
         plugin.tier2LoadingPromise = undefined;
       }
     }

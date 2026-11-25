@@ -42,6 +42,8 @@ export class AppLifecycleService {
     }
   }
   private offlineProbeTimer: ReturnType<typeof setInterval> | null = null;
+  private offlineProbeInFlight = false;
+  private deferredProbePending = false;
 
   constructor(private app: AppHost) {}
 
@@ -73,13 +75,18 @@ export class AppLifecycleService {
   startOfflineReprobe(): void {
     if (this.offlineProbeTimer) return;
     this.offlineProbeTimer = setInterval(() => {
-      void this.app.bridge.probe().then((probe: any) => {
+      if (this.app.isUnloaded || this.kernelOnline || this.offlineProbeInFlight) return;
+      if (typeof document !== "undefined" && document.hidden) return;
+      this.offlineProbeInFlight = true;
+      void this.app.bridge.probe({ light: true }).then((probe: any) => {
         if (probe?.kernelOk) {
           this.setKernelOnline(true);
           this.app.invalidate?.();
         }
-      }).catch(() => undefined);
-    }, 30_000);
+      }).catch(() => undefined).finally(() => {
+        this.offlineProbeInFlight = false;
+      });
+    }, 60_000);
   }
 
   stopOfflineReprobe(): void {
@@ -87,19 +94,25 @@ export class AppLifecycleService {
       clearInterval(this.offlineProbeTimer);
       this.offlineProbeTimer = null;
     }
+    this.offlineProbeInFlight = false;
   }
 
   async init(deviceId?: string, options?: { deferTier2?: boolean }): Promise<void> {
     this.deviceId = deviceId;
+    const isDeferred = Boolean(options?.deferTier2);
     try {
-      const probe = await this.app.bridge.probe();
+      const probe = await this.app.bridge.probe(isDeferred ? { light: true } : undefined);
       this.kernelOnline = probe.kernelOk;
+      this.deferredProbePending = isDeferred && probe.kernelOk;
       this.lastKernelError = probe.kernelOk ? null : new KernelError("retryable", "probe", "内核不可达");
       this.probeMessage = probe.kernelOk
-        ? `内核 ${probe.version} · md2html ${probe.md2html ? "✓" : "✗"} · SQL ${probe.query ? "✓" : "✗"} · riff ${probe.riff ? "✓" : "✗"}`
+        ? (isDeferred
+            ? `内核 ${probe.version} · 按需探测`
+            : `内核 ${probe.version} · md2html ${probe.md2html ? "✓" : "✗"} · SQL ${probe.query ? "✓" : "✗"} · riff ${probe.riff ? "✓" : "✗"}`)
         : "内核不可达：将显示离线降级界面";
     } catch (e) {
       this.kernelOnline = false;
+      this.deferredProbePending = false;
       this.lastKernelError = new KernelError("retryable", "probe", String(e));
       this.probeMessage = "内核不可达：离线降级";
     }
@@ -119,6 +132,10 @@ export class AppLifecycleService {
       this.tier2ScheduledTimer = undefined;
       this.tier2IdleId = undefined;
       if (this.app.isUnloaded || this.tier2Ready) return;
+      if (typeof document !== "undefined" && document.hidden) {
+        this.scheduleTier2Load();
+        return;
+      }
       void this.ensureTier2Loaded().catch((err) => {
         console.warn(`[LvExam] Background Tier 2 load failed: ${err instanceof Error ? err.message : String(err)}`);
       });
@@ -127,14 +144,18 @@ export class AppLifecycleService {
     this.tier2ScheduledTimer = setTimeout(() => {
       this.tier2ScheduledTimer = undefined;
       if (this.app.isUnloaded || this.tier2Ready) return;
+      if (typeof document !== "undefined" && document.hidden) {
+        this.scheduleTier2Load();
+        return;
+      }
       if (typeof window !== "undefined" && typeof (window as any).requestIdleCallback === "function") {
         try {
-          this.tier2IdleId = (window as any).requestIdleCallback(() => trigger(), { timeout: 2000 });
+          this.tier2IdleId = (window as any).requestIdleCallback(() => trigger(), { timeout: 5000 });
           return;
         } catch { /* ignore */ }
       }
-      this.tier2ScheduledTimer = setTimeout(trigger, 120);
-    }, 1500);
+      this.tier2ScheduledTimer = setTimeout(trigger, 200);
+    }, 15_000);
   }
 
   cancelTier2Schedule(): void {
@@ -156,11 +177,12 @@ export class AppLifecycleService {
     if (this.tier2Ready) return Promise.resolve();
     if (this.tier2LoadingPromise) return this.tier2LoadingPromise;
     this.cancelTier2Schedule();
-    const flight = (async () => {
+    let flight: Promise<void> | undefined;
+    flight = (async () => {
       try {
         await this.loadTier2Storage();
       } finally {
-        if (this.tier2LoadingPromise === flight) {
+        if (flight && this.tier2LoadingPromise === flight) {
           this.tier2LoadingPromise = undefined;
         }
       }
@@ -311,6 +333,13 @@ export class AppLifecycleService {
       }
 
       this.tier2Ready = true;
+      if (this.deferredProbePending && this.kernelOnline && typeof this.app.bridge?.probe === "function") {
+        this.deferredProbePending = false;
+        void this.app.bridge.probe().then((probe) => {
+          if (this.app.isUnloaded || !probe?.kernelOk) return;
+          this.probeMessage = `内核 ${probe.version} · md2html ${probe.md2html ? "✓" : "✗"} · SQL ${probe.query ? "✓" : "✗"} · riff ${probe.riff ? "✓" : "✗"}`;
+        }).catch(() => undefined);
+      }
       safePerfMark("siyuan-exam-tier2-end");
       safePerfMeasure("siyuan-exam-tier2-load", "siyuan-exam-tier2-start", "siyuan-exam-tier2-end");
       this.app.invalidate();

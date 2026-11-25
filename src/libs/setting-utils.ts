@@ -8,8 +8,6 @@
  */
 
 import { Plugin, Setting } from "siyuan";
-// DL2 阶段0：生态统一「外观与动效」偏好分组（庆祝/吉祥物/光效可关）
-import { mountLvUiPrefsSection } from "./lv-ui-prefs";
 import { ensureLegacyAiKeyMigratedForSave } from "../ai/secrets";
 
 /**
@@ -208,25 +206,35 @@ export class SettingUtils {
         }
       },
     });
-    // DL2 阶段0：生态「外观与动效」偏好分组（custom 项懒构建 DOM，不落盘、不影响 load/save）。
-    // 注意：位于 items 首位；任何按序号取项的消费方应按 key 或取末项，不要假设 items[0]。
-    this.addItem({
-      title: "[外观与动效] 庆祝 / 吉祥物 / 光效",
-      description: "庆祝动画、吉祥物与装饰光效统一由生态偏好管理，对本机全部小驴插件生效。",
-      type: "custom",
-      key: "lvUiPrefsSection",
-      value: undefined,
-      direction: "column",
-      createElement: () => {
-        const el = mountLvUiPrefsSection(document.createElement("div"));
-        // 避免与 SettingUtils 行标题 [外观与动效] 及描述重复呈现两套标题与说明
-        el.querySelector(".lv-uipref__title")?.remove();
-        el.querySelector(".lv-uipref__hint")?.remove();
-        return el;
-      },
-      getEleVal: () => undefined,
-      setEleVal: () => undefined,
-    });
+  }
+
+  /** 为思源原生 Setting 弹窗根节点显式挂载作用域类，免除 CSS 父选择器查找 */
+  markSettingDialogHost(hintElement?: HTMLElement): void {
+    const tryMark = (el: unknown): boolean => {
+      if (!(el instanceof HTMLElement)) return false;
+      const dialogEl = el.closest?.(".b3-dialog");
+      if (dialogEl instanceof HTMLElement) {
+        dialogEl.classList.add("lv-exam-dialog-host", "lv-exam-setting-dialog");
+        return true;
+      }
+      return false;
+    };
+    if (tryMark(hintElement)) return;
+    for (const el of this.elements.values()) {
+      if (tryMark(el)) return;
+    }
+  }
+
+  private scheduleSettingDialogHostMark(element: HTMLElement): void {
+    this.markSettingDialogHost(element);
+    if (typeof queueMicrotask === "function") {
+      queueMicrotask(() => this.markSettingDialogHost(element));
+    }
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => this.markSettingDialogHost(element));
+    } else {
+      setTimeout(() => this.markSettingDialogHost(element), 0);
+    }
   }
 
   async load() {
@@ -397,7 +405,10 @@ export class SettingUtils {
         createActionElement: () => {
           this.updateElementFromValue(item.key);
           const element = this.getElement(item.key);
-          if (element instanceof HTMLElement) this.decorateSettingGroup(element, item);
+          if (element instanceof HTMLElement) {
+            this.decorateSettingGroup(element, item);
+            this.scheduleSettingDialogHostMark(element);
+          }
           return element;
         },
       });
@@ -411,7 +422,10 @@ export class SettingUtils {
           const element = item.createElement(val);
           element?.classList?.add("lv-exam-setting-control");
           if (element?.dataset) element.dataset.examKey = item.key;
-          if (element instanceof HTMLElement) this.decorateSettingGroup(element, item);
+          if (element instanceof HTMLElement) {
+            this.decorateSettingGroup(element, item);
+            this.scheduleSettingDialogHostMark(element);
+          }
           this.elements.set(item.key, element);
           return element;
         },

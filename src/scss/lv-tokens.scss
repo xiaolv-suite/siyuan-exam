@@ -13,7 +13,7 @@
   .lv-exam-mobile-dialog,
   .lv-exam-mobile-dialog-host,
   .lv-exam-exit-dialog,
-  .b3-dialog:has(.lv-exam-dialog, .lv-exam-exit-dialog, .lv-exam-setting-control)
+  .lv-exam-dialog-host
 ) {
   /* Restrained doc#22 v2 palette primitives. Components consume the scoped --lv-* aliases;
      keeping these values here lets the visual language stay calm, readable, and stable across

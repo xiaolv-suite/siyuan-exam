@@ -324,6 +324,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
   openSetting(): void {
     void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openSetting ensureTier2Loaded catch:", err));
     this.setting?.open(this.displayName || manifest.displayName?.["zh-CN"] || "小驴考试");
+    this.settingUtils?.markSettingDialogHost?.();
   }
 
   openTabByType(type: string, icon: string, title: string): boolean {

@@ -740,7 +740,7 @@
   .lv-week-count { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--lv-r-2, 10px); background: var(--lv-surface-2); color: var(--lv-text-3); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; transition: transform var(--lv-dur-micro) ease, background var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, opacity var(--lv-dur-micro) ease; }
   .lv-week-count.has-attempts { background: var(--lv-data-accent); color: var(--lv-on-data, #fff); }
   .lv-week-day.is-today .lv-week-count { box-shadow: 0 0 0 1.5px var(--lv-accent); }
-  .lv-week-day.is-today:not(:has(.has-attempts)) .lv-week-count { background: var(--lv-accent-soft); color: var(--lv-accent); }
+  .lv-week-day.is-today .lv-week-count:not(.has-attempts) { background: var(--lv-accent-soft); color: var(--lv-accent); }
   .lv-week-day-label.today-text { color: var(--lv-accent); font-weight: 700; }
   .lv-week-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--lv-text-3); }
   @container lv-exam (max-width: 960px) { .lv-entry-overview { grid-template-columns: minmax(0, 1fr); } }

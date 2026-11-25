@@ -18,6 +18,14 @@ function resolveSafeDialogWidth(w?: string): string | undefined {
   return `min(${w}, 94vw)`;
 }
 
+function markExamDialogHost(dialogElement: HTMLElement | null | undefined, extraHostClasses: string[] = []): void {
+  if (!dialogElement) return;
+  const host = dialogElement.classList?.contains("b3-dialog")
+    ? dialogElement
+    : (dialogElement.querySelector<HTMLElement>(".b3-dialog") ?? dialogElement);
+  host.classList.add("lv-exam-dialog-host", ...extraHostClasses);
+}
+
 export const inputDialog = (args: {
   title: string;
   placeholder?: string;
@@ -54,6 +62,7 @@ export const inputDialog = (args: {
       }
     },
   });
+  markExamDialogHost(dialog.element);
   const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
   container?.classList.add("lv-exam-dialog");
   unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
@@ -143,6 +152,8 @@ export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () 
       else if (cancel) cancel(target);
     },
   });
+  const extraHostClasses = dialogClass === "lv-exam-exit-dialog" ? ["lv-exam-exit-dialog-host"] : [];
+  markExamDialogHost(dialog.element, extraHostClasses);
   const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
   container?.classList.add("lv-exam-dialog");
   if (dialogClass) {
@@ -244,6 +255,7 @@ export const simpleDialog = (args: {
       args.callback?.();
     },
   });
+  markExamDialogHost(dialog.element);
   const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
   container?.classList.add("lv-exam-dialog");
   unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
