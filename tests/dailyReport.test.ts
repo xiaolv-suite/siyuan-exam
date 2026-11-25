@@ -167,4 +167,223 @@ describe("今日战报", () => {
     expect(scoreAttrsCall?.payload?.attrs?.["custom-lifelog-type"]).toBe("模拟考成绩");
     expect(scoreAttrsCall?.payload?.attrs?.["custom-lv-event-id"]).toBeTruthy();
   });
+
+  it("存在区外旧版战报时，不更新区外旧块、保留区外旧块，而在折叠区内新建带完整 LifeLog 属性的战报", async () => {
+    const calls: { endpoint: string; payload: any }[] = [];
+    const now = new Date(2026, 10, 26, 11, 0).getTime();
+    let inZoneCreated = false;
+
+    const transport: KernelTransport = {
+      post: async (endpoint, payload: any) => {
+        calls.push({ endpoint, payload });
+        if (endpoint === "/api/notebook/lsNotebooks") {
+          return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
+        }
+        if (endpoint === "/api/filetree/createDailyNote") {
+          return { code: 0, msg: "", data: { id: "daily-doc-legacy" } };
+        }
+        if (endpoint === "/api/block/getChildBlocks") {
+          const children = [
+            {
+              id: "old-outside-report",
+              type: "s",
+              content: "旧版区外战报",
+              ial: '{: id="old-outside-report" custom-exam-report="1" custom-exam-report-date="2026-11-26" custom-exam-bank="bank-legacy"}',
+            },
+            {
+              id: "zone-h4",
+              type: "h",
+              subtype: "h4",
+              content: "🐴 小驴记录",
+              ial: '{: id="zone-h4" custom-lv-diary-zone="1" fold="1"}',
+            },
+            { id: "zone-other-item", type: "p", content: "已有其他记录" },
+            ...(inZoneCreated
+              ? [
+                  {
+                    id: "in-zone-report-1",
+                    type: "s",
+                    content: "区内新战报",
+                    ial: '{: id="in-zone-report-1" custom-exam-report="1" custom-exam-report-date="2026-11-26" custom-exam-bank="bank-legacy"}',
+                  },
+                ]
+              : []),
+            { id: "manual-tail", type: "h", subtype: "h2", content: "用户后续章节" },
+          ];
+          return { code: 0, msg: "", data: children };
+        }
+        if (endpoint === "/api/attr/getBlockAttrs") {
+          return { code: 0, msg: "", data: { "custom-lv-diary-zone": "1", fold: "1" } };
+        }
+        if (endpoint === "/api/query/sql") {
+          return {
+            code: 0,
+            msg: "",
+            data: inZoneCreated
+              ? [{ id: "old-outside-report" }, { id: "in-zone-report-1" }]
+              : [{ id: "old-outside-report" }],
+          };
+        }
+        if (endpoint === "/api/block/insertBlock") {
+          inZoneCreated = true;
+          return { code: 0, msg: "", data: [{ doOperations: [{ id: "in-zone-report-1" }] }] };
+        }
+        if (endpoint === "/api/block/updateBlock") {
+          return { code: 0, msg: "", data: null };
+        }
+        if (endpoint === "/api/attr/setBlockAttrs") {
+          return { code: 0, msg: "", data: null };
+        }
+        return { code: 0, msg: "", data: null };
+      },
+    };
+
+    const client = new KernelApiClient(transport);
+    const bridge = new HostBridge(client);
+    const app = new ExamApp({ client, bridge, storage: new MemoryStorage(), now: () => now });
+    app.kernelOnline = true;
+    app.listBanks = () => [{ id: "bank-legacy", name: "旧版题库", createdAt: now }];
+    await app.attempts.load("test-device");
+    app.attempts.append({ qid: "q-1", kind: "practice", mode: "quick", verdict: "correct", myAnswer: "A", sessionId: "s" });
+
+    // 1. 仅有区外旧块时：不 update/delete 区外旧块，而在折叠区内新建战报并写入完整 LifeLog 属性
+    const docId = await app.writeDailyReport("bank-legacy", "旧版题库");
+    expect(docId).toBe("daily-doc-legacy");
+
+    const updateOutsideCalls = calls.filter(
+      (c) => c.endpoint === "/api/block/updateBlock" && c.payload?.id === "old-outside-report",
+    );
+    expect(updateOutsideCalls).toHaveLength(0);
+    const deleteCalls = calls.filter(
+      (c) => c.endpoint === "/api/block/deleteBlock" || c.endpoint === "/api/block/removeBlock",
+    );
+    expect(deleteCalls).toHaveLength(0);
+
+    const insertCall = calls.find((c) => c.endpoint === "/api/block/insertBlock");
+    expect(insertCall?.payload?.parentID).toBe("daily-doc-legacy");
+    expect(insertCall?.payload?.previousID).toBe("zone-other-item");
+
+    const attrsCall = calls.find(
+      (c) => c.endpoint === "/api/attr/setBlockAttrs" && c.payload?.id === "in-zone-report-1",
+    );
+    expect(attrsCall?.payload?.attrs?.["custom-lv-lifelog"]).toBe("1");
+    expect(attrsCall?.payload?.attrs?.["custom-lv-source"]).toBe("siyuan-exam");
+    expect(attrsCall?.payload?.attrs?.["custom-lv-module"]).toBe("daily-report");
+    expect(attrsCall?.payload?.attrs?.["custom-exam-report"]).toBe("1");
+    expect(attrsCall?.payload?.attrs?.["custom-exam-report-date"]).toBe("2026-11-26");
+    expect(attrsCall?.payload?.attrs?.["custom-exam-bank"]).toBe("bank-legacy");
+
+    // 2. 重启新实例后同时存在区外旧块与区内块：仅原地更新区内块 in-zone-report-1，绝不碰 old-outside-report
+    calls.length = 0;
+    const appRestarted = new ExamApp({ client, bridge, storage: new MemoryStorage(), now: () => now });
+    appRestarted.kernelOnline = true;
+    appRestarted.listBanks = () => [{ id: "bank-legacy", name: "旧版题库", createdAt: now }];
+    await appRestarted.attempts.load("test-device");
+    await appRestarted.writeDailyReport("bank-legacy", "旧版题库");
+
+    const updatesAfterRestart = calls.filter((c) => c.endpoint === "/api/block/updateBlock");
+    expect(updatesAfterRestart).toHaveLength(1);
+    expect(updatesAfterRestart[0]?.payload?.id).toBe("in-zone-report-1");
+    expect(calls.some((c) => c.endpoint === "/api/block/insertBlock")).toBe(false);
+  });
+
+  it("setBlockAttrs 返回失败时不静默吞错（原地更新与区内新建均显式抛出）", async () => {
+    const now = new Date(2026, 10, 26, 12, 0).getTime();
+
+    // Case A: 原地更新区内已有战报时 setBlockAttrs 返回 code: -1 -> 不静默吞错、不重复新建
+    const callsA: { endpoint: string; payload: any }[] = [];
+    const clientA = new KernelApiClient({
+      post: async (endpoint, payload: any) => {
+        callsA.push({ endpoint, payload });
+        if (endpoint === "/api/notebook/lsNotebooks") {
+          return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
+        }
+        if (endpoint === "/api/filetree/createDailyNote") {
+          return { code: 0, msg: "", data: { id: "daily-doc-err-a" } };
+        }
+        if (endpoint === "/api/block/getChildBlocks") {
+          return {
+            code: 0,
+            msg: "",
+            data: [
+              {
+                id: "zone-h4",
+                type: "h",
+                subtype: "h4",
+                content: "🐴 小驴记录",
+                ial: '{: id="zone-h4" custom-lv-diary-zone="1" fold="1"}',
+              },
+              {
+                id: "in-zone-existing",
+                type: "s",
+                content: "已有区内战报",
+                ial: '{: id="in-zone-existing" custom-exam-report="1" custom-exam-report-date="2026-11-26" custom-exam-bank="bank-err"}',
+              },
+            ],
+          };
+        }
+        if (endpoint === "/api/attr/getBlockAttrs") {
+          return { code: 0, msg: "", data: { "custom-lv-diary-zone": "1", fold: "1" } };
+        }
+        if (endpoint === "/api/block/updateBlock") {
+          return { code: 0, msg: "", data: null };
+        }
+        if (endpoint === "/api/attr/setBlockAttrs") {
+          return { code: -1, msg: "attr write denied", data: null };
+        }
+        return { code: 0, msg: "", data: null };
+      },
+    });
+    const appA = new ExamApp({ client: clientA, bridge: new HostBridge(clientA), storage: new MemoryStorage(), now: () => now });
+    appA.kernelOnline = true;
+    appA.listBanks = () => [{ id: "bank-err", name: "报错库A", createdAt: now }];
+    await appA.attempts.load("test-device");
+
+    await expect(appA.writeDailyReport("bank-err", "报错库A")).rejects.toThrow(/attr write denied/);
+    expect(callsA.some((c) => c.endpoint === "/api/block/updateBlock" && c.payload?.id === "in-zone-existing")).toBe(true);
+    expect(callsA.some((c) => c.endpoint === "/api/block/insertBlock")).toBe(false);
+
+    // Case B: 区内新建战报时 setBlockAttrs 返回失败 -> 同样不静默吞错
+    const clientB = new KernelApiClient({
+      post: async (endpoint) => {
+        if (endpoint === "/api/notebook/lsNotebooks") {
+          return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
+        }
+        if (endpoint === "/api/filetree/createDailyNote") {
+          return { code: 0, msg: "", data: { id: "daily-doc-err-b" } };
+        }
+        if (endpoint === "/api/block/getChildBlocks") {
+          return {
+            code: 0,
+            msg: "",
+            data: [
+              {
+                id: "zone-h4",
+                type: "h",
+                subtype: "h4",
+                content: "🐴 小驴记录",
+                ial: '{: id="zone-h4" custom-lv-diary-zone="1" fold="1"}',
+              },
+            ],
+          };
+        }
+        if (endpoint === "/api/attr/getBlockAttrs") {
+          return { code: 0, msg: "", data: { "custom-lv-diary-zone": "1", fold: "1" } };
+        }
+        if (endpoint === "/api/block/insertBlock") {
+          return { code: 0, msg: "", data: [{ doOperations: [{ id: "new-in-zone-err" }] }] };
+        }
+        if (endpoint === "/api/attr/setBlockAttrs") {
+          return { code: -1, msg: "lifelog attrs write failed", data: null };
+        }
+        return { code: 0, msg: "", data: null };
+      },
+    });
+    const appB = new ExamApp({ client: clientB, bridge: new HostBridge(clientB), storage: new MemoryStorage(), now: () => now });
+    appB.kernelOnline = true;
+    appB.listBanks = () => [{ id: "bank-err-b", name: "报错库B", createdAt: now }];
+    await appB.attempts.load("test-device");
+
+    await expect(appB.writeDailyReport("bank-err-b", "报错库B")).rejects.toThrow(/lifelog attrs write failed/);
+  });
 });

@@ -615,7 +615,10 @@ export class KernelApiClient implements IHostBridge {
   }
 
   async setBlockAttrs(blockId: string, attrs: Record<string, string>): Promise<void> {
-    await this.writePost("/api/attr/setBlockAttrs", { id: blockId, attrs });
+    const r = await this.writePost("/api/attr/setBlockAttrs", { id: blockId, attrs });
+    if (r && typeof r.code === "number" && r.code !== 0) {
+      throw new KernelError("fatal", "/api/attr/setBlockAttrs", r.msg || `code ${r.code}`, undefined, r.code);
+    }
   }
 
   canRawPost(): boolean {

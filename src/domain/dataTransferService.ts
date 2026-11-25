@@ -30,7 +30,12 @@ import {
 import { withSessionCheckinLock } from "../libs/session-checkin-lock";
 import { replay } from "../core/replayer";
 import { reportDateKey, reportWindowStart } from "../core/reportWindow";
-import { attachLifeLogAttrsToBlock, writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
+import {
+  attachLifeLogAttrsToBlock,
+  findXiaolvDiaryZoneChildren,
+  parseDiaryZoneBlockIal,
+  writeInsideXiaolvDiaryZone,
+} from "./diaryZoneWriter";
 
 export const KNOWN_STORAGE_KEYS = [
   "banks",
@@ -429,7 +434,47 @@ export class DataTransferDomainService {
     const writeOrUpdateReportBlock = async (docId: string, useDiaryZone: boolean) => {
       const reportKey = `${docId}\0${ymd}\0${bankId}`;
       let existingBlockId = this.dailyReportBlockIds.get(reportKey);
-      if (!existingBlockId && typeof this.app.bridge.querySql === "function") {
+      if (useDiaryZone) {
+        const zoneChildren = await findXiaolvDiaryZoneChildren(this.app.bridge, docId);
+        if (zoneChildren !== null) {
+          const zoneIds = new Set(zoneChildren.map((c) => c.id));
+          if (existingBlockId && !zoneIds.has(existingBlockId)) {
+            existingBlockId = undefined;
+            this.dailyReportBlockIds.delete(reportKey);
+          }
+          if (!existingBlockId) {
+            const matchedInZone = zoneChildren.find((ch) => {
+              const attrs = parseDiaryZoneBlockIal(ch.ial);
+              return attrs["custom-exam-report-date"] === ymd && attrs["custom-exam-bank"] === bankId;
+            });
+            if (matchedInZone?.id) {
+              existingBlockId = matchedInZone.id;
+              this.dailyReportBlockIds.set(reportKey, existingBlockId);
+            } else if (zoneIds.size > 0 && typeof this.app.bridge.querySql === "function") {
+              try {
+                const safeDocId = docId.replace(/'/g, "''");
+                const safeYmd = ymd.replace(/'/g, "''");
+                const safeBankId = bankId.replace(/'/g, "''");
+                const rows = await this.app.bridge.querySql(
+                  `SELECT id FROM blocks WHERE root_id = '${safeDocId}' AND instr(ial, 'custom-exam-report-date="${safeYmd}"') > 0 AND instr(ial, 'custom-exam-bank="${safeBankId}"') > 0 ORDER BY updated DESC, id DESC LIMIT 50`
+                );
+                if (Array.isArray(rows)) {
+                  const inZoneRow = rows.find((r) => r?.id && zoneIds.has(String(r.id)));
+                  if (inZoneRow?.id) {
+                    existingBlockId = String(inZoneRow.id);
+                    this.dailyReportBlockIds.set(reportKey, existingBlockId);
+                  }
+                }
+              } catch {
+                /* 忽略查询异常 */
+              }
+            }
+          }
+        } else {
+          // 无 getChildBlocks 能力（精简单测桩）时，禁止盲信可能位于区外的 SQL 命中
+          existingBlockId = undefined;
+        }
+      } else if (!existingBlockId && typeof this.app.bridge.querySql === "function") {
         try {
           const safeDocId = docId.replace(/'/g, "''");
           const safeYmd = ymd.replace(/'/g, "''");
@@ -446,14 +491,18 @@ export class DataTransferDomainService {
         }
       }
       if (existingBlockId && typeof this.app.bridge.updateBlock === "function") {
+        let updated = false;
         try {
-          await this.app.saves.run(`daily-report/${ymd}`, () => this.app.bridge.updateBlock(existingBlockId, md));
-          if (useDiaryZone) {
-            await attachLifeLogAttrsToBlock(this.app.bridge, existingBlockId, { ...lifeLogBase, refDocId: docId }).catch(() => {});
-          }
-          return;
+          await this.app.saves.run(`daily-report/${ymd}`, () => this.app.bridge.updateBlock(existingBlockId!, md));
+          updated = true;
         } catch {
           this.dailyReportBlockIds.delete(reportKey);
+        }
+        if (updated) {
+          if (useDiaryZone) {
+            await attachLifeLogAttrsToBlock(this.app.bridge, existingBlockId, { ...lifeLogBase, refDocId: docId });
+          }
+          return;
         }
       }
       let newBlockId = "";

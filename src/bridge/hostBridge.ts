@@ -77,6 +77,13 @@ export class HostBridge implements IHostBridge {
     if (typeof (this.client as unknown as { setBlockAttrs?: unknown }).setBlockAttrs === "function") {
       return (this.client as unknown as { setBlockAttrs: (id: string, a: Record<string, string>) => Promise<void> }).setBlockAttrs(blockId, attrs);
     }
+    if (this.canRawPost()) {
+      return this.rawPost("/api/attr/setBlockAttrs", { id: blockId, attrs }).then((r) => {
+        if (r && typeof r.code === "number" && r.code !== 0) {
+          throw new Error(r.msg || `setBlockAttrs failed with code ${r.code}`);
+        }
+      });
+    }
     return Promise.resolve();
   }
 

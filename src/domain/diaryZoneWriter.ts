@@ -2,8 +2,29 @@ import type { IHostBridge } from "../kernel/client";
 import {
   buildXiaolvLifeLogAttrs,
   ensureXiaolvDiaryZone,
+  XIAOLV_DIARY_ZONE_ATTR,
   type XiaolvLifeLogEntry,
 } from "../libs/lv-notice-kit";
+
+export interface DiaryZoneChildBlock {
+  id: string;
+  type?: string;
+  subtype?: string;
+  subType?: string;
+  content?: string;
+  markdown?: string;
+  ial?: unknown;
+}
+
+function assertKernelOk(res: unknown, context: string): void {
+  if (res && typeof res === "object" && "code" in res) {
+    const code = (res as { code?: unknown }).code;
+    if (typeof code === "number" && code !== 0) {
+      const msg = (res as { msg?: unknown }).msg;
+      throw new Error(`[DIARY-ZONE-API] ${context} failed: ${msg ? String(msg) : `code ${code}`}`);
+    }
+  }
+}
 
 async function fallbackBrowserKernelPost(
   endpoint: string,
@@ -14,7 +35,9 @@ async function fallbackBrowserKernelPost(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload ?? {}),
   });
-  return (await res.json()) as { code: number; msg?: string; data?: unknown };
+  const json = (await res.json()) as { code: number; msg?: string; data?: unknown };
+  assertKernelOk(json, endpoint);
+  return json;
 }
 
 function hasBridgeRawPost(bridge: IHostBridge): boolean {
@@ -33,6 +56,129 @@ function extractCreatedIds(raw: unknown): string[] {
   return ops.map((o) => String(o?.id ?? "")).filter(Boolean);
 }
 
+export function parseDiaryZoneBlockIal(ial: unknown): Record<string, string> {
+  if (!ial) return {};
+  if (typeof ial === "object" && !Array.isArray(ial)) {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(ial as Record<string, unknown>)) {
+      if (v !== undefined && v !== null) out[k] = String(v);
+    }
+    return out;
+  }
+  const raw = String(ial);
+  const out: Record<string, string> = {};
+  for (const m of raw.matchAll(/([a-zA-Z0-9-]+)="([^"]*)"/g)) {
+    const key = m[1];
+    if (!key) continue;
+    out[key] = (m[2] ?? "")
+      .replace(/&quot;/g, '"')
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+  return out;
+}
+
+function parseZoneHeadingLevel(
+  block: { subtype?: string; subType?: string; markdown?: string; content?: string } | null | undefined,
+  fallback = 4,
+): number {
+  const sub = String(block?.subType || block?.subtype || "").trim().toLowerCase();
+  const mSub = sub.match(/^h([1-6])$/);
+  if (mSub && mSub[1]) return Number(mSub[1]);
+  const md = String(block?.markdown || block?.content || "").trim();
+  const mMd = md.match(/^(#{1,6})\s+/);
+  if (mMd && mMd[1]) return mMd[1].length;
+  return fallback;
+}
+
+function normalizeDiaryZoneHeadingText(raw: string): string {
+  return String(raw || "")
+    .replace(/\{:[^}]*\}\s*$/g, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/^#{1,6}\s+/, "")
+    .replace(/\u200b/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * 解析并返回指定文档中「#### 🐴 小驴记录」折叠区内的顶层子块列表：
+ * - 若文档尚无该折叠区，返回 `[]`（绝不误将区外历史块视为区内块）；
+ * - 若当前运行环境无 `getChildBlocks` 能力（如精简单测桩），返回 `null`。
+ */
+export async function findXiaolvDiaryZoneChildren(
+  bridge: IHostBridge,
+  docId: string,
+): Promise<DiaryZoneChildBlock[] | null> {
+  const canQueryChildren = hasBridgeRawPost(bridge) || hasRealSiYuanRuntime();
+  if (!canQueryChildren) return null;
+
+  const postFn = hasBridgeRawPost(bridge)
+    ? (ep: string, payload: unknown) => bridge.rawPost!(ep, payload)
+    : fallbackBrowserKernelPost;
+
+  let children: DiaryZoneChildBlock[] = [];
+  try {
+    const res = await postFn("/api/block/getChildBlocks", { id: docId });
+    if (res?.code === 0 && Array.isArray(res.data)) {
+      children = res.data.filter(
+        (b): b is DiaryZoneChildBlock => Boolean(b && typeof b === "object" && typeof (b as { id?: unknown }).id === "string" && (b as { id: string }).id.trim().length > 0),
+      );
+    }
+  } catch {
+    return [];
+  }
+
+  let zoneIdx = -1;
+  for (let i = 0; i < children.length; i++) {
+    const ch = children[i]!;
+    const ialMap = parseDiaryZoneBlockIal(ch.ial);
+    if (ialMap[XIAOLV_DIARY_ZONE_ATTR] === "1") {
+      zoneIdx = i;
+      break;
+    }
+    const isHeading = ch.type === "h" || /^h[1-6]$/i.test(String(ch.subType || ch.subtype || ""));
+    if (isHeading) {
+      try {
+        const attrRes = await postFn("/api/attr/getBlockAttrs", { id: ch.id });
+        if (attrRes?.code === 0 && (attrRes.data as Record<string, unknown> | undefined)?.[XIAOLV_DIARY_ZONE_ATTR] === "1") {
+          zoneIdx = i;
+          break;
+        }
+      } catch { /* soft */ }
+    }
+  }
+
+  if (zoneIdx < 0) {
+    for (let i = 0; i < children.length; i++) {
+      const ch = children[i]!;
+      const isHeading = ch.type === "h" || /^h[1-6]$/i.test(String(ch.subType || ch.subtype || ""));
+      if (!isHeading) continue;
+      const norm = normalizeDiaryZoneHeadingText(ch.content || ch.markdown || "");
+      if (norm === "🐴 小驴记录" || norm === "小驴记录") {
+        zoneIdx = i;
+        break;
+      }
+    }
+  }
+
+  if (zoneIdx < 0) return [];
+
+  const zoneHeading = children[zoneIdx]!;
+  const zoneLevel = parseZoneHeadingLevel(zoneHeading, 4);
+  const inZone: DiaryZoneChildBlock[] = [];
+  for (let i = zoneIdx + 1; i < children.length; i++) {
+    const ch = children[i]!;
+    const isHeading = ch.type === "h" || /^h[1-6]$/i.test(String(ch.subType || ch.subtype || ""));
+    if (isHeading && parseZoneHeadingLevel(ch, 6) <= zoneLevel) {
+      break;
+    }
+    inZone.push(ch);
+  }
+  return inZone;
+}
+
 export async function attachLifeLogAttrsToBlock(
   bridge: IHostBridge,
   blockId: string,
@@ -40,16 +186,25 @@ export async function attachLifeLogAttrsToBlock(
 ): Promise<Record<string, string>> {
   const attrs = buildXiaolvLifeLogAttrs(entry);
   if (!blockId) return attrs;
+  const hasDirectSetBlockAttrs =
+    typeof bridge.setBlockAttrs === "function"
+    && (hasBridgeRawPost(bridge)
+      || bridge.constructor === Object
+      || typeof (bridge as unknown as { client?: { setBlockAttrs?: unknown } }).client?.setBlockAttrs === "function");
+
+  if (hasDirectSetBlockAttrs) {
+    const res = await bridge.setBlockAttrs!(blockId, attrs);
+    assertKernelOk(res, "setBlockAttrs");
+    return attrs;
+  }
   if (hasBridgeRawPost(bridge)) {
-    if (typeof bridge.setBlockAttrs === "function") {
-      await bridge.setBlockAttrs(blockId, attrs);
-    } else {
-      await bridge.rawPost!("/api/attr/setBlockAttrs", { id: blockId, attrs });
-    }
+    const res = await bridge.rawPost!("/api/attr/setBlockAttrs", { id: blockId, attrs });
+    assertKernelOk(res, "setBlockAttrs");
     return attrs;
   }
   if (hasRealSiYuanRuntime()) {
-    await fallbackBrowserKernelPost("/api/attr/setBlockAttrs", { id: blockId, attrs });
+    const res = await fallbackBrowserKernelPost("/api/attr/setBlockAttrs", { id: blockId, attrs });
+    assertKernelOk(res, "setBlockAttrs");
   }
   return attrs;
 }
@@ -78,6 +233,7 @@ export async function writeInsideXiaolvDiaryZone(params: {
         previousID: zone.anchorBlockId,
         parentID: docId,
       });
+      assertKernelOk(insRes, "insertBlock");
       blockIds = extractCreatedIds(insRes?.data);
     } else {
       const insRes = await fallbackBrowserKernelPost("/api/block/insertBlock", {
@@ -86,16 +242,20 @@ export async function writeInsideXiaolvDiaryZone(params: {
         previousID: zone.anchorBlockId,
         parentID: docId,
       });
+      assertKernelOk(insRes, "insertBlock");
       blockIds = extractCreatedIds(insRes?.data);
     }
     const createdId = blockIds[0];
     if (createdId) {
       if (typeof bridge.setBlockAttrs === "function" && (bridge.constructor === Object || hasBridgeRawPost(bridge))) {
-        await bridge.setBlockAttrs(createdId, attrs);
+        const res = await bridge.setBlockAttrs(createdId, attrs);
+        assertKernelOk(res, "setBlockAttrs");
       } else if (postFn) {
-        await postFn("/api/attr/setBlockAttrs", { id: createdId, attrs });
+        const res = await postFn("/api/attr/setBlockAttrs", { id: createdId, attrs });
+        assertKernelOk(res, "setBlockAttrs");
       } else {
-        await fallbackBrowserKernelPost("/api/attr/setBlockAttrs", { id: createdId, attrs });
+        const res = await fallbackBrowserKernelPost("/api/attr/setBlockAttrs", { id: createdId, attrs });
+        assertKernelOk(res, "setBlockAttrs");
       }
     }
     return { blockIds, zoneHeadingId: zone.zoneHeadingId, anchorBlockId: zone.anchorBlockId, attrs };
@@ -109,10 +269,12 @@ export async function writeInsideXiaolvDiaryZone(params: {
       previousID: zone.anchorBlockId,
       parentID: docId,
     });
+    assertKernelOk(insRes, "insertBlock");
     const blockIds = extractCreatedIds(insRes?.data);
     const createdId = blockIds[0];
     if (createdId) {
-      await fallbackBrowserKernelPost("/api/attr/setBlockAttrs", { id: createdId, attrs });
+      const res = await fallbackBrowserKernelPost("/api/attr/setBlockAttrs", { id: createdId, attrs });
+      assertKernelOk(res, "setBlockAttrs");
     }
     return { blockIds, zoneHeadingId: zone.zoneHeadingId, anchorBlockId: zone.anchorBlockId, attrs };
   }
@@ -121,7 +283,8 @@ export async function writeInsideXiaolvDiaryZone(params: {
   const rawIds = await bridge.appendBlock(docId, markdown);
   const blockIds = Array.isArray(rawIds) ? rawIds.map(String).filter(Boolean) : typeof rawIds === "string" && rawIds ? [rawIds] : [];
   if (blockIds[0] && typeof bridge.setBlockAttrs === "function") {
-    await bridge.setBlockAttrs(blockIds[0], attrs);
+    const res = await bridge.setBlockAttrs(blockIds[0], attrs);
+    assertKernelOk(res, "setBlockAttrs");
   }
   return { blockIds, attrs };
 }
