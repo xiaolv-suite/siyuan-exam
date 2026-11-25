@@ -15,8 +15,8 @@ import {
   SYLLABUS_KEY,
   KP_RELATIONS_KEY,
 } from "../constants";
-import { serializeRegistry, EMPTY_REGISTRY } from "../core/materials";
-import { serializeNoteStore, EMPTY_NOTE_STORE } from "../core/materialNotes";
+import { serializeRegistry, parseRegistry, EMPTY_REGISTRY } from "../core/materials";
+import { serializeNoteStore, parseNoteStore, EMPTY_NOTE_STORE } from "../core/materialNotes";
 import { serializeLinkStore, parseLinkStore, EMPTY_LINK_STORE } from "../core/materialLinks";
 import { serializeMisdiagnosis, parseMisdiagnosis, EMPTY_MISDIAGNOSIS } from "../core/misdiagnosis";
 import { serializeSyllabus, parseSyllabusDoc, EMPTY_SYLLABUS } from "../core/syllabus";
@@ -239,17 +239,65 @@ export class DataTransferDomainService {
         await this.app.saveAux("mock/blueprint", data.mockBlueprint);
       }
 
-      if (data.misdiagnoses && typeof data.misdiagnoses === "object") {
-        await this.app.saveAux(MISDIAGNOSIS_KEY, data.misdiagnoses);
-        this.app.misdiagnosisStore = parseMisdiagnosis(data.misdiagnoses).store;
+      if (data.misdiagnoses !== undefined) {
+        if (!data.misdiagnoses || typeof data.misdiagnoses !== "object" || Array.isArray(data.misdiagnoses)) {
+          throw new Error("Invalid misdiagnoses payload");
+        }
+        const parsed = parseMisdiagnosis(data.misdiagnoses);
+        if (!parsed.versionTooNew) {
+          await this.app.saveAux(MISDIAGNOSIS_KEY, parsed.store);
+          this.app.misdiagnosisStore = parsed.store;
+        }
       }
-      if (data.syllabus && typeof data.syllabus === "object") {
-        await this.app.saveAux(SYLLABUS_KEY, data.syllabus);
-        this.app.syllabus = parseSyllabusDoc(data.syllabus).doc;
+      if (data.syllabus !== undefined) {
+        if (!data.syllabus || typeof data.syllabus !== "object" || Array.isArray(data.syllabus)) {
+          throw new Error("Invalid syllabus payload");
+        }
+        const parsed = parseSyllabusDoc(data.syllabus);
+        if (!parsed.versionTooNew) {
+          await this.app.saveAux(SYLLABUS_KEY, parsed.doc);
+          this.app.syllabus = parsed.doc;
+        }
       }
-      if (data.kpRelations && typeof data.kpRelations === "object") {
-        await this.app.saveAux(KP_RELATIONS_KEY, data.kpRelations);
-        this.app.kpRelations = parseRelations(data.kpRelations).doc;
+      if (data.kpRelations !== undefined) {
+        if (!data.kpRelations || typeof data.kpRelations !== "object" || Array.isArray(data.kpRelations)) {
+          throw new Error("Invalid kpRelations payload");
+        }
+        const parsed = parseRelations(data.kpRelations);
+        if (!parsed.versionTooNew) {
+          await this.app.saveAux(KP_RELATIONS_KEY, parsed.doc);
+          this.app.kpRelations = parsed.doc;
+        }
+      }
+      if (data.materials !== undefined) {
+        if (!data.materials || typeof data.materials !== "object" || Array.isArray(data.materials)) {
+          throw new Error("Invalid materials payload");
+        }
+        const parsed = parseRegistry(data.materials);
+        if (!parsed.versionTooNew) {
+          await this.app.saveAux(MATERIALS_KEY, parsed.registry);
+          this.app.materialsRegistry = parsed.registry;
+        }
+      }
+      if (data.materialNotes !== undefined) {
+        if (!data.materialNotes || typeof data.materialNotes !== "object" || Array.isArray(data.materialNotes)) {
+          throw new Error("Invalid materialNotes payload");
+        }
+        const parsed = parseNoteStore(data.materialNotes);
+        if (!parsed.versionTooNew) {
+          await this.app.saveAux(MATERIAL_NOTES_KEY, parsed.store);
+          this.app.materialNoteStore = parsed.store;
+        }
+      }
+      if (data.materialLinks !== undefined) {
+        if (!data.materialLinks || typeof data.materialLinks !== "object" || Array.isArray(data.materialLinks)) {
+          throw new Error("Invalid materialLinks payload");
+        }
+        const parsed = parseLinkStore(data.materialLinks);
+        if (!parsed.versionTooNew) {
+          await this.app.saveAux(MATERIAL_QREFS_KEY, parsed.store);
+          this.app.materialLinkStore = parsed.store;
+        }
       }
 
       this.app.invalidate();

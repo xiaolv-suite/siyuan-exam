@@ -210,7 +210,7 @@
       <div class="lv-card lv-resume" style="margin-bottom:12px;padding:12px 18px;background:color-mix(in srgb, var(--lv-amber-soft) 35%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
           <b style="font-size:14px;display:flex;align-items:center;gap:6px"><Icon name="clock" size={14} /> {t("resume.title", "上次练习尚未完成")}</b>
-          <div class="lv-muted" style="font-size:12px;margin-top:2px">当前已答进度：<span class="num">{session.progress.done} / {session.progress.total}</span> 题</div>
+          <div class="lv-muted" style="font-size:12px;margin-top:2px">当前已答进度：<span class="num">{session.answeredCount ?? session.progress.done} / {session.progress.total}</span> 题</div>
         </div>
         <div class="lv-row" style="margin:0;gap:8px">
           <button class="lv-btn lv-btn--primary sm" onclick={onResume} disabled={resumeBusy || exitBusy}>
@@ -497,7 +497,7 @@
           <div class="lv-home-btn-group">
             {#if session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId)}
               <button class="lv-btn sm lv-btn--primary" onclick={onResume} disabled={resumeBusy || exitBusy} style="display:flex;align-items:center;width:100%">
-                <Icon name="play" size={13} /> <span>继续上次练习</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:11px">已答 {session.progress.done}/{session.progress.total}</span>
+                <Icon name="play" size={13} /> <span>继续上次练习</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:11px">已答 {session.answeredCount ?? session.progress.done}/{session.progress.total}</span>
               </button>
             {:else}
               <button class="lv-btn sm" disabled={!practiceQuestions.length} onclick={() => onstartDrill("quick")} style="display:flex;align-items:center;width:100%">

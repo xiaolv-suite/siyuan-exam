@@ -10,6 +10,7 @@
 import { Plugin, Setting } from "siyuan";
 // DL2 阶段0：生态统一「外观与动效」偏好分组（庆祝/吉祥物/光效可关）
 import { mountLvUiPrefsSection } from "./lv-ui-prefs";
+import { ensureLegacyAiKeyMigratedForSave } from "../ai/secrets";
 
 /**
  * The default function to get the value of the element
@@ -249,8 +250,11 @@ export class SettingUtils {
 
   async save(data?: any) {
     data = { ...(data ?? this.dump()) };
-    // 安全红线：严禁将明文 aiKey 写入 settings.json（统一存入宿主 /api/setting/setSecrets）
-    if ("aiKey" in data) delete data.aiKey;
+    // 安全红线：严禁将明文 aiKey 写入 settings.json；仅在旧 Key 已迁入宿主密钥库后才剥离
+    if ("aiKey" in data) {
+      const migrated = await ensureLegacyAiKeyMigratedForSave(this.plugin, data.aiKey);
+      if (migrated) delete data.aiKey;
+    }
     for (const [key, item] of this.settings) {
       if (item.type !== "button" && item.type !== "custom" && data[key] !== undefined) {
         data[key] = this.validateValue(key, item, data[key]);

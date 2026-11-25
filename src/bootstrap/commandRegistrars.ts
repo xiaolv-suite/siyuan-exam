@@ -73,7 +73,7 @@ export function registerCommands(plugin: PluginHost): void {
   });
   plugin.addCommand({
     langKey: "command.openReport",
-    hotkey: adaptHotkey("⌥⌘R"),
+    hotkey: adaptHotkey("⌥⇧⌘R"),
     callback: () => plugin.openReport(),
   });
   plugin.addCommand({

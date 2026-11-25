@@ -14,7 +14,7 @@
   import type { SiblingItem, MaterialGroupContext } from "@/core/materialContext";
   import type { ScratchpadMode } from "@/core/scratchpad";
   import { renderOcclusionSvg } from "@/core/imageOcclusion";
-  import { shuffleAnswerChoices } from "@/core/answerChoices";
+  import { displayedAnswerChoices } from "@/core/answerChoices";
   import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
   import { sanitizeRichHtml } from "@/libs/sanitize";
   import { notifyInline, notifyCapsule } from "../../libs/notice";
@@ -128,7 +128,6 @@
     ttsSupported: () => boolean;
     renderInlineText: (s: string) => string;
     isChoiceQuestion: (q: Question) => boolean;
-    answerChoices: (q: Question) => Array<{ letter: string; value: string; text: string }>;
     escapeHtml: (s: string) => string;
     formatMaterialGroupHeader: (ctx: MaterialGroupContext) => string;
     hintButtonLabel: (q: Question) => string;
@@ -293,7 +292,6 @@
     ttsSupported,
     renderInlineText,
     isChoiceQuestion,
-    answerChoices,
     escapeHtml,
     formatMaterialGroupHeader,
     hintButtonLabel,
@@ -701,8 +699,7 @@
           <p class="lv-muted lv-qtype-guide" style="margin:8px 0 14px" role="note">{t("session.guide." + q.type)}</p>
           {#key session.id + ":" + q.id + ":" + session.state.cursor}
           {#if isChoiceQuestion(q)}
-            {@const baseChoices = answerChoices(q)}
-            {@const choices = shuffleOptions && q.type !== "judge" ? shuffleAnswerChoices(baseChoices, q.id) : baseChoices}
+            {@const choices = displayedAnswerChoices(q, shuffleOptions)}
             {#if !choices.length}
               <div class="lv-error" role="alert">{t("session.missingOptions")}</div>
             {:else}
@@ -1293,6 +1290,15 @@
           </div>
         </div>
       </aside>
+    </div>
+  {:else}
+    <div class="lv-pad">
+      <div class="lv-card lv-empty" style="max-width:520px;margin:24px auto;text-align:center;padding:24px">
+        <p class="lv-muted" style="margin:0 0 14px">{t("session.emptyOrEnded", "当前练习已全部完成或暂无可作答题目，请返回练习台。")}</p>
+        <button type="button" class="lv-btn lv-btn--primary" onclick={onexitSession} disabled={exitBusy}>
+          {exitBusy ? "…" : t("session.back", "返回练习台")}
+        </button>
+      </div>
     </div>
   {/if}
 {/if}

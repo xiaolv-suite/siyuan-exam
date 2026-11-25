@@ -9,9 +9,25 @@ import { streak } from "../core/replayer";
 import { dispatchPublicStats } from "./quickActions";
 import type { PluginHost } from "./pluginContext";
 
+export function cleanupExamLocalStorage(): void {
+  try {
+    if (typeof localStorage === "undefined") return;
+    const removeKeys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("lv-exam") || k.startsWith("lv_exam"))) removeKeys.push(k);
+    }
+    for (const k of removeKeys) localStorage.removeItem(k);
+  } catch { /* ignore */ }
+}
+
 export function setupEarlyEcosystem(plugin: PluginHost): void {
   // 挂载罗盘全端统一入口（Protocol v1.7.5 Unified Entry 顶栏+悬浮球收敛）
   plugin.disposer.add(lvLaunchpad.ensureUnifiedEntry(plugin));
+  plugin.disposer.add(() => {
+    plugin.launchpadCleaner?.();
+    plugin.launchpadCleaner = undefined;
+  });
 
   // Epoch 7 Phase 4：注册全生态一键联合灾备切面 (lvBackup)
   plugin.disposer.add(

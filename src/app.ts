@@ -20,9 +20,8 @@ import { QuestionDomainService } from "./domain/questionService";
 import { MockService, type MockRecord } from "./domain/mockService";
 import type { StorageAdapter } from "./core/attemptLog";
 import { AttemptLog } from "./core/attemptLog";
-import type { AttemptEvent, Question, ReplayResult, WrongItem } from "./core/types";
+import { type AttemptEvent, type Question, type ReplayResult, type WrongItem } from "./core/types";
 import { TIER1_STORE_KEYS, TIER2_STORE_KEYS, ALL_STORE_KEYS } from "./constants";
-import { replay } from "./core/replayer";
 import { PracticeSession } from "./core/session";
 import { type QuestionLifecycleStatus, type QuestionRevision } from "./core/revision";
 import { SaveGate } from "./core/saveGate";
@@ -45,7 +44,7 @@ export * from "./app-exports";
 export type { BankInfo } from "./domain/bankService";
 export type { BankCategory } from "./core/bankCategory";
 export type { ImportCommitResult, MockRecord };
-export interface ExamAppDeps { client: KernelApiClient; storage: StorageAdapter; bridge?: HostBridge; now?: () => number; }
+export interface ExamAppDeps { client: KernelApiClient; storage: StorageAdapter; bridge?: HostBridge; now?: () => number; getEliminateStreak?: () => number; }
 
 export class ExamApp {
   readonly attempts: AttemptLog;
@@ -65,7 +64,6 @@ export class ExamApp {
   readonly syncExport: AppSyncExportService;
   readonly bridge: HostBridge;
   readonly questionBlockMap = new Map<string, string>();
-  private replayCache: ReplayResult | null = null;
 
   get banks(): BankInfo[] { return this.bankService.banks; } set banks(b: BankInfo[]) { this.bankService.banks = b; }
   get materialsRegistry() { return this.materialService.materialsRegistry; } set materialsRegistry(v) { this.materialService.materialsRegistry = v; }
@@ -105,21 +103,11 @@ export class ExamApp {
   constructor(readonly deps: ExamAppDeps) {
     this.bridge = deps.bridge ?? new HostBridge(deps.client);
     const s = createAppServices(this, deps);
-    this.storageGateway = s.storageGateway;
-    this.saves = s.saves;
-    this.bankService = s.bankService;
-    this.attempts = s.attempts;
-    this.sessionFlow = s.sessionFlow;
-    this.wrongbook = s.wrongbook;
-    this.mock = s.mock;
-    this.materialService = s.materialService;
-    this.questionService = s.questionService;
-    this.actionService = s.actionService;
-    this.lifecycle = s.lifecycle;
-    this.importCommit = s.importCommit;
-    this.cardBridge = s.cardBridge;
-    this.dataTransfer = s.dataTransfer;
-    this.syncExport = s.syncExport;
+    this.storageGateway = s.storageGateway; this.saves = s.saves; this.bankService = s.bankService;
+    this.attempts = s.attempts; this.sessionFlow = s.sessionFlow; this.wrongbook = s.wrongbook;
+    this.mock = s.mock; this.materialService = s.materialService; this.questionService = s.questionService;
+    this.actionService = s.actionService; this.lifecycle = s.lifecycle; this.importCommit = s.importCommit;
+    this.cardBridge = s.cardBridge; this.dataTransfer = s.dataTransfer; this.syncExport = s.syncExport;
   }
 
   async loadAux<T>(key: string): Promise<T | undefined> { return this.storageGateway.loadAux<T>(key); }
@@ -177,11 +165,10 @@ export class ExamApp {
 
   recordAttempt(input: Parameters<AttemptLog["append"]>[0]): AttemptEvent { return this.sessionFlow.recordAttempt(input); }
   undoLastAttempt(sessionId: string, qid?: string): AttemptEvent | null { return this.sessionFlow.undoLastAttempt(sessionId, qid); }
+  updateMockAttemptSelfRating(sessionId: string, qid: string, factor: number, myAnswer?: string | null): Promise<AttemptEvent> { return this.sessionFlow.updateMockAttemptSelfRating(sessionId, qid, factor, myAnswer); }
   mergeDuplicateQuestions(targetQ: Question & { blockId: string }, sourceQ: Question & { blockId: string }) { return this.questionService.mergeDuplicateQuestions(targetQ, sourceQ); }
-  derived(options?: { eliminateStreak?: number }): ReplayResult {
-    if (options?.eliminateStreak !== undefined) return replay(this.attempts.all(), options);
-    if (!this.replayCache) this.replayCache = replay(this.attempts.all());
-    return this.replayCache;
+  derived(options?: { eliminateStreak?: number; reopenAt?: ReadonlyMap<string, number> }): ReplayResult {
+    return this.sessionFlow.derived(options, this.wrongbook.activeReopenAt(), this.deps.getEliminateStreak);
   }
   wrongItems(): WrongItem[] { return this.wrongbook.wrongItems(); }
   listArchivedWrongs(): WrongItem[] { return this.wrongbook.listArchivedWrongs(); }
@@ -195,7 +182,7 @@ export class ExamApp {
   async saveWrongReason(qid: string, reason: "careless" | "unknown" | "trap"): Promise<void> { await this.ensureTier2Loaded(); return this.wrongbook.saveWrongReason(qid, reason); }
   async loadWrongReason(qid: string): Promise<string | undefined> { return this.wrongbook.loadWrongReason(qid); }
   wrongReasonMap(): Map<string, "careless" | "unknown" | "trap"> { return this.wrongbook.wrongReasonMap(); }
-  invalidate() { this.replayCache = null; }
+  invalidate() { this.sessionFlow.invalidateReplay(); }
   async flush(): Promise<void> { await this.mock.flush(); await this.attempts.flush(); await this.storageGateway.flush(); }
 
   loadActions(): Promise<ActionItem[]> { return this.actionService.loadActions(); }

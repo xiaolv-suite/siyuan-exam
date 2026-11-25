@@ -4,11 +4,12 @@
 // - 会话启动、中断恢复（resumeSession）、草稿落盘与放弃
 // - 错题/刷题流水记录与同步通知
 // ============================================================
-import type { AttemptEvent, Question, SessionState } from "../core/types";
+import type { AttemptEvent, Question, ReplayResult, SessionState } from "../core/types";
 import { SESSION_KEY } from "../constants";
 import { PracticeSession, groupAdjacent } from "../core/session";
 import { interleaveGroups } from "../core/interleave";
 import { randomSeedId } from "../core/random";
+import { ELIMINATE_STREAK, replay } from "../core/replayer";
 import type { AttemptLog } from "../core/attemptLog";
 import type { StorageGateway } from "../storage/storageGateway";
 
@@ -26,14 +27,72 @@ export interface SessionFlowDeps {
 
 export class SessionFlowService {
   private activeSession: PracticeSession | null = null;
+  private replayCache: ReplayResult | null = null;
+  private replayCacheKey = "";
   lastResumeMissing: string[] = [];
 
   constructor(private readonly deps: SessionFlowDeps) {}
+
+  invalidateReplay(): void {
+    this.replayCache = null;
+    this.replayCacheKey = "";
+  }
+
+  derived(
+    options: { eliminateStreak?: number; reopenAt?: ReadonlyMap<string, number> } | undefined,
+    activeReopenAt: ReadonlyMap<string, number> | undefined,
+    getEliminateStreak?: () => number,
+  ): ReplayResult {
+    const reopenAt = options?.reopenAt ?? activeReopenAt;
+    if (options?.eliminateStreak !== undefined || options?.reopenAt !== undefined) {
+      return replay(this.deps.attempts.all(), {
+        eliminateStreak: options?.eliminateStreak ?? getEliminateStreak?.() ?? ELIMINATE_STREAK,
+        reopenAt,
+      });
+    }
+    const threshold = Math.max(1, Number(getEliminateStreak?.() ?? ELIMINATE_STREAK) || ELIMINATE_STREAK);
+    const cacheKey = `${threshold}|${reopenAt ? [...reopenAt.entries()].map(([k, v]) => `${k}@${v}`).sort().join(",") : ""}`;
+    if (!this.replayCache || this.replayCacheKey !== cacheKey) {
+      this.replayCache = replay(this.deps.attempts.all(), { eliminateStreak: threshold, reopenAt });
+      this.replayCacheKey = cacheKey;
+    }
+    return this.replayCache;
+  }
 
   undoLastAttempt(sessionId: string, qid?: string): AttemptEvent | null {
     const popped = this.deps.attempts.popLatest(sessionId, qid);
     if (popped) this.deps.onInvalidate?.();
     return popped;
+  }
+
+  async updateMockAttemptSelfRating(
+    sessionId: string,
+    qid: string,
+    factor: number,
+    myAnswer?: string | null,
+  ): Promise<AttemptEvent> {
+    const verdict: AttemptEvent["verdict"] = factor >= 0.6 ? "correct" : "wrong";
+    const selfRating = factor >= 0.99 ? 4 : factor >= 0.6 ? 3 : factor > 0 ? 2 : 1;
+    let ev = this.deps.attempts.updateSessionAttempt(sessionId, qid, { verdict, selfRating });
+    if (!ev) {
+      ev = this.deps.attempts.append({
+        qid,
+        kind: "mock",
+        mode: "paper",
+        verdict,
+        myAnswer: myAnswer ?? null,
+        selfRating,
+        sessionId,
+        examId: sessionId,
+        queue: "normal",
+      });
+    }
+    this.deps.onInvalidate?.();
+    await this.deps.attempts.flush();
+    if (this.deps.onSyncQuestionStudyState) {
+      void this.deps.onSyncQuestionStudyState(qid).catch(() => undefined);
+    }
+    return ev;
   }
 
   currentSession(): PracticeSession | null {

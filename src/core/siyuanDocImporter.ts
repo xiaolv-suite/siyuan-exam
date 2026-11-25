@@ -40,12 +40,12 @@ function maskDocProtectedSpans(text: string): { masked: string; restore: (s: str
   };
   let masked = text;
   masked = masked.replace(/```[\s\S]*?```/g, tokenOf);
+  masked = masked.replace(/`[^`\n\r]+?`/g, tokenOf);
   masked = masked.replace(/\$\$[\s\S]*?\$\$/g, tokenOf);
   masked = masked.replace(/\\\[[\s\S]*?\\\]/g, tokenOf);
   masked = masked.replace(/!\[[^\]]*\]\([^)]*\)/g, tokenOf);
   masked = masked.replace(/(?<!\\)\$[^$\n\r]+?\$/g, tokenOf);
   masked = masked.replace(/\\\([^\n\r]+?\\\)/g, tokenOf);
-  masked = masked.replace(/`[^`\n\r]+?`/g, tokenOf);
   const restore = (s: string): string =>
     s.replace(/@@DOCMASK_(\d+)@@/g, (_m, i: string) => spans[Number(i)] ?? _m);
   return { masked, restore };
@@ -216,12 +216,15 @@ export function extractRowBlockQuestions(
  */
 export function splitMarkdownTableRow(line: string): string[] {
   const trimmed = line.trim();
-  const inner = trimmed.replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  const inner = trimmed.replace(/^\|/, "").replace(/((?:^|[^\\])(?:\\\\)*)\|$/, "$1");
   const { masked, restore } = maskDocProtectedSpans(inner);
+  const escapedSlashToken = "@@ESCAPED_TABLE_SLASH@@";
   const escapedPipeToken = "@@ESCAPED_TABLE_PIPE@@";
-  const safeMasked = masked.replace(/\\\|/g, escapedPipeToken);
+  const safeMasked = masked
+    .replace(/\\\\/g, escapedSlashToken)
+    .replace(/\\\|/g, escapedPipeToken);
   return safeMasked.split("|").map((cell) => {
-    const withPipes = cell.split(escapedPipeToken).join("|");
+    const withPipes = cell.split(escapedPipeToken).join("|").split(escapedSlashToken).join("\\\\");
     return stripInlineKramdownIal(restore(withPipes)).trim();
   });
 }
@@ -236,7 +239,7 @@ export function parseMarkdownTableToQuestions(
   const lines = tableText
     .split(/\r?\n/)
     .map((l) => stripInlineKramdownIal(l).trim())
-    .filter((l) => l.startsWith("|") && /(?<!\\)\|$/.test(l));
+    .filter((l) => l.startsWith("|") && /(?:^|[^\\])(?:\\\\)*\|$/.test(l));
   if (lines.length < 3) return [];
 
   const headerCells = splitMarkdownTableRow(lines[0]).map((c) => c.toLowerCase());

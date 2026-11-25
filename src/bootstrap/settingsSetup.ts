@@ -1,12 +1,16 @@
 import { showMessage } from "siyuan";
 import { SettingUtils } from "../libs/setting-utils";
 import { resolveAiKey, saveAiSecretToHost } from "../ai/secrets";
+import { emitExamEvent } from "../core/bus";
 import type { PluginHost } from "./pluginContext";
 
 export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
   plugin.settingUtils = new SettingUtils({
     plugin,
     callback: () => {
+      plugin.examApp?.invalidate();
+      emitExamEvent("bank-changed", { bank: "" });
+      plugin.dispatchPublicStats();
       showMessage(plugin.i18n["settingSaved"], 2600, "info");
     },
     onSaveError: (error) => {
@@ -90,6 +94,14 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     type: "number",
     key: "quickAvoidDays",
     value: 3,
+    direction: "row",
+  });
+  plugin.settingUtils.addItem({
+    title: `[做题偏好] ${plugin.i18n["setting.eliminateStreak.title"] ?? "错题连对出库门槛"}`,
+    description: plugin.i18n["setting.eliminateStreak.desc"] ?? "错题在独立重练中连续答对多少次自动移出错题本（默认 2 次，可设 1–5 次）",
+    type: "number",
+    key: "eliminateStreak",
+    value: 2,
     direction: "row",
   });
   plugin.settingUtils.addItem({

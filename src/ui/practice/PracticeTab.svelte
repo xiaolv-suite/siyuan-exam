@@ -315,6 +315,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       toggleQuestionUserTag,
       executeSessionExit,
       computeSessionKpBreakdown,
+      calculateSessionDoneSummary,
       executeSessionResume,
       executeSessionFinish,
       executeNegotiateSessionStart,
@@ -431,7 +432,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       type SampleBankKind,
     } from "./services/bankLifecycleService";
     import { getBankCategoryMeta } from "@/core/bankCategory";
-    import { answerChoices, isChoiceQuestion, removeChoiceOption, toggleChoice } from "@/core/answerChoices";
+    import { answerChoices, displayedAnswerChoices, isChoiceQuestion, removeChoiceOption, toggleChoice } from "@/core/answerChoices";
     import { isQuestionDisputed, type DisputeReason } from "@/core/dispute";
     import { isStubbornWrong, getStubbornRemediation } from "@/core/stubborn";
     import type { ParsedClozeItem } from "@/core/cloze";
@@ -547,9 +548,10 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
-    const effectiveEliminateStreak = $derived(
-      Math.max(1, Number(plugin.settingUtils?.get?.("eliminateStreak") ?? ELIMINATE_STREAK))
-    );
+    const effectiveEliminateStreak = $derived.by(() => {
+      void dataRev;
+      return Math.max(1, Number(plugin.settingUtils?.get?.("eliminateStreak") ?? ELIMINATE_STREAK));
+    });
     let loading = $state(true);
     let appliedPracticeViewRequestId = "";
     let tabRoot = $state<HTMLDivElement | null>(null);
@@ -879,12 +881,14 @@ import { confirmDialogSync } from "@/libs/dialog";
     /** 答前置信自评（U12 最小）：随本次 attempt 落流水；提交后不可改写最初记录 */
     let confidenceSel = $state<"sure" | "fuzzy" | "guess" | "">("");
 
-    function resetSessionViewState() {
+    function resetSessionViewState(options?: { preserveSessionDone?: boolean }) {
       feedback = null;
       selected = "";
       draftLive = "";
       confidenceSel = "";
-      sessionDone = null;
+      if (!options?.preserveSessionDone) {
+        sessionDone = null;
+      }
     }
 
     let draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
@@ -949,13 +953,17 @@ import { confirmDialogSync } from "@/libs/dialog";
       tabRoot?.querySelector(".lv-main")?.scrollTo?.({ top: 0 });
     }
 
-    function enterSessionView() {
+    function enterSessionView(options?: { preserveSessionDone?: boolean }) {
       if (view !== "session" && view !== "recite") {
         sessionSourceView = view;
       }
-      resetSessionViewState();
+      resetSessionViewState(options);
       view = "session";
-      armPracticeExamHistory();
+      if (options?.preserveSessionDone && sessionDone) {
+        disarmExamHistory();
+      } else {
+        armPracticeExamHistory();
+      }
       void tick().then(() => scrollMainToTop());
     }
 
@@ -1649,14 +1657,24 @@ import { confirmDialogSync } from "@/libs/dialog";
               if (s) {
                 s.advancePastAnswered();                       // 37-05：恢复跳过已答位置防双计
                 const resumedFinished = s.allAnswered();
-                if (resumedFinished) sessionDone = s.finish();
+                if (resumedFinished) {
+                  const all = questions.length ? questions : await loadQuestions();
+                  sessionDone = calculateSessionDoneSummary(s, all);
+                  settleMode = s.state.mode;
+                  await app.saveSession().catch(() => undefined);
+                  await app.flush().catch(() => undefined);
+                }
                 session = s;
                 syncSessionScratchpad(s);
                 if (!reciteIsNewer) {
                   view = "session";
                   sessionRev++;
-                  armPracticeExamHistory();
-                  restoreQuestionControls();
+                  if (resumedFinished) {
+                    disarmExamHistory();
+                  } else {
+                    armPracticeExamHistory();
+                    restoreQuestionControls();
+                  }
                 }
                 if (app.lastResumeMissing.length) showMessage(t("resume.missing").replace("{n}", String(app.lastResumeMissing.length)), 4200, "info");
               }
@@ -3550,11 +3568,17 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (res.session) {
           session = res.session;
           syncSessionScratchpad(res.session);
-          if (res.sessionDone) sessionDone = res.sessionDone;
-          enterSessionView();
+          if (res.sessionDone) {
+            sessionDone = res.sessionDone;
+            settleMode = res.session.state.mode;
+            enterSessionView({ preserveSessionDone: true });
+            rebuildPlan();
+          } else {
+            enterSessionView();
+            restoreQuestionControls();
+            answerStart = Date.now(); // 首题计时基线（否则 qElapsedS 从 0 基线算出纪元秒）
+          }
           sessionRev++;
-          restoreQuestionControls();
-          answerStart = Date.now(); // 首题计时基线（否则 qElapsedS 从 0 基线算出纪元秒）
           if (res.missingCount) showMessage(t("resume.missing").replace("{n}", String(res.missingCount)), 4200, "info");
         }
       } catch (e) {
@@ -5703,7 +5727,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         case "pick_choice": {
           if (session?.current) {
             const idx = action.key.charCodeAt(0) - 65;
-            const choice = answerChoices(session.current)[idx];
+            const choice = displayedAnswerChoices(session.current, shuffleOptions)[idx];
             if (choice) pickPracticeChoice(choice.value);
           }
           break;
@@ -6442,7 +6466,6 @@ import { confirmDialogSync } from "@/libs/dialog";
       {ttsSupported}
       {renderInlineText}
       {isChoiceQuestion}
-      {answerChoices}
       {escapeHtml}
       {formatMaterialGroupHeader}
       {hintButtonLabel}

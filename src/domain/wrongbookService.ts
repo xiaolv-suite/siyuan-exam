@@ -45,6 +45,17 @@ export class WrongbookService {
 
   constructor(private readonly deps: WrongbookDeps) {}
 
+  activeReopenAt(): Map<string, number> | undefined {
+    let reopenAt: Map<string, number> | undefined;
+    for (const [qid, ov] of this.wrongOverlay.entries()) {
+      if (ov?.status === "active" && typeof ov.at === "number") {
+        reopenAt ??= new Map<string, number>();
+        reopenAt.set(qid, ov.at);
+      }
+    }
+    return reopenAt;
+  }
+
   wrongItems(): WrongItem[] {
     const now = this.deps.now?.() ?? Date.now();
     return filterEffectiveActiveWrongs(
@@ -77,6 +88,7 @@ export class WrongbookService {
   async loadWrongOverlay(): Promise<void> {
     const v = await this.deps.storage.load<Record<string, { status: string; at: number; wrongCount: number; until?: number }>>("wrongbook/overlays");
     this.wrongOverlay = new Map(Object.entries(v ?? {}));
+    this.deps.onInvalidate?.();
   }
 
   async loadWrongReasons(): Promise<void> {
@@ -135,7 +147,7 @@ export class WrongbookService {
       const map = { ...(v ?? {}) };
       if (status === "active") {
         if (current?.status === "eliminated" || current?.status === "mastered") {
-          const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
+          const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0, current?.eliminatedAt ?? 0);
           map[qid] = { status: "active", at, wrongCount: current?.wrongCount ?? 0 };
         } else {
           delete map[qid];

@@ -40,7 +40,10 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
             const nextSec = bp.sections[secIdx + 1];
             if (nextSec) {
               const nextQ = session.state.qids.findIndex((id) => session.sectionOfQ(id) === nextSec.name);
-              if (nextQ >= 0) { session.navigateTo(nextQ, nowTick); cursor = nextQ; }
+              if (nextQ >= 0) {
+                cursor = session.advanceSectionOnTimeout(nextQ, nowTick);
+                persistRun();
+              }
             }
           }
         }
@@ -64,6 +67,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     import { emitExamEvent, onExamEvent, computeWeakKnowledgePoints } from "../../core/bus";
     import { openPracticeView, type ExamPluginLike } from "../../core/pluginTab";
     import { answerChoices, isChoiceQuestion, toggleChoice } from "../../core/answerChoices";
+    import { normalizeJudge } from "../../core/answer";
     import { specOf, splitBlanks, joinBlanks, formatDisplayAnswer } from "../../core/structuredAnswer";
     import { estimateScore, normalizeEstimateInput } from "../../core/estimate";
     import Icon from "../shared/Icon.svelte";
@@ -650,6 +654,10 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         if (idx >= 0) letters.splice(idx, 1);
         else letters.push(letter);
         newAns = letters.sort().join("");
+      } else if (qType === "judge") {
+        const normCur = normalizeJudge(curAns) ?? curAns;
+        const normNext = normalizeJudge(letter) ?? letter;
+        newAns = normCur === normNext ? "" : normNext;
       } else {
         newAns = curAns === letter ? "" : letter;
       }
@@ -775,20 +783,15 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       bp.sections = bp.sections.map((s, j) => (j === i ? { ...s, ...patch } : s));
     }
 
-    /** 55-02 lite：配额满足度实时预览（来源/题型/考点配额下的可出题数），缺口显式提示 */
+    /** 55-02 lite：配额满足度实时预览（按蓝图段序扣除前段已抽题占用，并标注来源混合补齐提示） */
     const quotaShort = $derived.by(() => {
       if (!bp.sections.length || !questions.length) return [];
-      return bp.sections
-        .map((s) => {
-          const have = questions.filter(
-            (q) =>
-              (s.source === "mixed" || (q.sourceKind ?? "mock") === s.source) &&
-              (!s.types.length || s.types.includes(q.type)) &&
-              (!s.kp || q.kp === s.kp || (q.kp?.startsWith(s.kp + "/") ?? false)),
-          ).length;
-          return { name: s.name, need: s.count, have };
-        })
-        .filter((x) => x.have < x.need);
+      const activeBp = dedupeSectionNames({
+        ...bp,
+        sections: bp.sections.filter((s) => s.count > 0),
+      });
+      if (!activeBp.sections.length) return [];
+      return assemble(activeBp, questions, () => 0).shortages;
     });
 
     /** 蓝图持久化（TODO 27 P2）：保存/恢复命名蓝图 */
@@ -1132,21 +1135,35 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         }
         const r = assemble(workingBp, questions);
         if (!r.paper.length) { errorMsg = t("state.emptyBank"); return; }
-        if (r.paper.some((q) => q.type === "short" || q.type === "material")) {
-          errorMsg = t("mock.unscoredTypes", "当前模考仅支持可自动判分的单选、多选、判断和填空。请在蓝图中排除简答、材料题，或到练习台使用自评。");
+        if (r.paper.some((q) => q.type === "material")) {
+          errorMsg = t("mock.unscoredTypes", "当前模考仅支持可作答题目（单选、多选、判断、填空、简答），请在蓝图中排除纯材料题干块。");
           return;
         }
-        // 40-02：蓝图短缺不阻断开考，但实际题数/实际满分必须在开考前明示（不由其他题偷偷补齐）
+        // 40-02：蓝图短缺与来源混合补齐均在开考前明示（不由其他考点偷偷补齐）
         const requested = workingBp.sections.reduce((n, s) => n + s.count, 0);
-        if (r.paper.length < requested) {
+        const mixedFilledTotal = r.shortages.reduce((n, s) => n + (s.filledFromMixed ?? 0), 0);
+        if (r.paper.length < requested || mixedFilledTotal > 0) {
           const actualFull = [...r.scoreOf.values()].reduce((a, b) => a + b, 0);
           const { confirmDialogSync } = await import("../../libs/dialog");
+          const lines: string[] = [];
+          if (r.paper.length < requested) {
+            lines.push(
+              t("mock.shortBody")
+                .replace("{want}", String(requested))
+                .replace("{actual}", String(r.paper.length))
+                .replace("{full}", String(actualFull)),
+            );
+          }
+          if (mixedFilledTotal > 0) {
+            const mixedDetail = r.shortages
+              .filter((s) => s.filledFromMixed > 0)
+              .map((s) => `${s.name}（补齐 ${s.filledFromMixed} 题）`)
+              .join("、");
+            lines.push(`其中部分模块严格来源题量不足，已从其他来源自动补齐：${mixedDetail}。`);
+          }
           const ok = await confirmDialogSync({
             title: t("mock.shortTitle"),
-            content: t("mock.shortBody")
-              .replace("{want}", String(requested))
-              .replace("{actual}", String(r.paper.length))
-              .replace("{full}", String(actualFull)),
+            content: lines.join("\n"),
           });
           if (!ok) return;
         }
@@ -1209,7 +1226,10 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
             const nextSec = bp.sections[secIdx + 1];
             if (nextSec) {
               const nextQ = session.state.qids.findIndex((id) => session.sectionOfQ(id) === nextSec.name);
-              if (nextQ >= 0) { session.navigateTo(nextQ, nowTick); cursor = nextQ; }
+              if (nextQ >= 0) {
+                cursor = session.advanceSectionOnTimeout(nextQ, nowTick);
+                persistRun();
+              }
             }
           }
         }
@@ -1694,6 +1714,12 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       score = session.score();
       const effectiveRunId = runId || "mock-" + bp.id;
       if (score && app) {
+        await app.updateMockAttemptSelfRating(effectiveRunId, qid, factor, session.answers.get(qid)?.answer ?? null);
+        if (factor < 0.6) {
+          const sq = questionMap.get(qid);
+          if (sq) void app.triggerWrongQuestionAutomation(sq);
+        }
+        emitExamEvent("wrongbook-changed", { qid, status: factor >= 0.6 ? "correct" : "wrong" });
         await app.saveMockResult({
           id: bp.id,
           runId: effectiveRunId,
@@ -2198,16 +2224,17 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
   {:else if view === "config"}
     <div class="lv-card" style="padding:14px 16px;margin-bottom:14px">
       <b>{t("mock.setupGuideTitle", "先确认本次模考条件")}</b>
-      <p class="lv-muted" style="margin:6px 0">{t("mock.setupGuide", "默认蓝图已按考点配置可自动判分题。先核对模块、题数与分值，再设置时长和及格百分比；开考后独立作答，统一交卷。简答题请在练习台或背诵模式自评。")}</p>
+      <p class="lv-muted" style="margin:6px 0">{t("mock.setupGuide", "默认蓝图已按考点配置题目。先核对模块、题数与分值，再设置时长和及格百分比；开考后独立作答，统一交卷，简答题支持交卷后采分自评。")}</p>
     </div>
     <!-- ===== 恢复进行中的模考（U19：关页/休眠后回到同一 run） ===== -->
     {#if resumable}
+      {@const resumeEndAt = resumable.startedAt + (resumable.bp.durationS + (resumable.extraTimeS ?? 0)) * 1000}
       <div class="lv-card" style="margin-bottom:14px;border-color:var(--lv-accent)">
         <div class="lv-row" style="margin:0">
           <b>{t("mock.resumeTitle")}</b>
           <span class="lv-chip num">{resumable.bp.name} · {resumable.answers.length}/{resumable.qids.length}</span>
-          <span class="lv-chip num" class:lv-chip--red={resumable.startedAt + resumable.bp.durationS * 1000 < Date.now()}>
-            {t("mock.resumeLeft")} {Math.max(0, Math.round(((resumable.startedAt + resumable.bp.durationS * 1000 - Date.now()) / 60_000)))} min
+          <span class="lv-chip num" class:lv-chip--red={resumeEndAt < Date.now()}>
+            {t("mock.resumeLeft")} {Math.max(0, Math.round((resumeEndAt - Date.now()) / 60_000))} min
           </span>
           <span class="fn__flex-1"></span>
         <button class="lv-btn lv-btn--primary sm" disabled={resumeBusy || discardBusy || starting || blueprintBusy} aria-busy={resumeBusy} onclick={resumeExam}>{resumeBusy ? "…" : t("mock.resumeGo")}</button>
@@ -2224,7 +2251,11 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       <span class="lv-chip num">{t("mock.totalScore")} {totals.score}</span>
       <span class="lv-chip num"><Icon name="clock" size={12} />{Math.round(bp.durationS / 60)} min</span>
       {#each quotaShort as qs, _i (_i)}
-        <span class="lv-chip lv-chip--red num" title={t("mock.quotaShortTip")}><Icon name="alert-triangle" size={11} /> {qs.name} {t("mock.quotaShort").replace("{have}", String(qs.have)).replace("{need}", String(qs.need))}</span>
+        {#if qs.have < qs.need}
+          <span class="lv-chip lv-chip--red num" title={t("mock.quotaShortTip")}><Icon name="alert-triangle" size={11} /> {qs.name} {t("mock.quotaShort").replace("{have}", String(qs.have)).replace("{need}", String(qs.need))}{#if qs.filledFromMixed > 0}（混合补齐 {qs.filledFromMixed}）{/if}</span>
+        {:else if qs.filledFromMixed > 0}
+          <span class="lv-chip lv-chip--amb num" title={t("mock.quotaMixedTip", "严格来源题量不足，已从其他来源自动补齐")}><Icon name="alert-triangle" size={11} /> {qs.name} 混合补齐 {qs.filledFromMixed} 题</span>
+        {/if}
       {/each}
     </div>
     <div class="lv-row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:8px 0 10px">
@@ -2810,9 +2841,10 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
                       <span class="lv-muted" style="font-size:11px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : "主观") : ""}】</span>
                     </div>
                     {#if isChoice}
-                      <div class="lv-row" style="margin:0;gap:4px">
-                        {#each (q && q.type === "judge" ? ["T", "F"] : ["A", "B", "C", "D"]) as b (b)}
-                          {@const active = curAns.includes(b)}
+                      {@const bubbleOpts = q ? answerChoices(q).map((c) => c.value) : ["A", "B", "C", "D"]}
+                      <div class="lv-row" style="margin:0;gap:4px;flex-wrap:wrap">
+                        {#each bubbleOpts as b (b)}
+                          {@const active = q?.type === "judge" ? normalizeJudge(curAns) === b : curAns.includes(b)}
                           <button
                             type="button"
                             class="lv-chip sm"
@@ -2858,9 +2890,10 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
                 <span class="lv-muted" style="font-size:11px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : "主观") : ""}】</span>
               </div>
               {#if isChoice}
-                <div class="lv-row" style="margin:0;gap:4px">
-                  {#each (q && q.type === "judge" ? ["T", "F"] : ["A", "B", "C", "D"]) as b (b)}
-                    {@const active = curAns.includes(b)}
+                {@const bubbleOpts = q ? answerChoices(q).map((c) => c.value) : ["A", "B", "C", "D"]}
+                <div class="lv-row" style="margin:0;gap:4px;flex-wrap:wrap">
+                  {#each bubbleOpts as b (b)}
+                    {@const active = q?.type === "judge" ? normalizeJudge(curAns) === b : curAns.includes(b)}
                     <button
                       type="button"
                       class="lv-chip sm"
@@ -2969,9 +3002,10 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
                   </button>
                 </div>
                 {#if isChoice}
-                  <div class="lv-row" style="margin:4px 0 0;gap:6px">
-                    {#each (q && q.type === "judge" ? ["对", "错"] : ["A", "B", "C", "D"]) as opt (opt)}
-                      {@const active = curAns.includes(opt)}
+                  {@const sweepOpts = q ? answerChoices(q).map((c) => c.value) : ["A", "B", "C", "D"]}
+                  <div class="lv-row" style="margin:4px 0 0;gap:6px;flex-wrap:wrap">
+                    {#each sweepOpts as opt (opt)}
+                      {@const active = q?.type === "judge" ? normalizeJudge(curAns) === opt : curAns.includes(opt)}
                       <button type="button" class="lv-chip" class:acc={active}
                         style="{active ? 'background:var(--lv-brand);color:var(--lv-on-brand, #fff);font-weight:700;' : ''}cursor:pointer;padding:3px 10px;font-size:11px"
                         onclick={() => onBubbleFill(qid, opt, q?.type)}>

@@ -327,8 +327,10 @@ export async function executeSessionResume(
   loadQuestionsFn: () => Promise<Question[]>,
   activeBankId: string,
 ): Promise<SessionResumeResult> {
+  let loadedQuestions: Question[] = [];
   const s = await app.resumeSession(async (qids: string[]) => {
     const all = await loadQuestionsFn();
+    loadedQuestions = all;
     return qids.map((id) => all.find((q) => q.id === id)).filter(Boolean) as Question[];
   }, activeBankId);
 
@@ -337,7 +339,14 @@ export async function executeSessionResume(
   }
 
   s.advancePastAnswered();
-  const sessionDone = s.allAnswered() ? s.finish() : null;
+  let sessionDone: any = null;
+  if (s.allAnswered()) {
+    sessionDone = typeof s.breakdown === "function"
+      ? calculateSessionDoneSummary(s, loadedQuestions)
+      : s.finish();
+    await app.saveSession?.().catch(() => undefined);
+    await app.flush?.().catch(() => undefined);
+  }
 
   return {
     session: s,

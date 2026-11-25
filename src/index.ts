@@ -49,6 +49,7 @@ import {
   dispatchPublicStats,
 } from "./bootstrap/quickActions";
 import {
+  cleanupExamLocalStorage,
   setupEarlyEcosystem,
   setupLayoutReadyEcosystem,
 } from "./bootstrap/ecosystemBridge";
@@ -99,7 +100,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
   tabApps = new TabAppRegistry();
   examApp: ExamApp | null = null;
   hostBridge: HostBridge | null = null;
-  readonly disposer = new DisposerRegistry();
+  disposer = new DisposerRegistry();
   appInitializing = true;
   layoutReadyPromise: Promise<void> | null = null;
   queuedTab: { type: string; icon: string; title: string } | null = null;
@@ -123,6 +124,12 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
 
   async onload() {
     safePerfMark("siyuan-exam-onload-start");
+    this.isUnloaded = false;
+    this.appInitializing = true;
+    this.layoutReadyPromise = null;
+    this.tier2Ready = false;
+    this.tier2LoadGeneration++;
+    this.disposer = new DisposerRegistry();
     this.isMobile = getFrontend() === "mobile" || getFrontend() === "browser-mobile" || lvLaunchpad.isMobileFrontend();
 
     if (this.isMobile) {
@@ -135,30 +142,21 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     // LIFO 逆序释放：先销毁移动弹窗与页签（触发 Svelte onDestroy 补存最后作答），再排空写链，最后清理 examApp
     this.disposer.add(() => {
       if (this.examApp) {
-        if (typeof this.examApp.cancelTier2Schedule === "function") {
-          this.examApp.cancelTier2Schedule();
-        }
+        if (typeof this.examApp.cancelTier2Schedule === "function") this.examApp.cancelTier2Schedule();
         this.examApp.attempts.dispose();
         this.examApp.stopOfflineReprobe();
       }
       this.hostBridge = null;
       this.examApp = null;
     });
-    this.disposer.add(async () => {
-      await this.examApp?.flush();
-    });
-    this.disposer.add(async () => {
-      await this.tabApps.clear((instance) => unmount(instance));
-    });
+    this.disposer.add(async () => { await this.examApp?.flush(); });
+    this.disposer.add(async () => { await this.tabApps.clear((instance) => unmount(instance)); });
     this.disposer.add(() => this.mobileController.forceDestroyMobileDialog());
     this.disposer.add(() => this.cancelTier2Schedule());
     this.disposer.add(() => {
       if (typeof window !== "undefined") {
         const w = window as unknown as Record<string, unknown>;
-        delete w.LvExam;
-        delete w.siyuanExam;
-        delete w.xiaolvExam;
-        delete w.lvExam;
+        delete w.LvExam; delete w.siyuanExam; delete w.xiaolvExam; delete w.lvExam;
       }
     });
 
@@ -232,7 +230,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     safePerfMark("siyuan-exam-tier1-start");
     try {
       const loadedSettings = await this.settingUtils.load();
-      void migrateLegacyAiKey(this, loadedSettings).catch((err) => console.warn("[LvExam] migrate legacy aiKey:", err));
+      await migrateLegacyAiKey(this, loadedSettings).catch((err) => console.warn("[LvExam] migrate legacy aiKey:", err));
       safePerfMark("siyuan-exam-tier1-ready");
       safePerfMeasure("siyuan-exam-tier1-load", "siyuan-exam-tier1-start", "siyuan-exam-tier1-ready");
     } catch (e) {
@@ -314,7 +312,13 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     if (this.examApp) {
       this.examApp.isUnloaded = true;
     }
+    this.layoutReadyPromise = null;
     this.isUnloaded = true;
+  }
+
+  async uninstall() {
+    await this.onunload();
+    cleanupExamLocalStorage();
   }
 
   openSetting(): void {

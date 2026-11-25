@@ -201,6 +201,7 @@ export async function createExamApp(plugin: Plugin, options?: { deferTier2?: boo
     client,
     bridge,
     storage: makeStorage(plugin),
+    getEliminateStreak: () => Math.max(1, Number((plugin as unknown as { settingUtils?: { get?: (k: string) => unknown } }).settingUtils?.get?.("eliminateStreak") ?? 2) || 2),
   };
   const app = new ExamApp(deps);
   appRef = app;

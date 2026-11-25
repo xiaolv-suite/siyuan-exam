@@ -351,7 +351,7 @@
                 placeholder={t("variant.answerPlaceholder", "请输入你的作答答案…")}
                 bind:value={myAnswer}
                 disabled={submitted}
-                onkeydown={(e) => { if (e.key === "Enter" && !submitted && myAnswer.trim()) handleSubmitAnswer(); }}
+                onkeydown={(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter" && !submitted && myAnswer.trim()) handleSubmitAnswer(); }}
               />
             </div>
           {/if}

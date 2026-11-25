@@ -99,6 +99,7 @@ export async function migrateLegacyAiKey(
   })();
 
   if (legacyKey && !existingSecret) {
+    setRuntimeAiSecret(legacyKey);
     await saveAiSecretToHost(legacyKey, postApi);
   }
 
@@ -111,4 +112,26 @@ export async function migrateLegacyAiKey(
     await plugin.saveData("settings.json", sanitized);
   }
   return true;
+}
+
+/**
+ * 设置保存前兜底确认：仅当旧明文 aiKey 为空、已存入思源密钥库、或本次迁移成功落盘后，
+ * 才允许从 settings.json 剥离 aiKey；离线/迁移失败时保留原文避免静默丢失。
+ */
+export async function ensureLegacyAiKeyMigratedForSave(
+  plugin: AiKeyHost | null | undefined,
+  legacyKeyRaw: unknown,
+  postApi?: SecretApiPost,
+): Promise<boolean> {
+  const legacyKey = typeof legacyKeyRaw === "string" ? legacyKeyRaw.trim() : "";
+  if (!legacyKey) return true;
+  try {
+    const existing = String(plugin?.getSecret?.(AI_SECRET_NAME) ?? "").trim();
+    if (existing) return true;
+    setRuntimeAiSecret(legacyKey);
+    await saveAiSecretToHost(legacyKey, postApi);
+    return true;
+  } catch {
+    return false;
+  }
 }

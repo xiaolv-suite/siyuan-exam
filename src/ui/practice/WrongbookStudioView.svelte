@@ -537,7 +537,7 @@
                           <Icon name="target" size={11} /> 待攻克
                         </span>
                       {:else if stage === "strengthening"}
-                        <span class="lv-chip lv-chip--amb sm" title={`🟡 强化中：已答对 1 次，连对 ${w.streakCorrect}/${effectiveEliminateStreak}，再对 1 次彻底出库`}>
+                        <span class="lv-chip lv-chip--amb sm" title={`🟡 强化中：连对 ${w.streakCorrect}/${effectiveEliminateStreak}，再对 ${Math.max(1, effectiveEliminateStreak - w.streakCorrect)} 次彻底出库`}>
                           <Icon name="zap" size={11} /> 强化中 ({w.streakCorrect}/{effectiveEliminateStreak})
                         </span>
                       {:else}

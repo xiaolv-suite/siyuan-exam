@@ -99,7 +99,7 @@ export interface FromBlockInput {
 
 const stripCustom = (k: string) => (k.startsWith("custom-") ? k.slice(7) : k);
 
-const KRAMDOWN_INLINE_IAL_RE = /\{:\s*(?:[a-zA-Z_][\w-]*(?:="(?:[^"\\]|\\.)*")?\s*)+\}/g;
+const KRAMDOWN_INLINE_IAL_RE = /\{:\s*(?:[a-zA-Z_][\w-]*="(?:[^"\\]|\\.)*"\s*)+\}/g;
 
 /**
  * 剥离思源 Kramdown 行首/行内块属性 IAL（如 `{: id="..." updated="..."}`、`{: style="..."}`），
@@ -115,12 +115,12 @@ export function stripInlineKramdownIal(text: string): string {
   };
   let masked = text;
   masked = masked.replace(/```[\s\S]*?```/g, tokenOf);
+  masked = masked.replace(/`[^`\n\r]+?`/g, tokenOf);
   masked = masked.replace(/\$\$[\s\S]*?\$\$/g, tokenOf);
   masked = masked.replace(/\\\[[\s\S]*?\\\]/g, tokenOf);
   masked = masked.replace(/!\[[^\]]*\]\([^)]*\)/g, tokenOf);
   masked = masked.replace(/(?<!\\)\$[^$\n\r]+?\$/g, tokenOf);
   masked = masked.replace(/\\\([^\n\r]+?\\\)/g, tokenOf);
-  masked = masked.replace(/`[^`\n\r]+?`/g, tokenOf);
   masked = masked.replace(KRAMDOWN_INLINE_IAL_RE, "");
   return masked.replace(/@@IALMASK_(\d+)@@/g, (_m, i: string) => spans[Number(i)] ?? _m);
 }
@@ -139,16 +139,34 @@ export function questionFromBlock(input: FromBlockInput): Question | null {
   let inQuote = false;
   let escaped = false;
   let scanCodeFence = false;
+  let scanDisplayMath: "$$" | "\\]" | null = null;
   const rawLines: string[] = [];
   for (const raw of input.text.split("\n")) {
     const trimmedRaw = raw.trim();
-    if (!inIal && trimmedRaw.startsWith("```")) {
+    if (!inIal && !scanDisplayMath && trimmedRaw.startsWith("```")) {
       scanCodeFence = !scanCodeFence;
       rawLines.push(raw);
       continue;
     }
     if (scanCodeFence) {
       rawLines.push(raw);
+      continue;
+    }
+    if (!inIal && !scanDisplayMath && trimmedRaw.startsWith("$$") && !trimmedRaw.slice(2).includes("$$")) {
+      scanDisplayMath = "$$";
+      rawLines.push(raw);
+      continue;
+    }
+    if (!inIal && !scanDisplayMath && trimmedRaw.startsWith("\\[") && !trimmedRaw.includes("\\]")) {
+      scanDisplayMath = "\\]";
+      rawLines.push(raw);
+      continue;
+    }
+    if (scanDisplayMath) {
+      rawLines.push(raw);
+      if ((scanDisplayMath === "$$" && trimmedRaw.includes("$$")) || (scanDisplayMath === "\\]" && trimmedRaw.includes("\\]"))) {
+        scanDisplayMath = null;
+      }
       continue;
     }
     let idx = 0;
@@ -185,12 +203,13 @@ export function questionFromBlock(input: FromBlockInput): Question | null {
   const hasNestedRow = rawLines.filter((l) => l.trim() === "{{{row").length > 1;
   let rowDepth = 0;
   let inCodeFence = false;
+  let inDisplayMath: "$$" | "\\]" | null = null;
   const analysisLines: string[] = [];
   const options: string[] = [];
   const stemLines: string[] = [];
   for (const raw of rawLines) {
     const l = raw.trim();
-    if (l.startsWith("```")) {
+    if (!inDisplayMath && l.startsWith("```")) {
       inCodeFence = !inCodeFence;
       if (hasNestedRow && rowDepth >= 2) analysisLines.push(raw.trimEnd());
       else stemLines.push(raw.trimEnd());
@@ -199,6 +218,26 @@ export function questionFromBlock(input: FromBlockInput): Question | null {
     if (inCodeFence) {
       if (hasNestedRow && rowDepth >= 2) analysisLines.push(raw.trimEnd());
       else stemLines.push(raw.trimEnd());
+      continue;
+    }
+    if (!inDisplayMath && l.startsWith("$$") && !l.slice(2).includes("$$")) {
+      inDisplayMath = "$$";
+      if (hasNestedRow && rowDepth >= 2) analysisLines.push(raw.trimEnd());
+      else stemLines.push(raw.trimEnd());
+      continue;
+    }
+    if (!inDisplayMath && l.startsWith("\\[") && !l.includes("\\]")) {
+      inDisplayMath = "\\]";
+      if (hasNestedRow && rowDepth >= 2) analysisLines.push(raw.trimEnd());
+      else stemLines.push(raw.trimEnd());
+      continue;
+    }
+    if (inDisplayMath) {
+      if (hasNestedRow && rowDepth >= 2) analysisLines.push(raw.trimEnd());
+      else stemLines.push(raw.trimEnd());
+      if ((inDisplayMath === "$$" && l.includes("$$")) || (inDisplayMath === "\\]" && l.includes("\\]"))) {
+        inDisplayMath = null;
+      }
       continue;
     }
     if (!l) continue;
