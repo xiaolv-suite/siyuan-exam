@@ -451,22 +451,18 @@ export class DataTransferDomainService {
               existingBlockId = matchedInZone.id;
               this.dailyReportBlockIds.set(reportKey, existingBlockId);
             } else if (zoneIds.size > 0 && typeof this.app.bridge.querySql === "function") {
-              try {
-                const safeDocId = docId.replace(/'/g, "''");
-                const safeYmd = ymd.replace(/'/g, "''");
-                const safeBankId = bankId.replace(/'/g, "''");
-                const rows = await this.app.bridge.querySql(
-                  `SELECT id FROM blocks WHERE root_id = '${safeDocId}' AND instr(ial, 'custom-exam-report-date="${safeYmd}"') > 0 AND instr(ial, 'custom-exam-bank="${safeBankId}"') > 0 ORDER BY updated DESC, id DESC LIMIT 50`
-                );
-                if (Array.isArray(rows)) {
-                  const inZoneRow = rows.find((r) => r?.id && zoneIds.has(String(r.id)));
-                  if (inZoneRow?.id) {
-                    existingBlockId = String(inZoneRow.id);
-                    this.dailyReportBlockIds.set(reportKey, existingBlockId);
-                  }
+              const safeDocId = docId.replace(/'/g, "''");
+              const safeYmd = ymd.replace(/'/g, "''");
+              const safeBankId = bankId.replace(/'/g, "''");
+              const rows = await this.app.bridge.querySql(
+                `SELECT id FROM blocks WHERE root_id = '${safeDocId}' AND instr(ial, 'custom-exam-report-date="${safeYmd}"') > 0 AND instr(ial, 'custom-exam-bank="${safeBankId}"') > 0 ORDER BY updated DESC, id DESC LIMIT 50`
+              );
+              if (Array.isArray(rows)) {
+                const inZoneRow = rows.find((r) => r?.id && zoneIds.has(String(r.id)));
+                if (inZoneRow?.id) {
+                  existingBlockId = String(inZoneRow.id);
+                  this.dailyReportBlockIds.set(reportKey, existingBlockId);
                 }
-              } catch {
-                /* 忽略查询异常 */
               }
             }
           }

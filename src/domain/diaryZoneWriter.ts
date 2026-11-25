@@ -104,7 +104,8 @@ function normalizeDiaryZoneHeadingText(raw: string): string {
 
 /**
  * 解析并返回指定文档中「#### 🐴 小驴记录」折叠区内的顶层子块列表：
- * - 若文档尚无该折叠区，返回 `[]`（绝不误将区外历史块视为区内块）；
+ * - 若文档确认尚无该折叠区或区内为空，返回 `[]`（绝不误将区外历史块视为区内块）；
+ * - 若 `getChildBlocks` 返回非零错误码、非法响应或抛出异常，直接显式抛错中止（严禁静默折成 `[]`）；
  * - 若当前运行环境无 `getChildBlocks` 能力（如精简单测桩），返回 `null`。
  */
 export async function findXiaolvDiaryZoneChildren(
@@ -118,17 +119,19 @@ export async function findXiaolvDiaryZoneChildren(
     ? (ep: string, payload: unknown) => bridge.rawPost!(ep, payload)
     : fallbackBrowserKernelPost;
 
-  let children: DiaryZoneChildBlock[] = [];
-  try {
-    const res = await postFn("/api/block/getChildBlocks", { id: docId });
-    if (res?.code === 0 && Array.isArray(res.data)) {
-      children = res.data.filter(
-        (b): b is DiaryZoneChildBlock => Boolean(b && typeof b === "object" && typeof (b as { id?: unknown }).id === "string" && (b as { id: string }).id.trim().length > 0),
-      );
-    }
-  } catch {
-    return [];
+  const res = await postFn("/api/block/getChildBlocks", { id: docId });
+  assertKernelOk(res, "/api/block/getChildBlocks");
+  if (!res || typeof res !== "object") {
+    throw new Error("[DIARY-ZONE-API] /api/block/getChildBlocks failed: empty response");
   }
+  if (res.data !== null && res.data !== undefined && !Array.isArray(res.data)) {
+    throw new Error("[DIARY-ZONE-API] /api/block/getChildBlocks failed: invalid data payload");
+  }
+  const children: DiaryZoneChildBlock[] = Array.isArray(res.data)
+    ? res.data.filter(
+        (b): b is DiaryZoneChildBlock => Boolean(b && typeof b === "object" && typeof (b as { id?: unknown }).id === "string" && (b as { id: string }).id.trim().length > 0),
+      )
+    : [];
 
   let zoneIdx = -1;
   for (let i = 0; i < children.length; i++) {

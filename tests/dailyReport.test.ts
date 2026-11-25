@@ -386,4 +386,98 @@ describe("今日战报", () => {
 
     await expect(appB.writeDailyReport("bank-err-b", "报错库B")).rejects.toThrow(/lifelog attrs write failed/);
   });
+
+  it("getChildBlocks 瞬时读失败（非零返回码或抛错）时显式中止，绝不误判无战报而 insertBlock 生成重复战报", async () => {
+    const now = new Date(2026, 10, 26, 14, 0).getTime();
+    const calls: { endpoint: string; payload: any }[] = [];
+    let getChildBlocksAttempt = 0;
+
+    const transport: KernelTransport = {
+      post: async (endpoint, payload: any) => {
+        calls.push({ endpoint, payload });
+        if (endpoint === "/api/notebook/lsNotebooks") {
+          return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
+        }
+        if (endpoint === "/api/filetree/createDailyNote") {
+          return { code: 0, msg: "", data: { id: "daily-doc-transient" } };
+        }
+        if (endpoint === "/api/block/getChildBlocks") {
+          getChildBlocksAttempt += 1;
+          if (getChildBlocksAttempt === 1) {
+            return { code: -1, msg: "transient getChildBlocks failure", data: null };
+          }
+          if (getChildBlocksAttempt === 2) {
+            throw new Error("network timeout on getChildBlocks");
+          }
+          return {
+            code: 0,
+            msg: "",
+            data: [
+              {
+                id: "zone-h4",
+                type: "h",
+                subtype: "h4",
+                content: "🐴 小驴记录",
+                ial: '{: id="zone-h4" custom-lv-diary-zone="1" fold="1"}',
+              },
+              {
+                id: "first-report",
+                type: "s",
+                content: "已有首次战报",
+                ial: '{: id="first-report" custom-exam-report="1" custom-exam-report-date="2026-11-26" custom-exam-bank="bank-transient"}',
+              },
+            ],
+          };
+        }
+        if (endpoint === "/api/attr/getBlockAttrs") {
+          return { code: 0, msg: "", data: { "custom-lv-diary-zone": "1", fold: "1" } };
+        }
+        if (endpoint === "/api/block/insertBlock") {
+          return { code: 0, msg: "", data: [{ doOperations: [{ id: "duplicate-report-should-never-exist" }] }] };
+        }
+        if (endpoint === "/api/block/updateBlock") {
+          return { code: 0, msg: "", data: null };
+        }
+        if (endpoint === "/api/attr/setBlockAttrs") {
+          return { code: 0, msg: "", data: null };
+        }
+        if (endpoint === "/api/query/sql") {
+          return { code: 0, msg: "", data: [{ id: "first-report" }] };
+        }
+        return { code: 0, msg: "", data: null };
+      },
+    };
+
+    const client = new KernelApiClient(transport);
+    const bridge = new HostBridge(client);
+    const app = new ExamApp({ client, bridge, storage: new MemoryStorage(), now: () => now });
+    app.kernelOnline = true;
+    app.listBanks = () => [{ id: "bank-transient", name: "瞬时读失败库", createdAt: now }];
+    await app.attempts.load("test-device");
+    app.attempts.append({ qid: "q-1", kind: "practice", mode: "quick", verdict: "correct", myAnswer: "A", sessionId: "s" });
+
+    // 1. 第一次 getChildBlocks 返回 code: -1 -> 必须显式抛错、0 次 insertBlock、0 次 updateBlock
+    await expect(app.dataTransfer.writeDailyReport("bank-transient", "瞬时读失败库")).rejects.toThrow(
+      /DIARY-ZONE-API.*transient getChildBlocks failure/,
+    );
+    expect(calls.filter((c) => c.endpoint === "/api/block/insertBlock")).toHaveLength(0);
+    expect(calls.filter((c) => c.endpoint === "/api/block/appendBlock")).toHaveLength(0);
+    expect(calls.filter((c) => c.endpoint === "/api/block/updateBlock")).toHaveLength(0);
+
+    // 2. 第二次 getChildBlocks 抛异常 -> 同样显式抛错、0 次 insertBlock
+    await expect(app.dataTransfer.writeDailyReport("bank-transient", "瞬时读失败库")).rejects.toThrow(
+      /network timeout on getChildBlocks/,
+    );
+    expect(calls.filter((c) => c.endpoint === "/api/block/insertBlock")).toHaveLength(0);
+    expect(calls.filter((c) => c.endpoint === "/api/block/appendBlock")).toHaveLength(0);
+
+    // 3. 第三次读恢复成功 -> 识别区内已有 first-report 并原地 updateBlock，全程 0 次 insertBlock 无重复战报
+    const docId = await app.dataTransfer.writeDailyReport("bank-transient", "瞬时读失败库");
+    expect(docId).toBe("daily-doc-transient");
+    expect(calls.filter((c) => c.endpoint === "/api/block/insertBlock")).toHaveLength(0);
+    expect(calls.filter((c) => c.endpoint === "/api/block/appendBlock")).toHaveLength(0);
+    const updateCalls = calls.filter((c) => c.endpoint === "/api/block/updateBlock");
+    expect(updateCalls).toHaveLength(1);
+    expect(updateCalls[0]?.payload?.id).toBe("first-report");
+  });
 });
