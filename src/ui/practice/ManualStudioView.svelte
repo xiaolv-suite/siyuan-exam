@@ -7,6 +7,7 @@
   import type { Question, QuestionLifecycleStatus } from "../../core/types";
   import StudioSubNav from "./StudioSubNav.svelte";
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
+  import AiThinkingCard from "../shared/AiThinkingCard.svelte";
 
   interface Props {
     existingQuestions?: Question[];
@@ -56,6 +57,7 @@
     oninsertMathSnippet: (snip: string) => void;
     onapplyOcrFill: () => void;
     onfileInputChange: (e: Event) => void;
+    oncancelOcr?: () => void;
     onswitchManualType: (t: any) => void;
     onclearManualValidation: () => void;
     onsetCorrectOption: (idx: number) => void;
@@ -115,6 +117,7 @@
     oninsertMathSnippet,
     onapplyOcrFill,
     onfileInputChange,
+    oncancelOcr,
     onswitchManualType,
     onclearManualValidation,
     onsetCorrectOption,
@@ -336,6 +339,31 @@
         <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">支持快捷键 Ctrl+V 直接粘贴试卷图片或文本</span>
         <button class="lv-btn lv-btn--ghost sm" style="margin-left:auto" onclick={() => (ocrModalOpen = false)}>取消</button>
       </div>
+      {#if ocrUploadBusy}
+        <div style="margin-top:10px">
+          <AiThinkingCard
+            scenario="transform"
+            defaultIcon="📷"
+            compact={true}
+            title="📷 正在上传并识别试题图片…"
+            subtitle="非阻塞 OCR 提取题干与选项中，可随时取消"
+            cancelLabel="⏹ 取消识别"
+            oncancel={() => oncancelOcr?.()}
+          />
+        </div>
+      {/if}
+    </div>
+  {:else if ocrUploadBusy}
+    <div style="margin:10px 0">
+      <AiThinkingCard
+        scenario="transform"
+        defaultIcon="📷"
+        compact={true}
+        title="📷 正在识别粘贴的试题图片…"
+        subtitle="非阻塞 OCR 提取题干与选项中，可随时取消"
+        cancelLabel="⏹ 取消识别"
+        oncancel={() => oncancelOcr?.()}
+      />
     </div>
   {/if}
   <div class="lv-row" style="margin:6px 0 10px;gap:6px;align-items:center;flex-wrap:wrap">

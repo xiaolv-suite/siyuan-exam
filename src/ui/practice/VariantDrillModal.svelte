@@ -2,6 +2,7 @@
   import type { Question } from "@/core/types";
   import type { WrongItem } from "@/core/types";
   import Icon from "../shared/Icon.svelte";
+  import AiThinkingCard from "../shared/AiThinkingCard.svelte";
   import {
     type VariantKind,
     VARIANT_KINDS,
@@ -65,6 +66,16 @@
   let savingToBank = $state(false);
   let savedToBank = $state(false);
   let showSeedDetail = $state(false);
+  let variantAbortCtrl: AbortController | null = null;
+
+  function handleCancelGenerate() {
+    variantAbortCtrl?.abort();
+  }
+
+  function handleModalClose() {
+    variantAbortCtrl?.abort();
+    onclose();
+  }
 
   // 阶段与进度
   const currentStage = $derived.by(() => {
@@ -96,17 +107,25 @@
     multiSelected = [];
     savedToBank = false;
 
+    const ctrl = new AbortController();
+    variantAbortCtrl = ctrl;
     try {
       const res = await generateVariantQuestion({
         seed,
         kind: selectedKind,
+        signal: ctrl.signal,
         allowOfflineFallback: true,
       });
+      if (ctrl.signal.aborted) return;
       generatedQuestion = res.question;
       isOfflineFallback = res.isOfflineFallback;
     } catch (e: any) {
+      if (ctrl.signal.aborted || e?.name === "AbortError") {
+        return;
+      }
       errorMessage = e?.message || t("variant.generateFailed", "生成变式题失败，请检查网络或 AI 配置");
     } finally {
+      if (variantAbortCtrl === ctrl) variantAbortCtrl = null;
       generating = false;
     }
   }
@@ -193,10 +212,10 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
+<svelte:window onkeydown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); handleModalClose(); } }} />
 
 {#if open && seed}
-  <button type="button" class="lv-variant-backdrop" aria-label={t("variant.closeAria", "关闭")} onclick={onclose}></button>
+  <button type="button" class="lv-variant-backdrop" aria-label={t("variant.closeAria", "关闭")} onclick={handleModalClose}></button>
   <div class="lv-variant-wrap" role="dialog" aria-modal="true" aria-labelledby="lv-variant-title">
     <div tabindex="-1" class="lv-variant-card">
       <!-- 头部 -->
@@ -208,7 +227,7 @@
             {stageConfig.badge} (连对 {ladderProgress.streakCorrect}/{ladderProgress.threshold})
           </span>
         </div>
-        <button class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label={t("variant.closeAria", "关闭")}><Icon name="close" size={14} /></button>
+        <button class="lv-btn sm lv-btn--ghost" onclick={handleModalClose} aria-label={t("variant.closeAria", "关闭")}><Icon name="close" size={14} /></button>
       </div>
 
       <!-- 原题回顾（可折叠） -->
@@ -273,6 +292,20 @@
           {generating ? t("variant.generating", "🤖 AI 考点变式衍生中…") : t("variant.generateBtn", "✨ 衍生一道高仿变式题")}
         </button>
       </div>
+
+      {#if generating}
+        <div style="margin:10px 0 12px">
+          <AiThinkingCard
+            scenario="question-gen"
+            compact={true}
+            defaultIcon="⚡"
+            title="⚡ 正在构建高仿考点变式题…"
+            subtitle={`变式维度：${VARIANT_KINDS[selectedKind].label} · 保持同考点换情境`}
+            cancelLabel="⏹ 取消衍生"
+            oncancel={handleCancelGenerate}
+          />
+        </div>
+      {/if}
 
       <!-- 错误提示 -->
       {#if errorMessage}

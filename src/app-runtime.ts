@@ -14,7 +14,19 @@ import type { StorageAdapter } from "./core/attemptLog";
 // AI 推理走 aiChat 专用 120s 长超时（AI_CHAT_TIMEOUT_MS），不受此值约束。
 const KERNEL_TIMEOUT_MS = 30_000;
 
-async function postWithTimeout(url: string, data: unknown, options: RequestOptions = {}): Promise<{ code: number; msg: string; data: unknown }> {
+export function isNonBlockingKernelUrl(url: string, options: RequestOptions = {}): boolean {
+  return (
+    url.startsWith("/api/ai/") ||
+    url === "/api/asset/ocr" ||
+    url === "/api/asset/upload" ||
+    (options.affectsConnection === false && url.includes("/ai/"))
+  );
+}
+
+export async function postWithTimeout(url: string, data: unknown, options: RequestOptions = {}): Promise<{ code: number; msg: string; data: unknown }> {
+  if (options.signal?.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
   const ctrl = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let abortHandler: (() => void) | undefined;
@@ -23,18 +35,19 @@ async function postWithTimeout(url: string, data: unknown, options: RequestOptio
       ctrl.abort(options.signal?.reason);
       reject(new DOMException("Aborted", "AbortError"));
     };
-    if (options.signal?.aborted) abortHandler();
-    else options.signal?.addEventListener("abort", abortHandler, { once: true });
+    options.signal?.addEventListener("abort", abortHandler, { once: true });
   });
   try {
-    // 关键优化：AI 生成耗时较长（30~90秒），若使用 fetchSyncPost 会触发思源核心的全屏「Requesting...」阻塞遮罩，
-    // 导致用户无法操作、无法看到精细进度。针对 AI 推理等长请求，优先使用无全局遮罩的异步 fetch，并保留超时与取消控制。
-    const isAiRequest = url.startsWith("/api/ai/") || (options.affectsConnection === false && url.includes("/ai/"));
+    // 关键优化：AI 生成与 OCR/上传耗时较长，若使用 fetchSyncPost 会触发思源核心的全屏「Requesting...」阻塞遮罩，
+    // 导致用户无法操作、无法看到精细进度。针对 AI 推理与 /api/asset/ocr、/api/asset/upload 等长请求，
+    // 优先使用无全局遮罩的异步 fetch，并保留超时与 AbortSignal 取消控制。
+    const isAiRequest = isNonBlockingKernelUrl(url, options);
+    const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
     const requestPromise = (isAiRequest && typeof fetch === "function")
       ? fetch(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
+          ...(isFormData ? {} : { headers: { "Content-Type": "application/json" } }),
+          body: isFormData ? (data as FormData) : JSON.stringify(data),
           signal: ctrl.signal,
         }).then(async (res) => {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);

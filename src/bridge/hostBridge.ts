@@ -224,12 +224,15 @@ export class HostBridge implements IHostBridge {
 
   // --- AI 推理与媒体资源 ---
 
-  aiChat(msg: string): Promise<unknown> {
-    return this.client.aiChat(msg);
+  aiChat(msg: string, signal?: AbortSignal): Promise<unknown> {
+    return this.client.aiChat(msg, signal);
   }
 
-  assetOcr(path: string): Promise<{ text: string; ocrJSON: Array<Record<string, string> | null> | null }> {
-    return this.client.assetOcr(path);
+  assetOcr(
+    path: string,
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<{ text: string; ocrJSON: Array<Record<string, string> | null> | null }> {
+    return this.client.assetOcr(path, options);
   }
 
   getImageOcrText(path: string): Promise<string> {
@@ -240,8 +243,12 @@ export class HostBridge implements IHostBridge {
     return this.client.setImageOcrText(path, text);
   }
 
-  uploadAsset(file: Blob, filename = "question.png"): Promise<string> {
-    return this.client.uploadAsset(file, filename);
+  uploadAsset(
+    file: Blob,
+    filename = "question.png",
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<string> {
+    return this.client.uploadAsset(file, filename, options);
   }
 
   // --- 探测能力 ---

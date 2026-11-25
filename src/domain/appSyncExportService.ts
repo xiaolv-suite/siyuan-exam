@@ -108,12 +108,21 @@ export class AppSyncExportService {
 
   async ocrAndParseQuestion(
     assetPath: string,
-    options?: import("../core/ocr").OcrParseOptions,
+    options?: import("../core/ocr").OcrParseOptions & { signal?: AbortSignal; timeoutMs?: number },
   ): Promise<Question> {
     if (!this.app.kernelOnline) {
       throw new Error("思源内核离线，无法执行 OCR 识别。");
     }
-    const ocrData = await this.app.bridge.assetOcr(assetPath);
+    if (options?.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    const ocrData = await this.app.bridge.assetOcr(assetPath, {
+      signal: options?.signal,
+      timeoutMs: options?.timeoutMs,
+    });
+    if (options?.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
     return this.parseOcrTextToQuestion(ocrData.text, {
       fallbackSource: assetPath,
       ...options,
@@ -123,12 +132,21 @@ export class AppSyncExportService {
   async uploadAndOcrQuestion(
     file: Blob,
     filename = "question.png",
-    options?: import("../core/ocr").OcrParseOptions,
+    options?: import("../core/ocr").OcrParseOptions & { signal?: AbortSignal; timeoutMs?: number },
   ): Promise<Question> {
     if (!this.app.kernelOnline) {
       throw new Error("思源内核离线，无法上传图片或执行 OCR 识别。");
     }
-    const assetPath = await this.app.bridge.uploadAsset(file, filename);
+    if (options?.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    const assetPath = await this.app.bridge.uploadAsset(file, filename, {
+      signal: options?.signal,
+      timeoutMs: options?.timeoutMs,
+    });
+    if (options?.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
     return this.ocrAndParseQuestion(assetPath, options);
   }
 

@@ -238,7 +238,9 @@
     onsaveQref: (qid: string) => void;
     ontoggleReceipts: (qid: string) => void;
     onrunReceiptMisdiagnosis: (q: QuestionWithBlock, e: any) => void;
+    oncancelReceiptMisdiagnosis?: () => void;
     onmakeFlashCandidates: (q: QuestionWithBlock) => void;
+    oncancelFlashCandidates?: () => void;
     onconfirmFlashCards: (q: QuestionWithBlock) => void;
     onstartSingleById: (qid: string) => void;
     onsubmitResolveDispute: (q: QuestionWithBlock) => void;
@@ -476,7 +478,9 @@
     onsaveQref,
     ontoggleReceipts,
     onrunReceiptMisdiagnosis,
+    oncancelReceiptMisdiagnosis,
     onmakeFlashCandidates,
+    oncancelFlashCandidates,
     onconfirmFlashCards,
     onstartSingleById,
     onsubmitResolveDispute,
@@ -977,7 +981,9 @@
         onsaveQref={onsaveQref}
         ontoggleReceipts={ontoggleReceipts}
         onrunReceiptMisdiagnosis={onrunReceiptMisdiagnosis}
+        oncancelReceiptMisdiagnosis={oncancelReceiptMisdiagnosis}
         onmakeFlashCandidates={onmakeFlashCandidates}
+        oncancelFlashCandidates={oncancelFlashCandidates}
         onconfirmFlashCards={onconfirmFlashCards}
         onstartSingleById={onstartSingleById}
         onsubmitResolveDispute={onsubmitResolveDispute}

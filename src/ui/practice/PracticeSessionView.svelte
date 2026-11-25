@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
+  import AiThinkingCard from "../shared/AiThinkingCard.svelte";
   import PracticeDoneCard from "./PracticeDoneCard.svelte";
   import ScratchpadDrawer from "./ScratchpadDrawer.svelte";
   import GroupBatchSummaryCard from "./GroupBatchSummaryCard.svelte";
@@ -198,6 +199,9 @@
     onopenSessionSheet?: () => void;
     onopenSocraticModal?: () => void;
     oncloseExplain?: () => void;
+    oncancelExplain?: () => void;
+    oncancelMisdiagnosis?: () => void;
+    explainMode?: "socratic" | "explain" | "hint" | "dual-loop" | "storm";
     trails?: Map<string, any>;
   }
 
@@ -362,6 +366,9 @@
     onopenSessionSheet,
     onopenSocraticModal,
     oncloseExplain,
+    oncancelExplain,
+    oncancelMisdiagnosis,
+    explainMode = "socratic",
     trails,
   }: Props = $props();
 
@@ -568,6 +575,7 @@
     {onstartNextDrill}
     {oneditReflection}
     {onrunMisdiagnosis}
+    {oncancelMisdiagnosis}
     {onadoptMisdiagnosis}
     {onopenInSiYuan}
     {trails}
@@ -1077,14 +1085,21 @@
             </div>
           {/if}
           {#if explainBusy && q && explainQid === q.id}
-            <div class="lv-analysis lv-explain" role="status" aria-live="polite" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-              <span>⏳ AI 正在深入思考中…（启发式导学处理中）</span>
-              <div style="display:inline-flex;align-items:center;gap:6px">
-                {#if onopenSocraticModal}
+            <div class="lv-analysis lv-explain lv-explain-waiting">
+              <AiThinkingCard
+                scenario="socratic"
+                compact={true}
+                defaultIcon={explainMode === "hint" ? "💡" : "🦉"}
+                title={explainMode === "hint" ? "💡 正在生成递进式思路提示…" : "🦉 AI 正在深入思考中…"}
+                subtitle="启发式导学处理中，可随时取消或展开导学浮窗"
+                cancelLabel="⏹ 取消生成"
+                oncancel={() => { if (oncancelExplain) oncancelExplain(); else if (oncloseExplain) oncloseExplain(); }}
+              />
+              {#if onopenSocraticModal && explainMode !== "hint"}
+                <div style="display:flex;justify-content:center;gap:6px;margin-top:6px">
                   <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:11.5px">展开导学浮窗</button>
-                {/if}
-                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { if (oncloseExplain) oncloseExplain(); }} style="font-size:11.5px" title="取消并关闭" aria-label="取消并关闭"><Icon name="close" size={12} /> {t("menu.close", "关闭")}</button>
-              </div>
+                </div>
+              {/if}
             </div>
           {/if}
           {#if explainError && q && explainQid === q.id}

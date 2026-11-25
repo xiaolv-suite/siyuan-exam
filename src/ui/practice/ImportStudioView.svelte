@@ -7,6 +7,7 @@
   import type { ParsedClozeItem } from "@/core/cloze";
   import StudioSubNav from "./StudioSubNav.svelte";
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
+  import AiThinkingCard from "../shared/AiThinkingCard.svelte";
 
   interface Props {
     hasBank: boolean;
@@ -105,6 +106,7 @@
     paperOcrBusy?: boolean;
     onSegmentPaperText?: (text: string, name?: string) => void;
     onPaperImageUpload?: (file: File | Blob) => void;
+    onCancelPaperOcr?: () => void;
     importDocProfile?: "all" | "paper" | "notes" | "cloze" | "table";
     hasGleanPlugin?: boolean;
     gleanClipsList?: Array<{ id: string; title: string; site?: string; url?: string; summary?: string }>;
@@ -217,6 +219,7 @@
     paperOcrBusy = false,
     onSegmentPaperText = () => {},
     onPaperImageUpload = () => {},
+    onCancelPaperOcr = () => {},
     hasGleanPlugin = false,
     gleanClipsList = [],
     gleanClipsLoading = false,
@@ -755,6 +758,19 @@
               <input type="file" bind:this={paperFileInput} accept="image/*,.pdf" style="display:none" onchange={onPaperFileSelected} disabled={paperOcrBusy} />
               <span class="lv-muted" style="font-size:11.5px">或在下方直接粘贴整份试卷的文本或 OCR 结果：</span>
             </div>
+            {#if paperOcrBusy}
+              <div style="margin:8px 0">
+                <AiThinkingCard
+                  scenario="transform"
+                  defaultIcon="📄"
+                  compact={true}
+                  title="📄 正在上传整卷并执行 OCR 识别…"
+                  subtitle="自动切分大题、选项并反向缝合文末参考答案"
+                  cancelLabel="⏹ 取消识别"
+                  oncancel={onCancelPaperOcr}
+                />
+              </div>
+            {/if}
             <textarea class="lv-input lv-textarea sm" rows="5" bind:value={paperRawText} placeholder="在此粘贴整卷文本（例如：&#10;一、单选题&#10;1. 计算机中用于存放当前指令地址的寄存器是（ ） A. PC  B. IR  C. AR  D. DR&#10;二、判断题&#10;2. 虚拟内存容量不受任何硬件限制。( × )&#10;【参考答案】&#10;1. A 解析：PC 为程序计数器&#10;2. 错）" disabled={paperOcrBusy}></textarea>
             <div class="lv-row" style="margin-top:8px;justify-content:space-between;align-items:center">
               <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => { onSegmentPaperText(paperRawText); paperOcrModalOpen = false; }} disabled={paperOcrBusy || !paperRawText.trim()}>
@@ -762,6 +778,18 @@
               </button>
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => paperOcrModalOpen = false}>取消</button>
             </div>
+          </div>
+        {:else if paperOcrBusy}
+          <div style="margin:10px 0">
+            <AiThinkingCard
+              scenario="transform"
+              defaultIcon="📄"
+              compact={true}
+              title="📄 正在上传整卷并执行 OCR 识别…"
+              subtitle="自动切分大题、选项并反向缝合文末参考答案"
+              cancelLabel="⏹ 取消识别"
+              oncancel={onCancelPaperOcr}
+            />
           </div>
         {/if}
         <div class="lv-row" style="margin:4px 0 6px;gap:6px;align-items:center;flex-wrap:wrap">

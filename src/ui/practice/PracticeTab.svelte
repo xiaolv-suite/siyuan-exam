@@ -2103,6 +2103,14 @@ import { confirmDialogSync } from "@/libs/dialog";
     let receiptBusy = $state("");
     let receiptMisdiagnosis = $state<Record<string, string>>({});
     let receiptStored = $state<{ text: string; at: number; adoptedAt?: number } | null>(null);
+    let receiptAbortCtrl: AbortController | null = null;
+
+    function cancelReceiptMisdiagnosis() {
+      receiptAbortCtrl?.abort();
+      receiptAbortCtrl = null;
+      receiptBusy = "";
+      showMessage("已取消错因分析", 2200, "info");
+    }
 
     function toggleReceipts(qid: string) {
       receiptOpenFor = receiptOpenFor === qid ? "" : qid;
@@ -2118,6 +2126,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       const key = `${e.qid}#${e.seq}`;
       if (receiptBusy || !app.kernelOnline) return;
       if (!(await requireAiConsent())) return;
+      const ctrl = new AbortController();
+      receiptAbortCtrl = ctrl;
       receiptBusy = key;
       try {
         const res = await executeMisdiagnosisWorkflow({
@@ -2130,7 +2140,9 @@ import { confirmDialogSync } from "@/libs/dialog";
           userThought: reflections[e.qid]?.text,
           aiConfig: aiSettings(),
           t,
+          signal: ctrl.signal,
         });
+        if (ctrl.signal.aborted) return;
 
         if (res.text) {
           receiptMisdiagnosis = { ...receiptMisdiagnosis, [key]: res.text };
@@ -2138,22 +2150,38 @@ import { confirmDialogSync } from "@/libs/dialog";
           showMessage(res.error, 3600, "error");
         }
       } catch (err) {
+        if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
         showMessage(String(err instanceof Error ? err.message : err), 3600, "error");
-      } finally { receiptBusy = ""; }
+      } finally {
+        if (receiptAbortCtrl === ctrl) receiptAbortCtrl = null;
+        receiptBusy = "";
+      }
     }
 
     // ---------- AI 闪卡候选（116-03 T10：最小卡/拆卡理由；先展示卡数/负荷/来源，确认后才建卡） ----------
     let flashBusy = $state("");
+    let flashCommitBusy = $state("");
     let flashCandidates = $state<Record<string, import("@/ai/flashCandidates").FlashCandidateResult>>({});
     let flashError = $state<Record<string, string>>({});
+    let flashAbortCtrl: AbortController | null = null;
+
+    function cancelFlashCandidates() {
+      flashAbortCtrl?.abort();
+      flashAbortCtrl = null;
+      flashBusy = "";
+      showMessage("已取消拆解闪卡候选", 2200, "info");
+    }
 
     async function makeFlashCandidates(q: Question) {
-      if (flashBusy || !app.kernelOnline) {
+      if (flashBusy || flashCommitBusy || !app.kernelOnline) {
         if (!app.kernelOnline) showMessage(t("state.offlineHint"), 2400, "info");
         return;
       }
       if (!(await requireAiConsent())) return;
+      const ctrl = new AbortController();
+      flashAbortCtrl = ctrl;
       flashBusy = q.id;
+      flashError = { ...flashError, [q.id]: "" };
       try {
         const res = await generateFlashCandidates({
           q,
@@ -2161,7 +2189,9 @@ import { confirmDialogSync } from "@/libs/dialog";
           app,
           aiConfig: aiSettings(),
           t,
+          signal: ctrl.signal,
         });
+        if (ctrl.signal.aborted) return;
         if (res.result) {
           flashCandidates = { ...flashCandidates, [q.id]: res.result };
           void app.recordAiUsage(res.channelId, res.tokens, 1).catch(() => undefined);
@@ -2169,17 +2199,21 @@ import { confirmDialogSync } from "@/libs/dialog";
           flashError = { ...flashError, [q.id]: res.error };
         }
       } catch (e) {
+        if (ctrl.signal.aborted || (e instanceof Error && e.name === "AbortError")) return;
         flashError = { ...flashError, [q.id]: String(e instanceof Error ? e.message : e) };
-      } finally { flashBusy = ""; }
+      } finally {
+        if (flashAbortCtrl === ctrl) flashAbortCtrl = null;
+        flashBusy = "";
+      }
     }
 
     async function confirmFlashCards(q: Question) {
       const result = flashCandidates[q.id];
-      if (!result || flashBusy) return;
+      if (!result || flashBusy || flashCommitBusy) return;
       const bank = app.listBanks().find((b) => b.id === activeBankId);
       if (!bank) { showMessage(t("guard.needBankFirst"), 2400, "error"); return; }
       const { confirmDialogSync } = await import("../../libs/dialog");
-      flashBusy = q.id;
+      flashCommitBusy = q.id;
       try {
         const res = await executeCommitFlashCardsWithConfirm(app, bank.id, bank.name, result.cards, confirmDialogSync, t);
         if (res.confirmed) {
@@ -2188,7 +2222,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         }
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
-      } finally { flashBusy = ""; }
+      } finally { flashCommitBusy = ""; }
     }
 
     async function createBank() {
@@ -3198,6 +3232,7 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     // ---------- AI 讲解（v0.4：错题逐选项解释；多轮追问；可存为笔记子块） ----------
     const explainCoordinator = new ExplainRequestCoordinator();
+    let explainAbortCtrl: AbortController | null = null;
     let explainText = $state("");
     let explainError = $state("");
     let explainBusy = $state(false);
@@ -3207,8 +3242,15 @@ import { confirmDialogSync } from "@/libs/dialog";
     let socraticModalOpen = $state(false);
     let socraticMode = $state<"socratic" | "explain" | "hint" | "dual-loop" | "storm">("socratic");
 
+    function abortExplainInFlight() {
+      explainAbortCtrl?.abort();
+      explainAbortCtrl = null;
+    }
+
     function closeExplain() {
+      abortExplainInFlight();
       explainCoordinator.invalidate();
+      socraticModalOpen = false;
       explainText = "";
       explainError = "";
       explainQid = "";
@@ -3219,6 +3261,11 @@ import { confirmDialogSync } from "@/libs/dialog";
       explainSaveErrorQid = "";
       explainCollapsed = false;
       leakPending = null;
+    }
+
+    function cancelExplain() {
+      closeExplain();
+      showMessage("已取消 AI 生成", 2200, "info");
     }
 
     async function handleSocraticFollowUp(msg: string) {
@@ -3285,6 +3332,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
       if (!(await requireAiConsent())) return;
       const token = explainCoordinator.startRequest(q.id);
+      abortExplainInFlight();
+      const ctrl = new AbortController();
+      explainAbortCtrl = ctrl;
       explainBusy = true; explainText = ""; explainError = ""; explainQid = q.id;
       socraticMode = mode;
       socraticModalOpen = true;
@@ -3299,7 +3349,9 @@ import { confirmDialogSync } from "@/libs/dialog";
           sessionId: session?.id ?? "",
           client: app.bridge as any,
           aiConfig: aiSettings(),
+          signal: ctrl.signal,
         });
+        if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         void logAiTask({ templateId: res.env.templateId, qid: res.reqCtx.qid, status: res.env.status, tokens: res.env.tokens, messages: res.messages });
         if (res.env.status === "ok" && res.env.data.text) {
@@ -3316,6 +3368,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           showMessage("AI 响应未就绪：请查看下方解决方案指引", 3200, "info");
         }
       } catch (e) {
+        if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         const errMsg = String(e instanceof Error ? e.message : e);
         explainText = "";
@@ -3325,6 +3378,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
           explainBusy = false;
         }
+        if (explainAbortCtrl === ctrl) explainAbortCtrl = null;
       }
     }
 
@@ -3342,6 +3396,10 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!app.kernelOnline) { explainText = ""; explainError = t("state.offlineHint"); return; }
       if (!(await requireAiConsent())) return;
       const token = explainCoordinator.startRequest(q.id);
+      abortExplainInFlight();
+      const ctrl = new AbortController();
+      explainAbortCtrl = ctrl;
+      socraticMode = "hint";
       explainBusy = true; explainText = ""; explainError = "";
       const submitted = !!feedback;
       const hintState = session.getHintState(q.id);
@@ -3358,8 +3416,10 @@ import { confirmDialogSync } from "@/libs/dialog";
           shownTexts,
           client: app.bridge as any,
           aiConfig: aiSettings(),
+          signal: ctrl.signal,
         });
 
+        if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
 
         if (res.kind === "reveal") {
@@ -3383,12 +3443,14 @@ import { confirmDialogSync } from "@/libs/dialog";
           explainError = formatEnvStatusLine(res.env, t);
         }
       } catch (e) {
+        if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
           explainBusy = false;
         }
+        if (explainAbortCtrl === ctrl) explainAbortCtrl = null;
       }
     }
 
@@ -3418,6 +3480,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!(await requireAiConsent())) return;
       explainSavedQid = ""; explainSaveError = ""; explainSaveErrorQid = ""; explainError = "";
       const token = explainCoordinator.startRequest(q.id);
+      abortExplainInFlight();
+      const ctrl = new AbortController();
+      explainAbortCtrl = ctrl;
       explainBusy = true;
       socraticModalOpen = true;
 
@@ -3434,7 +3499,9 @@ import { confirmDialogSync } from "@/libs/dialog";
           aiConfig: aiSettings(),
           currentExplainText: explainText,
           t,
+          signal: ctrl.signal,
         });
+        if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         if (res.env) {
           void logAiTask({ templateId: res.env.templateId, qid: q.id, status: res.env.status, tokens: res.env.tokens, messages: history });
@@ -3454,6 +3521,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           showMessage("AI 追问失败，请查看下方错误说明", 3200, "error");
         }
       } catch (e) {
+        if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
         showMessage("AI 追问失败，请查看下方错误说明", 3200, "error");
@@ -3461,6 +3529,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
           explainBusy = false;
         }
+        if (explainAbortCtrl === ctrl) explainAbortCtrl = null;
       }
     }
 
@@ -3710,6 +3779,14 @@ import { confirmDialogSync } from "@/libs/dialog";
     // ---------- AI 错因假设（116-01 T08：事实→假设→验证行动；假设与用户复盘独立，采纳由用户操作） ----------
     let misdiagnosisBusy = $state("");
     let misdiagnosisText = $state<Record<string, string>>({});
+    let misdiagnosisAbortCtrl: AbortController | null = null;
+
+    function cancelMisdiagnosis() {
+      misdiagnosisAbortCtrl?.abort();
+      misdiagnosisAbortCtrl = null;
+      misdiagnosisBusy = "";
+      showMessage("已取消错因分析", 2200, "info");
+    }
 
     /** 本次会话该题最近一次作答的 confidence/help（流水口径；无记录=缺证据，模板如实标注） */
     function attemptMeta(qid: string): { confidence?: "sure" | "fuzzy" | "guess"; helped?: boolean } {
@@ -3721,6 +3798,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!q || misdiagnosisBusy || !session) return;
       if (!app.kernelOnline) { showMessage(t("state.offlineHint"), 2400, "info"); return; }
       if (!(await requireAiConsent())) return;
+      const ctrl = new AbortController();
+      misdiagnosisAbortCtrl = ctrl;
       misdiagnosisBusy = a.qid;
       try {
         const meta = attemptMeta(a.qid);
@@ -3734,7 +3813,9 @@ import { confirmDialogSync } from "@/libs/dialog";
           userThought: reflections[a.qid]?.text,
           aiConfig: aiSettings(),
           t,
+          signal: ctrl.signal,
         });
+        if (ctrl.signal.aborted) return;
 
         if (res.text) {
           misdiagnosisText = { ...misdiagnosisText, [a.qid]: res.text };
@@ -3742,8 +3823,12 @@ import { confirmDialogSync } from "@/libs/dialog";
           showMessage(res.error, 3600, "error");
         }
       } catch (e) {
+        if (ctrl.signal.aborted || (e instanceof Error && e.name === "AbortError")) return;
         showMessage(String(e instanceof Error ? e.message : e), 3600, "error");
-      } finally { misdiagnosisBusy = ""; }
+      } finally {
+        if (misdiagnosisAbortCtrl === ctrl) misdiagnosisAbortCtrl = null;
+        misdiagnosisBusy = "";
+      }
     }
 
     /** 采纳：把假设并入用户复盘，显式标注「AI 参考（未确认）」——用户标签与 AI 假设独立 */
@@ -3819,6 +3904,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       confidenceSel = ""; materialExpanded = false; answerStart = Date.now();
       hideOptions = false; recallDraft = ""; leakPending = null;
       speechEvalResult = null; speechRecording = false;
+      abortExplainInFlight();
       explainCoordinator.invalidate();
       explainText = ""; explainError = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false;
       resetRubricDraft(); // 55-05：切题/恢复不沿用上一题的自评选择
@@ -3928,6 +4014,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       clearAutoNext();
       feedback = null; selected = ""; draftLive = ""; confidenceSel = ""; materialExpanded = false; answerStart = Date.now();
       hideOptions = false; recallDraft = ""; leakPending = null; // 52-02：切题重置先回忆态（揭示/草稿不沿用上一题，U02 口径）；114-01 泄露待决随之作废
+      abortExplainInFlight();
       explainCoordinator.invalidate();
       explainText = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false;
       if (!session.next()) { void finishSession(); return; }
@@ -3943,6 +4030,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     function previousQuestion() {
       clearReciteSubmitTimer();
       clearAutoNext();
+      abortExplainInFlight();
       explainCoordinator.invalidate();
       explainText = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false;
       if (!session?.prev()) return;
@@ -4159,16 +4247,27 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     let ocrUploadBusy = $state(false);
+    let ocrAbortCtrl: AbortController | null = null;
+
+    function cancelOcrImageUpload() {
+      ocrAbortCtrl?.abort();
+    }
 
     async function handleOcrImageFile(file: File | Blob) {
       if (ocrUploadBusy || !app) return;
+      const ctrl = new AbortController();
+      ocrAbortCtrl = ctrl;
       ocrUploadBusy = true;
       try {
-        showMessage(t("manual.ocrUploading"), 3500, "info");
-        const res = await processOcrImageUpload(app, file, t);
+        const res = await processOcrImageUpload(app, file, t, ctrl.signal);
+        if (res.cancelled || ctrl.signal.aborted) {
+          showMessage("已取消图片 OCR 识别", 2200, "info");
+          return;
+        }
         if (res.form) applyOcrForm(res.form);
         showMessage(res.message, res.isError ? 4000 : 3000, res.isError ? "error" : "info");
       } finally {
+        if (ocrAbortCtrl === ctrl) ocrAbortCtrl = null;
         ocrUploadBusy = false;
       }
     }
@@ -4790,7 +4889,9 @@ import { confirmDialogSync } from "@/libs/dialog";
         });
         aiCost = `≈${r.approxTokens} tok · ${r.calls} ${t("ai.usageCalls")}`;
         aiUsageTotal = await recordGenerationUsage(app, r.channelId, r.approxTokens, r.calls);
-        if (r.newQuestion) {
+        if (aiCancel.aborted) {
+          showMessage(t("ai.cancelled"), 3000, "info");
+        } else if (r.newQuestion) {
           aiQueue = aiQueue.map((x) => (x.id === q.id ? r.newQuestion! : x));
           void persistAiQueue();
           showMessage(t("ai.regenDone"), 2800, "info");
@@ -4798,8 +4899,15 @@ import { confirmDialogSync } from "@/libs/dialog";
           aiError = r.rejectReason ?? t("ai.empty");
         }
       } catch (e) {
-        aiError = String(e instanceof Error ? e.message : e);
-      } finally { aiRegenBusy = ""; }
+        if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
+          showMessage(t("ai.cancelled"), 3000, "info");
+        } else {
+          aiError = String(e instanceof Error ? e.message : e);
+        }
+      } finally {
+        aiCancel.aborted = false;
+        aiRegenBusy = "";
+      }
     }
 
     // ---------- 导入 ----------
@@ -4956,22 +5064,35 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
+    let paperOcrAbortCtrl: AbortController | null = null;
+    function cancelPaperOcr() {
+      paperOcrAbortCtrl?.abort();
+    }
+
     async function handlePaperImageFile(file: File | Blob) {
-      if (!app) return;
+      if (!app || paperOcrBusy) return;
+      const ctrl = new AbortController();
+      paperOcrAbortCtrl = ctrl;
       paperOcrBusy = true;
       try {
-        showMessage("正在上传试卷图片并执行 OCR 文本提取…", 4000, "info");
         const fileName = (file as File).name || "scanned-paper.png";
-        const assetPath = await app.bridge.uploadAsset(file, fileName);
-        const ocrData = await app.bridge.assetOcr(assetPath);
+        const assetPath = await app.bridge.uploadAsset(file, fileName, { signal: ctrl.signal });
+        if (ctrl.signal.aborted) return;
+        const ocrData = await app.bridge.assetOcr(assetPath, { signal: ctrl.signal });
+        if (ctrl.signal.aborted) return;
         if (!ocrData?.text?.trim()) {
           showMessage("OCR 未在试卷图片中识别到文字内容，请确保图片清晰且无强烈反光", 4500, "error");
           return;
         }
         await doSegmentPaperText(ocrData.text, fileName);
       } catch (err) {
+        if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
+          showMessage("已取消整卷 OCR 识别", 2400, "info");
+          return;
+        }
         showMessage(`试卷 OCR 识别失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
       } finally {
+        if (paperOcrAbortCtrl === ctrl) paperOcrAbortCtrl = null;
         paperOcrBusy = false;
       }
     }
@@ -6539,6 +6660,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onstartNextDrill={() => void startDrill("quick")}
       oneditReflection={(qid) => void editReflection(qid)}
       onrunMisdiagnosis={(a) => void runMisdiagnosis(a)}
+      oncancelMisdiagnosis={cancelMisdiagnosis}
       onadoptMisdiagnosis={(qid) => void adoptMisdiagnosis(qid)}
       onttsSpeak={handleTtsSpeak}
       ontoggleTtsSlow={() => { ttsSlowRate = !ttsSlowRate; writeLocal("lv-exam/tts-slow", ttsSlowRate ? "1" : "0"); }}
@@ -6606,6 +6728,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       onopenSessionSheet={() => (sessionSheetOpen = !sessionSheetOpen)}
       onopenSocraticModal={() => (socraticModalOpen = true)}
       oncloseExplain={closeExplain}
+      oncancelExplain={cancelExplain}
+      explainMode={socraticMode}
     />
   {:else if view === "recite"}
     <ReciteStudioView
@@ -6766,6 +6890,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       oninsertMathSnippet={insertMathSnippet}
       onapplyOcrFill={applyOcrFill}
       onfileInputChange={onFileInputChange}
+      oncancelOcr={cancelOcrImageUpload}
       onswitchManualType={(tt) => void switchManualType(tt)}
       onclearManualValidation={clearManualValidation}
       onsetCorrectOption={(i) => setCorrectOption(i)}
@@ -7151,7 +7276,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       onsaveQref={(qid) => void saveQref(qid)}
       ontoggleReceipts={(qid) => toggleReceipts(qid)}
       onrunReceiptMisdiagnosis={(q, e) => void runReceiptMisdiagnosis(q, e)}
+      oncancelReceiptMisdiagnosis={cancelReceiptMisdiagnosis}
       onmakeFlashCandidates={(q) => void makeFlashCandidates(q)}
+      oncancelFlashCandidates={cancelFlashCandidates}
       onconfirmFlashCards={(q) => void confirmFlashCards(q)}
       onstartSingleById={(qid) => void startSingleById(qid)}
       onsubmitResolveDispute={(q) => void submitResolveDispute(q)}
@@ -7311,6 +7438,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {paperOcrBusy}
       onSegmentPaperText={(txt, name) => void doSegmentPaperText(txt, name)}
       onPaperImageUpload={(file) => void handlePaperImageFile(file)}
+      onCancelPaperOcr={cancelPaperOcr}
     />
   {:else if view === "marketplace"}
     <MarketplaceStudioView
@@ -7513,6 +7641,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       error={explainError}
       history={session?.current ? (explainHistory[session.current.id] || []) : []}
       onclose={() => (socraticModalOpen = false)}
+      oncancel={cancelExplain}
       onsendFollowUp={handleSocraticFollowUp}
       onsaveToNote={() => { void saveExplain(); }}
       saveBusy={explainSaveBusy}

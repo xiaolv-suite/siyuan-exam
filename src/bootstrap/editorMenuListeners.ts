@@ -2,6 +2,7 @@ import type { Menu } from "siyuan";
 import { showMessage } from "siyuan";
 import { openPracticeView } from "../core/pluginTab";
 import { emitExamEvent } from "../core/bus";
+import { withLvAiWait } from "../libs/lv-notice-kit";
 import type { PluginHost } from "./pluginContext";
 
 export function handleImageMenu(
@@ -17,13 +18,30 @@ export function handleImageMenu(
     icon: "iconExam",
     label: plugin.i18n["menu.ocrQuestion"] ?? "用小驴考试识别试题入库",
     click: async () => {
+      let cancelled = false;
       try {
         if (!plugin.examApp) {
           showMessage(plugin.i18n["state.loading"] ?? "小驴考试正在启动，请稍候…", 2500, "info");
           return;
         }
         const cleanPath = src.startsWith("assets/") ? src : src.includes("/assets/") ? `assets/${src.split("/assets/").pop()}` : src;
-        const q = await plugin.examApp.ocrAndParseQuestion(cleanPath);
+        const q = await withLvAiWait(
+          {
+            scenario: "transform",
+            defaultIcon: "📷",
+            title: "📷 正在识别图片中的试题…",
+            subtitle: "通过非阻塞 OCR 通道提取题干、选项与参考答案",
+            cancelLabel: "⏹ 取消识题",
+            onCancel: () => {
+              cancelled = true;
+            },
+          },
+          async (signal) => plugin.examApp!.ocrAndParseQuestion(cleanPath, { signal }),
+        );
+        if (cancelled) {
+          showMessage("已取消图片识题", 2200, "info");
+          return;
+        }
         q.status = "draft";
         const bank = plugin.examApp.resolvePreferredBank();
         if (bank) {
@@ -57,6 +75,10 @@ export function handleImageMenu(
           showMessage("已识别试题内容并填入录题草稿，请先创建题库后保存…", 3200, "info");
         }
       } catch (e) {
+        if (cancelled || (e instanceof Error && e.name === "AbortError")) {
+          showMessage("已取消图片识题", 2200, "info");
+          return;
+        }
         showMessage(`识题失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
       }
     },

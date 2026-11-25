@@ -23,6 +23,7 @@
     import { openSiYuanTarget } from "../practice/services/backlinkNavigationService";
     import type { ActionItem } from "@/core/actions";
     import SaveStatus from "../shared/SaveStatus.svelte";
+    import AiThinkingCard from "../shared/AiThinkingCard.svelte";
     import { lvLaunchpad, showDocTreeNativeMenu } from "@/libs/lv-notice-kit";
     import { watchSiYuanTheme } from "@/libs/lv-theme";
     import { emitExamEvent, onExamEvent } from "@/core/bus";
@@ -448,9 +449,29 @@
     let explainText = $state("");
     let explainError = $state("");
     let reportContextVersion = 0;
+    let explainAbortCtrl: AbortController | null = null;
+    let nextActionAbortCtrl: AbortController | null = null;
+
+    function cancelReportExplain() {
+      explainAbortCtrl?.abort();
+      explainAbortCtrl = null;
+      explainBusy = false;
+    }
+
+    function cancelNextAction() {
+      nextActionAbortCtrl?.abort();
+      nextActionAbortCtrl = null;
+      nextActionBusy = false;
+    }
 
     function resetAiResults() {
       reportContextVersion++;
+      explainAbortCtrl?.abort();
+      explainAbortCtrl = null;
+      nextActionAbortCtrl?.abort();
+      nextActionAbortCtrl = null;
+      explainBusy = false;
+      nextActionBusy = false;
       explainText = ""; explainError = "";
       nextActionText = ""; nextActionError = "";
     }
@@ -470,6 +491,8 @@
       if (!(await requireReportAiConsent())) return;
       explainBusy = true; explainError = ""; explainText = "";
       const requestedVersion = reportContextVersion;
+      const ctrl = new AbortController();
+      explainAbortCtrl = ctrl;
       try {
         const { SiyuanAiChannel, OpenAiChannel } = await import("@/ai/client");
         const { buildReportExplainMessages } = await import("@/ai/reportExplain");
@@ -511,7 +534,8 @@
           mode: "report",
           sessionId: "",
         };
-        const env = await new AiTaskRunner(ch).run(reqCtx, messages);
+        const env = await new AiTaskRunner(ch).run(reqCtx, messages, ctrl.signal);
+        if (ctrl.signal.aborted) return;
         if (env.status === "ok" && env.data.text) void app.recordAiUsage(ch.id, env.tokens, 1).catch(() => undefined);
         if (requestedVersion !== reportContextVersion) {
           showMessage(t("report.aiScopeChanged", "统计范围已变化，本次 AI 结果未应用，请基于当前范围重新生成。"), 3400, "info");
@@ -523,8 +547,12 @@
           explainError = `${env.summary}${env.error ? "：" + env.error : ""}`;
         }
       } catch (e) {
+        if (ctrl.signal.aborted) return;
         if (requestedVersion === reportContextVersion) explainError = String(e instanceof Error ? e.message : e);
-      } finally { explainBusy = false; }
+      } finally {
+        if (explainAbortCtrl === ctrl) explainAbortCtrl = null;
+        explainBusy = false;
+      }
     }
 
     // ---------- AI 下一行动（117-02：容量+开放行动+弱项+错题在册 → 2-3 条任务建议） ----------
@@ -538,6 +566,8 @@
       if (!(await requireReportAiConsent())) return;
       nextActionBusy = true; nextActionError = ""; nextActionText = "";
       const requestedVersion = reportContextVersion;
+      const ctrl = new AbortController();
+      nextActionAbortCtrl = ctrl;
       try {
         const { SiyuanAiChannel, OpenAiChannel } = await import("@/ai/client");
         const { buildNextActionMessages } = await import("@/ai/nextAction");
@@ -586,7 +616,7 @@
           recentAccuracy: attempts ? Math.round((correct / attempts) * 100) : null,
         };
         const messages = buildNextActionMessages(facts);
-        if (requestedVersion !== reportContextVersion) return;
+        if (ctrl.signal.aborted || requestedVersion !== reportContextVersion) return;
         const reqCtx: import("@/ai/task").AiTaskContext = {
           templateId: "plan.nextaction",
           templateVersion: 1,
@@ -597,7 +627,8 @@
           mode: "report",
           sessionId: "",
         };
-        const env = await new AiTaskRunner(ch).run(reqCtx, messages);
+        const env = await new AiTaskRunner(ch).run(reqCtx, messages, ctrl.signal);
+        if (ctrl.signal.aborted) return;
         if (env.status === "ok" && env.data.text) void app.recordAiUsage(ch.id, env.tokens, 1).catch(() => undefined);
         if (requestedVersion !== reportContextVersion) {
           showMessage(t("report.aiScopeChanged", "统计范围已变化，本次 AI 结果未应用，请基于当前范围重新生成。"), 3400, "info");
@@ -609,8 +640,12 @@
           nextActionError = `${env.summary}${env.error ? "：" + env.error : ""}`;
         }
       } catch (e) {
+        if (ctrl.signal.aborted) return;
         if (requestedVersion === reportContextVersion) nextActionError = String(e instanceof Error ? e.message : e);
-      } finally { nextActionBusy = false; }
+      } finally {
+        if (nextActionAbortCtrl === ctrl) nextActionAbortCtrl = null;
+        nextActionBusy = false;
+      }
     }
 
     // ---------- 题库范围（39-06/U21 lite）：掌握度/薄弱/下钻按所选题库聚合；KPI/热力图为全局口径 ----------
@@ -1154,8 +1189,32 @@
   <div class="fn__flex-1 lv-pad">
   <div class="lv-screen-head"><span class="lv-eyebrow">{t("head.report.eyebrow")}</span><h1 class="lv-h1">{t("head.report.title")}</h1><p>{t("head.report.desc")}</p></div>
 
-  {#if explainBusy}<p class="lv-muted" role="status">{t("reportExplain.generating", "正在解读当前统计，请稍候…")}</p>{/if}
-  {#if nextActionBusy}<p class="lv-muted" role="status">{t("nextAction.generating", "正在根据当前统计生成行动建议，请稍候…")}</p>{/if}
+  {#if explainBusy}
+    <div class="lv-card" style="margin:0 0 10px;padding:8px 12px">
+      <AiThinkingCard
+        scenario="general"
+        compact={true}
+        defaultIcon="✨"
+        title="✨ 正在生成学情统计 AI 解读…"
+        subtitle={`统计范围：${windowLabel()} · 仅基于真实作答统计分析`}
+        cancelLabel="⏹ 取消解读"
+        oncancel={cancelReportExplain}
+      />
+    </div>
+  {/if}
+  {#if nextActionBusy}
+    <div class="lv-card" style="margin:0 0 10px;padding:8px 12px">
+      <AiThinkingCard
+        scenario="general"
+        compact={true}
+        defaultIcon="🎯"
+        title="🎯 正在规划下一行动建议…"
+        subtitle={`统计范围：${windowLabel()} · 结合薄弱考点与时间预算推导`}
+        cancelLabel="⏹ 取消规划"
+        oncancel={cancelNextAction}
+      />
+    </div>
+  {/if}
   {#if explainError}
     <div class="lv-error" role="alert" style="margin:0 0 8px">{explainError}</div>
     <p class="lv-muted">{t("report.aiSetupHint", "AI 需要先配置：可使用思源设置中的可用模型，或在本插件设置中填写兼容端点、模型与密钥。统计和手动练习无需 AI。")}</p>

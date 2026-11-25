@@ -296,7 +296,7 @@ export class HttpTransport implements KernelTransport {
  */
 export interface IHostBridge {
   probe(options?: { light?: boolean }): Promise<ProbeResult>;
-  aiChat(msg: string): Promise<unknown>;
+  aiChat(msg: string, signal?: AbortSignal): Promise<unknown>;
   getNotebookConf(notebookId: string): Promise<{ name: string; dailyNoteSavePath: string }>;
   createDailyNote(notebookId?: string): Promise<string>;
   exportNotebookSy(notebookId: string): Promise<{ zipPath: string }>;
@@ -335,10 +335,10 @@ export interface IHostBridge {
   getRiffDecks(): Promise<{ id: string; name: string }[]>;
   getCardIDsByBlockIDs(blockIds: string[], deckId?: string): Promise<Map<string, string>>;
   reviewRiffCard(cardId: string, deckId: string, rating: 1 | 2 | 3 | 4): Promise<void>;
-  assetOcr(path: string): Promise<{ text: string; ocrJSON: Array<Record<string, string> | null> | null }>;
+  assetOcr(path: string, options?: { signal?: AbortSignal; timeoutMs?: number }): Promise<{ text: string; ocrJSON: Array<Record<string, string> | null> | null }>;
   getImageOcrText(path: string): Promise<string>;
   setImageOcrText(path: string, text: string): Promise<void>;
-  uploadAsset(file: Blob, filename?: string): Promise<string>;
+  uploadAsset(file: Blob, filename?: string, options?: { signal?: AbortSignal; timeoutMs?: number }): Promise<string>;
   getFileBytes(path: string): Promise<Uint8Array | null>;
 }
 
@@ -389,7 +389,7 @@ export class KernelApiClient implements IHostBridge {
 
   /** All mutations disable transport retries: a lost response cannot tell us
    * whether Siyuan already committed the write. Retrying could duplicate it. */
-  private writePost(endpoint: string, payload: unknown, overrides: { retries?: number; retryable?: boolean; timeoutMs?: number; affectsConnection?: boolean } = {}) {
+  private writePost(endpoint: string, payload: unknown, overrides: { retries?: number; retryable?: boolean; timeoutMs?: number; affectsConnection?: boolean; signal?: AbortSignal } = {}) {
     return this.t.post(endpoint, payload, { retries: 0, retryable: false, ...overrides });
   }
 
@@ -423,8 +423,8 @@ export class KernelApiClient implements IHostBridge {
    *  推理调用是幂等读语义（无落库副作用），重试安全；此前沿用通用 12s 写超时
    *  导致「逐步提示/苏格拉底」几乎必然报 timeout after 12000ms。
    *  affectsConnection=false：AI 慢/超时是端点级现象，不得误翻全站离线标志。 */
-  async aiChat(msg: string): Promise<unknown> {
-    const r = await this.writePost("/api/ai/chatGPT", { msg }, { retries: 1, retryable: true, timeoutMs: AI_CHAT_TIMEOUT_MS, affectsConnection: false });
+  async aiChat(msg: string, signal?: AbortSignal): Promise<unknown> {
+    const r = await this.writePost("/api/ai/chatGPT", { msg }, { retries: 1, retryable: true, timeoutMs: AI_CHAT_TIMEOUT_MS, affectsConnection: false, signal });
     return r.data;
   }
 
@@ -853,8 +853,14 @@ export class KernelApiClient implements IHostBridge {
   }
 
   /** 思源原生图片 OCR（/api/asset/ocr） */
-  async assetOcr(path: string): Promise<{ text: string; ocrJSON: Array<Record<string, string> | null> | null }> {
-    const r = await this.readPost("/api/asset/ocr", { path });
+  async assetOcr(
+    path: string,
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<{ text: string; ocrJSON: Array<Record<string, string> | null> | null }> {
+    const r = await this.readPost("/api/asset/ocr", { path }, {
+      signal: options?.signal,
+      timeoutMs: options?.timeoutMs,
+    });
     const data = (r.data as { text?: string; ocrJSON?: Array<Record<string, string> | null> }) ?? {};
     return {
       text: data.text ?? "",
@@ -874,12 +880,20 @@ export class KernelApiClient implements IHostBridge {
   }
 
   /** 上传文件至思源 assets 目录（/api/asset/upload） */
-  async uploadAsset(file: Blob, filename = "question.png"): Promise<string> {
+  async uploadAsset(
+    file: Blob,
+    filename = "question.png",
+    options?: { signal?: AbortSignal; timeoutMs?: number },
+  ): Promise<string> {
     if (!this.t.postForm) throw new KernelError("fatal", "/api/asset/upload", "当前 transport 不支持文件上传");
     const fd = new FormData();
     fd.append("assetsDirPath", "/assets/");
     fd.append("file[]", file, filename);
-    const r = await this.t.postForm("/api/asset/upload", fd, filename);
+    const r = await this.t.postForm("/api/asset/upload", fd, filename, {
+      signal: options?.signal,
+      timeoutMs: options?.timeoutMs,
+      affectsConnection: false,
+    });
     const succMap = (r.data as { succMap?: Record<string, string> })?.succMap ?? {};
     const assetPath = Object.values(succMap)[0];
     if (!assetPath) {
