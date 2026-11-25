@@ -1,9 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import * as sass from "sass";
 
 vi.mock("siyuan", () => {
   class MockDialog {
@@ -92,15 +93,21 @@ describe("全生态性能止血与 Ruling 1 回归护栏 (CSS :has 清零 / 冷�
     vi.useRealTimers();
   });
 
-  it("1. 构建产物 dist/index.css 包含 0 条 :has(（含 html:has / body:has / .b3-dialog:has）", () => {
+  it("1. 内存编译 src/index.scss（及存在时的 dist/index.css）包含 0 条 :has(（含 html:has / body:has / .b3-dialog:has）", () => {
+    const compiled = sass.compile(path.join(ROOT, "src", "index.scss"), { style: "compressed" });
+    const compiledMatches = compiled.css.match(/:has\(/g) ?? [];
+    expect(compiledMatches.length).toBe(0);
+    expect(compiled.css).not.toMatch(/(?:html|body|\.b3-dialog)\s*:has\(/i);
+    expect(compiled.css).toContain("lv-exam-dialog-host");
+    expect(compiled.css).toContain("lv-exam-setting-dialog");
+
     const distCssPath = path.join(ROOT, "dist", "index.css");
-    expect(fs.existsSync(distCssPath)).toBe(true);
-    const css = fs.readFileSync(distCssPath, "utf8");
-    const matches = css.match(/:has\(/g) ?? [];
-    expect(matches.length).toBe(0);
-    expect(css).not.toMatch(/(?:html|body|\.b3-dialog)\s*:has\(/i);
-    expect(css).toContain("lv-exam-dialog-host");
-    expect(css).toContain("lv-exam-setting-dialog");
+    if (fs.existsSync(distCssPath)) {
+      const distCss = fs.readFileSync(distCssPath, "utf8");
+      const distMatches = distCss.match(/:has\(/g) ?? [];
+      expect(distMatches.length).toBe(0);
+      expect(distCss).not.toMatch(/(?:html|body|\.b3-dialog)\s*:has\(/i);
+    }
   });
 
   it("2. 自有 src/ 样式与脚本源码（非同步产物 lv-*）零 :has( 残留", () => {

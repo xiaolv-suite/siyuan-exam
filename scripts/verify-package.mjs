@@ -1,6 +1,6 @@
 // verify-package.mjs —— 产物白名单校验（TODO 26.3）
 // package.zip 必须只含运行必需文件：无源码、无密钥、无测试资料
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 
 const ALLOW = [
@@ -52,4 +52,14 @@ if (missing.length) {
   console.error("✗ 缺少必需文件:\n" + missing.map((b) => "  - " + b).join("\n"));
   process.exit(1);
 }
-console.log(`✓ package.zip 白名单校验通过（${names.length} 个文件）`);
+if (!existsSync("dist/index.css")) {
+  console.error("✗ dist/index.css 不存在（先 pnpm build）");
+  process.exit(1);
+}
+const distCss = readFileSync("dist/index.css", "utf8");
+const hasCount = (distCss.match(/:has\(/g) ?? []).length;
+if (hasCount !== 0) {
+  console.error(`✗ dist/index.css 检测到 ${hasCount} 条禁用选择器 :has(`);
+  process.exit(1);
+}
+console.log(`✓ package.zip 白名单与 dist/index.css 零 :has( 硬门禁校验通过（${names.length} 个文件，:has( = 0）`);
