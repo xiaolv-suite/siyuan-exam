@@ -271,22 +271,33 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
     it("lvAi 支持全生态共享 AI 配置与 LvGatewayAiChannel 免填 Key 代理", async () => {
       const { lvAi } = await import("../src/libs/lv-notice-kit");
       const { LvGatewayAiChannel } = await import("../src/ai/client");
+      const origFetch = globalThis.fetch;
+      globalThis.fetch = async (url: RequestInfo | URL) => {
+        if (String(url).includes("/api/setting/setSecrets")) {
+          return new Response(JSON.stringify({ code: 0, data: {} }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ code: 0, data: {} }), { status: 200 });
+      };
+      try {
+        lvAi.setConfig({
+          endpoint: "https://api.deepseek.com/v1",
+          apiKey: "sk-shared-test-key",
+          model: "deepseek-chat",
+        });
+        await new Promise((r) => setTimeout(r, 20));
 
-      lvAi.setConfig({
-        endpoint: "https://api.deepseek.com/v1",
-        apiKey: "sk-shared-test-key",
-        model: "deepseek-chat",
-      });
+        const config = lvAi.getConfig();
+        expect(config?.apiKey).toBeUndefined();
+        expect(config?.hasSecret).toBe(true);
+        expect(config?.secretSlot).toBe("lv_ai_secret_tier2_apikey");
+        expect(config?.endpoint).toBe("https://api.deepseek.com/v1");
+        expect(localStorage.getItem("lv_ai_shared_config") || "").not.toContain("sk-shared-test-key");
 
-      const config = lvAi.getConfig();
-      expect(config?.apiKey).toBeUndefined();
-      expect(config?.hasSecret).toBe(true);
-      expect(config?.secretSlot).toBe("lv_ai_secret_tier2_apikey");
-      expect(config?.endpoint).toBe("https://api.deepseek.com/v1");
-      expect(localStorage.getItem("lv_ai_shared_config") || "").not.toContain("sk-shared-test-key");
-
-      const channel = new LvGatewayAiChannel("考试");
-      expect(channel.id).toBe("lv-ai");
+        const channel = new LvGatewayAiChannel("考试");
+        expect(channel.id).toBe("lv-ai");
+      } finally {
+        globalThis.fetch = origFetch;
+      }
     });
 
     it("lvActivity 能够正确记录交卷与做题活动并生成结构化 Markdown", async () => {
