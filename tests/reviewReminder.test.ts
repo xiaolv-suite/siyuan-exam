@@ -202,6 +202,7 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
 
   it("lvTicker.onDateCross 能够成功触发跨日回调并重新计算复习集", () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 16, 23, 55, 0));
     let crossedDate = "";
     const items: WrongItem[] = [
       { qid: "q-1", status: "active", wrongCount: 1, firstWrongAt: Date.now() - 86400000, lastWrongAt: Date.now() - 86400000 },
@@ -216,10 +217,10 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
       },
     );
 
-    // 将虚拟时间前进 25 小时（触发跨日零点 tick 广播）
-    vi.advanceTimersByTime(25 * 3600 * 1000);
+    // 将虚拟时间前进 10 分钟跨越零点（避免 25h 空转 9000 次 10s tick 触发 Vitest 超时）
+    vi.advanceTimersByTime(10 * 60 * 1000);
 
-    expect(crossedDate).not.toBe("");
+    expect(crossedDate).toBe("2026-11-17");
     scheduler.dispose();
     vi.useRealTimers();
   });

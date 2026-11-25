@@ -279,8 +279,11 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
       });
 
       const config = lvAi.getConfig();
-      expect(config?.apiKey).toBe("sk-shared-test-key");
+      expect(config?.apiKey).toBeUndefined();
+      expect(config?.hasSecret).toBe(true);
+      expect(config?.secretSlot).toBe("lv_ai_secret_tier2_apikey");
       expect(config?.endpoint).toBe("https://api.deepseek.com/v1");
+      expect(localStorage.getItem("lv_ai_shared_config") || "").not.toContain("sk-shared-test-key");
 
       const channel = new LvGatewayAiChannel("考试");
       expect(channel.id).toBe("lv-ai");
