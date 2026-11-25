@@ -34,7 +34,7 @@ export function registerTopBar(plugin: PluginHost): void {
   (plugin as any).topBarElement = plugin.addTopBar({
     icon: "iconExam",
     title: manifest.displayName["zh-CN"] ?? "小驴考试",
-    callback: () => plugin.openPractice(),
+    callback: () => plugin.openExamHome(),
   });
   // 重新注册以同步 topBarElement 引用，驱动罗盘收敛
   registerLaunchpad(plugin);
@@ -64,7 +64,7 @@ export function registerCommands(plugin: PluginHost): void {
   plugin.addCommand({
     langKey: "command.openPractice",
     hotkey: adaptHotkey("⌥⌘P"),
-    callback: () => plugin.openPractice(),
+    callback: () => plugin.openExamHome(),
   });
   plugin.addCommand({
     langKey: "command.openMock",

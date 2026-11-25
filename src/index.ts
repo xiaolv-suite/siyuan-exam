@@ -91,6 +91,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
   pendingBrowseBank?: string;
   pendingInitialView?: string;
   pendingQuestionId?: string;
+  pendingResumeSession = false;
   pendingPracticeView?: PracticeViewRequest;
   practiceViewRequestId?: string;
   pendingMockBlueprint?: import("./core/mock").Blueprint;
@@ -180,7 +181,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
       if (d.type === "lv-exam:open-tab") {
         if (d.tab === "mock") this.openMock();
         else if (d.tab === "report") this.openReport();
-        else this.openPractice();
+        else this.openExamHome();
       }
     };
 
@@ -366,32 +367,20 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
 
   openExamHome(): boolean {
     void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openExamHome ensureTier2Loaded catch:", err));
-    return this.openPractice();
+    this.pendingResumeSession = false;
+    return Boolean(openPracticeView(this, "entry"));
   }
 
   resumeLastPractice(): void {
-    this.openPractice();
-    emitExamEvent("resume-session", {});
+    this.pendingResumeSession = true;
+    if (this.openPractice()) emitExamEvent("resume-session", {});
   }
-
   handleQuickAction(action: string): void {
     void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] handleQuickAction ensureTier2Loaded catch:", err));
     handleQuickAction(this, action);
   }
-
-  async startWrongQuestionsDrill(): Promise<boolean> {
-    return startWrongQuestionsDrill(this);
-  }
-
-  async startWeakSpotTraining(count = 10): Promise<boolean> {
-    return startWeakSpotTraining(this, count);
-  }
-
-  async searchOmni(keyword: string): Promise<LvSearchResultItem[]> {
-    return searchOmni(this, keyword);
-  }
-
-  dispatchPublicStats(): void {
-    dispatchPublicStats(this);
-  }
+  startWrongQuestionsDrill(): Promise<boolean> { return startWrongQuestionsDrill(this); }
+  startWeakSpotTraining(count = 10): Promise<boolean> { return startWeakSpotTraining(this, count); }
+  searchOmni(keyword: string): Promise<LvSearchResultItem[]> { return searchOmni(this, keyword); }
+  dispatchPublicStats(): void { dispatchPublicStats(this); }
 }

@@ -57,6 +57,11 @@
     oncreateAndImport: () => void;
     onResume: () => void;
     ondiscardSession: () => void;
+    reciteQueue?: Question[];
+    reciteCursor?: number;
+    reciteDone?: boolean;
+    onResumeRecite?: () => void;
+    ondiscardRecite?: () => void;
     onstartDrill: (mode: any) => void;
     onopenReport: () => void;
     onopenMock: () => void;
@@ -138,6 +143,11 @@
     oncreateAndImport,
     onResume,
     ondiscardSession,
+    reciteQueue = [],
+    reciteCursor = 0,
+    reciteDone = false,
+    onResumeRecite,
+    ondiscardRecite,
     onstartDrill,
     onopenReport,
     onopenMock,
@@ -222,6 +232,26 @@
         </div>
       </div>
       {#if resumeError}<div class="lv-error" role="alert" style="margin-top:8px">{resumeError}</div>{/if}
+    </div>
+  {/if}
+  {#if reciteQueue.length > 0 && !reciteDone && onResumeRecite}
+    <div class="lv-pad" style={session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId) ? "padding-top:0" : ""}>
+      <div class="lv-card lv-resume lv-resume--recite" style="margin-bottom:12px;padding:12px 18px;background:color-mix(in srgb, var(--lv-amber-soft) 35%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div>
+          <b style="font-size:14px;display:flex;align-items:center;gap:6px"><Icon name="rotate" size={14} /> 上次背诵尚未完成</b>
+          <div class="lv-muted" style="font-size:12px;margin-top:2px">当前进度：第 <span class="num">{Math.min(reciteCursor + 1, reciteQueue.length)} / {reciteQueue.length}</span> 题</div>
+        </div>
+        <div class="lv-row" style="margin:0;gap:8px">
+          <button class="lv-btn lv-btn--primary sm" onclick={onResumeRecite}>
+            <Icon name="play" size={12} /> 继续背诵
+          </button>
+          {#if ondiscardRecite}
+            <button class="lv-btn lv-btn--ghost sm" onclick={ondiscardRecite} title="清空未完成背诵并重新开始" style="color:var(--lv-accent-seal)">
+              <Icon name="trash" size={12} /> 放弃该次背诵
+            </button>
+          {/if}
+        </div>
+      </div>
     </div>
   {/if}
   {#if onboarding}

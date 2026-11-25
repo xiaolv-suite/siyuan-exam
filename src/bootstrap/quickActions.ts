@@ -164,7 +164,7 @@ export async function searchOmni(plugin: PluginHost, keyword: string): Promise<L
               window.localStorage.setItem("lv-exam/activeBank", bank.id);
             }
           } catch { /* ignore */ }
-          plugin.openPractice();
+          plugin.openExamHome();
         },
       });
       if (results.length >= 30) break;

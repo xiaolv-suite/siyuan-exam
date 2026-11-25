@@ -52,7 +52,7 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     plugin.speedSwitchHandle = registerExamDailySummary({
       app: plugin.examApp,
       t: (k, fb) => plugin.i18n[k] ?? fb ?? k,
-      open: () => plugin.openPractice(),
+      open: () => plugin.openExamHome(),
       dailyGoal: () => Math.max(1, Number(plugin.settingUtils?.get?.("dailyGoal") ?? 10) || 10),
       findPlugin: (name) => (plugin.app as unknown as { plugins?: Array<{ name: string }> })?.plugins?.find?.((p) => p.name === name),
     });

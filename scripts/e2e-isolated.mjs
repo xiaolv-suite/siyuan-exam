@@ -663,6 +663,10 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       });
       await dismissHostDialogs();
       await page.evaluate(() => window.siyuanExam.practice());
+      const resumePracticeBtn = activeTab().getByRole("button", { name: /继续做题/ });
+      await resumePracticeBtn.waitFor({ state: "visible", timeout: 20000 });
+      const landedOnHomeBeforeResume = !(await activeTab().locator(".lv-question").isVisible().catch(() => false));
+      await resumePracticeBtn.click();
       await activeTab().locator(".lv-question").waitFor({ state: "visible", timeout: 20000 });
 
       const hintStillExpanded = await activeTab().getByRole("button", { name: /考点提示（卡壳再看）/ }).getAttribute("aria-expanded");
@@ -673,14 +677,15 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       const hasShuffleChip = (await activeTab().getByRole("button", { name: /选项乱序|乱序|顺序/ }).count()) > 0;
 
       record(
-        "7. 做题会话：断点续答、防泄题提示与草稿纸跨刷新恢复",
-        micOnNormal === 0 &&
+        "7. 做题会话：整页刷新先落主页面，点继续做题后断点续答、防泄题提示与草稿纸跨刷新恢复",
+        landedOnHomeBeforeResume &&
+          micOnNormal === 0 &&
           sideChipsAfterHint.length > sideChipsBefore.length &&
           hintStillExpanded === "true" &&
           restoredPadValue === "真机E2E草稿：重载不能丢" &&
           hasAutoNextChip &&
           hasShuffleChip,
-        `mic=${micOnNormal}, hintExpanded=${hintStillExpanded}, pad="${restoredPadValue}", autoNext=${hasAutoNextChip}, shuffle=${hasShuffleChip}`,
+        `landedHome=${landedOnHomeBeforeResume}, mic=${micOnNormal}, hintExpanded=${hintStillExpanded}, pad="${restoredPadValue}", autoNext=${hasAutoNextChip}, shuffle=${hasShuffleChip}`,
       );
 
       // 故意引发错题检查 AI 讲解深度下拉与自适应根因诊断
@@ -858,9 +863,36 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
 
       await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
       await page.waitForFunction(() => Boolean(window.siyuanExam?.version), undefined, { timeout: 30000 });
+      await launchpadBtn.waitFor({ state: "visible", timeout: 15000 }).catch(() => undefined);
       await dismissHostDialogs();
-      await page.evaluate(() => window.siyuanExam.practice());
+      // 存在未完成背诵/练习会话时，从罗盘点击「小驴考试」主磁贴必须先落在主页面（绝不擅自直进做题/背诵页）
+      let clickedLaunchpadTile = false;
+      if (await launchpadBtn.isVisible().catch(() => false)) {
+        await launchpadBtn.click();
+        const popover = page.locator("#lv-desktop-launchpad-popover");
+        await popover.waitFor({ state: "visible", timeout: 8000 }).catch(() => undefined);
+        if (await popover.isVisible().catch(() => false)) {
+          const tile = popover.locator(".lv-pop-tile").filter({ hasText: /考试/ }).first();
+          if (await tile.isVisible().catch(() => false)) {
+            await tile.click();
+            clickedLaunchpadTile = true;
+          }
+        }
+      }
+      if (!clickedLaunchpadTile) {
+        await page.evaluate(() => window.siyuanExam.practice());
+      }
       await sleep(1000);
+      const resumeReciteBtn = activeTab().getByRole("button", { name: /继续背诵/ });
+      await resumeReciteBtn.waitFor({ state: "visible", timeout: 20000 });
+      const landedOnHomeNotDoing =
+        !(await activeTab().getByRole("button", { name: /退出背诵/ }).isVisible().catch(() => false)) &&
+        !(await activeTab().locator(".lv-session-head").isVisible().catch(() => false)) &&
+        (await activeTab().getByRole("button", { name: /开始今日练习/ }).isVisible().catch(() => false));
+      const activeSessionResumeVisible = await activeTab().getByRole("button", { name: /继续做题/ }).isVisible().catch(() => false);
+      await snap("06b-launchpad-home-with-active-session.png");
+
+      await resumeReciteBtn.click();
       await activeTab().getByRole("button", { name: /退出背诵/ }).waitFor({ state: "visible", timeout: 20000 });
       const reciteProgressText = await activeTab().locator(".lv-session-head .lv-chip.num").first().innerText();
       await snap("06-recite-resumed.png");
@@ -870,7 +902,11 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       if (await confirmBtn.isVisible().catch(() => false)) {
         await confirmBtn.click();
       }
-      record("9. 背诵模式翻面/评级后整页刷新自动续做第 2 题", reciteProgressText.startsWith("2/"), `进度=${reciteProgressText}`);
+      record(
+        "9. 存在未完成会话/背诵时整页刷新经罗盘打开先落主页面（不直进做题），点击继续背诵续做第 2 题",
+        clickedLaunchpadTile && landedOnHomeNotDoing && activeSessionResumeVisible && reciteProgressText.startsWith("2/"),
+        `landedHome=${landedOnHomeNotDoing}, sessionResume=${activeSessionResumeVisible}, viaLaunchpad=${clickedLaunchpadTile}, 进度=${reciteProgressText}`,
+      );
 
       // ---------- 阶段 6：题库详情抽屉「衍生变式题」+ 批量勾选打印 ----------
       await activeTab().locator(".lv-rail").getByRole("button", { name: "题库", exact: true }).click();

@@ -279,7 +279,6 @@ import { confirmDialogSync } from "@/libs/dialog";
       getReciteTtsPayload,
       prepareRetryForgotState,
       saveReciteSnapshot,
-      loadReciteSnapshot,
       clearReciteSnapshot,
     } from "./services/reciteStudioService";
     import {
@@ -315,8 +314,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       toggleQuestionUserTag,
       executeSessionExit,
       computeSessionKpBreakdown,
-      calculateSessionDoneSummary,
       executeSessionResume,
+      hydratePracticeBootResumables,
       executeSessionFinish,
       executeNegotiateSessionStart,
     } from "./services/sessionLifecycleService";
@@ -1566,6 +1565,25 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     onMount(() => {
+      const pendingView = consumePendingPracticeView(plugin);
+      const initialView = pendingView?.view ?? plugin?.pendingInitialView;
+      const pendingQuiz = (plugin as any)?.pendingExternalQuiz;
+      const pid = plugin?.pendingQuestionId;
+      const pending = plugin?.pendingPractice;
+      const pendingPracticeBankId = plugin?.pendingPracticeBankId;
+      const pBrowse = plugin?.pendingBrowseQid;
+      const pEdit = plugin?.pendingEditQid;
+      const pendingBrowseOrEditBank = plugin?.pendingBrowseBank ?? plugin?.pendingEditBank;
+      const explicitBankIdFromMount = pendingView?.bankId ?? pendingPracticeBankId;
+      const hasExplicitNonEntryTarget = Boolean(
+        pendingQuiz ||
+          pid ||
+          pending?.length ||
+          pBrowse ||
+          pEdit ||
+          (initialView && initialView !== "entry"),
+      );
+
       let appInitStarted = false;
       const initAppData = () => {
         if (!app || appInitStarted) return;
@@ -1606,18 +1624,16 @@ import { confirmDialogSync } from "@/libs/dialog";
             await app.ensureTier2Loaded().catch(() => undefined);
           }
           banks = app.listBanks();
-          const pendingPracticeView = plugin?.pendingPracticeView;
-          const pendingPracticeViewIsCurrent = pendingPracticeView?.id === plugin?.practiceViewRequestId;
           activeBankId = resolveInitialActiveBankId({
             banks,
             rememberedBankId: readLocal(BANK_PREF_KEY),
-            pendingViewBankId: pendingPracticeViewIsCurrent ? pendingPracticeView?.bankId : undefined,
-            pendingPracticeBankId: plugin?.pendingPracticeBankId,
+            pendingViewBankId: pendingView?.bankId,
+            pendingPracticeBankId: pendingPracticeBankId ?? plugin?.pendingPracticeBankId,
           });
           if (activeBankId) {
             await refreshQuestionsAfterWrite(0);
             if (
-              !pendingPracticeViewIsCurrent &&
+              !explicitBankIdFromMount &&
               !plugin?.pendingPracticeBankId &&
               questions.filter((q) => q.type !== "material").length === 0 &&
               banks.length > 1
@@ -1639,60 +1655,42 @@ import { confirmDialogSync } from "@/libs/dialog";
             }
             void refreshBankCounts();
 
-            // 恢复未完成会话（37-05：校验题库归属，缺题剔除后提示；在首轮题库自愈完成后串行执行，避免与 refreshQuestionsAfterWrite 竞争 questionLoadSeq）
+            // 恢复未完成会话供主页卡片展示（默认绝不擅自直进做题/背诵页；仅显式点继续练习时才进入）
             try {
-              const s = await app.resumeSession(async (qids) => {
-                const all = questions.length ? questions : await loadQuestions();
-                return qids.map((id) => all.find((q) => q.id === id)).filter(Boolean) as Question[];
-              }, activeBankId);
-              const rawRecite = activeBankId && !externalStartBusy
-                ? await app.loadAux<any>("recite/active").catch(() => null)
-                : null;
-              const reciteIsNewer = Boolean(
-                rawRecite &&
-                rawRecite.bankId === activeBankId &&
-                !rawRecite.done &&
-                (!s || (rawRecite.updatedAt ?? 0) > (s.state.updatedAt ?? 0)),
-              );
-              if (s) {
-                s.advancePastAnswered();                       // 37-05：恢复跳过已答位置防双计
-                const resumedFinished = s.allAnswered();
-                if (resumedFinished) {
-                  const all = questions.length ? questions : await loadQuestions();
-                  sessionDone = calculateSessionDoneSummary(s, all);
-                  settleMode = s.state.mode;
-                  await app.saveSession().catch(() => undefined);
-                  await app.flush().catch(() => undefined);
-                }
-                session = s;
-                syncSessionScratchpad(s);
-                if (!reciteIsNewer) {
-                  view = "session";
-                  sessionRev++;
-                  if (resumedFinished) {
-                    disarmExamHistory();
-                  } else {
-                    armPracticeExamHistory();
-                    restoreQuestionControls();
-                  }
-                }
-                if (app.lastResumeMissing.length) showMessage(t("resume.missing").replace("{n}", String(app.lastResumeMissing.length)), 4200, "info");
+              const wantsExplicitResume = Boolean(plugin?.pendingResumeSession);
+              const bootResume = await hydratePracticeBootResumables({
+                app,
+                activeBankId,
+                questions,
+                loadQuestions,
+                externalStartBusy,
+                hasExplicitInitialTarget: hasExplicitNonEntryTarget,
+                pendingResumeSession: wantsExplicitResume,
+              });
+              if (plugin) plugin.pendingResumeSession = false;
+
+              if (bootResume.session) {
+                session = bootResume.session;
+                syncSessionScratchpad(bootResume.session);
+                sessionRev++;
               }
-              if (reciteIsNewer && !externalStartBusy) {
-                const all = questions.length ? questions : await loadQuestions();
-                const rs = await loadReciteSnapshot(app, activeBankId, all.filter((q) => q.type !== "material"));
-                if (rs && !externalStartBusy) {
-                  reciteQueue = rs.queue;
-                  reciteCursor = rs.cursor;
-                  reciteRevealed = rs.revealed;
-                  reciteDone = rs.done;
-                  reciteHint = rs.hint;
-                  reciteRatings = rs.ratings;
-                  reciteSessionId = rs.sessionId;
-                  reciteCardStart = Date.now();
-                  view = "recite";
-                  armPracticeExamHistory();
-                }
+              if (bootResume.reciteSnapshot && !externalStartBusy) {
+                reciteQueue = bootResume.reciteSnapshot.queue;
+                reciteCursor = bootResume.reciteSnapshot.cursor;
+                reciteRevealed = bootResume.reciteSnapshot.revealed;
+                reciteDone = bootResume.reciteSnapshot.done;
+                reciteHint = bootResume.reciteSnapshot.hint;
+                reciteRatings = bootResume.reciteSnapshot.ratings;
+                reciteSessionId = bootResume.reciteSnapshot.sessionId;
+                reciteCardStart = Date.now();
+              }
+
+              if (bootResume.resumeTargetView === "recite" && reciteQueue.length > 0 && !reciteDone) {
+                resumeRecite();
+              } else if (bootResume.resumeTargetView === "session" && session) {
+                await resume();
+              } else if (wantsExplicitResume && !hasExplicitNonEntryTarget) {
+                showMessage("当前没有未完成的练习，可直接在主页开始新练习", 2600, "info");
               }
               rebuildPlan();
             } catch {
@@ -1851,6 +1849,21 @@ import { confirmDialogSync } from "@/libs/dialog";
         onExamEvent("open-in-browse", onBrowseQ),
         onExamEvent("edit-question", onEditQ),
         onExamEvent("open-view", onOpenView),
+        onExamEvent("resume-session", () => {
+          if (!tabRoot?.isConnected) return;
+          if (plugin) plugin.pendingResumeSession = false;
+          if (reciteQueue.length > 0 && !reciteDone && (!session || session.phase !== "running")) {
+            resumeRecite();
+            return;
+          }
+          if (app) {
+            void resume().then((resumed) => {
+              if (!resumed) {
+                showMessage("当前没有未完成的练习，可直接在主页开始新练习", 2600, "info");
+              }
+            });
+          }
+        }),
         onExamEvent("session-ended", onDataChanged),
         onExamEvent("wrongbook-changed", onDataChanged),
         onExamEvent("date-crossed", () => { onDataChanged(); rebuildPlan(); }),
@@ -1900,17 +1913,16 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
 
       onMountCleanup = () => offs.forEach((off) => off());
-      const pendingView = consumePendingPracticeView(plugin);
-      const initialView = pendingView?.view ?? plugin?.pendingInitialView;
-      if ((plugin as any)?.pendingExternalQuiz) {
-        const pendingQuiz = (plugin as any).pendingExternalQuiz;
+      if (pendingQuiz) {
         (plugin as any).pendingExternalQuiz = null;
         applyQuizDraft(pendingQuiz);
       } else if (["wrongbook", "entry", "browse", "manual", "import", "siyuan", "ai", "materials", "recite", "marketplace"].includes(initialView ?? "")) {
         if (plugin) plugin.pendingInitialView = undefined;
         if (pendingView) appliedPracticeViewRequestId = pendingView.id;
         applyMaterialRequest(pendingView);
-        loading = false;
+        if (initialView !== "entry" || !app) {
+          loading = false;
+        }
         switchView(initialView as View);
         if (initialView === "materials" && app) loadMaterials();
         if (typeof pendingView?.search === "string") {
@@ -1920,7 +1932,6 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
       // 错题本信号优先：按 qid 直达单题
-      const pid = plugin?.pendingQuestionId;
       if (pid) {
         if (plugin) plugin.pendingQuestionId = undefined;
         loading = false;
@@ -1928,29 +1939,24 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
 
-    // 查询圈题待处理集（块菜单发起，优先于恢复）
-      const pending = plugin?.pendingPractice;
+      // 查询圈题待处理集（块菜单发起，优先于恢复）
       if (pending?.length) {
-        const pendingBankId = plugin?.pendingPracticeBankId;
         if (plugin) {
           plugin.pendingPractice = undefined;
           plugin.pendingPracticeBankId = undefined;
         }
-        void startExternalPractice(pending.map((q) => q.id), pendingBankId);
+        void startExternalPractice(pending.map((q) => q.id), pendingPracticeBankId);
         return;
       }
       // 块菜单「在练习台打开 / 编辑」→ 浏览视图聚焦（优先于会话恢复）
-      const pBrowse = plugin?.pendingBrowseQid;
-      const pEdit = plugin?.pendingEditQid;
       if (pBrowse || pEdit) {
-        const bank = plugin?.pendingBrowseBank ?? plugin?.pendingEditBank;
         if (plugin) {
           plugin.pendingBrowseQid = undefined;
           plugin.pendingEditQid = undefined;
           plugin.pendingBrowseBank = undefined;
           plugin.pendingEditBank = undefined;
         }
-        void focusInBrowse((pBrowse ?? pEdit)!, pEdit != null, bank);
+        void focusInBrowse((pBrowse ?? pEdit)!, pEdit != null, pendingBrowseOrEditBank);
         return;
       }
     });
@@ -2424,6 +2430,23 @@ import { confirmDialogSync } from "@/libs/dialog";
     const restoreWrongToActive = async (qid: string) => { await restoreWrongItemToActive(app, qid, showMessage); dataRev++; };
 
     function switchView(next: View) {
+      if (view === "session" && next !== "session") {
+        clearAutoNext();
+        disarmExamHistory();
+        if (app && session && session.phase === "running") {
+          void app.saveSession().catch(() => undefined);
+        }
+        if (sessionDone || (session && session.phase !== "running")) {
+          session = null;
+          sessionDone = null;
+        }
+      } else if (view === "recite" && next !== "recite") {
+        disarmExamHistory();
+        if (reciteDone) {
+          reciteQueue = [];
+          reciteDone = false;
+        }
+      }
       errorMsg = "";
       view = next;
       if (next === "import") {
@@ -3558,9 +3581,38 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
+    function resumeRecite() {
+      if (!reciteQueue.length || reciteDone) return;
+      if (view !== "session" && view !== "recite") sessionSourceView = view;
+      reciteCardStart = Date.now();
+      view = "recite";
+      armPracticeExamHistory();
+      void tick().then(() => scrollMainToTop());
+      if (reciteAutoTts && reciteQueue[reciteCursor]) {
+        const payload = getReciteTtsPayload(reciteQueue[reciteCursor], "stem", ttsSlowRate);
+        if (payload) ttsSpeak(payload.text, payload.options);
+      }
+    }
+
+    async function discardRecite() {
+      disarmExamHistory();
+      await clearReciteSnapshot(app).catch(() => undefined);
+      await app?.flush().catch(() => undefined);
+      reciteQueue = [];
+      reciteCursor = 0;
+      reciteRevealed = false;
+      reciteDone = false;
+      reciteHint = 0;
+      reciteRatings = [];
+      reciteSessionId = "";
+      reciteCardStart = 0;
+      reciteGuard.clear();
+      reciteOutcome = null;
+    }
+
     let resumeBusy = $state(false);
-    async function resume() {
-      if (resumeBusy) return;
+    async function resume(): Promise<boolean> {
+      if (resumeBusy || !app) return false;
       resumeBusy = true;
       resumeError = "";
       try {
@@ -3580,10 +3632,13 @@ import { confirmDialogSync } from "@/libs/dialog";
           }
           sessionRev++;
           if (res.missingCount) showMessage(t("resume.missing").replace("{n}", String(res.missingCount)), 4200, "info");
+          return true;
         }
+        return false;
       } catch (e) {
         resumeError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
         showMessage(resumeError, 4200, "error");
+        return false;
       } finally {
         resumeBusy = false;
       }
@@ -6246,7 +6301,7 @@ import { confirmDialogSync } from "@/libs/dialog";
   />
   <div class="lv-shell" class:lv-shell-focus={(view === "session" && !sessionDone) || (view === "recite" && !reciteDone)} class:lv-shell-tasknav-hidden={(view === "session" && !sessionDone) || (view === "recite" && !reciteDone)}>
     <Rail active="practice" taskactive={view === "marketplace" ? "marketplace" : view === "wrongbook" ? "wrong" : (view === "browse" ? "bank" : view === "manual" || view === "siyuan" || view === "import" || view === "ai" || view === "materials" ? "create" : "today")} tasknavhidden={view === "session" && !sessionDone || view === "recite" && !reciteDone} ontasknavigate={onTaskNav} {plugin} items={railItems} open={railOpen} onclose={closeRail}
-      project={{ name: bankName || t("guard.title"), kicker: t("rail.projectKicker") }} onproject={() => (view = "entry")}
+      project={{ name: bankName || t("guard.title"), kicker: t("rail.projectKicker") }} onproject={() => switchView("entry")}
       onquickcreate={() => { view = "manual"; }} />
     <div class="lv-main" style={viewportBottomPad > 0 ? `padding-bottom: calc(${viewportBottomPad + 16}px + env(safe-area-inset-bottom, 0px));` : undefined}>
   {#if errorMsg && errorMsg !== t("state.emptyBank") && view !== "session"}
@@ -6344,6 +6399,11 @@ import { confirmDialogSync } from "@/libs/dialog";
         session = null;
         resumeError = "";
       }}
+      {reciteQueue}
+      {reciteCursor}
+      {reciteDone}
+      onResumeRecite={() => resumeRecite()}
+      ondiscardRecite={() => void discardRecite()}
       onstartDrill={(mode) => void startDrill(mode)}
       onopenReport={() => plugin.openReport?.()}
       onopenMock={() => plugin.openMock?.()}
