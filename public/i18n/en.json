@@ -1492,7 +1492,7 @@
   "mock.gridMode": "Grid Matrix Sheet",
   "mock.jumpNextUnanswered": "Next Unanswered",
   "session.multiSelected": "Selected {items} ({n} items)",
-  "session.multiEmpty": "Multiple choice: select all correct options",
+  "session.multiEmpty": "0 selected (multi-select)",
   "session.submitSelected": "Submit (Selected {n}) (Enter)",
   "wrongbook.filterAll": "All Wrongs",
   "wrongbook.filterCareless": "Careless",

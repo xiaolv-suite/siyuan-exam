@@ -3,8 +3,32 @@ import manifest from "../../plugin.json";
 import { lvLaunchpad } from "@/libs/lv-notice-kit";
 import { getCleanBlockText } from "@/libs/lv-notice-kit";
 import { combineBlockSources } from "../core/blockSource";
+import { localDate } from "../core/replayer";
 import { openPracticeView } from "../core/pluginTab";
 import type { PluginHost } from "./pluginContext";
+
+export function computeExamLaunchpadBadge(plugin: PluginHost): string {
+  if (plugin.examApp) {
+    try {
+      const d = plugin.examApp.derived();
+      const wrongCount = [...d.wrongbook.values()].filter((w) => w.status === "active").length;
+      if (wrongCount > 0) return `错题 ${wrongCount}`;
+      const todayDone = d.days.get(localDate(Date.now()))?.attempts ?? 0;
+      const dailyGoal = Math.max(1, Number(plugin.settingUtils?.get?.("dailyGoal") ?? 10) || 10);
+      if (todayDone >= dailyGoal) return "今日达标";
+      if (todayDone > 0) return `今日 ${todayDone}/${dailyGoal}`;
+      return plugin.examApp.listBanks().length > 0 ? `待练 ${dailyGoal} 题` : "待建题库";
+    } catch {
+      /* 容错降级 */
+    }
+  }
+  const stats = plugin.lastPublicStats as { activeWrong?: number; todayAttempts?: number } | null | undefined;
+  if (stats && typeof stats === "object") {
+    if (typeof stats.activeWrong === "number" && stats.activeWrong > 0) return `错题 ${stats.activeWrong}`;
+    if (typeof stats.todayAttempts === "number" && stats.todayAttempts > 0) return `今日 ${stats.todayAttempts} 题`;
+  }
+  return "";
+}
 
 export function registerTopBar(plugin: PluginHost): void {
   (plugin as any).topBarElement = plugin.addTopBar({
@@ -26,7 +50,8 @@ export function registerLaunchpad(plugin: PluginHost): void {
     color: "var(--lv-brand)",
     desc: "题库刷题 · 错题特训",
     digit: 5,
-    badge: "今日待测",
+    badge: "",
+    badgeProvider: () => computeExamLaunchpadBadge(plugin),
     badgeType: "primary",
     actions: ["继续上次练习", "错题复仇特训", "每日一练", "全真计时模拟考试"],
     topBarElement: (plugin as any).topBarElement,

@@ -5,6 +5,8 @@
     import { SvelteMap } from "svelte/reactivity";
     import { showMessage } from "@/libs/notice";
     import { resolveAiKey } from "@/ai/secrets";
+    import { ensureAiEndpointConsent } from "../practice/services/aiStudioService";
+    import { confirmDialogSync } from "@/libs/dialog";
     import { weeklyAggregates, weekCompare, dailyTrend, weeklyTrend, monthlyTrend } from "@/core/weekly";
     import { quadrantReport, quadrantSignals, type QuadrantReport } from "@/core/quadrant";
     import type { ExamApp } from "../../app";
@@ -38,12 +40,24 @@
     if (vars) for (const [name, value] of Object.entries(vars)) v = v.split(`{${name}}`).join(String(value));
     return v;
 };
+    const readLocal = (key: string): string | null => {
+      try {
+        return globalThis.localStorage?.getItem(key) ?? null;
+      } catch {
+        return null;
+      }
+    };
     const writeLocal = (key: string, value: string | null) => {
       try {
         if (value == null) globalThis.localStorage?.removeItem(key);
         else globalThis.localStorage?.setItem(key, value);
       } catch { /* optional browser preference */ }
     };
+
+    async function requireReportAiConsent(): Promise<boolean> {
+      const rawEndpoint = String(plugin?.settingUtils?.get?.("aiEndpoint") ?? "");
+      return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t);
+    }
 
     let railOpen = $state(false);
     let reportMoreOpen = $state(false);
@@ -453,6 +467,7 @@
     async function runReportExplain() {
       if (!app || explainBusy || loading || reportRefreshing || scopeLoading) return;
       if (!app.kernelOnline) { explainError = t("state.offlineHint"); return; }
+      if (!(await requireReportAiConsent())) return;
       explainBusy = true; explainError = ""; explainText = "";
       const requestedVersion = reportContextVersion;
       try {
@@ -520,6 +535,7 @@
     async function runNextAction() {
       if (!app || nextActionBusy || loading || reportRefreshing || scopeLoading) return;
       if (!app.kernelOnline) { nextActionError = t("state.offlineHint"); return; }
+      if (!(await requireReportAiConsent())) return;
       nextActionBusy = true; nextActionError = ""; nextActionText = "";
       const requestedVersion = reportContextVersion;
       try {

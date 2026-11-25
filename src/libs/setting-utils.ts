@@ -188,6 +188,11 @@ export class SettingUtils {
           const validated = this.dump();
           this.plugin.data[this.name] = validated;
           await this.save(validated);
+          for (const item of this.settings.values()) {
+            if (typeof item.onConfirmSave === "function") {
+              await item.onConfirmSave();
+            }
+          }
         } catch (error) {
           // 设置表单可能已被宿主关闭，保留新值，重新打开后可直接重试保存。
           args.onSaveError?.(error);
@@ -211,7 +216,13 @@ export class SettingUtils {
       key: "lvUiPrefsSection",
       value: undefined,
       direction: "column",
-      createElement: () => mountLvUiPrefsSection(document.createElement("div")),
+      createElement: () => {
+        const el = mountLvUiPrefsSection(document.createElement("div"));
+        // 避免与 SettingUtils 行标题 [外观与动效] 及描述重复呈现两套标题与说明
+        el.querySelector(".lv-uipref__title")?.remove();
+        el.querySelector(".lv-uipref__hint")?.remove();
+        return el;
+      },
       getEleVal: () => undefined,
       setEleVal: () => undefined,
     });
@@ -237,9 +248,13 @@ export class SettingUtils {
   }
 
   async save(data?: any) {
-    data = data ?? this.dump();
+    data = { ...(data ?? this.dump()) };
+    // 安全红线：严禁将明文 aiKey 写入 settings.json（统一存入宿主 /api/setting/setSecrets）
+    if ("aiKey" in data) delete data.aiKey;
     for (const [key, item] of this.settings) {
-      if (item.type !== "button" && data[key] !== undefined) data[key] = this.validateValue(key, item, data[key]);
+      if (item.type !== "button" && item.type !== "custom" && data[key] !== undefined) {
+        data[key] = this.validateValue(key, item, data[key]);
+      }
     }
     await this.plugin.saveData(this.file, data);
     // Keep diagnostics useful without leaking secrets or user-entered endpoints.

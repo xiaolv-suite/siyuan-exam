@@ -19,6 +19,7 @@
     streakDays: number;
     reasonCounts: { unknown: number; careless: number; trap: number; unmarked: number };
     wbTab: "active" | "archived" | "eliminated" | "highrisk" | "fragile" | "ebbinghaus" | "ladder";
+    activeBankId?: string;
     app?: any;
     wbReasonFilter: "all" | "careless" | "unknown" | "trap";
     wbFilterStubborn: boolean;
@@ -151,6 +152,7 @@
     oneditReflection,
     reflections = {},
     lastSavedWrongbookDoc = null,
+    activeBankId = "",
     app = undefined,
   }: Props = $props();
 
@@ -187,10 +189,26 @@
 
   async function handleSaveVariantToBank(variantQ: Question) {
     if (!app) return;
-    const targetBank = variantQ.rootId || app.listBanks?.()[0]?.id;
-    if (!targetBank) throw new Error("未定位到有效题库");
+    const banks: Array<{ id: string }> = app.listBanks?.() ?? [];
+    const bankIdSet = new Set(banks.map((b) => b.id));
+    const targetBankId = (activeBankId && bankIdSet.has(activeBankId) ? activeBankId : "") || banks[0]?.id || "";
+    const docIdFromSeed = variantQ.rootId && !bankIdSet.has(variantQ.rootId) ? variantQ.rootId : "";
+
+    if (targetBankId && typeof app.writeManualQuestion === "function") {
+      await app.writeManualQuestion(targetBankId, variantQ);
+      showExamNotice("💾 变式题已成功保存至题库！", 2500, "info");
+      return;
+    }
+
+    let targetDocId = docIdFromSeed;
+    if (!targetDocId && targetBankId && typeof app.ensureDoc === "function") {
+      targetDocId = await app.ensureDoc(targetBankId, variantQ.kp ? `/${variantQ.kp.split("/")[0]}` : "/变式特训");
+    }
+    if (!targetDocId || bankIdSet.has(targetDocId)) {
+      throw new Error("未定位到有效题库文档（禁止将笔记本 ID 直接作为块父级）");
+    }
     if (app.bridge?.appendQuestions) {
-      await app.bridge.appendQuestions(targetBank, [variantQ]);
+      await app.bridge.appendQuestions(targetDocId, [variantQ]);
       showExamNotice("💾 变式题已成功保存至题库！", 2500, "info");
     }
   }

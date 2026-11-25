@@ -1492,7 +1492,7 @@
   "mock.gridMode": "题号网格模式",
   "mock.jumpNextUnanswered": "跳转下一未答",
   "session.multiSelected": "当前已选 {items}（共 {n} 项）",
-  "session.multiEmpty": "多选题：请选择所有正确选项（至少一项）",
+  "session.multiEmpty": "已选 0 项（可多选）",
   "session.submitSelected": "确认提交 (已选 {n} 项) (Enter)",
   "wrongbook.filterAll": "全部错题",
   "wrongbook.filterCareless": "粗心失误",

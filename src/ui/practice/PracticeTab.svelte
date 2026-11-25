@@ -909,13 +909,22 @@ import { confirmDialogSync } from "@/libs/dialog";
           }
         },
         onExit: async () => {
+          const isFinished = !!sessionDone || !session || session.phase !== "running";
           if (session) {
             flushAbandonedSessionExposures(app, session, session.exposureMap());
             await app.saveSession();
             await app.flush();
           }
-          session = null;
+          if (isFinished) {
+            session = null;
+          } else {
+            sessionRev++;
+          }
+          resetSessionViewState();
+          socraticModalOpen = false;
           view = "entry";
+          dataRev++;
+          rebuildPlan();
         },
         confirmTitle: "退出做题？",
         confirmPrompt: "做题进度已自动保存至草稿，你可以随时返回继续作答。",
@@ -2084,6 +2093,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     async function runReceiptMisdiagnosis(q: Question, e: import("../../core/types").AttemptEvent) {
       const key = `${e.qid}#${e.seq}`;
       if (receiptBusy || !app.kernelOnline) return;
+      if (!(await requireAiConsent())) return;
       receiptBusy = key;
       try {
         const res = await executeMisdiagnosisWorkflow({
@@ -2118,6 +2128,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (!app.kernelOnline) showMessage(t("state.offlineHint"), 2400, "info");
         return;
       }
+      if (!(await requireAiConsent())) return;
       flashBusy = q.id;
       try {
         const res = await generateFlashCandidates({
@@ -2219,6 +2230,10 @@ import { confirmDialogSync } from "@/libs/dialog";
         importPreviewBankId = "";
         importError = t("import.bankChanged");
       }
+      if (session && session.state.bankId && session.state.bankId !== activeBankId) {
+        session = null;
+        sessionRev++;
+      }
       rememberBank(activeBankId);
       questions = [];
       questionsLoaded = false;
@@ -2226,6 +2241,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       questionsError = "";
       plan = null;
       await loadQuestions();
+      dataRev++;
       rebuildPlan();
       emitExamEvent("bank-changed", { bank: activeBankId });
     }
@@ -3142,6 +3158,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     // ---------- AI 讲解（v0.4：错题逐选项解释；多轮追问；可存为笔记子块） ----------
     const explainCoordinator = new ExplainRequestCoordinator();
     let explainText = $state("");
+    let explainError = $state("");
     let explainBusy = $state(false);
     let explainQid = $state("");
     let explainCollapsed = $state(false);
@@ -3152,6 +3169,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     function closeExplain() {
       explainCoordinator.invalidate();
       explainText = "";
+      explainError = "";
       explainQid = "";
       explainBusy = false;
       explainFollowUp = "";
@@ -3194,6 +3212,12 @@ import { confirmDialogSync } from "@/libs/dialog";
       };
     }
 
+    async function requireAiConsent(): Promise<boolean> {
+      const { confirmDialogSync } = await import("../../libs/dialog");
+      const rawEndpoint = String(plugin.settingUtils?.get?.("aiEndpoint") ?? "");
+      return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t);
+    }
+
     async function explainCurrent(mode: "explain" | "hint" | "socratic" | "dual-loop" | "storm" = "explain") {
       const q = session?.current;
       if (!q) {
@@ -3209,13 +3233,18 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
       explainSavedQid = ""; explainSaveError = ""; explainSaveErrorQid = ""; leakPending = null;
+      explainQid = q.id;
+      explainError = "";
       if (!app.kernelOnline) {
-        explainText = t("state.offlineHint");
+        explainBusy = false;
+        explainText = "";
+        explainError = t("state.offlineHint");
         showMessage(t("state.offlineHint"), 2500, "info");
         return;
       }
+      if (!(await requireAiConsent())) return;
       const token = explainCoordinator.startRequest(q.id);
-      explainBusy = true; explainText = ""; explainQid = q.id;
+      explainBusy = true; explainText = ""; explainError = ""; explainQid = q.id;
       socraticMode = mode;
       socraticModalOpen = true;
       const submitted = !!feedback;
@@ -3233,6 +3262,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         void logAiTask({ templateId: res.env.templateId, qid: res.reqCtx.qid, status: res.env.status, tokens: res.env.tokens, messages: res.messages });
         if (res.env.status === "ok" && res.env.data.text) {
+          explainError = "";
           explainText = res.env.data.text;
           explainHistory[q.id] = [...res.messages, { role: "assistant", content: res.env.data.text }];
           void persistExplainHistory().catch((e: unknown) => { explainSaveError = String(e instanceof Error ? e.message : e); });
@@ -3240,13 +3270,15 @@ import { confirmDialogSync } from "@/libs/dialog";
           helpShown.set(q.id, mode === "dual-loop" || mode === "storm" ? "explain" : mode);
           lvLaunchpad.haptic(10);
         } else {
-          explainText = formatEnvStatusLine(res.env, t);
+          explainText = "";
+          explainError = formatEnvStatusLine(res.env, t);
           showMessage("AI 响应未就绪：请查看下方解决方案指引", 3200, "info");
         }
       } catch (e) {
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         const errMsg = String(e instanceof Error ? e.message : e);
-        explainText = appendAiFailureGuidance(errMsg);
+        explainText = "";
+        explainError = appendAiFailureGuidance(errMsg);
         showMessage("AI 任务失败：请检查思源设置或专属模型配置", 3600, "error");
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
@@ -3265,10 +3297,11 @@ import { confirmDialogSync } from "@/libs/dialog";
       const q = session?.current;
       if (!q || !session || explainBusy) return;
       explainSavedQid = ""; explainSaveError = ""; explainSaveErrorQid = "";
-      explainQid = q.id; leakPending = null;
-      if (!app.kernelOnline) { explainText = t("state.offlineHint"); return; }
+      explainQid = q.id; leakPending = null; explainError = "";
+      if (!app.kernelOnline) { explainText = ""; explainError = t("state.offlineHint"); return; }
+      if (!(await requireAiConsent())) return;
       const token = explainCoordinator.startRequest(q.id);
-      explainBusy = true; explainText = "";
+      explainBusy = true; explainText = ""; explainError = "";
       const submitted = !!feedback;
       const hintState = session.getHintState(q.id);
       const shown = hintState.level;
@@ -3306,11 +3339,11 @@ import { confirmDialogSync } from "@/libs/dialog";
           helpShown.set(q.id, "hint");
           void app.recordAiUsage(res.ch.id, res.env.tokens, 1).catch(() => undefined);
         } else {
-          explainText = formatEnvStatusLine(res.env, t);
+          explainError = formatEnvStatusLine(res.env, t);
         }
       } catch (e) {
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
-        explainText = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
           explainBusy = false;
@@ -3336,7 +3369,13 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (q) addExposure(q.id, "followup");
       const history = explainHistory[q?.id ?? ""];
       if (!q || !history?.length || explainBusy || !explainFollowUp.trim()) return;
-      explainSavedQid = ""; explainSaveError = ""; explainSaveErrorQid = "";
+      if (!app.kernelOnline) {
+        explainError = t("state.offlineHint");
+        showMessage(t("state.offlineHint"), 2500, "info");
+        return;
+      }
+      if (!(await requireAiConsent())) return;
+      explainSavedQid = ""; explainSaveError = ""; explainSaveErrorQid = ""; explainError = "";
       const token = explainCoordinator.startRequest(q.id);
       explainBusy = true;
       socraticModalOpen = true;
@@ -3360,17 +3399,23 @@ import { confirmDialogSync } from "@/libs/dialog";
           void logAiTask({ templateId: res.env.templateId, qid: q.id, status: res.env.status, tokens: res.env.tokens, messages: history });
         }
         if (res.reply && res.updatedMessages && res.newExplainText) {
+          explainError = "";
           explainHistory[q.id] = res.updatedMessages;
           void persistExplainHistory().catch((e: unknown) => { explainSaveError = String(e instanceof Error ? e.message : e); });
           explainText = res.newExplainText;
           explainFollowUp = "";
           if (res.chId && res.tokens) void app.recordAiUsage(res.chId, res.tokens, 1).catch(() => undefined);
+        } else if (res.env && res.env.status !== "ok") {
+          explainError = formatEnvStatusLine(res.env, t);
+          showMessage("AI 追问失败，请查看下方错误说明", 3200, "error");
         } else if (res.error) {
-          explainText = appendAiFailureGuidance(res.error);
+          explainError = appendAiFailureGuidance(res.error);
+          showMessage("AI 追问失败，请查看下方错误说明", 3200, "error");
         }
       } catch (e) {
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
-        explainText = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        showMessage("AI 追问失败，请查看下方错误说明", 3200, "error");
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
           explainBusy = false;
@@ -3432,7 +3477,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const q = session?.current;
       const body = explainText;
       const qid = explainQid;
-      if (!q || q.id !== qid || !body.trim() || explainSaveBusy || explainSavedQid === qid) return;
+      if (!q || q.id !== qid || !body.trim() || explainError || explainSaveBusy || explainSavedQid === qid) return;
       explainSaveBusy = true;
       explainSaveError = ""; explainSaveErrorQid = qid;
       try {
@@ -3596,6 +3641,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const q = questionMap.get(a.qid);
       if (!q || misdiagnosisBusy || !session) return;
       if (!app.kernelOnline) { showMessage(t("state.offlineHint"), 2400, "info"); return; }
+      if (!(await requireAiConsent())) return;
       misdiagnosisBusy = a.qid;
       try {
         const meta = attemptMeta(a.qid);
@@ -3695,7 +3741,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       hideOptions = false; recallDraft = ""; leakPending = null;
       speechEvalResult = null; speechRecording = false;
       explainCoordinator.invalidate();
-      explainText = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false;
+      explainText = ""; explainError = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false;
       resetRubricDraft(); // 55-05：切题/恢复不沿用上一题的自评选择
     }
     /** 55-05：重置当前题的自评 UI 草稿（选择与备注），不动已记录存档 */
@@ -3930,15 +3976,23 @@ import { confirmDialogSync } from "@/libs/dialog";
         const ok = await executeSessionExit(app, session, session.exposureMap(), !!sessionDone, confirmDialogSync, t);
         if (!ok) return;
         disarmExamHistory();
-        session = null;
+        const isFinished = !!sessionDone || session.phase !== "running";
+        if (isFinished) {
+          session = null;
+        } else {
+          sessionRev++;
+        }
         resetSessionViewState();
+        socraticModalOpen = false;
         groupBatchModal = null; groupBatchStart = 1;
         scratchpadOpen = false; scratchpadStore = {}; scratchpadShared = "";
         const fallbackTarget = sessionSourceView && sessionSourceView !== "session" && sessionSourceView !== "recite" ? sessionSourceView : "entry";
         view = fallbackTarget;
         sessionSourceView = "entry";
-        if (fallbackTarget === "wrongbook") {
-          void loadQuestions();
+        dataRev++;
+        rebuildPlan();
+        if (fallbackTarget === "wrongbook" || fallbackTarget === "entry") {
+          void loadQuestions().then(() => { dataRev++; rebuildPlan(); });
         }
       } catch (e) {
         showMessage(offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e), 4200, "error");
@@ -4359,7 +4413,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     let aiQuote = $state("");
     const aiCustomEndpointSet = $derived(!!String(plugin.settingUtils?.get?.("aiEndpoint") ?? "").trim() && !!resolveAiKey(plugin));
     let aiBusy = $state(false);
-    let aiCancel = $state({ aborted: false });
+    let aiCancel = $state<{ aborted: boolean; controller?: AbortController }>({ aborted: false });
     let aiQuality = $state<"standard" | "economy">("standard");
     let aiCost = $state("");
     let aiCustomHint = $state("");
@@ -4442,7 +4496,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       const rawEndpoint = String(plugin.settingUtils?.get?.("aiEndpoint") ?? "");
       const consented = await ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t);
       if (!consented) return;
-      aiCancel = { aborted: false };
+      const controller = new AbortController();
+      aiCancel = { aborted: false, controller };
       aiBusy = true; aiError = ""; aiQueue = []; aiRejected = []; aiDuplicates = 0; aiSaved = 0;
       aiQueueBankId = requestBankId; aiQueueMaterial = requestMaterial; aiQueueOptions = requestOptions;
       void persistAiQueue();
@@ -4485,6 +4540,7 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     function cancelAiGenerate() {
       aiCancel.aborted = true;
+      aiCancel.controller?.abort();
       showMessage(t("ai.cancelRequested"), 3000, "info");
     }
 
@@ -4510,9 +4566,11 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (aiMutationBusy || !aiRejected.length || queueBankMismatch()) return;
       const source = aiQueueMaterial.trim();
       if (!source) { aiError = t("ai.regenNoSource"); return; }
+      if (!(await requireAiConsent())) return;
       const rejected = [...aiRejected];
       const requestOptions = { ...(aiQueueOptions ?? snapshotAiOptions()), count: rejected.length };
-      aiCancel = { aborted: false };
+      const controller = new AbortController();
+      aiCancel = { aborted: false, controller };
       aiBusy = true; aiError = "";
       try {
         const r = await executeAiIssueRepair({
@@ -4638,7 +4696,9 @@ import { confirmDialogSync } from "@/libs/dialog";
     async function regenOneAi(q: Question) {
       if (aiMutationBusy || queueBankMismatch()) return;
       if (!aiQueueMaterial.trim()) { showMessage(t("ai.regenNoSource"), 3600, "info"); return; }
-      aiCancel = { aborted: false };
+      if (!(await requireAiConsent())) return;
+      const controller = new AbortController();
+      aiCancel = { aborted: false, controller };
       aiRegenBusy = q.id; aiError = "";
       try {
         const r = await executeRegenSingleCandidate({
@@ -4783,6 +4843,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     async function doSegmentPaperText(text: string, sourceName = "纸质扫描试卷") {
       if (!text.trim()) return;
       importParsing = true;
+      importError = "";
       try {
         const { segmentExamPaper } = await import("@/importer/examSegmenter");
         const result = segmentExamPaper(text, {
@@ -4794,6 +4855,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           return;
         }
         const { newBatchId } = await import("@/core/ids");
+        importPreviewBankId = activeBankId;
         importReport = {
           batch: newBatchId(),
           ok: result.questions,
@@ -5672,7 +5734,11 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     async function commitImport() {
       if (!importReport || importBusy) return;
-      if (importPreviewBankId !== activeBankId) { importError = t("import.bankChanged"); return; }
+      if (importPreviewBankId !== activeBankId) {
+        importError = t("import.bankChanged");
+        showMessage(importError, 3600, "error");
+        return;
+      }
       const remaining = filterUnconfirmedQuestions(importReport.ok, trialConfirmed);
       if (!remaining.length && !importReport.updates?.length) {
         importResult = { written: trialConfirmed.length, confirmed: trialConfirmed.length, missing: 0, verified: true };
@@ -5689,7 +5755,11 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     async function trialImport5() {
       if (!importReport || importBusy || !remainingImportQuestions.length) return;
-      if (importPreviewBankId !== activeBankId) { importError = t("import.bankChanged"); return; }
+      if (importPreviewBankId !== activeBankId) {
+        importError = t("import.bankChanged");
+        showMessage(importError, 3600, "error");
+        return;
+      }
       trialBusy = true; importError = ""; trialNote = "";
       try {
         const res = await executeTrialImport(app, activeBankId, remainingImportQuestions, importReport.batch, t);
@@ -5864,6 +5934,8 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     function applyDocExtractionResult(res: { report?: import("../../importer/pipeline").ImportReport; message: string; isError?: boolean }, toastTime = 4000) {
       if (res.report) {
+        importError = "";
+        importPreviewBankId = activeBankId;
         importResult = null;
         updateResult = null;
         trialConfirmed = [];
@@ -5987,6 +6059,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       ).length;
       if (missingAnswerCount > 0) {
         importError = `有 ${missingAnswerCount} 道选择/判断题缺少参考答案，请先在预览区点击设答案按钮或移除后再入库。`;
+        showMessage(importError, 3600, "error");
         return false;
       }
       const targetBankId = activeBankId;
@@ -6312,6 +6385,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {canSubmitAnswer}
       {explainBusy}
       {explainText}
+      {explainError}
       {explainQid}
       {explainSavedQid}
       {explainSaveBusy}
@@ -6491,6 +6565,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     />
   {:else if view === "wrongbook"}
     <WrongbookStudioView
+      {activeBankId}
       {wrongList}
       {eliminatedCount}
       {clearPct}
@@ -7352,6 +7427,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       mode={socraticMode}
       busy={explainBusy}
       text={explainText}
+      error={explainError}
       history={session?.current ? (explainHistory[session.current.id] || []) : []}
       onclose={() => (socraticModalOpen = false)}
       onsendFollowUp={handleSocraticFollowUp}

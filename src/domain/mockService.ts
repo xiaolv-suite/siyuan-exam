@@ -88,13 +88,13 @@ export class MockService {
       throw new Error("模考成绩包含无效数字，得分不能超过总分");
     }
     this.deps.assertStorageWritable();
-    await this.deps.storage.queueStorageWrite(MOCK_RESULTS_KEY, async () => {
+    await this.deps.storage.queueStorageWrite(MOCK_RESULTS_KEY, async (token) => {
       const list = await this.listMockResults();
       const existing = rec.runId ? list.findIndex((item) => item.runId === rec.runId) : -1;
       if (existing >= 0) list[existing] = rec;
       else list.push(rec);
       while (list.length > 200) list.shift();
-      await this.deps.storage.save(MOCK_RESULTS_KEY, list);
+      await this.deps.storage.save(MOCK_RESULTS_KEY, list, token);
     });
   }
 

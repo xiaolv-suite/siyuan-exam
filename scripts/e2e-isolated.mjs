@@ -711,7 +711,13 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         }
       }
 
-      const diagnoseBtn = activeTab().getByRole("button", { name: /溯源根因/ });
+      const barHeight = await activeTab().locator(".lv-answer-actions").evaluate((row) => Math.round(row.getBoundingClientRect().height));
+      const aiMenuTrigger = activeTab().locator(".lv-answer-actions").getByRole("button", { name: /AI 助学/ });
+      await aiMenuTrigger.waitFor({ state: "visible" });
+      await aiMenuTrigger.click();
+      await sleep(150);
+
+      const diagnoseBtn = activeTab().getByRole("menuitem", { name: /溯源根因/ });
       let diagnoseModalOk = false;
       if (await diagnoseBtn.count()) {
         await diagnoseBtn.click();
@@ -725,6 +731,8 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         }
       }
 
+      await aiMenuTrigger.click();
+      await sleep(150);
       const explainSelect = activeTab().getByRole("combobox", { name: "选择 AI 讲解模式" });
       await explainSelect.waitFor({ state: "visible" });
       const explainModes = await explainSelect.locator("option").allInnerTexts();
@@ -743,6 +751,8 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         };
       });
       await snap("04-practice-session.png");
+      await aiMenuTrigger.click();
+      await sleep(100);
 
       await activeTab().getByRole("button", { name: /结束练习/ }).click();
       const confirmBtn = page.locator("#confirmDialogConfirmBtn");
@@ -750,10 +760,14 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       if (await confirmBtn.isVisible().catch(() => false)) {
         await confirmBtn.click();
       }
+      await activeTab().locator(".lv-resume").waitFor({ state: "visible", timeout: 10000 });
+      const resumeBannerVisible = await activeTab().getByRole("button", { name: /继续做题/ }).isVisible().catch(() => false);
+      const wrongMetricOnEntry = await activeTab().locator(".lv-home-panel").getByRole("button", { name: /错题复仇特训/ }).innerText().catch(() => "");
+      const wrongCountRefreshed = /\d+/.test(wrongMetricOnEntry);
       record(
-        "8. 错题反馈态 AI 讲解下拉对齐、思路拓展与自适应根因诊断闭环",
-        explainModes.length === 3 && actionAlign.ok && (await explainBtn.count()) >= 0 && diagnoseModalOk,
-        `${explainModes.join(" / ")} · align=${JSON.stringify(actionAlign)}, diagnoseModal=${diagnoseModalOk}`,
+        "8. 错题反馈态吸底单行+AI助学菜单对齐、自适应根因诊断、保存退出即时续答与错题刷新",
+        barHeight <= 68 && explainModes.length === 3 && actionAlign.ok && (await explainBtn.count()) >= 0 && diagnoseModalOk && resumeBannerVisible && wrongCountRefreshed,
+        `barH=${barHeight}px, ${explainModes.join(" / ")} · align=${JSON.stringify(actionAlign)}, diagnoseModal=${diagnoseModalOk}, resume=${resumeBannerVisible}, wrongBtn=${wrongMetricOnEntry.replace(/\s+/g, " ")}`,
       );
 
       // ---------- 阶段 4.5：校验含10行超长解析与公式题的做题折叠记忆 + data-prevent-swipe ----------
@@ -1390,6 +1404,33 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         "15. 题库集市与小驴闪卡双向互通：公版集市进入、双模试看切换与一键克隆入库",
         mktCardsCount >= 8 && flashcardModeOk && cloneBtnOk && exportCardsBtnOk && clonedOk,
         `cards=${mktCardsCount}, flashcardMode=${flashcardModeOk}, cloned=${clonedOk}`,
+      );
+
+      // ---------- 阶段 15b：防退化核验（设置标题去包名、settings.json 零明文 aiKey、思源出题带 IAL 直入库） ----------
+      await page.evaluate(() => {
+        const p = window.siyuan?.ws?.app?.plugins?.find((x) => x.name === "siyuan-exam");
+        p?.openSetting?.();
+      });
+      await sleep(400);
+      const settingTitleInfo = await page.evaluate(() => {
+        const heads = Array.from(document.querySelectorAll(".b3-dialog__header")).map((el) => el.textContent?.trim() || "");
+        const hasPkgName = heads.some((h) => h.includes("siyuan-exam"));
+        const uiPrefTitles = document.querySelectorAll(".lv-uipref__title").length;
+        const aiKeyInputs = Array.from(document.querySelectorAll('input[type="password"]')).map((i) => i.value);
+        return { heads, hasPkgName, uiPrefTitles, hasPlaintextDomKey: aiKeyInputs.some((v) => Boolean(v)) };
+      });
+      await dismissHostDialogs();
+      const settingsJsonPath = join(run.wsDir, "data/storage/petal/siyuan-exam/settings.json");
+      const settingsHasPlainAiKey = existsSync(settingsJsonPath)
+        ? Object.prototype.hasOwnProperty.call(JSON.parse(readFileSync(settingsJsonPath, "utf8") || "{}"), "aiKey")
+        : false;
+      record(
+        "15b. 设置弹窗标题去 siyuan-exam、去重复外观动效头且 settings.json / DOM 零明文 aiKey",
+        !settingTitleInfo.hasPkgName &&
+          settingTitleInfo.uiPrefTitles === 0 &&
+          !settingTitleInfo.hasPlaintextDomKey &&
+          !settingsHasPlainAiKey,
+        JSON.stringify({ ...settingTitleInfo, settingsHasPlainAiKey }),
       );
 
       const desktopUnhandled = await page.evaluate(() => window.__unhandledRejections || []);

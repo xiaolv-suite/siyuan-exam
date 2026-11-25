@@ -8,6 +8,7 @@
     mode?: "socratic" | "explain" | "hint" | "dual-loop" | "storm";
     busy?: boolean;
     text?: string;
+    error?: string;
     history?: Array<{ role: string; content: string }>;
     onclose: () => void;
     onsendFollowUp?: (msg: string) => void;
@@ -22,6 +23,7 @@
     mode = "socratic",
     busy = false,
     text = "",
+    error = "",
     history = [],
     onclose,
     onsendFollowUp,
@@ -157,7 +159,7 @@
             收起等待 (后台继续生成)
           </button>
         </div>
-      {:else if text || history.length > 0}
+      {:else if text || history.length > 0 || error}
         <div class="lv-socratic-conversation">
           {#if history.length > 0}
             {#each history as msg, i (i)}
@@ -172,11 +174,14 @@
                 </div>
               {/if}
             {/each}
-          {:else}
+          {:else if text}
             <div class="lv-socratic-bubble is-assistant">
               <div class="lv-socratic-bubble-avatar">🦉</div>
               <div class="lv-socratic-bubble-content">{text}</div>
             </div>
+          {/if}
+          {#if error}
+            <div class="lv-error lv-socratic-error" role="alert" style="white-space:pre-wrap;margin-top:4px">{error}</div>
           {/if}
         </div>
       {:else}
@@ -187,27 +192,29 @@
     </div>
 
     <!-- 底部互动区：支持多轮启发追问 -->
-    {#if !busy && (text || history.length > 0)}
+    {#if !busy && (text || history.length > 0 || error)}
       <footer class="lv-socratic-foot">
-        <div class="lv-socratic-input-row">
-          <input
-            type="text"
-            class="lv-input sm lv-socratic-input"
-            placeholder="输入你的推导思路或猜测，与苏格拉底对话… (Enter 发送)"
-            bind:value={followUpText}
-            onkeydown={handleKeydown}
-          />
-          <button
-            type="button"
-            class="lv-btn sm lv-btn--primary"
-            onclick={handleSend}
-            disabled={!followUpText.trim() || busy}
-          >
-            发送
-          </button>
-        </div>
+        {#if text || history.length > 0}
+          <div class="lv-socratic-input-row">
+            <input
+              type="text"
+              class="lv-input sm lv-socratic-input"
+              placeholder="输入你的推导思路或猜测，与苏格拉底对话… (Enter 发送)"
+              bind:value={followUpText}
+              onkeydown={handleKeydown}
+            />
+            <button
+              type="button"
+              class="lv-btn sm lv-btn--primary"
+              onclick={handleSend}
+              disabled={!followUpText.trim() || busy}
+            >
+              发送
+            </button>
+          </div>
+        {/if}
         <div class="lv-socratic-actions">
-          {#if onsaveToNote}
+          {#if onsaveToNote && !error && text.trim()}
             <button
               type="button"
               class="lv-btn sm lv-btn--ghost"

@@ -7,6 +7,8 @@
     VARIANT_KINDS,
   } from "@/core/variantGenerator";
   import { generateVariantQuestion } from "@/ai/variantService";
+  import { ensureAiEndpointConsent, createBrowserConsentStorage } from "./services/aiStudioService";
+  import { confirmDialogSync } from "@/libs/dialog";
   import { grade } from "@/core/answer";
   import {
     getEliminationStage,
@@ -79,6 +81,10 @@
 
   async function handleGenerate() {
     if (!seed || generating) return;
+    const { readLocal, writeLocal } = createBrowserConsentStorage();
+    const rawEndpoint = String((app as any)?.aiEndpoint ?? "");
+    const consented = await ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t);
+    if (!consented) return;
     openedAt = Date.now();
     generating = true;
     errorMessage = "";
@@ -442,9 +448,9 @@
 
   .lv-variant-card {
     pointer-events: auto;
-    background: var(--lv-card-surface, #ffffff);
-    border: 1px solid var(--lv-border-subtle, rgba(0, 0, 0, 0.1));
-    border-radius: var(--lv-radius-16, 16px);
+    background: var(--lv-surface);
+    border: 1px solid var(--lv-border-subtle, var(--lv-border));
+    border-radius: var(--lv-r-card, 16px);
     box-shadow: var(--lv-sh-pop), var(--lv-inset-card);
     width: 100%;
     max-width: 680px;
@@ -453,7 +459,7 @@
     padding: 20px 24px;
     display: flex;
     flex-direction: column;
-    color: var(--lv-text-primary, #1e293b);
+    color: var(--lv-text);
   }
 
   .lv-variant-header {
@@ -515,7 +521,7 @@
 
   .seed-opt-tag {
     font-weight: 700;
-    color: var(--lv-text-secondary, #64748b);
+    color: var(--lv-text-2);
   }
 
   .seed-answer {
@@ -536,22 +542,23 @@
 
   .lv-variant-kind-btn {
     text-align: left;
-    background: var(--lv-card-surface, #ffffff);
-    border: 1px solid var(--lv-border-subtle, rgba(0, 0, 0, 0.1));
+    background: var(--lv-surface);
+    color: var(--lv-text);
+    border: 1px solid var(--lv-border-subtle, var(--lv-border));
     border-radius: 10px;
     padding: 8px 12px;
     cursor: pointer;
     transition: all 0.15s ease;
 
     &:hover {
-      border-color: var(--lv-brand, #0d9488);
-      background: color-mix(in srgb, var(--lv-brand, #0d9488) 4%, transparent);
+      border-color: var(--lv-brand);
+      background: color-mix(in srgb, var(--lv-brand) 6%, var(--lv-surface));
     }
 
     &.active {
-      border-color: var(--lv-brand, #0d9488);
-      background: color-mix(in srgb, var(--lv-brand, #0d9488) 8%, transparent);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--lv-brand, #0d9488) 20%, transparent);
+      border-color: var(--lv-brand);
+      background: color-mix(in srgb, var(--lv-brand) 10%, var(--lv-surface));
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--lv-brand) 20%, transparent);
     }
   }
 
@@ -565,16 +572,16 @@
   .kind-badge {
     font-size: 13px;
     font-weight: 600;
-    color: var(--lv-text-primary, #1e293b);
+    color: var(--lv-text);
   }
 
   .kind-check {
-    color: var(--lv-brand, #0d9488);
+    color: var(--lv-brand);
   }
 
   .kind-desc {
     font-size: 11px;
-    color: var(--lv-text-secondary, #64748b);
+    color: var(--lv-text-2);
     line-height: 1.35;
   }
 
@@ -632,8 +639,9 @@
     gap: 10px;
     padding: 10px 14px;
     border-radius: 10px;
-    background: var(--lv-card-surface, #ffffff);
-    border: 1px solid var(--lv-border-subtle, rgba(0, 0, 0, 0.1));
+    background: var(--lv-surface);
+    color: var(--lv-text);
+    border: 1px solid var(--lv-border-subtle, var(--lv-border));
     text-align: left;
     cursor: pointer;
     font-size: 13px;
@@ -719,15 +727,15 @@
 
   .answer-info {
     font-size: 12px;
-    color: var(--lv-text-secondary, #64748b);
+    color: var(--lv-text-2);
   }
 
   .promotion-notice {
     margin: 8px 0;
     padding: 8px 12px;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--lv-data-accent, #10B981) 12%, transparent);
-    color: var(--lv-text-primary, #1e293b);
+    background: color-mix(in srgb, var(--lv-data-accent) 12%, transparent);
+    color: var(--lv-text);
     font-size: 12px;
     font-weight: 600;
     line-height: 1.45;
@@ -736,13 +744,13 @@
   .variant-analysis {
     margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px dashed var(--lv-border-subtle, rgba(0, 0, 0, 0.1));
+    border-top: 1px dashed var(--lv-border-subtle, var(--lv-border));
   }
 
   .analysis-title {
     font-size: 12px;
     font-weight: 600;
-    color: var(--lv-text-secondary, #64748b);
+    color: var(--lv-text-2);
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -752,7 +760,7 @@
   .analysis-text {
     font-size: 12px;
     line-height: 1.6;
-    color: var(--lv-text-primary, #1e293b);
+    color: var(--lv-text);
     white-space: pre-wrap;
   }
 </style>

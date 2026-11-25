@@ -3,6 +3,8 @@ import { showMessage } from "./libs/notice";
 import "./index.scss";
 
 import { SettingUtils } from "./libs/setting-utils";
+import { clearRuntimeAiSecret, migrateLegacyAiKey } from "./ai/secrets";
+import manifest from "../plugin.json";
 import { unmount } from "svelte";
 import { createExamApp } from "./app-runtime";
 import type { ExamApp } from "./app";
@@ -229,7 +231,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     safePerfMark("siyuan-exam-layoutready-start");
     safePerfMark("siyuan-exam-tier1-start");
     try {
-      await this.settingUtils.load();
+      const loadedSettings = await this.settingUtils.load();
+      void migrateLegacyAiKey(this, loadedSettings).catch((err) => console.warn("[LvExam] migrate legacy aiKey:", err));
       safePerfMark("siyuan-exam-tier1-ready");
       safePerfMeasure("siyuan-exam-tier1-load", "siyuan-exam-tier1-start", "siyuan-exam-tier1-ready");
     } catch (e) {
@@ -306,6 +309,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     }
 
     await this.disposer.disposeAsync();
+    clearRuntimeAiSecret();
 
     if (this.examApp) {
       this.examApp.isUnloaded = true;
@@ -315,9 +319,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
 
   openSetting(): void {
     void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openSetting ensureTier2Loaded catch:", err));
-    if (this.setting) {
-      this.setting.open(this.name || "siyuan-exam");
-    }
+    this.setting?.open(this.displayName || manifest.displayName?.["zh-CN"] || "小驴考试");
   }
 
   openTabByType(type: string, icon: string, title: string): boolean {

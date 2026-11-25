@@ -764,7 +764,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         if (!(await confirmDialogSync({
           title: t("mock.removeSectionTitle", "删除考试模块？"),
           content: t("mock.removeSectionConfirm", "将从当前蓝图移除「{name}」模块及其题量、分值和配额。若尚未保存，无法恢复。")
-            .replace("{name}", sectionName),
+            .replace("{name}", () => sectionName),
         }))) return;
         bp.sections = bp.sections.filter((_, j) => j !== i);
       } catch (e) {

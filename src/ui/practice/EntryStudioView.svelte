@@ -205,7 +205,7 @@
     </div>
   </div>
 {:else}
-  {#if session && session.phase === "running"}
+  {#if session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId)}
     <div class="lv-pad">
       <div class="lv-card lv-resume" style="margin-bottom:12px;padding:12px 18px;background:color-mix(in srgb, var(--lv-amber-soft) 35%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
@@ -495,7 +495,7 @@
             <span class="lv-muted" style="font-size:12px">即时反馈 · 靶向击破</span>
           </div>
           <div class="lv-home-btn-group">
-            {#if session && session.phase === "running"}
+            {#if session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId)}
               <button class="lv-btn sm lv-btn--primary" onclick={onResume} disabled={resumeBusy || exitBusy} style="display:flex;align-items:center;width:100%">
                 <Icon name="play" size={13} /> <span>继续上次练习</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:11px">已答 {session.progress.done}/{session.progress.total}</span>
               </button>

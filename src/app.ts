@@ -123,10 +123,10 @@ export class ExamApp {
   }
 
   async loadAux<T>(key: string): Promise<T | undefined> { return this.storageGateway.loadAux<T>(key); }
-  async saveAux<T>(key: string, value: T | null): Promise<void> { return this.storageGateway.saveAux<T>(key, value); }
+  async saveAux<T>(key: string, value: T | null, reentryToken?: symbol): Promise<void> { return this.storageGateway.saveAux<T>(key, value, reentryToken); }
   noteStorageReadError(key: string, error: unknown) { this.storageGateway.noteStorageReadError(key, error); }
   assertStorageWritable() { this.storageGateway.assertStorageWritable(); }
-  queueStorageWrite(key: string, fn: () => Promise<void>): Promise<void> { return this.storageGateway.queueStorageWrite(key, fn); }
+  queueStorageWrite(key: string, fn: (reentryToken: symbol) => Promise<void>, reentryToken?: symbol): Promise<void> { return this.storageGateway.queueStorageWrite(key, fn, reentryToken); }
   kernelRecoveryHint(): string { return this.lifecycle.kernelRecoveryHint(); }
 
   setKernelOnline(v: boolean) { this.lifecycle.setKernelOnline(v); }

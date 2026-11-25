@@ -303,14 +303,14 @@ export class QuestionDomainService {
   }
 
   async appendRevision(qid: string, entry: QuestionRevision): Promise<void> {
-    await this.app.queueStorageWrite(REVISIONS_KEY, async () => {
+    await this.app.queueStorageWrite(REVISIONS_KEY, async (token) => {
       if (!this.revisionCache) {
         this.revisionCache = (await this.app.loadAux<RevisionStore>(REVISIONS_KEY)) ?? {};
       }
       const previous = this.revisionCache;
       this.revisionCache = appendRevision(this.revisionCache, qid, entry);
       try {
-        await this.app.storageGateway.save(REVISIONS_KEY, this.revisionCache);
+        await this.app.storageGateway.save(REVISIONS_KEY, this.revisionCache, token);
       } catch (e) {
         this.revisionCache = previous;
         throw e;

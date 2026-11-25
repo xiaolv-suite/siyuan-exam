@@ -35,10 +35,10 @@ export interface AppHost {
   wrongReasons: Map<string, "careless" | "unknown" | "trap">;
   loadActions(): Promise<any[]>;
   loadAux<T = any>(key: string): Promise<T | undefined>;
-  saveAux<T = any>(key: string, value: T | null): Promise<void>;
+  saveAux<T = any>(key: string, value: T | null, reentryToken?: symbol): Promise<void>;
   noteStorageReadError(key: string, error: unknown): void;
   assertStorageWritable(): void;
-  queueStorageWrite(key: string, fn: () => Promise<void>): Promise<void>;
+  queueStorageWrite(key: string, fn: (reentryToken: symbol) => Promise<void>, reentryToken?: symbol): Promise<void>;
   ensureTier2Loaded(): Promise<void>;
   listBanks(): BankInfo[];
   ensureDoc(bankId: string, hpath: string, markdown?: string): Promise<string>;

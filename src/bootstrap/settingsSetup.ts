@@ -1,5 +1,6 @@
 import { showMessage } from "siyuan";
 import { SettingUtils } from "../libs/setting-utils";
+import { resolveAiKey, saveAiSecretToHost } from "../ai/secrets";
 import type { PluginHost } from "./pluginContext";
 
 export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
@@ -148,14 +149,79 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     value: "",
     direction: "row",
   });
+  let pendingAiKeyInput: HTMLInputElement | null = null;
+  let pendingAiKeyClear = false;
+  const syncAiKeyPlaceholder = (el: HTMLInputElement) => {
+    if (pendingAiKeyClear) {
+      el.placeholder = "点击保存后将从密钥库清除";
+    } else if (resolveAiKey(plugin)) {
+      el.placeholder = "已存入思源加密密钥库（留空不变，输入可覆盖）";
+    } else {
+      el.placeholder = "输入 API Key（加密存入思源密钥库，不落盘明文）";
+    }
+  };
+
   plugin.settingUtils.addItem({
     title: `[AI智能体] ${plugin.i18n["setting.aiKey.title"]}`,
-    description: plugin.i18n["setting.aiKey.desc"],
-    type: "textinput",
+    description: "加密存入思源官方密钥库（设置 → 密钥和变量），不在 settings.json 或界面 DOM 中保存明文。",
+    type: "custom",
     key: "aiKey",
-    value: "",
+    value: undefined,
     direction: "row",
-    password: true,
+    createElement: () => {
+      const wrap = document.createElement("div");
+      wrap.className = "fn__flex fn__flex-center";
+      wrap.style.gap = "6px";
+      const input = document.createElement("input");
+      input.type = "password";
+      input.className = "b3-text-field fn__flex-center fn__size200";
+      input.autocomplete = "new-password";
+      input.setAttribute("aria-label", `[AI智能体] ${plugin.i18n["setting.aiKey.title"]}`);
+      input.value = "";
+      syncAiKeyPlaceholder(input);
+      input.addEventListener("input", () => {
+        if (input.value.trim()) pendingAiKeyClear = false;
+      });
+      input.addEventListener("keydown", (event: KeyboardEvent) => {
+        if (event.isComposing || event.keyCode === 229 || event.key === "Enter") {
+          if (event.key === "Enter") event.stopPropagation();
+        }
+      });
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "b3-button b3-button--outline";
+      clearBtn.textContent = "清空";
+      clearBtn.title = "保存时从思源密钥库清除 AI API Key";
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        pendingAiKeyClear = true;
+        syncAiKeyPlaceholder(input);
+      });
+      pendingAiKeyInput = input;
+      wrap.appendChild(input);
+      wrap.appendChild(clearBtn);
+      return wrap;
+    },
+    getEleVal: () => undefined,
+    setEleVal: () => {
+      if (pendingAiKeyInput) {
+        pendingAiKeyInput.value = "";
+        pendingAiKeyClear = false;
+        syncAiKeyPlaceholder(pendingAiKeyInput);
+      }
+    },
+    onConfirmSave: async () => {
+      if (!pendingAiKeyInput) return;
+      const typed = pendingAiKeyInput.value.trim();
+      if (pendingAiKeyClear) {
+        await saveAiSecretToHost("");
+        pendingAiKeyClear = false;
+      } else if (typed) {
+        await saveAiSecretToHost(typed);
+        pendingAiKeyInput.value = "";
+      }
+      syncAiKeyPlaceholder(pendingAiKeyInput);
+    },
   });
   plugin.settingUtils.addItem({
     title: `[语音音效] ${plugin.i18n["setting.ttsLang.title"]}`,

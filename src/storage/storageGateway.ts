@@ -11,7 +11,8 @@ export class StorageGateway {
   readonly saves: SaveGate;
   /** 本地存储按键串行化：读改写操作不能互相覆盖（保留最后一次完整快照） */
   private readonly storageWriteTails = new Map<string, Promise<void>>();
-  private readonly activeKeys = new Set<string>();
+  /** 上下文显式重入令牌：仅持有当前活动写锁令牌的重入保存才允许直接执行，彻底杜绝并发调用绕过串行队列 */
+  private readonly activeTokens = new Map<string, symbol>();
   /** 读取失败与“键不存在”必须区分；出现读取错误时阻止后续写入覆盖未知的磁盘数据。 */
   readonly storageReadErrors = new Map<string, string>();
 
@@ -71,12 +72,12 @@ export class StorageGateway {
   /**
    * 统一写入门控（Tier1 / Tier2 / 辅助数据通用），全量入 queueStorageWrite 与 saves.runLatest
    */
-  async save<T>(key: string, value: T | null): Promise<void> {
+  async save<T>(key: string, value: T | null, reentryToken?: symbol): Promise<void> {
     if (this.storageReadErrors.has(key)) {
       throw new Error(`存储数据 [${key}] 读取失败，已暂停覆盖写入；请重载思源后重试。`);
     }
     this.assertStorageWritable();
-    await this.queueStorageWrite(key, () => this.saves.runLatest(key, () => this.storage.save(key, value)));
+    await this.queueStorageWrite(key, () => this.saves.runLatest(key, () => this.storage.save(key, value)), reentryToken);
   }
 
   /**
@@ -89,8 +90,8 @@ export class StorageGateway {
   /**
    * UI 与辅助数据统一经由同一读写门控写入
    */
-  async saveAux<T>(key: string, value: T | null): Promise<void> {
-    return this.save<T>(key, value);
+  async saveAux<T>(key: string, value: T | null, reentryToken?: symbol): Promise<void> {
+    return this.save<T>(key, value, reentryToken);
   }
 
   /**
@@ -105,19 +106,26 @@ export class StorageGateway {
 
   /**
    * 将同一键的读改写操作排队；失败不会阻塞后续重试，也不会让旧快照覆盖新快照。
-   * 支持可重入写操作（在已有该 key 的写操作中调用直接执行，防止死锁）。
+   * 仅当显式传入与当前在途写锁一致的 reentryToken 时才允许同上下文重入（防死锁同时严防并发绕过队列）。
    */
-  queueStorageWrite(key: string, fn: () => Promise<void>): Promise<void> {
-    if (this.activeKeys.has(key)) {
-      return fn();
+  queueStorageWrite(
+    key: string,
+    fn: (reentryToken: symbol) => Promise<void>,
+    reentryToken?: symbol,
+  ): Promise<void> {
+    if (reentryToken !== undefined && this.activeTokens.get(key) === reentryToken) {
+      return fn(reentryToken);
     }
+    const token = Symbol(key);
     const prev = this.storageWriteTails.get(key) ?? Promise.resolve();
     const next = prev.catch(() => undefined).then(async () => {
-      this.activeKeys.add(key);
+      this.activeTokens.set(key, token);
       try {
-        await fn();
+        await fn(token);
       } finally {
-        this.activeKeys.delete(key);
+        if (this.activeTokens.get(key) === token) {
+          this.activeTokens.delete(key);
+        }
       }
     });
     this.storageWriteTails.set(key, next);

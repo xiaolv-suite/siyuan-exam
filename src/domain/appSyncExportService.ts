@@ -734,9 +734,11 @@ export class AppSyncExportService {
     } catch { /* ignore */ }
 
     if (!docId) {
-      let targetNotebook = notebookId;
+      let targetNotebook = notebookId?.trim();
       if (!targetNotebook) {
-        const notebooks = await this.app.bridge.listNotebooks();
+        const allNbs = await this.app.bridge.listNotebooks();
+        const openNbs = allNbs.filter((n) => !(n as { closed?: boolean }).closed);
+        const notebooks = openNbs.length ? openNbs : allNbs;
         const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
         const preferredNb = notebooks.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
           ?? notebooks.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
@@ -746,9 +748,6 @@ export class AppSyncExportService {
       }
       if (targetNotebook) {
         docId = await this.app.bridge.createDailyNote(targetNotebook).catch(() => null);
-      }
-      if (!docId) {
-        docId = await this.app.bridge.createDailyNote().catch(() => null);
       }
     }
     if (!docId) throw new Error("未能定位或创建今日日记文档");

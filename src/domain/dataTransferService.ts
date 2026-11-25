@@ -400,15 +400,15 @@ export class DataTransferDomainService {
       let docId = await findTodayDailyNoteDocId().catch(() => null);
       if (!docId) {
         const allNbs = await this.app.bridge.listNotebooks();
+        const openNbs = allNbs.filter((n) => !(n as { closed?: boolean }).closed);
+        const candidates = openNbs.length ? openNbs : allNbs;
         const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
-        const dailyNb = allNbs.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
-          ?? allNbs.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
-          ?? allNbs.find((n) => !isExcluded(n.name));
+        const dailyNb = candidates.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
+          ?? candidates.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
+          ?? candidates.find((n) => !isExcluded(n.name))
+          ?? candidates[0];
         if (dailyNb?.id) {
           docId = await this.app.bridge.createDailyNote(dailyNb.id).catch(() => null);
-        }
-        if (!docId) {
-          docId = await this.app.bridge.createDailyNote().catch(() => null);
         }
       }
       if (docId) {
@@ -432,14 +432,14 @@ export class DataTransferDomainService {
   }
 
   async recordAiUsage(channelId: string, tokens: number, calls: number): Promise<void> {
-    await this.app.queueStorageWrite("ai/usage", async () => {
+    await this.app.queueStorageWrite("ai/usage", async (token) => {
       const v = await this.app.loadAux<{ totalTokens?: number; totalCalls?: number }>("ai/usage");
       const log = {
         totalTokens: (v?.totalTokens ?? 0) + tokens,
         totalCalls: (v?.totalCalls ?? 0) + calls,
         last: { channelId, tokens, calls, at: this.app.deps.now?.() ?? Date.now() },
       };
-      await this.app.storageGateway.save("ai/usage", log);
+      await this.app.storageGateway.save("ai/usage", log, token);
     });
   }
 
@@ -453,10 +453,10 @@ export class DataTransferDomainService {
       throw new Error("估分结果必须是有效数字，得分不能超过总分");
     }
     this.app.assertStorageWritable();
-    await this.app.queueStorageWrite("estimate/history", async () => {
+    await this.app.queueStorageWrite("estimate/history", async (token) => {
       const list = await this.app.loadAux<(typeof rec)[]>("estimate/history");
       const next = [...(list ?? []), { ...rec, at: this.app.deps.now?.() ?? Date.now() }].slice(-20);
-      await this.app.storageGateway.save("estimate/history", next);
+      await this.app.storageGateway.save("estimate/history", next, token);
     });
   }
 
@@ -469,13 +469,13 @@ export class DataTransferDomainService {
     if (!qids.size) return;
     try {
       await this.app.wrongbook.cleanupBankAuxData(qids);
-      await this.app.queueStorageWrite(MATERIAL_QREFS_KEY, async () => {
+      await this.app.queueStorageWrite(MATERIAL_QREFS_KEY, async (token) => {
         const raw = await this.app.loadAux<unknown>(MATERIAL_QREFS_KEY);
         if (raw && typeof raw === "object") {
           let changed = false;
           const copy = { ...(raw as Record<string, unknown>) };
           for (const qid of qids) { if (qid in copy) { delete copy[qid]; changed = true; } }
-          if (changed) { await this.app.storageGateway.save(MATERIAL_QREFS_KEY, copy); this.app.materialLinkStore = parseLinkStore(copy).store; }
+          if (changed) { await this.app.storageGateway.save(MATERIAL_QREFS_KEY, copy, token); this.app.materialLinkStore = parseLinkStore(copy).store; }
         }
       });
       this.app.attempts.pruneQuestions(qids);

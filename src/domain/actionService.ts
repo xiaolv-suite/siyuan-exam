@@ -6,7 +6,7 @@ export const ACTIONS_KEY = "actions/items";
 
 export interface ActionDomainDeps {
   storageGateway: StorageGateway;
-  queueStorageWrite: (key: string, fn: () => Promise<void>) => Promise<void>;
+  queueStorageWrite: (key: string, fn: (reentryToken: symbol) => Promise<void>, reentryToken?: symbol) => Promise<void>;
   noteStorageReadError: (key: string, error: unknown) => void;
   now?: () => number;
 }
@@ -24,19 +24,19 @@ export class ActionDomainService {
     }
   }
 
-  async saveActions(list: ActionItem[]): Promise<void> {
-    await this.deps.storageGateway.save(ACTIONS_KEY, list);
+  async saveActions(list: ActionItem[], reentryToken?: symbol): Promise<void> {
+    await this.deps.storageGateway.save(ACTIONS_KEY, list, reentryToken);
   }
 
   async addActions(
     drafts: { kind: ActionKind; qid?: string; sessionId?: string; detail: string }[],
   ): Promise<{ added: number; skipped: number }> {
     let result = { added: 0, skipped: 0 };
-    await this.deps.queueStorageWrite(ACTIONS_KEY, async () => {
+    await this.deps.queueStorageWrite(ACTIONS_KEY, async (token) => {
       const list = await this.loadActions();
       const r = appendActions(list, drafts, this.deps.now?.() ?? Date.now());
       result = { added: r.added, skipped: r.skipped };
-      if (r.added) await this.saveActions(r.list);
+      if (r.added) await this.saveActions(r.list, token);
     });
     return result;
   }
@@ -46,16 +46,16 @@ export class ActionDomainService {
   }
 
   async completeAction(id: string, evidence = "user-confirmed"): Promise<void> {
-    await this.deps.queueStorageWrite(ACTIONS_KEY, async () => {
+    await this.deps.queueStorageWrite(ACTIONS_KEY, async (token) => {
       const list = await this.loadActions();
-      await this.saveActions(completeAction(list, id, evidence, this.deps.now?.() ?? Date.now()));
+      await this.saveActions(completeAction(list, id, evidence, this.deps.now?.() ?? Date.now()), token);
     });
   }
 
   async cancelAction(id: string): Promise<void> {
-    await this.deps.queueStorageWrite(ACTIONS_KEY, async () => {
+    await this.deps.queueStorageWrite(ACTIONS_KEY, async (token) => {
       const list = await this.loadActions();
-      await this.saveActions(cancelAction(list, id, this.deps.now?.() ?? Date.now()));
+      await this.saveActions(cancelAction(list, id, this.deps.now?.() ?? Date.now()), token);
     });
   }
 }

@@ -473,7 +473,7 @@
         <div class="stack-sm" style="margin-top:6px;min-width:0;max-width:100%">
           <div class="lv-card lv-import-guide-card" style="margin:2px 0 4px;padding:8px 12px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.5;min-width:0;max-width:100%;box-sizing:border-box">
             <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 思源原生笔记试题提取指引（本插件核心特色）：</b>
-            直接读取思源笔记正文，支持单选/多选/判断/表格题、<code>==高亮划重点填空==</code>、<code>**术语定义**</code> 以及 <code>::</code> 闪卡语法。提取后的题目自动与思源原笔记段落挂载 <code>sourceBlockId</code> 双向链接！
+            直接读取思源笔记正文，支持单选/多选/判断/表格题、<code>==高亮划重点填空==</code>、<code>**术语定义**</code> 以及 <code>::</code> 闪卡语法。提取后的题目自动与思源原笔记段落建立双向溯源链接！
           </div>
           <div class="lv-chip lv-chip--grn" style="font-size:11px;padding:4px 8px;margin-bottom:4px;white-space:normal;height:auto;line-height:1.4;max-width:100%;box-sizing:border-box" role="note">
             {t("import.siyuanDocSafety")}
@@ -1184,6 +1184,9 @@
               <button class="lv-btn sm" onclick={onCancelCommit}>{t("import.cancelCommit")}</button>
             {/if}
           </div>
+          {#if importError}
+            <div class="lv-error" role="alert" style="margin-top:8px">{importError}</div>
+          {/if}
           {#if trialNote}
             <div class="lv-row"><span class="lv-chip num">{trialNote}</span></div>
           {/if}

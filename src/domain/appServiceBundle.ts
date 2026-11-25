@@ -107,7 +107,7 @@ export function createAppServices(app: AppHost, deps: ExamAppDeps): AppServiceBu
 
   const actionService = new ActionDomainService({
     storageGateway,
-    queueStorageWrite: (key, fn) => app.queueStorageWrite(key, fn),
+    queueStorageWrite: (key, fn, token) => app.queueStorageWrite(key, fn, token),
     noteStorageReadError: (key, err) => app.noteStorageReadError(key, err),
     now: deps.now,
   });

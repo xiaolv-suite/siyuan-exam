@@ -11,7 +11,7 @@ import type { ImportOptions, ImportReport } from "../importer/pipeline";
 import { parseText } from "../importer/pipeline";
 import { newBatchId, newQuestionId } from "./ids";
 import type { Question, QuestionType } from "./types";
-import { makeQuestion, parseIal, questionFromBlock } from "./blockTemplate";
+import { makeQuestion, parseIal, questionFromBlock, stripInlineKramdownIal } from "./blockTemplate";
 import { OPTION_LETTERS, questionHash } from "./answer";
 import { lintQuestion, autoFixQuestion, hasBlankPlaceholder } from "./questionLinter";
 import { safeDocTitleFromHPath } from "../libs/lv-notice-kit";
@@ -68,10 +68,8 @@ export function cleanSiyuanDocMarkdown(raw: string): string {
   // 0. 剥离思源导出的 YAML Frontmatter 元数据头（--- title: xxx ---）
   s = s.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/m, "");
 
-  // 1. 移除思源 IAL 块属性行（例如 {: id="2026..." updated="2026..."}），先保护公式/代码块避免误伤，并兼容属性内含 JSON/LaTeX 花括号
-  const { masked: maskedIal, restore: restoreIal } = maskDocProtectedSpans(s);
-  s = maskedIal.replace(/^\s*\{:\s*[a-zA-Z_][\w-]*=[^\r\n]*\}\s*$/gm, "");
-  s = restoreIal(s);
+  // 1. 移除思源 IAL 块属性行与行内 IAL（例如 {: id="2026..." updated="2026..."}、表格 {: style="..."}、列表行首 IAL），先保护公式/代码块避免误伤
+  s = stripInlineKramdownIal(s).replace(/^[ \t]+$/gm, "");
 
   // 1.1 移除思源超级块与排版标记（{{{row, {{{col, }}}），保留空行分隔防相邻块粘连
   s = s.replace(/^\{\{\{(?:row|col)?\s*$/gm, "");
@@ -214,6 +212,21 @@ export function extractRowBlockQuestions(
 }
 
 /**
+ * 安全分割 Markdown 表格行：保护转义 `\|`、行内代码与 LaTeX 公式内 `|`，并清洗单元格行内 IAL
+ */
+export function splitMarkdownTableRow(line: string): string[] {
+  const trimmed = line.trim();
+  const inner = trimmed.replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  const { masked, restore } = maskDocProtectedSpans(inner);
+  const escapedPipeToken = "@@ESCAPED_TABLE_PIPE@@";
+  const safeMasked = masked.replace(/\\\|/g, escapedPipeToken);
+  return safeMasked.split("|").map((cell) => {
+    const withPipes = cell.split(escapedPipeToken).join("|");
+    return stripInlineKramdownIal(restore(withPipes)).trim();
+  });
+}
+
+/**
  * 8. 解析思源笔记中的 Markdown 表格试题（如三列问答表、多列题库表）
  */
 export function parseMarkdownTableToQuestions(
@@ -222,14 +235,11 @@ export function parseMarkdownTableToQuestions(
 ): Question[] {
   const lines = tableText
     .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.startsWith("|") && l.endsWith("|"));
+    .map((l) => stripInlineKramdownIal(l).trim())
+    .filter((l) => l.startsWith("|") && /(?<!\\)\|$/.test(l));
   if (lines.length < 3) return [];
 
-  const headerCells = lines[0]
-    .slice(1, -1)
-    .split("|")
-    .map((c) => c.trim().toLowerCase());
+  const headerCells = splitMarkdownTableRow(lines[0]).map((c) => c.toLowerCase());
   const stemIdx = headerCells.findIndex((c) =>
     /题干|题目|问题|问|question|front|stem|单词|词汇|term|概念/.test(c),
   );
@@ -254,7 +264,7 @@ export function parseMarkdownTableToQuestions(
 
   const questions: Question[] = [];
   for (let i = startRow; i < lines.length; i++) {
-    const row = lines[i].slice(1, -1).split("|").map((c) => c.trim());
+    const row = splitMarkdownTableRow(lines[i]);
     const stem = row[stemIdx];
     const answer = row[ansIdx];
     if (!stem || !answer || /^-+$/.test(stem)) continue;
@@ -565,7 +575,7 @@ export function parseBoldSentenceDefinitions(rawText: string, docMeta: SiyuanDoc
  * 解析单道自然格式题目文本（单选、多选、判断、填空、简答）
  */
 export function parseSingleNaturalQuestion(item: string, docMeta: SiyuanDocMeta): Question | null {
-  const trimmed = item.trim();
+  const trimmed = stripInlineKramdownIal(item).trim();
   if (trimmed.length < 5) return null;
 
   // 先保护代码块、LaTeX 公式（如 $f(x)$）与 Markdown 图片/链接（如 ![图(A)](assets/x.png)），

@@ -98,7 +98,7 @@ export class WrongbookService {
     await this.deps.ensureTier2Loaded();
     this.deps.assertStorageWritable();
     const key = "wrongbook/overlays";
-    await this.deps.storage.queueStorageWrite(key, async () => {
+    await this.deps.storage.queueStorageWrite(key, async (token) => {
       const current = this.deps.getDerivedWrongbook().get(qid);
       const v = await this.deps.storage.load<Record<string, { status: string; at: number; wrongCount: number; until?: number }>>(key);
       const previous = this.wrongOverlay;
@@ -106,7 +106,7 @@ export class WrongbookService {
       const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
       map[qid] = { status: "archived", at, wrongCount: current?.wrongCount ?? 0 };
       try {
-        await this.deps.storage.save(key, map);
+        await this.deps.storage.save(key, map, token);
         this.wrongOverlay = new Map(Object.entries(map));
         this.deps.onInvalidate?.();
       } catch (e) {
@@ -128,7 +128,7 @@ export class WrongbookService {
     await this.deps.ensureTier2Loaded();
     this.deps.assertStorageWritable();
     const key = "wrongbook/overlays";
-    await this.deps.storage.queueStorageWrite(key, async () => {
+    await this.deps.storage.queueStorageWrite(key, async (token) => {
       const current = this.deps.getDerivedWrongbook().get(qid);
       const v = await this.deps.storage.load<Record<string, { status: string; at: number; wrongCount: number; until?: number }>>(key);
       const previous = this.wrongOverlay;
@@ -145,7 +145,7 @@ export class WrongbookService {
         map[qid] = { status, at, wrongCount: current?.wrongCount ?? 0 };
       }
       try {
-        await this.deps.storage.save(key, map);
+        await this.deps.storage.save(key, map, token);
         this.wrongOverlay = new Map(Object.entries(map));
         this.deps.onInvalidate?.();
       } catch (e) {
@@ -164,7 +164,7 @@ export class WrongbookService {
     await this.deps.ensureTier2Loaded();
     this.deps.assertStorageWritable();
     const key = "wrongbook/overlays";
-    await this.deps.storage.queueStorageWrite(key, async () => {
+    await this.deps.storage.queueStorageWrite(key, async (token) => {
       const current = this.deps.getDerivedWrongbook().get(qid);
       const v = await this.deps.storage.load<Record<string, { status: string; at: number; wrongCount: number; until?: number }>>(key);
       const previous = this.wrongOverlay;
@@ -172,7 +172,7 @@ export class WrongbookService {
       const at = Math.max(this.deps.now?.() ?? Date.now(), current?.lastWrongAt ?? 0);
       map[qid] = { status: "snoozed", at, wrongCount: current?.wrongCount ?? 0, until: at + days * 86_400_000 };
       try {
-        await this.deps.storage.save(key, map);
+        await this.deps.storage.save(key, map, token);
         this.wrongOverlay = new Map(Object.entries(map));
         this.deps.onInvalidate?.();
       } catch (e) {
@@ -191,7 +191,7 @@ export class WrongbookService {
     this.deps.assertStorageWritable();
     const key = "wrongbook/reflections";
     const trimmed = text.trim();
-    await this.deps.storage.queueStorageWrite(key, async () => {
+    await this.deps.storage.queueStorageWrite(key, async (token) => {
       const v = await this.deps.storage.load<Record<string, { text: string; at: number }>>(key);
       const previous = this.wrongReflections;
       const map = { ...(v ?? {}) };
@@ -207,7 +207,7 @@ export class WrongbookService {
         this.diagnosisDoc = appendDiagnosisToDoc(this.diagnosisDoc, entry);
       }
       try {
-        await this.deps.storage.save(key, map);
+        await this.deps.storage.save(key, map, token);
         this.wrongReflections = map;
       } catch (e) {
         this.wrongReflections = previous;
@@ -267,12 +267,12 @@ export class WrongbookService {
   async saveWrongReason(qid: string, reason: "careless" | "unknown" | "trap"): Promise<void> {
     await this.deps.ensureTier2Loaded();
     this.deps.assertStorageWritable();
-    await this.deps.storage.queueStorageWrite(WRONG_REASON_KEY, async () => {
+    await this.deps.storage.queueStorageWrite(WRONG_REASON_KEY, async (token) => {
       const map = { ...((await this.deps.storage.load<Record<string, { reason: string; at: number }>>(WRONG_REASON_KEY)) ?? {}) };
       const previous = this.wrongReasons;
       map[qid] = { reason, at: this.deps.now?.() ?? Date.now() };
       try {
-        await this.deps.storage.save(WRONG_REASON_KEY, map);
+        await this.deps.storage.save(WRONG_REASON_KEY, map, token);
         this.wrongReasons = new Map(Object.entries(map).map(([k, v]) => [k, v.reason as "careless" | "unknown" | "trap"]));
         this.deps.onInvalidate?.();
       } catch (e) {
@@ -297,7 +297,7 @@ export class WrongbookService {
   async cleanupBankAuxData(qids: Set<string>): Promise<void> {
     if (!qids.size) return;
     try {
-      await this.deps.storage.queueStorageWrite(WRONG_REASON_KEY, async () => {
+      await this.deps.storage.queueStorageWrite(WRONG_REASON_KEY, async (token) => {
         const reasons = await this.deps.storage.load<Record<string, unknown>>(WRONG_REASON_KEY);
         if (reasons) {
           let changed = false;
@@ -305,12 +305,12 @@ export class WrongbookService {
             if (qid in reasons) { delete reasons[qid]; changed = true; }
           }
           if (changed) {
-            await this.deps.storage.save(WRONG_REASON_KEY, reasons);
+            await this.deps.storage.save(WRONG_REASON_KEY, reasons, token);
             this.wrongReasons = new Map(Object.entries(reasons as Record<string, "careless" | "unknown" | "trap">));
           }
         }
       });
-      await this.deps.storage.queueStorageWrite("wrongbook/reflections", async () => {
+      await this.deps.storage.queueStorageWrite("wrongbook/reflections", async (token) => {
         const refs = await this.deps.storage.load<Record<string, unknown>>("wrongbook/reflections");
         if (refs) {
           let changed = false;
@@ -318,12 +318,12 @@ export class WrongbookService {
             if (qid in refs) { delete refs[qid]; changed = true; }
           }
           if (changed) {
-            await this.deps.storage.save("wrongbook/reflections", refs);
+            await this.deps.storage.save("wrongbook/reflections", refs, token);
             this.wrongReflections = refs as Record<string, { text: string; at: number }>;
           }
         }
       });
-      await this.deps.storage.queueStorageWrite("wrongbook/overlays", async () => {
+      await this.deps.storage.queueStorageWrite("wrongbook/overlays", async (token) => {
         const overlays = await this.deps.storage.load<Record<string, unknown>>("wrongbook/overlays");
         if (overlays) {
           let changed = false;
@@ -331,7 +331,7 @@ export class WrongbookService {
             if (qid in overlays) { delete overlays[qid]; changed = true; }
           }
           if (changed) {
-            await this.deps.storage.save("wrongbook/overlays", overlays);
+            await this.deps.storage.save("wrongbook/overlays", overlays, token);
             this.wrongOverlay = new Map(Object.entries(overlays as any));
           }
         }
