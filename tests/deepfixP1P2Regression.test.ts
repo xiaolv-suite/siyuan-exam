@@ -447,5 +447,20 @@ A. 1  B. 2  C. 3  D. 4  E. 5  F. 6  G. 7  H. 8  I. 9  J. 10
       const sessionSrc = readFileSync(resolve(ROOT, "src/ui/practice/PracticeSessionView.svelte"), "utf8");
       expect(sessionSrc).not.toContain("confidence.guess");
     });
+
+    it("en.json 无 Lv Study 遗留且用户可见文案柔和化 FSRS、去除源码硬编码内测版", () => {
+      const enJson = readFileSync(resolve(ROOT, "public/i18n/en.json"), "utf8");
+      expect(enJson).not.toContain("Lv Study");
+      expect(enJson).not.toContain("FSRS");
+
+      const wrongbookSrc = readFileSync(resolve(ROOT, "src/ui/practice/WrongbookStudioView.svelte"), "utf8");
+      expect(wrongbookSrc).not.toContain("FSRS");
+
+      const cmdSrc = readFileSync(resolve(ROOT, "src/bootstrap/commandRegistrars.ts"), "utf8");
+      expect(cmdSrc).not.toContain("（内测版）");
+
+      const bankSrc = readFileSync(resolve(ROOT, "src/domain/bankService.ts"), "utf8");
+      expect(bankSrc).not.toContain("（内测版）");
+    });
   });
 });

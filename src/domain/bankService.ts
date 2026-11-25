@@ -287,9 +287,9 @@ export class BankDomainService {
       );
       const { makeQuestion } = await import("../core/blockTemplate");
       const samples = [
-        makeQuestion({ type: "single", stem: "小驴考试（内测版）的作答流水保存在哪里？", options: ["插件本地的 append-only 流水存储", "思源云端", "题目块的 custom-exam-* 属性里"], answer: "A", analysis: "作答流水 append-only 存于插件存储，与题目块解耦（docs/02 §2.3）。", kp: "示例/基础" }),
+        makeQuestion({ type: "single", stem: "小驴考试的作答流水保存在哪里？", options: ["插件本地的 append-only 流水存储", "思源云端", "题目块的 custom-exam-* 属性里"], answer: "A", analysis: "作答流水 append-only 存于插件存储，与题目块解耦（docs/02 §2.3）。", kp: "示例/基础" }),
         makeQuestion({ type: "judge", stem: "错题连对 2 次后自动移出错题本。", options: [], answer: "对", kp: "示例/机制" }),
-        makeQuestion({ type: "fill", stem: "FSRS 调度唯一需要理解的参数是期望____率。", options: [], answer: "保留", kp: "示例/记忆" }),
+        makeQuestion({ type: "fill", stem: "智能记忆调度唯一需要理解的参数是期望____率。", options: [], answer: "保留", kp: "示例/记忆" }),
       ];
       if (docId) await this.deps.bridge.appendQuestions(docId, samples);
     } catch (e) {

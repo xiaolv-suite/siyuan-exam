@@ -66,6 +66,32 @@ export class HostBridge implements IHostBridge {
     return this.client.appendBlock(parentId, markdown);
   }
 
+  insertBlockAfter(parentId: string, previousId: string, markdown: string): Promise<string[]> {
+    if (typeof (this.client as unknown as { insertBlockAfter?: unknown }).insertBlockAfter === "function") {
+      return (this.client as unknown as { insertBlockAfter: (p: string, prev: string, m: string) => Promise<string[]> }).insertBlockAfter(parentId, previousId, markdown);
+    }
+    return this.client.appendBlock(parentId, markdown);
+  }
+
+  setBlockAttrs(blockId: string, attrs: Record<string, string>): Promise<void> {
+    if (typeof (this.client as unknown as { setBlockAttrs?: unknown }).setBlockAttrs === "function") {
+      return (this.client as unknown as { setBlockAttrs: (id: string, a: Record<string, string>) => Promise<void> }).setBlockAttrs(blockId, attrs);
+    }
+    return Promise.resolve();
+  }
+
+  canRawPost(): boolean {
+    const c = this.client as unknown as { canRawPost?: () => boolean; rawPost?: unknown };
+    if (typeof c.canRawPost === "function") return c.canRawPost();
+    return typeof c.rawPost === "function";
+  }
+
+  rawPost(endpoint: string, payload: unknown): Promise<{ code: number; msg: string; data: unknown }> {
+    const c = this.client as unknown as { rawPost?: (ep: string, p: unknown) => Promise<{ code: number; msg: string; data: unknown }> };
+    if (typeof c.rawPost === "function") return c.rawPost(endpoint, payload);
+    return Promise.reject(new Error("rawPost not supported by client"));
+  }
+
   appendQuestions(parentId: string, questions: Question[]): Promise<{ qid: string; blockId: string }[]> {
     return this.client.appendQuestions(parentId, questions);
   }

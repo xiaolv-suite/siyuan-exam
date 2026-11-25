@@ -33,7 +33,7 @@ export function computeExamLaunchpadBadge(plugin: PluginHost): string {
 export function registerTopBar(plugin: PluginHost): void {
   (plugin as any).topBarElement = plugin.addTopBar({
     icon: "iconExam",
-    title: manifest.displayName["zh-CN"] ?? "小驴考试（内测版）",
+    title: manifest.displayName["zh-CN"] ?? "小驴考试",
     callback: () => plugin.openPractice(),
   });
   // 重新注册以同步 topBarElement 引用，驱动罗盘收敛

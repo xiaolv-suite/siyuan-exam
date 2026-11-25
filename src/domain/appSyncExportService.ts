@@ -3,6 +3,7 @@ import type { Question } from "../core/types";
 import { replay } from "../core/replayer";
 import { localDateKeyOf } from "../core/checkinBridge";
 import { withDocLock, pushDiagError, lvNotify } from "../libs/lv-notice-kit";
+import { writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
 
 export class AppSyncExportService {
   constructor(private app: AppHost) {}
@@ -752,7 +753,25 @@ export class AppSyncExportService {
     }
     if (!docId) throw new Error("未能定位或创建今日日记文档");
     await withDocLock(docId, async () => {
-      await this.app.bridge.appendBlock(docId!, markdown);
+      const bodySummary = markdown
+        .replace(/^>\s*/gm, "")
+        .replace(/[*`#]/g, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 120);
+      await writeInsideXiaolvDiaryZone({
+        bridge: this.app.bridge,
+        docId: docId!,
+        markdown,
+        lifeLogEntry: {
+          type: "模拟考成绩",
+          icon: "📊",
+          body: bodySummary || "小驴考试模考战绩归档",
+          source: "siyuan-exam",
+          module: "mock-score",
+          refDocId: docId!,
+        },
+      });
     });
     return { docId };
   }

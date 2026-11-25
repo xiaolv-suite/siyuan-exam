@@ -314,6 +314,10 @@ export interface IHostBridge {
   putFile(path: string, fileOrData: string | Blob | File): Promise<void>;
   removeFile(path: string): Promise<void>;
   appendBlock(parentId: string, markdown: string): Promise<string[]>;
+  insertBlockAfter?(parentId: string, previousId: string, markdown: string): Promise<string[]>;
+  setBlockAttrs?(blockId: string, attrs: Record<string, string>): Promise<void>;
+  canRawPost?(): boolean;
+  rawPost?(endpoint: string, payload: unknown): Promise<{ code: number; msg: string; data: unknown }>;
   appendQuestions(parentId: string, questions: Question[]): Promise<{ qid: string; blockId: string }[]>;
   listQuestions(notebook: string, rootHPath?: string): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]>;
   docTree(notebook: string, rootHPath?: string): Promise<{ docs: { id: string; title: string; hpath: string }[]; headings: { id: string; text: string; hpath: string; level: number }[] }>;
@@ -597,6 +601,29 @@ export class KernelApiClient implements IHostBridge {
     const r = await this.writePost("/api/block/insertBlock", { dataType: "markdown", data: markdown, parentID: parentId });
     const ops = (r.data as { doOperations?: { id?: string }[] }[] | null)?.[0]?.doOperations;
     return ops ? ops.map((o) => String(o.id ?? "")) : [];
+  }
+
+  async insertBlockAfter(parentId: string, previousId: string, markdown: string): Promise<string[]> {
+    const r = await this.writePost("/api/block/insertBlock", {
+      dataType: "markdown",
+      data: markdown,
+      previousID: previousId,
+      parentID: parentId,
+    });
+    const ops = (r.data as { doOperations?: { id?: string }[] }[] | null)?.[0]?.doOperations;
+    return ops ? ops.map((o) => String(o.id ?? "")) : [];
+  }
+
+  async setBlockAttrs(blockId: string, attrs: Record<string, string>): Promise<void> {
+    await this.writePost("/api/attr/setBlockAttrs", { id: blockId, attrs });
+  }
+
+  canRawPost(): boolean {
+    return typeof this.t?.post === "function";
+  }
+
+  rawPost(endpoint: string, payload: unknown): Promise<{ code: number; msg: string; data: unknown }> {
+    return this.t.post(endpoint, payload);
   }
 
   /** 批量写入题目块：返回 (qid, blockId) 对（insertBlock 响应逐操作回传） */

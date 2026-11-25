@@ -30,6 +30,7 @@ import {
 import { withSessionCheckinLock } from "../libs/session-checkin-lock";
 import { replay } from "../core/replayer";
 import { reportDateKey, reportWindowStart } from "../core/reportWindow";
+import { attachLifeLogAttrsToBlock, writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
 
 export const KNOWN_STORAGE_KEYS = [
   "banks",
@@ -409,7 +410,23 @@ export class DataTransferDomainService {
       );
     }
     const md = `{{{row\n${innerLines.join("\n")}\n}}}\n{: custom-exam-report="1" custom-exam-report-date="${ymd}" custom-exam-bank="${bankId}"}`;
-    const writeOrUpdateReportBlock = async (docId: string) => {
+    const accuracyPct = attempts ? Math.round((correct / attempts) * 100) : 0;
+    const lifeLogBase = {
+      type: "备考战报",
+      icon: "📝",
+      body: `刷题 ${attempts} 题 · 正确率 ${accuracyPct}%（${bankName}）`,
+      source: "siyuan-exam",
+      module: "daily-report",
+      date: ymd,
+      target: bankId,
+      quantity: attempts,
+      extraAttrs: {
+        "custom-exam-report": "1",
+        "custom-exam-report-date": ymd,
+        "custom-exam-bank": bankId,
+      },
+    };
+    const writeOrUpdateReportBlock = async (docId: string, useDiaryZone: boolean) => {
       const reportKey = `${docId}\0${ymd}\0${bankId}`;
       let existingBlockId = this.dailyReportBlockIds.get(reportKey);
       if (!existingBlockId && typeof this.app.bridge.querySql === "function") {
@@ -431,22 +448,39 @@ export class DataTransferDomainService {
       if (existingBlockId && typeof this.app.bridge.updateBlock === "function") {
         try {
           await this.app.saves.run(`daily-report/${ymd}`, () => this.app.bridge.updateBlock(existingBlockId, md));
+          if (useDiaryZone) {
+            await attachLifeLogAttrsToBlock(this.app.bridge, existingBlockId, { ...lifeLogBase, refDocId: docId }).catch(() => {});
+          }
           return;
         } catch {
           this.dailyReportBlockIds.delete(reportKey);
         }
       }
-      const res = await this.app.saves.run(`daily-report/${ymd}`, () => this.app.bridge.appendBlock(docId, md));
-      const newBlockId = Array.isArray(res) ? res[0] : typeof res === "string" ? res : "";
+      let newBlockId = "";
+      if (useDiaryZone) {
+        const res = await this.app.saves.run(`daily-report/${ymd}`, () =>
+          writeInsideXiaolvDiaryZone({
+            bridge: this.app.bridge,
+            docId,
+            markdown: md,
+            lifeLogEntry: { ...lifeLogBase, refDocId: docId },
+          }),
+        );
+        newBlockId = res.blockIds[0] ?? "";
+      } else {
+        const res = await this.app.saves.run(`daily-report/${ymd}`, () => this.app.bridge.appendBlock(docId, md));
+        newBlockId = Array.isArray(res) ? res[0] : typeof res === "string" ? res : "";
+      }
       if (newBlockId) {
         this.dailyReportBlockIds.set(reportKey, newBlockId);
       }
     };
 
+    let dailyDocId: string | null = null;
     try {
       const { findTodayDailyNoteDocId } = await import("../libs/lv-notice-kit");
-      let docId = await findTodayDailyNoteDocId().catch(() => null);
-      if (!docId) {
+      dailyDocId = await findTodayDailyNoteDocId().catch(() => null);
+      if (!dailyDocId) {
         const allNbs = await this.app.bridge.listNotebooks();
         const openNbs = allNbs.filter((n) => !(n as { closed?: boolean }).closed);
         const candidates = openNbs.length ? openNbs : allNbs;
@@ -456,15 +490,15 @@ export class DataTransferDomainService {
           ?? candidates.find((n) => !isExcluded(n.name))
           ?? candidates[0];
         if (dailyNb?.id) {
-          docId = await this.app.bridge.createDailyNote(dailyNb.id).catch(() => null);
+          dailyDocId = await this.app.bridge.createDailyNote(dailyNb.id).catch(() => null);
         }
-      }
-      if (docId) {
-        await writeOrUpdateReportBlock(docId);
-        return docId;
       }
     } catch {
       /* 降级到题库专属归档 */
+    }
+    if (dailyDocId) {
+      await writeOrUpdateReportBlock(dailyDocId, true);
+      return dailyDocId;
     }
 
     const fallbackBankId = bankId || this.app.listBanks()[0]?.id;
@@ -473,7 +507,7 @@ export class DataTransferDomainService {
       const fallbackPath = `/每日战报/${ymd}`;
       const docId = await this.app.ensureDoc(fallbackBankId, fallbackPath);
       if (!docId) throw new Error("日记文档未找到");
-      await writeOrUpdateReportBlock(docId);
+      await writeOrUpdateReportBlock(docId, false);
       return docId;
     }
     throw new Error("未找到开启「每日笔记」的笔记本：请先在思源中为某笔记本开启每日笔记");

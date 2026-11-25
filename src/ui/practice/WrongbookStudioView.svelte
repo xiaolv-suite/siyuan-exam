@@ -430,7 +430,7 @@
                 style={!hasCardsPlugin ? "opacity: 0.45;" : ""}
                 onclick={onsyncWrongbookToCards}
                 disabled={!filteredWrongQueue.length}
-                title={hasCardsPlugin ? (wbFilterStubborn ? "将当前筛选的顽疾错题同步推送到小驴闪卡（siyuan-lv-cards）卡包中进行 FSRS 重点强化" : "将当前筛选的错题同步推送到小驴闪卡（siyuan-lv-cards）卡包中进行 FSRS 间隔复习") : "未检测到小驴闪卡插件（siyuan-lv-cards），安装后可一键将错题同步至 FSRS 卡包复习；当前内置错题重练 100% 独立可用"}
+                title={hasCardsPlugin ? (wbFilterStubborn ? "将当前筛选的顽疾错题同步推送到小驴闪卡（siyuan-lv-cards）卡包中进行重点强化复习" : "将当前筛选的错题同步推送到小驴闪卡（siyuan-lv-cards）卡包中进行智能间隔复习") : "未检测到小驴闪卡插件（siyuan-lv-cards），安装后可一键将错题同步至闪卡包复习；当前内置错题重练 100% 独立可用"}
               >
                 <Icon name="layers" size={13} /> {wbFilterStubborn ? "顽疾推闪卡" : t("wrongbook.pushCards")}
               </button>
@@ -596,7 +596,7 @@
                   </div>
                   <div class="lv-row" style="margin:0;gap:4px;align-items:center">
                     {#if w.wrongCount >= 2}
-                      <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand-deep);font-weight:600" title="顽疾错题：推送到小驴闪卡卡包进行 FSRS 间隔复习" onclick={() => onsyncSingleWrongToCard(w.qid)}>
+                      <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand-deep);font-weight:600" title="顽疾错题：推送到小驴闪卡卡包进行智能间隔复习" onclick={() => onsyncSingleWrongToCard(w.qid)}>
                         <Icon name="layers" size={12} /> 推闪卡
                       </button>
                     {/if}
