@@ -17,6 +17,8 @@ import {
   createManualDraftSnapshot,
   assembleManualFormData,
   executeSwitchManualTypeWithConfirm,
+  computePostSaveManualReset,
+  executeSaveAndContinueManual,
 } from "@/ui/practice/services/manualStudioService";
 import type { ExamApp } from "@/app";
 import type { Question } from "@/core/types";
@@ -312,5 +314,73 @@ B. y = x^2
     expect(okRes.confirmed).toBe(true);
     expect(okRes.cleanState?.options).toEqual([]);
     expect(confirmFn).toHaveBeenCalled();
+  });
+
+  it("13. computePostSaveManualReset 与 executeSaveAndContinueManual：保存失败完整保留表单，保存成功按 pinAttributes 重置并聚焦", async () => {
+    // 1. pinAttributes=true 保留元字段；pinAttributes=false 清空元字段
+    const pinnedReset = computePostSaveManualReset("single", true);
+    expect(pinnedReset).toEqual({
+      stem: "",
+      options: ["", ""],
+      answer: "",
+      analysis: "",
+      expansion: "",
+      clearUnpinnedMeta: false,
+    });
+    const unpinnedReset = computePostSaveManualReset("fill", false);
+    expect(unpinnedReset).toEqual({
+      stem: "",
+      options: [],
+      answer: "",
+      analysis: "",
+      expansion: "",
+      clearUnpinnedMeta: true,
+    });
+
+    // 2. 保存校验失败（返回 false）时不清空、不聚焦
+    const draft = { stem: "未保存题干", options: ["A", ""], answer: "A", kp: "高数/极限" };
+    const resetOnFail = vi.fn(() => {
+      draft.stem = "";
+    });
+    const focusOnFail = vi.fn();
+    const failOk = await executeSaveAndContinueManual({
+      save: vi.fn().mockResolvedValue(false),
+      resetForm: resetOnFail,
+      focusStem: focusOnFail,
+    });
+    expect(failOk).toBe(false);
+    expect(resetOnFail).not.toHaveBeenCalled();
+    expect(focusOnFail).not.toHaveBeenCalled();
+    expect(draft.stem).toBe("未保存题干");
+
+    // 3. 写入抛错时不清空、不聚焦
+    const throwOk = await executeSaveAndContinueManual({
+      save: vi.fn().mockRejectedValue(new Error("写入异常")),
+      resetForm: resetOnFail,
+      focusStem: focusOnFail,
+    });
+    expect(throwOk).toBe(false);
+    expect(resetOnFail).not.toHaveBeenCalled();
+    expect(focusOnFail).not.toHaveBeenCalled();
+    expect(draft.stem).toBe("未保存题干");
+
+    // 4. 保存成功后才重置并聚焦
+    const events: string[] = [];
+    const ok = await executeSaveAndContinueManual({
+      save: vi.fn(async () => {
+        events.push("save");
+        return true;
+      }),
+      resetForm: () => {
+        events.push("reset");
+        draft.stem = "";
+      },
+      focusStem: () => {
+        events.push("focus");
+      },
+    });
+    expect(ok).toBe(true);
+    expect(events).toEqual(["save", "reset", "focus"]);
+    expect(draft.stem).toBe("");
   });
 });

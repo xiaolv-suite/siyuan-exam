@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
+  import { onDestroy, tick } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import { validateLatexSyntax } from "@/core/math";
   import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
@@ -7,6 +7,7 @@
   import type { Question, QuestionLifecycleStatus } from "../../core/types";
   import StudioSubNav from "./StudioSubNav.svelte";
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
+  import { computePostSaveManualReset, executeSaveAndContinueManual } from "./services/manualStudioService";
   import AiThinkingCard from "../shared/AiThinkingCard.svelte";
 
   interface Props {
@@ -61,7 +62,7 @@
     onswitchManualType: (t: any) => void;
     onclearManualValidation: () => void;
     onsetCorrectOption: (idx: number) => void;
-    onsaveManual: (status: QuestionLifecycleStatus) => void;
+    onsaveManual: (status: QuestionLifecycleStatus) => Promise<boolean> | boolean | void;
     onblankManualDraft: () => void;
     onshowChartMessage: () => void;
     mSourceBlockId?: string;
@@ -195,6 +196,37 @@
         void onsaveManual("published");
       }
     }
+  }
+
+  async function handleSaveAndContinue() {
+    if (mSaving || !hasStem) return;
+    if (!hasAnswer && mType === "single" && mOptions.length >= 2) {
+      onsetCorrectOption(0);
+    }
+    const savedStem = mStem;
+    await executeSaveAndContinueManual({
+      save: async () => (await onsaveManual("published")) === true,
+      resetForm: async () => {
+        if (mStem !== "" && mStem !== savedStem) return;
+        const reset = computePostSaveManualReset(mType, pinAttributes);
+        mStem = reset.stem;
+        mOptions = reset.options;
+        mAnswer = reset.answer;
+        mAnalysis = reset.analysis;
+        mExpansion = reset.expansion;
+        if (reset.clearUnpinnedMeta) {
+          mKp = "";
+          mSecondaryKps = "";
+          mPrerequisites = "";
+          mSource = "";
+          mGroup = "";
+        }
+        await tick();
+      },
+      focusStem: () => {
+        document.getElementById("lv-manual-stem")?.focus();
+      },
+    });
   }
 
   // 题干近重复查重预警
@@ -799,25 +831,7 @@
         }} disabled={mSaving || !hasStem} aria-busy={mSaving} title="保存题目并直接存为思源笔记题库块 (Ctrl+Enter 连录)">
           <Icon name="save" size={14} /> {mSaving ? "正在写入思源块…" : "入库并存为思源块"} {#if !mSaving}<span class="lv-kbd">Ctrl+Enter</span>{/if}
         </button>
-        <button class="lv-btn" onclick={() => {
-          if (!hasAnswer && mType === "single" && mOptions.length >= 2) {
-            onsetCorrectOption(0);
-          }
-          onsaveManual("published");
-          mStem = "";
-          mOptions = mType === "single" || mType === "multiple" ? ["", ""] : [];
-          mAnswer = "";
-          mAnalysis = "";
-          if (!pinAttributes) {
-            mKp = "";
-            mSecondaryKps = "";
-            mPrerequisites = "";
-            mSource = "";
-            mGroup = "";
-          }
-          const stemEl = document.getElementById("lv-manual-stem");
-          if (stemEl) stemEl.focus();
-        }} disabled={mSaving || !hasStem} title={pinAttributes ? "属性已锁定：入库并保留当前题型与考点，直接连续录入下一题" : "保存当前题后保留考点与出处，直接继续录入下一题"}>
+        <button class="lv-btn" onclick={() => void handleSaveAndContinue()} disabled={mSaving || !hasStem} title={pinAttributes ? "属性已锁定：入库并保留当前题型与考点，直接连续录入下一题" : "保存当前题后保留考点与出处，直接继续录入下一题"}>
           <Icon name="plus" size={13} /> {pinAttributes ? "📌 连录下一题" : "入库并继续下一题"}
         </button>
         <button class="lv-btn" onclick={() => onsaveManual("draft")} disabled={mSaving || !hasStem} title="未填答案亦可保存为思源草稿块，方便随时暂存">

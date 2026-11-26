@@ -536,4 +536,51 @@ export async function executeSwitchManualTypeWithConfirm(options: {
   return { confirmed: true, cleanState: getCleanStateOnTypeSwitch(nextType) };
 }
 
+export interface PostSaveManualResetResult {
+  stem: string;
+  options: string[];
+  answer: string;
+  analysis: string;
+  expansion: string;
+  clearUnpinnedMeta: boolean;
+}
+
+/**
+ * 计算保存成功后的表单重置策略（pinAttributes=true 时保留题型、考点、出处等属性）
+ */
+export function computePostSaveManualReset(
+  type: QuestionType,
+  pinAttributes: boolean,
+): PostSaveManualResetResult {
+  const isChoice = type === "single" || type === "multiple";
+  return {
+    stem: "",
+    options: isChoice ? ["", ""] : [],
+    answer: "",
+    analysis: "",
+    expansion: "",
+    clearUnpinnedMeta: !pinAttributes,
+  };
+}
+
+/**
+ * 严格等待保存成功后执行表单重置与聚焦（保存失败或异常时完整保留草稿）
+ */
+export async function executeSaveAndContinueManual(options: {
+  save: () => Promise<boolean>;
+  resetForm: () => void | Promise<void>;
+  focusStem: () => void;
+}): Promise<boolean> {
+  let ok = false;
+  try {
+    ok = (await options.save()) === true;
+  } catch {
+    return false;
+  }
+  if (!ok) return false;
+  await options.resetForm();
+  options.focusStem();
+  return true;
+}
+
 

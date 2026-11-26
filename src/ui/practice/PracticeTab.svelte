@@ -244,6 +244,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       createBlankManualFormState,
       createManualDraftSnapshot,
       assembleManualFormData,
+      computePostSaveManualReset,
     } from "./services/manualStudioService";
     import {
       parseOcrFormResult,
@@ -4435,10 +4436,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       return form;
     }
 
-    async function saveManual(targetStatus?: QuestionLifecycleStatus) {
+    async function saveManual(targetStatus?: QuestionLifecycleStatus): Promise<boolean> {
       const statusToSave = targetStatus ?? mStatus;
-      if (mSaving || !mStem.trim()) return;
-      if (statusToSave === "published" && !mAnswer.trim() && mType !== "short") return;
+      if (mSaving || !mStem.trim()) return false;
       const targetBankId = activeBankId;
       const formData = currentManualFormData(statusToSave);
       const signature = JSON.stringify(formData);
@@ -4447,11 +4447,12 @@ import { confirmDialogSync } from "@/libs/dialog";
         const res = await processAndSaveManualQuestion(app, targetBankId, formData, mRubricRevision);
 
         if (!res.success) {
-          manualErrorMsg = res.errorMsg || "";
+          manualErrorMsg = res.errorMsg || "保存失败，请检查题目内容";
           manualErrorField = res.errorField || "";
+          showMessage(manualErrorMsg, 3600, "error");
           await tick();
           document.querySelector<HTMLElement>(`[data-manual-field="${manualErrorField}"]`)?.focus();
-          return;
+          return false;
         }
 
         mSaved = res.question!.id;
@@ -4459,11 +4460,12 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (signature === JSON.stringify(currentManualFormData(statusToSave))) {
           if (pinAttributes) {
             // 📌 属性锁定 (AUTH-01)：保留当前题型、考点、出处与标签，只清空题干、选项、答案与解析并聚焦首行
-            mStem = "";
-            mOptions = mType === "single" || mType === "multiple" ? ["", ""] : [];
-            mAnswer = "";
-            mAnalysis = "";
-            mExpansion = "";
+            const reset = computePostSaveManualReset(mType, true);
+            mStem = reset.stem;
+            mOptions = reset.options;
+            mAnswer = reset.answer;
+            mAnalysis = reset.analysis;
+            mExpansion = reset.expansion;
             clearManualValidation();
             void clearManualDraftAux(app);
             await tick();
@@ -4473,8 +4475,13 @@ import { confirmDialogSync } from "@/libs/dialog";
           }
         }
         await refreshQuestionsAfterWrite(questions.length + 1);
+        return true;
       } catch (e) {
-        errorMsg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        const errText = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        errorMsg = errText;
+        manualErrorMsg = errText;
+        showMessage(`保存失败，草稿已保留：${errText}`, 4200, "error");
+        return false;
       } finally { mSaving = false; }
     }
 
@@ -6894,7 +6901,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onswitchManualType={(tt) => void switchManualType(tt)}
       onclearManualValidation={clearManualValidation}
       onsetCorrectOption={(i) => setCorrectOption(i)}
-      onsaveManual={(st) => void saveManual(st)}
+      onsaveManual={(st) => saveManual(st)}
       onblankManualDraft={blankManualDraft}
       onshowChartMessage={() => showMessage("已在题干插入图表模板", 2500, "info")}
       bind:mSourceBlockId

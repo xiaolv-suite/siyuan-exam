@@ -8,6 +8,8 @@ import {
   extractWrongQueueKpOptions,
   extractWrongQueueTagOptions,
   filterAndSortWrongQueue,
+  hasActiveWrongbookFilters,
+  createDefaultWrongbookFilterState,
 } from "@/ui/practice/services/wrongbookDispositionService";
 import type { Question } from "@/core/types";
 import type { ExamApp } from "@/app";
@@ -135,5 +137,16 @@ describe("错题归档与延期处置服务 (wrongbookDispositionService)", () =
     });
     expect(filteredTag).toHaveLength(1);
     expect(filteredTag[0].qid).toBe("q-1");
+  });
+
+  it("5. hasActiveWrongbookFilters 与 createDefaultWrongbookFilterState：覆盖 5 维筛选条件检测与一键清空", () => {
+    const defaults = createDefaultWrongbookFilterState();
+    expect(hasActiveWrongbookFilters(defaults)).toBe(false);
+
+    expect(hasActiveWrongbookFilters({ ...defaults, reasonFilter: "careless" })).toBe(true);
+    expect(hasActiveWrongbookFilters({ ...defaults, filterStubborn: true })).toBe(true);
+    expect(hasActiveWrongbookFilters({ ...defaults, kpFilter: "代数" })).toBe(true);
+    expect(hasActiveWrongbookFilters({ ...defaults, tagFilter: "mock-run-1" })).toBe(true);
+    expect(hasActiveWrongbookFilters({ ...defaults, docFilter: "doc-1" })).toBe(true);
   });
 });
