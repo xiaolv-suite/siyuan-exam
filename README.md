@@ -127,13 +127,10 @@
 
 ## 📦 安装方式
 
-> **内测说明**：当前版本尚未在思源集市上架（`disabledInPublish: true`），集市搜索不到属预期；请使用发行包或源码本地安装。
-
-1. **发行包手动安装（内测推荐）**：从 [GitHub Releases](https://github.com/xiaolv-suite/siyuan-exam/releases) 下载 `package.zip`，解压至思源工作空间的 `<workspace>/data/plugins/siyuan-exam/` 目录；
+1. **发行包手动安装（推荐）**：从 [GitHub Releases](https://github.com/xiaolv-suite/siyuan-exam/releases) 下载最新 `package.zip`，在思源笔记「设置 → 集市 → 下载 → 导入安装包」中选择，或解压至思源工作空间的 `<workspace>/data/plugins/siyuan-exam/` 目录并启用；
 2. **源码构建与本地安装**：
    - 环境要求：Node.js `>= 24.0.0`、pnpm `12.x`；
-   - 在仓库根目录执行 `pnpm install && pnpm make-install`，或执行 `pnpm make-link` 建立开发软链；
-3. **思源集市（内测转正后开放）**：第 7B 组门槛达成并完成上架后开放。
+   - 在仓库根目录执行 `pnpm install && pnpm make-install`，或执行 `pnpm make-link` 建立开发软链。
 
 ---
 
@@ -226,7 +223,5 @@
 ---
 
 ## 📄 许可证 (License)
-
-[MIT License](LICENSE) · Copyright (c) 2026 xiaolv-suite
 
 [MIT License](LICENSE) · Copyright (c) 2026 xiaolv-suite

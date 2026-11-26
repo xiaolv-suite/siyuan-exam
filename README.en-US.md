@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🐴 Lv Exam (Beta) (小驴考试)
+# 🐴 Lv Exam (小驴考试)
 
-> **Beta Notice:** Join QQ group **871707735** for beta feedback, bug reports, and discussions. See [Beta Testing Guide](docs/BETA-TESTING.md).
+> **Community & Support:** Join QQ group **871707735** for usage tips, feedback, and discussions.
 
 **Local-first question bank and exam prep workspace in SiYuan: import & manual authoring, independent active-recall practice, wrongbook remediation, timed mock exams, A4 paper printing, FSRS flashcards, and reviewable AI assistance.**
 
@@ -14,9 +14,9 @@
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
 
-<img src="preview.png" alt="Lv Exam (Beta) preview" width="640"/>
+<img src="preview.png" alt="Lv Exam preview" width="640"/>
 
-*[中文说明](README.md) · English Docs · [Current Status](docs/STATUS.md) · [Todo Pool](docs/TODO-POOL.md) · [Beta Guide](docs/BETA-TESTING.md) · [Delivery Guide](docs/DELIVERY.md) · [UI Components](docs/UI-COMPONENTS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releases](https://github.com/xiaolv-suite/siyuan-exam/releases)*
+*[中文说明](README.md) · English Docs · [UI Components](docs/UI-COMPONENTS.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Releases](https://github.com/xiaolv-suite/siyuan-exam/releases)*
 
 </div>
 
@@ -48,9 +48,9 @@
 
 ## 🚀 Quick Start
 
-1. **Manual Installation (Beta Recommended)**:
+1. **Manual Installation (Recommended)**:
    - Download `package.zip` from [GitHub Releases](https://github.com/xiaolv-suite/siyuan-exam/releases) and extract into `<Workspace>/data/plugins/siyuan-exam/`;
-   - Enable **Lv Exam (Beta) / 小驴考试** in SiYuan `Settings → Marketplace → Downloaded`, then press `Ctrl+Alt+P` (`⌥⌘P` on macOS).
+   - Enable **Lv Exam / 小驴考试** in SiYuan `Settings → Marketplace → Downloaded`, then press `Ctrl+Alt+P` (`⌥⌘P` on macOS).
 2. **Developer Setup**:
    ```bash
    git clone https://github.com/xiaolv-suite/siyuan-exam.git
