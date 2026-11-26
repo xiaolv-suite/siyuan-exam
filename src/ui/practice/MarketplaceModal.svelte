@@ -248,7 +248,7 @@
             class:acc={currentSourceUrl === "official"}
             onclick={() => { currentSourceUrl = "official"; void refreshCatalog("official"); }}
           >
-            🌐 官方精选公版源
+            内置精选（离线立即可用）
           </button>
           {#if customSources.length > 0}
             <select
@@ -257,9 +257,9 @@
               bind:value={currentSourceUrl}
               onchange={(e) => void refreshCatalog((e.target as HTMLSelectElement).value)}
             >
-              <option value="official">官方精选公版源</option>
+              <option value="official">内置精选（离线立即可用）</option>
               {#each customSources as cs (cs.id)}
-                <option value={cs.url}>{cs.name}</option>
+                <option value={cs.url}>网络订阅：{cs.name}（需联网）</option>
               {/each}
             </select>
           {/if}
@@ -310,6 +310,9 @@
                 <div class="lv-row" style="justify-content:space-between;align-items:flex-start;margin:0 0 6px">
                   <span class="lv-chip sm lv-chip--acc" style="font-weight:600;font-size:10px">
                     {item.kind === "both" ? "题卡两用" : item.kind === "exam_bank" ? "试题库" : "记忆卡"}
+                  </span>
+                  <span class="lv-chip sm" style="font-size:10px">
+                    {item.downloadUrl.startsWith("embedded:") ? "内置离线可用" : "需联网拉取"}
                   </span>
                   <span class="lv-muted num" style="font-size:11px;font-weight:600">
                     {item.itemCount} 题/卡

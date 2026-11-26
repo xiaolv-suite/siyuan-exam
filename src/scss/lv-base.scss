@@ -1209,14 +1209,14 @@ input[type="range"] {
   }
 }
 
-/* 窄桌面/平板分屏（760px - 1119px）：自适应切换为 72px 极窄图标模式，文字隐藏防挤压错位 */
+/* 窄桌面/平板分屏（760px - 1119px）：自适应切换为 78px 极窄图标模式，文字居中防挤压错位 */
 @container lv-exam (min-width: 760px) and (max-width: 1119px) {
   .lv-shell {
-    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-columns: 78px minmax(0, 1fr);
   }
   .lv-shell > .lv-rail {
-    width: 72px;
-    min-width: 72px;
+    width: 78px;
+    min-width: 78px;
     flex-shrink: 0;
   }
 }

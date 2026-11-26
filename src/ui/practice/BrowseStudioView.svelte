@@ -166,6 +166,7 @@
     onsaveCurrentView: () => void;
     onloadSmartViews: () => void;
     onbackToEntry: () => void;
+    onbackToBanks?: () => void;
     onstartFilteredFocusDrill: () => void;
     ontoggleSectionTree: () => void;
     ontoggleBatchMode: () => void;
@@ -406,6 +407,7 @@
     onsaveCurrentView,
     onloadSmartViews,
     onbackToEntry,
+    onbackToBanks,
     onstartFilteredFocusDrill,
     ontoggleSectionTree,
     ontoggleBatchMode,
@@ -522,7 +524,19 @@
 
 <div class="lv-pad">
   <div class="lv-screen-head">
-    <span class="lv-eyebrow">{t("head.browse.eyebrow")}</span>
+    <div class="lv-row" style="margin:0 0 6px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div class="lv-row" style="margin:0;gap:8px;align-items:center;flex-wrap:wrap">
+        {#if onbackToBanks}
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onbackToBanks} title="返回题库管理中心">
+            <Icon name="chev-left" size={13} /> <span>返回题库管理</span>
+          </button>
+        {/if}
+        <span class="lv-eyebrow" style="margin:0">{t("head.browse.eyebrow")}</span>
+        {#if bankName}
+          <span class="lv-chip sm lv-chip--acc">{bankName}</span>
+        {/if}
+      </div>
+    </div>
     <h1 class="lv-h1">{t("head.browse.title")}</h1>
     <p>{t("head.browse.desc")}</p>
   </div>

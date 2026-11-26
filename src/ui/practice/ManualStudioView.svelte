@@ -51,7 +51,7 @@
     renderMathDiagramsInText: (s: string) => string;
     removeChoiceOption: (type: any, opts: string[], ans: string, idx: number) => { options: string[]; answer: string };
     onback: () => void;
-    onchangeView: (view: "manual" | "materials" | "import" | "ai") => void;
+    onchangeView: (view: "manual" | "siyuan" | "materials" | "import" | "ai") => void;
     onmanualPaste: (e: ClipboardEvent) => void;
     onopenOcrModal: () => void;
     onnormalizeFormulas: () => void;

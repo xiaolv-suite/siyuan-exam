@@ -35,7 +35,7 @@
     locatorLabel: (loc: any) => string;
     needsRelocate: (n: any, rev: number) => boolean;
     onback: () => void;
-    onchangeView: (view: "manual" | "materials" | "import" | "ai") => void;
+    onchangeView: (view: "manual" | "siyuan" | "materials" | "import" | "ai") => void;
     materialFileInput?: HTMLInputElement | null;
     onpickFile: () => void;
     onfileChange: (e: Event) => void;

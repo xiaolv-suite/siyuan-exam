@@ -90,10 +90,15 @@ describe("练习工作区命令面板与导航服务 (practicePaletteService)", 
     expect(resToday.isTab).toBe(false);
     expect(resToday.nextView).toBe("entry");
 
-    // 4. 题库浏览
+    // 4. 题库管理中心
     const resBank = resolveTaskNavigation("bank", openMock, openReport);
     expect(resBank.isTab).toBe(false);
-    expect(resBank.nextView).toBe("browse");
+    expect(resBank.nextView).toBe("banks");
+
+    // 4b. 错题本
+    const resWrong = resolveTaskNavigation("wrong", openMock, openReport);
+    expect(resWrong.isTab).toBe(false);
+    expect(resWrong.nextView).toBe("wrongbook");
 
     // 5. 手工出题
     const resCreate = resolveTaskNavigation("create", openMock, openReport);

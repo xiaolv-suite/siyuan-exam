@@ -42,12 +42,17 @@ describe("小驴考试 · 思源出题一级工作台与UI/UX契约验证", () =
     expect(content).toContain("currentView === \"materials\"");
   });
 
-  it("Rail.svelte 侧栏与快速行动包含思源出题入口", () => {
+  it("Rail.svelte 侧栏收束为 6 项主导航（含出题工作台入口），快捷行动精简为 4 项高频直达", () => {
     const file = join(root, "src/ui/shared/Rail.svelte");
     const content = readFileSync(file, "utf8");
 
-    expect(content).toContain("runQuickAction(\"siyuan\")");
-    expect(content).toContain("openPracticeView(plugin, \"siyuan\")");
+    expect(content).toContain("target: \"create\"");
+    expect(content).toContain("出题工作台");
+    expect(content).toContain("runQuickAction(\"drill\")");
+    expect(content).toContain("runQuickAction(\"create\")");
+    expect(content).toContain("runQuickAction(\"wrong\")");
+    expect(content).toContain("runQuickAction(\"mock\")");
+    expect(content).not.toContain("runQuickAction(\"siyuan\")");
   });
 
   it("PracticeTab.svelte 一级视图路由包含 siyuan 并挂载 SiyuanStudioView", () => {

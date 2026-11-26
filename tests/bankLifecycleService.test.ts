@@ -47,9 +47,12 @@ describe("题库生命周期服务 (bankLifecycleService)", () => {
     } as unknown as ExamApp;
 
     const res = await executeCreateBank(mockApp, "  新建综合题库  ");
-    expect(mockApp.createBank).toHaveBeenCalledWith("新建综合题库");
+    expect(mockApp.createBank).toHaveBeenCalledWith("新建综合题库", "general");
     expect(res.bank).toEqual(mockCreated);
     expect(res.banks).toHaveLength(1);
+
+    await executeCreateBank(mockApp, "考证库", "exam");
+    expect(mockApp.createBank).toHaveBeenCalledWith("考证库", "exam");
   });
 
   it("4. executeCreateSampleBank：执行示范题库创建并带回目标题量", async () => {

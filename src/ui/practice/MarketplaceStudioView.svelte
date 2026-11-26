@@ -503,8 +503,9 @@
           class="lv-chip sm"
           class:acc={currentSourceUrl === "official"}
           onclick={() => { currentSourceUrl = "official"; void refreshCatalog("official"); }}
+          title="随插件内置，无需联网即可浏览与一键克隆入库"
         >
-          🌐 官方精选公版源
+          内置精选（离线立即可用）
         </button>
         {#if customSources.length > 0}
           <select
@@ -512,14 +513,18 @@
             style="min-height:28px;padding:2px 8px;font-size:12px;border:none;background:transparent"
             bind:value={currentSourceUrl}
             onchange={(e) => void refreshCatalog((e.target as HTMLSelectElement).value)}
+            aria-label="切换自定义网络订阅源"
           >
-            <option value="official">官方精选公版源</option>
+            <option value="official">内置精选（离线立即可用）</option>
             {#each customSources as cs (cs.id)}
-              <option value={cs.url}>{cs.name}</option>
+              <option value={cs.url}>网络订阅：{cs.name}（需联网）</option>
             {/each}
           </select>
         {/if}
       </div>
+      <span class="lv-chip sm" class:lv-chip--grn={currentSourceUrl === "official"} class:lv-chip--amb={currentSourceUrl !== "official"}>
+        {currentSourceUrl === "official" ? "当前源：内置精选 · 离线可用" : "当前源：自定义网络订阅 · 需联网拉取"}
+      </span>
     </div>
 
     <!-- 分类芯片与排序过滤工具栏 -->
@@ -621,6 +626,15 @@
                 {item.kind === "both" ? "题卡两用" : item.kind === "exam_bank" ? "考试题库" : "记忆闪卡"}
               </span>
               <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
+                <span
+                  class="lv-chip sm"
+                  class:lv-chip--grn={item.downloadUrl.startsWith("embedded:")}
+                  class:lv-chip--amb={!item.downloadUrl.startsWith("embedded:")}
+                  style="font-size:11px"
+                  title={item.downloadUrl.startsWith("embedded:") ? "内置精选资源，无需联网立即可用" : "外部网络订阅资源，克隆时需联网拉取"}
+                >
+                  {item.downloadUrl.startsWith("embedded:") ? "内置离线可用" : "网络订阅拉取"}
+                </span>
                 {#if item.verified}
                   <span class="lv-chip sm num" style="color:var(--lv-green);background:var(--lv-green-soft, rgba(16,185,129,0.1));font-size:11px" title="零版权争议认证">
                     ✓ 公版认证

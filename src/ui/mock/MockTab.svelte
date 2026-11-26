@@ -1790,7 +1790,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       if (target === "report") return plugin.openReport?.();
       if (target === "wrong") return openPracticeView(plugin, "wrongbook");
       if (target === "marketplace") return openPracticeView(plugin, "marketplace");
-      const next = target === "today" ? "entry" : target === "bank" ? "browse" : "manual";
+      const next = target === "today" ? "entry" : target === "bank" ? "banks" : "manual";
       openPracticeView(plugin, next);
     }
 

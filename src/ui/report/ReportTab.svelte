@@ -66,10 +66,12 @@
     let menuBtn: HTMLButtonElement | null = null;
     function closeRail() { railOpen = false; menuBtn?.focus(); }
 
-    function onTaskNav(target: "today" | "bank" | "create" | "mock" | "report") {
+    function onTaskNav(target: "today" | "wrong" | "bank" | "marketplace" | "create" | "mock" | "report") {
       if (target === "report") return;
       if (target === "mock") return plugin.openMock?.();
-      const next = target === "today" ? "entry" : target === "bank" ? "browse" : "manual";
+      if (target === "wrong") return openPracticeView(plugin, "wrongbook");
+      if (target === "marketplace") return openPracticeView(plugin, "marketplace");
+      const next = target === "today" ? "entry" : target === "bank" ? "banks" : "manual";
       openPracticeView(plugin, next);
     }
 

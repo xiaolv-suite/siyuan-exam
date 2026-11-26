@@ -11,6 +11,8 @@
     activeBankId: string;
     banks: BankInfo[];
     aiCustomEndpointSet: boolean;
+    aiKeyConfigured?: boolean;
+    onopenSettings?: () => void;
     aiError: string;
     aiSource: string;
     aiSourceOrigin: string;
@@ -44,7 +46,7 @@
     aiTaskLog: any[];
     t: (k: string, fb?: string) => string;
     onback: () => void;
-    onchangeView: (view: "manual" | "materials" | "import" | "ai") => void;
+    onchangeView: (view: "manual" | "siyuan" | "materials" | "import" | "ai") => void;
     onfromDoc: () => void;
     onimportGlean: () => void;
     onmarkGleanDone: () => void;
@@ -66,6 +68,8 @@
     activeBankId,
     banks,
     aiCustomEndpointSet,
+    aiKeyConfigured = false,
+    onopenSettings,
     aiError,
     aiSource = $bindable(),
     aiSourceOrigin = $bindable(),
@@ -124,6 +128,19 @@
     <p>{t("head.ai.desc")}</p>
   </div>
   <StudioSubNav currentView="ai" {t} {onchangeView} />
+  {#if !aiKeyConfigured}
+    <div class="lv-card" role="status" style="margin:8px 0 10px;padding:10px 14px;background:var(--lv-amber-soft);border:1px solid color-mix(in srgb, var(--lv-amber) 32%, transparent);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div style="font-size:12.5px;line-height:1.55;color:var(--lv-text);min-width:0;flex:1 1 260px">
+        <strong style="color:var(--lv-amber-deep, var(--lv-amber));display:block;margin-bottom:2px">前置条件提示：尚未配置模型 API 密钥</strong>
+        <span class="lv-muted" style="font-size:12px">AI 智能出题依赖外部大模型接口与联网。若您已在「思源设置 → AI 服务」配置可用模型可直接生成；否则请先前往插件设置填写兼容接口地址、模型与 API 密钥。</span>
+      </div>
+      {#if onopenSettings}
+        <button type="button" class="lv-btn sm lv-btn--primary" onclick={onopenSettings}>
+          <Icon name="settings" size={13} /> 打开插件设置
+        </button>
+      {/if}
+    </div>
+  {/if}
   <!-- AI 出题使用说明向导卡片 -->
   <div class="lv-card" style="margin:8px 0 10px;padding:12px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
     <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 AI 智能出题使用说明：</b>

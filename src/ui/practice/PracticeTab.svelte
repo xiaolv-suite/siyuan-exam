@@ -22,7 +22,7 @@ import { rankWeakTags, sampleWeakSpotDrill } from "@/core/weakSpot";
 import { sanitizeRichHtml } from "@/libs/sanitize";
 import { confirmDialogSync } from "@/libs/dialog";
     import { ttsSpeak, ttsStop, ttsSupported } from "@/core/tts";
-    import type { ExamApp, BankInfo } from "../../app";
+    import type { ExamApp } from "../../app";
     import type { Question } from "../../core/types";
     import { parseText, extractTextRowAt, type ImportReport } from "../../importer/pipeline";
     import { columnLabel, emptyAssignment, type MapAssignment } from "../../importer/mapping";
@@ -59,8 +59,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     import PracticeTopBar from "./PracticeTopBar.svelte";
     import AdaptiveDiagnosisModal from "./AdaptiveDiagnosisModal.svelte";
     import ShortcutsHelpModal from "./ShortcutsHelpModal.svelte";
-    import BankGalleryModal from "./BankGalleryModal.svelte";
-    import MarketplaceModal from "./MarketplaceModal.svelte";
+    import BankManagerView from "./BankManagerView.svelte";
     import MarketplaceStudioView from "./MarketplaceStudioView.svelte";
     import SessionSheetModal from "./SessionSheetModal.svelte";
     import SocraticGuidanceModal from "./SocraticGuidanceModal.svelte";
@@ -424,14 +423,17 @@ import { confirmDialogSync } from "@/libs/dialog";
       executeCreateSampleBank,
       resolveRetainedSampleBank,
       formatSampleNoticeText,
-      executeCycleBankCategory,
+      executeSetBankCategory,
       executeSyncBankToDoc,
       executeSaveWrongbookToDoc,
       executeRemoveBankWithConfirm,
       resolveInitialActiveBankId,
       type SampleBankKind,
     } from "./services/bankLifecycleService";
-    import { getBankCategoryMeta } from "@/core/bankCategory";
+    import {
+      fetchBanksMetricsBatch,
+      type BankMetrics,
+    } from "./services/bankStatsService";
     import { answerChoices, displayedAnswerChoices, isChoiceQuestion, removeChoiceOption, toggleChoice } from "@/core/answerChoices";
     import { isQuestionDisputed, type DisputeReason } from "@/core/dispute";
     import { isStubbornWrong, getStubbornRemediation } from "@/core/stubborn";
@@ -464,7 +466,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       try { globalThis.localStorage?.removeItem(key); } catch { /* optional */ }
     };
 
-    type View = "entry" | "session" | "browse" | "import" | "siyuan" | "recite" | "manual" | "ai" | "materials" | "wrongbook" | "marketplace";
+    type View = "entry" | "session" | "banks" | "browse" | "import" | "siyuan" | "recite" | "manual" | "ai" | "materials" | "wrongbook" | "marketplace";
     let view: View = $state("entry");
     let soundEnabled = $state(readLocal("lv-exam/sound") !== "0");
     $effect(() => {
@@ -630,17 +632,18 @@ import { confirmDialogSync } from "@/libs/dialog";
       showMessage(`已开启艾宾浩斯临界考点背诵流（共 ${qs.length} 题）`, 3000, "info");
     }
 
-    // 题库管理画廊 Hub 状态
-    let bankHubOpen = $state(false);
-    let marketplaceOpen = $state(false);
+    // 题库管理中心与集市状态
+    let bankMetrics = $state<Record<string, BankMetrics>>({});
+    let metricsRefreshing = $state(false);
+    let marketplaceReturnView = $state<View>("banks");
     let sessionSheetOpen = $state(false);
 
-    async function cycleBankCategory(b: BankInfo) {
+    async function setBankCategory(id: string, category: import("@/core/bankCategory").BankCategory) {
       if (!app) return;
       try {
-        const res = await executeCycleBankCategory(app, b);
+        const res = await executeSetBankCategory(app, id, category);
         banks = res.banks;
-        showMessage(`题库「${b.name}」场景分类已更新为：${res.badge} ✓`, 2500, "info");
+        showMessage(`题库分类已更新为：${res.label} ✓`, 2500, "info");
       } catch (e) {
         showMessage(`更新分类失败：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
       }
@@ -1779,7 +1782,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const onOpenView = (env: import("@/core/bus").BusEvent<{ view: string; requestId?: string }>) => {
         if (!tabRoot?.isConnected) return;
         const next = env.payload.view;
-        if (!["wrongbook", "entry", "browse", "manual", "import", "siyuan", "ai", "materials", "recite", "marketplace"].includes(next)) return;
+        if (!["wrongbook", "entry", "banks", "browse", "manual", "import", "siyuan", "ai", "materials", "recite", "marketplace"].includes(next)) return;
         let request: import("@/core/pluginTab").PracticeViewRequest | undefined;
         const requestId = env.payload.requestId;
         if (requestId) {
@@ -1917,7 +1920,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (pendingQuiz) {
         (plugin as any).pendingExternalQuiz = null;
         applyQuizDraft(pendingQuiz);
-      } else if (["wrongbook", "entry", "browse", "manual", "import", "siyuan", "ai", "materials", "recite", "marketplace"].includes(initialView ?? "")) {
+      } else if (["wrongbook", "entry", "banks", "browse", "manual", "import", "siyuan", "ai", "materials", "recite", "marketplace"].includes(initialView ?? "")) {
         if (plugin) plugin.pendingInitialView = undefined;
         if (pendingView) appliedPracticeViewRequestId = pendingView.id;
         applyMaterialRequest(pendingView);
@@ -1994,22 +1997,37 @@ import { confirmDialogSync } from "@/libs/dialog";
       loading = false;
     }
 
-    async function refreshBankCounts() {
-      if (!app || !banks.length) return;
-      const next: Record<string, number> = { ...bankQuestionCounts };
-      for (const b of banks) {
-        try {
-          if (b.id === activeBankId && questionsLoaded) {
-            next[b.id] = questions.filter((q) => q.type !== "material").length;
-          } else {
-            const qs = await app.listQuestions(b.id);
-            next[b.id] = qs.filter((q) => q.type !== "material").length;
-          }
-        } catch {
-          next[b.id] = next[b.id] ?? 0;
-        }
+    async function refreshBankCounts(force = false) {
+      if (!app || !banks.length) {
+        bankMetrics = {};
+        return;
       }
-      bankQuestionCounts = next;
+      metricsRefreshing = true;
+      try {
+        const snapshot = await fetchBanksMetricsBatch(app, banks, {
+          activeBankId,
+          activeQuestions: questions,
+          activeQuestionsLoaded: questionsLoaded,
+          existingMetrics: bankMetrics,
+          force,
+          onProgress: (nextMetrics) => {
+            bankMetrics = nextMetrics;
+            const counts: Record<string, number> = { ...bankQuestionCounts };
+            for (const [id, m] of Object.entries(nextMetrics)) {
+              if (m.status === "ready" && m.total !== null) counts[id] = m.total;
+            }
+            bankQuestionCounts = counts;
+          },
+        });
+        bankMetrics = snapshot;
+        const counts: Record<string, number> = { ...bankQuestionCounts };
+        for (const [id, m] of Object.entries(snapshot)) {
+          if (m.status === "ready" && m.total !== null) counts[id] = m.total;
+        }
+        bankQuestionCounts = counts;
+      } finally {
+        metricsRefreshing = false;
+      }
     }
 
     async function switchToNonEmptyBank() {
@@ -2022,7 +2040,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         showMessage(`已切换至题库「${target.name}」（共 ${bankQuestionCounts[target.id]} 题）✓`, 2800, "info");
         return;
       }
-      bankHubOpen = true;
+      switchView("banks");
     }
 
     async function refreshQuestionsAfterWrite(minCount: number) {
@@ -2226,20 +2244,25 @@ import { confirmDialogSync } from "@/libs/dialog";
       } finally { flashCommitBusy = ""; }
     }
 
-    async function createBank() {
-      if (!newBankName.trim() || creating) return false;
+    async function createBank(nameOverride?: string, categoryOverride: import("@/core/bankCategory").BankCategory = "general") {
+      const targetName = (nameOverride ?? newBankName).trim();
+      if (!targetName || creating) return false;
       creating = true; errorMsg = ""; bankCreateError = ""; sampleNotice = "";
       try {
-        const { bank, banks: nextBanks } = await executeCreateBank(app, newBankName);
+        const { bank, banks: nextBanks } = await executeCreateBank(app, targetName, categoryOverride);
         banks = nextBanks;
         activeBankId = bank.id;
         rememberBank(bank.id);
-        newBankName = "";
-        await refreshQuestionsAfterWrite(3);
+        if (nameOverride === undefined) newBankName = "";
+        await refreshQuestionsAfterWrite(0);
+        void refreshBankCounts(true);
         emitExamEvent("bank-changed", { bank: bank.id });
+        showMessage(`已新建题库「${bank.name}」✓`, 2400, "info");
         return true;
       } catch (e) {
-        bankCreateError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        const msg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        bankCreateError = msg;
+        showMessage(msg, 3500, "error");
         return false;
       } finally { creating = false; }
     }
@@ -2320,10 +2343,22 @@ import { confirmDialogSync } from "@/libs/dialog";
       });
       if (res.removed && res.nextBanks) {
         banks = res.nextBanks;
+        if (targetId in bankMetrics) {
+          const restMetrics = { ...bankMetrics };
+          delete restMetrics[targetId];
+          bankMetrics = restMetrics;
+        }
         if (activeBankId === targetId) {
           activeBankId = res.nextActiveBankId ?? "";
           rememberBank(activeBankId);
-          emitExamEvent("bank-changed", { bank: activeBankId });
+          if (activeBankId) {
+            await onBankSwitch();
+          } else {
+            questions = [];
+            questionsLoaded = true;
+            plan = null;
+            emitExamEvent("bank-changed", { bank: "" });
+          }
         }
       }
     }
@@ -2484,6 +2519,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
       errorMsg = "";
       view = next;
+      if (next === "banks") {
+        void refreshBankCounts();
+      }
       if (next === "import") {
         void checkImportCheckpoint();
       }
@@ -2493,15 +2531,9 @@ import { confirmDialogSync } from "@/libs/dialog";
         }
       }
     }
-    const railItems = $derived([
-      { icon: "grid", name: t("mode.browse"), on: (view as string) === "browse", onclick: () => { switchView("browse"); void loadQuestions(); } },
-      { icon: "target", name: t("wrongbook.title"), on: (view as string) === "wrongbook", badge: wrongList.length ? String(wrongList.length) : undefined, onclick: () => { dataRev++; switchView("wrongbook"); void loadQuestions(); } },
-      { icon: "book", name: t("siyuan.title", "思源出题"), on: (view as string) === "siyuan", onclick: () => switchView("siyuan") },
-      { icon: "import", name: t("import.title", "外部导入"), on: (view as string) === "import", onclick: () => switchView("import") },
-      { icon: "clipboard", name: t("entry.manual", "手工录题"), on: (view as string) === "manual", onclick: () => switchView("manual") },
-      { icon: "sparkles", name: t("ai.title", "AI 出题"), on: (view as string) === "ai", onclick: () => switchView("ai") },
-      { icon: "material", name: t("materials.title", "学习资料"), on: (view as string) === "materials", onclick: () => { switchView("materials"); loadMaterials(); } },
-    ]);
+    // 左侧主导航已收束为 6 大核心入口（今日 / 题库 / 错题本 / 出题工作台 / 模考 / 复盘），
+    // 不再重复平铺「浏览」及 5 个出题子入口。
+    const railItems: Array<{ icon: string; name: string; on: boolean; badge?: string; onclick: () => void }> = [];
 
     let paletteOpen = $state(false);
     const paletteCommands = $derived(buildPracticePaletteCommands({
@@ -2546,6 +2578,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
       if (target === "marketplace") {
+        marketplaceReturnView = "banks";
         switchView("marketplace");
         return;
       }
@@ -2566,18 +2599,6 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
       if (target === "report") {
-        const attemptCount = app?.attempts?.all?.()?.length ?? 0;
-        if (attemptCount === 0) {
-          const { confirmDialogSync } = await import("../../libs/dialog");
-          const proceed = await confirmDialogSync({
-            title: "学情复盘报告使用说明",
-            content: `<p style="margin:0 0 8px;font-size:13.5px;line-height:1.6">学情复盘中心提供三维度学情诊断、四象限薄弱考点雷达与连续自律趋势大屏。</p><p class="lv-hint" style="text-align:left;line-height:1.55">检测到您当前尚未产生作答记录。<br/>在「今日」完成日常练习或参加一次模考后，系统将自动基于您的真实作答证据演算出专属复盘大屏！<br/>点击「确定」仍打开报告中心；点击「取消」前往今日练习。</p>`,
-          });
-          if (!proceed) {
-            switchView("entry");
-            return;
-          }
-        }
         showMessage("正在打开学情诊断与复盘报告中心… ✓", 2600, "info");
         plugin.openReport?.();
         return;
@@ -6429,14 +6450,13 @@ import { confirmDialogSync } from "@/libs/dialog";
     onopenRail={() => railOpen = true}
     onopenPalette={() => paletteOpen = true}
     onbankSwitch={onBankSwitch}
-    onopenBankHub={() => { bankHubOpen = true; }}
-    onopenMarketplace={() => { marketplaceOpen = true; }}
+    onopenBankHub={() => { switchView("banks"); }}
     oncloseMobile={() => { lvLaunchpad.haptic(8); void plugin?.closeMobileDialog?.(); }}
   />
   <div class="lv-shell" class:lv-shell-focus={(view === "session" && !sessionDone) || (view === "recite" && !reciteDone)} class:lv-shell-tasknav-hidden={(view === "session" && !sessionDone) || (view === "recite" && !reciteDone)}>
-    <Rail active="practice" taskactive={view === "marketplace" ? "marketplace" : view === "wrongbook" ? "wrong" : (view === "browse" ? "bank" : view === "manual" || view === "siyuan" || view === "import" || view === "ai" || view === "materials" ? "create" : "today")} tasknavhidden={view === "session" && !sessionDone || view === "recite" && !reciteDone} ontasknavigate={onTaskNav} {plugin} items={railItems} open={railOpen} onclose={closeRail}
+    <Rail active="practice" taskactive={view === "wrongbook" ? "wrong" : (view === "banks" || view === "browse" || view === "marketplace" ? "bank" : view === "manual" || view === "siyuan" || view === "import" || view === "ai" || view === "materials" ? "create" : "today")} tasknavhidden={view === "session" && !sessionDone || view === "recite" && !reciteDone} ontasknavigate={onTaskNav} {plugin} items={railItems} wrongBadge={wrongList.length ? String(wrongList.length) : undefined} open={railOpen} onclose={closeRail}
       project={{ name: bankName || t("guard.title"), kicker: t("rail.projectKicker") }} onproject={() => switchView("entry")}
-      onquickcreate={() => { view = "manual"; }} />
+      onquickcreate={() => { switchView("manual"); }} />
     <div class="lv-main" style={viewportBottomPad > 0 ? `padding-bottom: calc(${viewportBottomPad + 16}px + env(safe-area-inset-bottom, 0px));` : undefined}>
   {#if errorMsg && errorMsg !== t("state.emptyBank") && view !== "session"}
     <div class="lv-pad" style="padding-bottom:0"><div class="lv-error" role="alert">{errorMsg}</div></div>
@@ -6458,7 +6478,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       <p class="lv-muted">{!app ? (t("state.initializing") || "正在初始化小驴考试，请稍候…") : t("entry.loadingQuestions", "正在读取题目，请稍候…")}</p>
       <div class="lv-skeleton" aria-hidden="true"></div>
     </div>
-  {:else if errorMsg === t("state.emptyBank") && view !== "session"}
+  {:else if errorMsg === t("state.emptyBank") && (view === "entry" || view === "browse")}
     <!-- 空题库走居中空态（原型 .empty），其余错误保留语义横幅 -->
     <div class="lv-pad">
       {#if errorMsg === t("state.emptyBank")}
@@ -6544,11 +6564,12 @@ import { confirmDialogSync } from "@/libs/dialog";
       onskipOnboarding={() => { onboardingDismissed = true; writeLocal("lv-exam-onboarded", "1"); }}
       onretryEntryLoad={() => void retryEntryLoad()}
       onnavView={(v, subTab) => {
-        view = v;
+        switchView(v);
         if (subTab) importSubTab = subTab as any;
         if (v === "browse") void loadQuestions();
+        if (v === "materials") void loadMaterials();
       }}
-      onopenBankHub={() => { void refreshBankCounts(); bankHubOpen = true; }}
+      onopenBankHub={() => { switchView("banks"); }}
       onswitchToNonEmptyBank={() => void switchToNonEmptyBank()}
       {bankQuestionCounts}
       {activeBankId}
@@ -6566,6 +6587,58 @@ import { confirmDialogSync } from "@/libs/dialog";
       onloadMaterials={() => void loadMaterials()}
       {lastSyncedDocs}
       onopenInSiYuan={(rid, bid, opt) => openInSiYuan(rid, bid, opt)}
+    />
+  {:else if view === "banks"}
+    <BankManagerView
+      {banks}
+      {activeBankId}
+      {bankMetrics}
+      {metricsRefreshing}
+      {creating}
+      {offline}
+      {readLocal}
+      {writeLocal}
+      {t}
+      onenterBank={async (id) => {
+        if (id !== activeBankId) {
+          activeBankId = id;
+          await onBankSwitch();
+        } else if (!questionsLoaded) {
+          await loadQuestions();
+        }
+        switchView("browse");
+      }}
+      oncreateBank={async (name, category, goImport) => {
+        const ok = await createBank(name, category);
+        if (ok && goImport) switchView("import");
+        return ok;
+      }}
+      oncreateSampleBank={(kind) => void createSampleBank(kind)}
+      onrenameBank={async (id, newName) => {
+        if (!app) return;
+        try {
+          await app.renameBank(id, newName);
+          banks = app.listBanks();
+          showMessage("题库名称已更新 ✓", 2500, "info");
+        } catch (e) {
+          showMessage(String(e instanceof Error ? e.message : e), 3500, "error");
+        }
+      }}
+      onsetBankCategory={setBankCategory}
+      onsyncBankToDoc={syncBankToDoc}
+      onremoveBank={removeActiveBank}
+      onimportToBank={async (id) => {
+        if (id && id !== activeBankId) {
+          activeBankId = id;
+          await onBankSwitch();
+        }
+        switchView("import");
+      }}
+      onopenMarketplace={() => {
+        marketplaceReturnView = "banks";
+        switchView("marketplace");
+      }}
+      onrefreshMetrics={() => void refreshBankCounts(true)}
     />
   {:else if view === "session" && session}
     <PracticeSessionView
@@ -6896,7 +6969,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {renderMathDiagramsInText}
       {removeChoiceOption}
       onback={() => view = "entry"}
-      onchangeView={(v) => (view = v)}
+      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
       onmanualPaste={onManualPaste}
       onopenOcrModal={openOcrModal}
       onnormalizeFormulas={normalizeManualFormulas}
@@ -6932,6 +7005,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       {activeBankId}
       {banks}
       {aiCustomEndpointSet}
+      aiKeyConfigured={Boolean(resolveAiKey(plugin))}
+      onopenSettings={() => plugin.openSetting?.()}
       {aiError}
       bind:aiSource
       bind:aiSourceOrigin
@@ -6965,7 +7040,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {aiTaskLog}
       {t}
       onback={() => view = "entry"}
-      onchangeView={(v) => (view = v)}
+      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
       onfromDoc={aiSourceFromCurrentDoc}
       onimportGlean={() => void importGleanClips()}
       onmarkGleanDone={() => void markGleanDone()}
@@ -7022,7 +7097,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {locatorLabel}
       {needsRelocate}
       onback={() => view = "entry"}
-      onchangeView={(v) => (view = v)}
+      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
       bind:materialFileInput
       onpickFile={() => materialFileInput?.click()}
       onfileChange={onMaterialFile}
@@ -7197,6 +7272,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onsaveCurrentView={() => void saveCurrentView()}
       onloadSmartViews={() => void loadSmartViews()}
       onbackToEntry={() => { view = "entry"; }}
+      onbackToBanks={() => { switchView("banks"); }}
       onstartFilteredFocusDrill={startFilteredFocusDrill}
       ontoggleSectionTree={() => void toggleSectionTree()}
       ontoggleBatchMode={() => { batchMode = !batchMode; if (!batchMode) selectedIds = {}; }}
@@ -7324,7 +7400,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {selectedGleanCount}
       {t}
       onback={() => view = hasBank ? "entry" : "entry"}
-      onchangeView={(v) => (view = v)}
+      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
       onDoSearchDocs={(q) => void doSearchDocs(q)}
       onToggleSelectAllDocs={toggleSelectAllDocs}
       onImportSelectedDocs={importSelectedDocs}
@@ -7396,7 +7472,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {escapeHtml}
       {columnLabel}
       onback={() => view = hasBank ? "entry" : "entry"}
-      onchangeView={(v) => (view = v)}
+      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
       onResumeCheckpoint={resumeCheckpoint}
       onDiscardCheckpoint={discardCheckpoint}
       onImportFileDrop={onImportFileDrop}
@@ -7459,7 +7535,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {readLocal}
       {writeLocal}
       {showMessage}
-      onback={() => { view = "entry"; }}
+      onback={() => { switchView(marketplaceReturnView); }}
       onbankCreated={async (newId) => {
         activeBankId = newId;
         await onBankSwitch();
@@ -7584,47 +7660,6 @@ import { confirmDialogSync } from "@/libs/dialog";
         sessionRev++;
         restoreQuestionControls();
         sessionSheetOpen = false;
-      }}
-    />
-    <BankGalleryModal
-      open={bankHubOpen}
-      {banks}
-      {activeBankId}
-      {bankQuestionCounts}
-      {creating}
-      {offline}
-      {t}
-      {getBankCategoryMeta}
-      onclose={() => bankHubOpen = false}
-      onselectBank={(id) => { activeBankId = id; onBankSwitch(); bankHubOpen = false; }}
-      oncreateSampleBank={(kind) => { bankHubOpen = false; void createSampleBank(kind); }}
-      onrenameBank={async (id, newName) => {
-        if (!app) return;
-        try {
-          await app.renameBank(id, newName);
-          banks = app.listBanks();
-          showMessage("题库名称已更新 ✓", 2500, "info");
-        } catch (e) {
-          showMessage(String(e instanceof Error ? e.message : e), 3500, "error");
-        }
-      }}
-      oncycleBankCategory={cycleBankCategory}
-      onsyncBankToDoc={syncBankToDoc}
-      onremoveBank={removeActiveBank}
-      onopenMarketplace={() => { bankHubOpen = false; marketplaceOpen = true; }}
-    />
-    <MarketplaceModal
-      bind:open={marketplaceOpen}
-      {app}
-      {readLocal}
-      {writeLocal}
-      {showMessage}
-      onclose={() => (marketplaceOpen = false)}
-      onbankCreated={async (newId) => {
-        activeBankId = newId;
-        await onBankSwitch();
-        banks = app.listBanks();
-        marketplaceOpen = false;
       }}
     />
     <ShortcutsHelpModal
