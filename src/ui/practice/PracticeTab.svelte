@@ -4397,6 +4397,9 @@ import { confirmDialogSync } from "@/libs/dialog";
     // ---------- 录题草稿保护（45-06 lite）：输入防抖自动保存 → 重载/切视图恢复 → 提交成功清理 ----------
     let draftRestored = $state(false);
     let pinAttributes = $state(readLocal("lv-exam/pin-attributes") === "1");
+    $effect(() => {
+      writeLocal("lv-exam/pin-attributes", pinAttributes ? "1" : "0");
+    });
     let draftTimer: ReturnType<typeof setTimeout> | null = null;
     $effect(() => {
       // 读取全部草稿字段建立依赖；防抖 800ms 落盘（切视图/崩溃后可恢复）
@@ -4488,9 +4491,12 @@ import { confirmDialogSync } from "@/libs/dialog";
     function clearManualFormWithoutConfirm() {
       const b = createBlankManualFormState();
       mStem = b.stem; mOptions = b.options; mAnswer = b.answer; mAnalysis = b.analysis;
-      mExpansion = "";
-      mSecondaryKps = "";
-      mPrerequisites = "";
+      mExpansion = b.expansion;
+      mKp = b.kp;
+      mSecondaryKps = b.secondaryKps;
+      mPrerequisites = b.prerequisites;
+      mSource = b.source;
+      mGroup = b.group;
       mSpecOpen = b.specOpen; mSpecUnit = b.specUnit; mSpecAbsTol = b.specAbsTol; mSpecRelPct = b.specRelPct; mSpecAltUnits = b.specAltUnits;
       mSpecOrderIndependent = false;
       mRubricOpen = b.rubricOpen; mRubricText = b.rubricText; mRubricRevision = b.rubricRevision;
