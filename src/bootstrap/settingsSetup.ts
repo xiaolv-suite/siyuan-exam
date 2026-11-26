@@ -175,7 +175,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
 
   plugin.settingUtils.addItem({
     title: `[AI智能体] ${plugin.i18n["setting.aiKey.title"]}`,
-    description: "加密存入思源官方密钥库（设置 → 密钥和变量），不在 settings.json 或界面 DOM 中保存明文。",
+    description: "加密存入思源官方密钥库（设置 → 密钥和变量），不在本地配置或界面中保存明文。",
     type: "custom",
     key: "aiKey",
     value: undefined,

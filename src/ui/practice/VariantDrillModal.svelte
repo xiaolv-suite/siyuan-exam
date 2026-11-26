@@ -328,7 +328,7 @@
         <div class="lv-variant-body">
           <div class="variant-tag-row">
             <span class="lv-chip lv-chip--amb">🎯 {t("variant.kindTag", "{kind}变式", {kind: VARIANT_KINDS[selectedKind].label})}</span>
-            <span class="lv-chip">{t("variant.typeSingle", "单选题")}</span>
+            <span class="lv-chip">{generatedQuestion.type === "multiple" ? "多选题" : generatedQuestion.type === "judge" ? "判断题" : generatedQuestion.type === "fill" ? "填空题" : generatedQuestion.type === "short" ? "简答题" : t("variant.typeSingle", "单选题")}</span>
             {#if generatedQuestion.difficulty}
               <span class="lv-chip">{t("variant.difficultyLabel", "难度：")}{generatedQuestion.difficulty}</span>
             {/if}

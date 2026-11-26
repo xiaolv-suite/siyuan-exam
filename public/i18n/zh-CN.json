@@ -1188,7 +1188,7 @@
   "data.purgePartial": "{f} 个键清除失败（其余已清；可重试）",
   "data.purgeNote": "以上为逐键回执（成功 / 失败）；思源笔记本与题目块未受影响。重载思源后内存态归零。",
   "browse.fHelp": "仅受助",
-  "browse.fHelpTip": "只显示作答前被讲解/提示过的题（AttemptEvent.help）",
+  "browse.fHelpTip": "只显示作答前查看过讲解或提示的题目",
   "browse.fAnyDay": "全部时间",
   "browse.fToday": "今日有作答",
   "browse.f7": "近 7 天有作答",
@@ -1597,122 +1597,35 @@
   "entry.retestPractice": "独立复测（最多10题）",
   "entry.retestRecite": "先回忆再核对",
   "mock.difficulty": "难度配比",
-  "variant.generateFailed": [
-    "生成变式题失败，请检查网络或 AI 配置",
-    "Failed to generate the variant — check your network or AI settings"
-  ],
-  "variant.promotedMastered": [
-    "🏆 变式连续攻坚通过（连对 {streak}/{threshold}）！该错题已晋级【🟢 已掌握】，已自动出库！",
-    "🏆 Variant streak cleared ({streak}/{threshold})! This wrong answer is now 🟢 Mastered and auto-cleared!"
-  ],
-  "variant.promotedStrengthening": [
-    "🎉 变式强化通过！阶梯晋升至【🟡 强化中】（连对 {streak}/{threshold}），再通过 1 次即可彻底出库！",
-    "🎉 Variant cleared! Moved up to 🟡 Strengthening (streak {streak}/{threshold}) — one more clears it for good!"
-  ],
-  "variant.promotedReset": [
-    "⚠️ 变式测验失分！打破虚假自信，阶梯连对重置回【🔴 待攻克】(0/{threshold})，请深读下方变式解析！",
-    "⚠️ Variant missed! Overconfidence busted — streak reset to 🔴 To conquer (0/{threshold}). Read the analysis below closely!"
-  ],
-  "variant.saveFailed": [
-    "保存变式题失败，请稍后重试",
-    "Failed to save the variant — please try again"
-  ],
-  "variant.closeAria": [
-    "关闭",
-    "Close"
-  ],
-  "variant.title": [
-    "AI 考点变式衍生题机",
-    "AI KP Variant Generator"
-  ],
-  "variant.seedKpLabel": [
-    "针对原错题考点：",
-    "For the original wrong answer's KP:"
-  ],
-  "variant.seedKpFallback": [
-    "基础核心考点",
-    "Core fundamentals"
-  ],
-  "variant.seedCollapse": [
-    "收起原题",
-    "Hide original"
-  ],
-  "variant.seedExpand": [
-    "速览原题 ▾",
-    "Peek original ▾"
-  ],
-  "variant.correctAnswerLabel": [
-    "标准答案：",
-    "Correct answer:"
-  ],
-  "variant.selectedKindLabel": [
-    "选定维度：",
-    "Selected dimension:"
-  ],
-  "variant.generating": [
-    "🤖 AI 考点变式衍生中…",
-    "🤖 Generating AI variant…"
-  ],
-  "variant.generateBtn": [
-    "✨ 衍生一道高仿变式题",
-    "✨ Generate a high-fidelity variant"
-  ],
-  "variant.offlineNotice": [
-    "离线模式：已由本地启发式引擎完成变式衍生，作答结果可 100% 正常推动阶梯晋级。",
-    "Offline mode: the local heuristic engine generated this variant; answering still fully drives ladder progress."
-  ],
-  "variant.kindTag": [
-    "{kind}变式",
-    "{kind} variant"
-  ],
-  "variant.typeSingle": [
-    "单选题",
-    "Single choice"
-  ],
-  "variant.difficultyLabel": [
-    "难度：",
-    "Difficulty:"
-  ],
-  "variant.answerPlaceholder": [
-    "请输入你的作答答案…",
-    "Type your answer…"
-  ],
-  "variant.submitBtn": [
-    "提交变式作答并核验",
-    "Submit & check"
-  ],
-  "variant.correctBadge": [
-    "✅ 回答正确！",
-    "✅ Correct!"
-  ],
-  "variant.wrongBadge": [
-    "❌ 回答错误！",
-    "❌ Incorrect!"
-  ],
-  "variant.correctAnswerInfo": [
-    "正确答案：",
-    "Correct answer:"
-  ],
-  "variant.analysisTitle": [
-    "变式详尽解析",
-    "Variant analysis"
-  ],
-  "variant.savedChip": [
-    "✓ 已收录至题库",
-    "✓ Saved to bank"
-  ],
-  "variant.savingChip": [
-    "收录中…",
-    "Saving…"
-  ],
-  "variant.saveBtn": [
-    "💾 保存此变式题到题库",
-    "💾 Save this variant to the bank"
-  ],
-  "variant.regenerateBtn": [
-    "再换一种变式维度挑战",
-    "Try another variant dimension"
-  ],
+  "variant.generateFailed": "生成变式题失败，请检查网络或 AI 配置",
+  "variant.promotedMastered": "🏆 变式连续攻坚通过（连对 {streak}/{threshold}）！该错题已晋级【🟢 已掌握】，已自动出库！",
+  "variant.promotedStrengthening": "🎉 变式强化通过！阶梯晋升至【🟡 强化中】（连对 {streak}/{threshold}），再通过 1 次即可彻底出库！",
+  "variant.promotedReset": "⚠️ 变式测验失分！打破虚假自信，阶梯连对重置回【🔴 待攻克】(0/{threshold})，请深读下方变式解析！",
+  "variant.saveFailed": "保存变式题失败，请稍后重试",
+  "variant.closeAria": "关闭",
+  "variant.title": "AI 考点变式衍生题机",
+  "variant.seedKpLabel": "针对原错题考点：",
+  "variant.seedKpFallback": "基础核心考点",
+  "variant.seedCollapse": "收起原题",
+  "variant.seedExpand": "速览原题 ▾",
+  "variant.correctAnswerLabel": "标准答案：",
+  "variant.selectedKindLabel": "选定维度：",
+  "variant.generating": "🤖 AI 考点变式衍生中…",
+  "variant.generateBtn": "✨ 衍生一道高仿变式题",
+  "variant.offlineNotice": "离线模式：已由本地启发式引擎完成变式衍生，作答结果可 100% 正常推动阶梯晋级。",
+  "variant.kindTag": "{kind}变式",
+  "variant.typeSingle": "单选题",
+  "variant.difficultyLabel": "难度：",
+  "variant.answerPlaceholder": "请输入你的作答答案…",
+  "variant.submitBtn": "提交变式作答并核验",
+  "variant.correctBadge": "✅ 回答正确！",
+  "variant.wrongBadge": "❌ 回答错误！",
+  "variant.correctAnswerInfo": "正确答案：",
+  "variant.analysisTitle": "变式详尽解析",
+  "variant.savedChip": "✓ 已收录至题库",
+  "variant.savingChip": "收录中…",
+  "variant.saveBtn": "💾 保存此变式题到题库",
+  "variant.regenerateBtn": "再换一种变式维度挑战",
   "wrong.noBankError": "未定位到有效题库",
   "wrong.variantSaved": "💾 变式题已成功保存至题库！",
   "wrong.variantSaveNoChannel": "当前环境未接入题库写入通道，无法保存变式题",
@@ -1879,7 +1792,7 @@
   "mock2.bpSaveTip": "保存当前组卷蓝图",
   "mock2.bpRestoreTip": "恢复默认组卷蓝图",
   "mock2.openInSiyuan": "在思源中打开 ↗",
-  "mock2.secondaryKpTip": "允许匹配题目的辅助考查知识点 (secondaryKps)",
+  "mock2.secondaryKpTip": "允许匹配题目的辅助考查知识点",
   "mock2.reportPrintAria": "选择考后打印版式",
   "mock2.reportPrintTip": "按所选版式打印答案册、授课讲义或测试卷",
   "mock2.targetDrillTip": "为本次所有做错的试题打上专场靶向标签，并一键开启二刷靶向攻坚",
@@ -1889,7 +1802,7 @@
   "mock2.expandAll": "全部展开",
   "mock2.collapseAll": "全部收起",
   "mock2.onlyCurrentSection": "仅看当前大题",
-  "mock2.difficultyGradientHead": "难度梯度 (MathCyclus)",
+  "mock2.difficultyGradientHead": "难度梯度",
   "mock2.bubbleInputPlaceholder": "输入答案…",
   "mock2.sweepInputPlaceholder": "填入作答…",
   "mock2.phoneticLabel": "注音 / 音标：",

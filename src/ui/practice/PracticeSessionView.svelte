@@ -478,7 +478,7 @@
     if (targetEl) {
       notifyInline(targetEl, "确定度：蒙的/猜测 🎲");
     } else {
-      notifyCapsule("已标记确定度：蒙的/猜测 (CBM Guess) 🎲", 1500);
+      notifyCapsule("已标记确定度：靠猜的 🎲", 1500);
     }
   }
 

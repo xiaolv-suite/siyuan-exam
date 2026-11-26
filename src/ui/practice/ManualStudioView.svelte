@@ -487,7 +487,7 @@
             <button type="button" class="lv-chip sm" title="拼音 a 四声" onclick={() => oninsertMathSnippet("à")}>à</button>
             <button type="button" class="lv-chip sm" title="拼音 o 一声" onclick={() => oninsertMathSnippet("ō")}>ō</button>
             <button type="button" class="lv-chip sm" title="拼音 o 二声" onclick={() => oninsertMathSnippet("ó")}>ó</button>
-            <button type="button" class="lv-chip sm" title="拼拼 o 三声" onclick={() => oninsertMathSnippet("ǒ")}>ǒ</button>
+            <button type="button" class="lv-chip sm" title="拼音 o 三声" onclick={() => oninsertMathSnippet("ǒ")}>ǒ</button>
             <button type="button" class="lv-chip sm" title="拼音 o 四声" onclick={() => oninsertMathSnippet("ò")}>ò</button>
             <button type="button" class="lv-chip sm" title="拼音 e 一声" onclick={() => oninsertMathSnippet("ē")}>ē</button>
             <button type="button" class="lv-chip sm" title="拼音 e 二声" onclick={() => oninsertMathSnippet("é")}>é</button>
@@ -554,7 +554,7 @@
       {#if mType === "single" || mType === "multiple"}
         <div class="lv-field" role="group" aria-label={t("manual.options")}>
           <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 6px">
-            <span class="lv-muted">{t("manual.options")}（点击字母圆圈设为正确答案）</span>
+            <span class="lv-muted">{t("manual.options")}</span>
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (quickSplitOpen = !quickSplitOpen)} title="粘贴包含 A. B. C. D. 的整段选项，一键自动秒拆上槽">
               <Icon name="sparkles" size={12} /> {quickSplitOpen ? "收起拆分" : "🪄 粘贴整段选项秒拆"}
             </button>

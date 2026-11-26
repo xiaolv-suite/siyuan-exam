@@ -2304,7 +2304,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
           <option value="interactive">🌐 交互式讲题自测卷</option>
         </select>
         <button class="lv-btn sm lv-btn--ghost" onclick={openMockAssemble} disabled={!questions.length} title="进入专业组卷排版工坊，自定义 A4 纸面大标题、密封线、总分表与答题留白并直接打印">
-          <Icon name="printer" size={13} /> 🖨️ 组卷排版工坊
+          <Icon name="printer" size={13} /> 组卷排版工坊
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => void printMockByFormat(mockPrintFormat)} disabled={printBusy || !questions.length} aria-busy={printBusy} title="按所选版式导出 A4 双栏试卷 / 答案册 / 授课讲义 / 作业单"><Icon name="file" size={13} /> {printBusy ? "…" : t("mock.printCompact")}</button>
         <button class="lv-btn sm lv-btn--ghost" onclick={saveMockExamAsDoc} disabled={!questions.length} title="将当前模考试卷整套排版存为思源笔记原生文档，折叠答案与解析，即使卸载插件考卷与作答永久保留"><Icon name="folder" size={13} /> {t("mock.saveAsSiyuanDoc")}</button>
@@ -2326,7 +2326,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     {/if}
     {#if !canStartExam && startDisabledReason}<p class="lv-muted" role="status" style="margin:4px 0">{startDisabledReason}</p>{/if}
     <div class="lv-bp-table">
-      <div class="lv-bp-row head"><span>{t("mock.sec")}</span><span>{t("mock.count")}</span><span>{t("mock.each")}</span><span>{t("mock.source")}</span><span>{t("mock.secKp")}</span><span>难度梯度 (MathCyclus)</span><span></span></div>
+      <div class="lv-bp-row head"><span>{t("mock.sec")}</span><span>{t("mock.count")}</span><span>{t("mock.each")}</span><span>{t("mock.source")}</span><span>{t("mock.secKp")}</span><span>难度梯度</span><span></span></div>
       {#each bp.sections as s, i (i)}
         <div class="lv-bp-row">
           <label class="lv-bp-field"><span class="lv-bp-field-label">{t("mock.sec")}</span><input class="lv-input" bind:value={s.name} oninput={() => updateSection(i, { name: s.name })} aria-label={t("mock.sec")} /></label>
@@ -2341,7 +2341,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
             <input class="lv-input" style="flex:1;min-width:90px" value={s.kp ?? ""} placeholder={t("mock.secKpHint")}
               aria-label={t("mock.secKp")}
               oninput={(e) => updateSection(i, { kp: (e.target as HTMLInputElement).value.trim() || undefined })} />
-            <label class="lv-chip sm" style="cursor:pointer;margin:0;padding:2px 5px" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点 (secondaryKps)")}>
+            <label class="lv-chip sm" style="cursor:pointer;margin:0;padding:2px 5px" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点")}>
               <input type="checkbox" checked={!!s.matchSecondaryKp} onchange={(e) => updateSection(i, { matchSecondaryKp: (e.target as HTMLInputElement).checked })} />
               <span style="font-size:10px">辅考点</span>
             </label>
@@ -3523,7 +3523,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         <option value="interactive">🌐 交互式讲题自测卷</option>
       </select>
       <button class="lv-btn lv-btn--ghost sm" onclick={openMockAssemble} disabled={!questions.length} title="进入专业组卷排版工坊，自定义 A4 纸面大标题、密封线、总分表与答题留白并直接打印">
-        <Icon name="printer" size={13} /> 🖨️ 组卷排版
+        <Icon name="printer" size={13} /> 组卷排版
       </button>
       <button class="lv-btn lv-btn--ghost sm" onclick={() => void printMockByFormat(reportPrintFormat)} disabled={printBusy} title={t("mock2.reportPrintTip", "按所选版式打印答案册、授课讲义或测试卷")}><Icon name="file" size={13} /> {t("mock.printAnswerSheet")}</button>
       {#if activeBankId}
