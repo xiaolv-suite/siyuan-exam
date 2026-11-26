@@ -1344,6 +1344,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       selected = answeredMap[session.state.qids[cursor]] ?? "";
       if (bp.sectionTimed && currentSection) session.enterSection(currentSection, Date.now());
       persistRun();
+      const mainEl = tabRoot?.querySelector<HTMLElement>(".lv-main");
+      if (mainEl && mainEl.scrollTop > 0) mainEl.scrollTop = 0;
     }
 
     let attemptsRecorded = false;
@@ -1783,9 +1785,11 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       plugin.openPractice?.();
     }
 
-    function onTaskNav(target: "today" | "bank" | "create" | "mock" | "report") {
+    function onTaskNav(target: "today" | "wrong" | "bank" | "marketplace" | "create" | "mock" | "report") {
       if (target === "mock") return;
       if (target === "report") return plugin.openReport?.();
+      if (target === "wrong") return openPracticeView(plugin, "wrongbook");
+      if (target === "marketplace") return openPracticeView(plugin, "marketplace");
       const next = target === "today" ? "entry" : target === "bank" ? "browse" : "manual";
       openPracticeView(plugin, next);
     }
@@ -2179,11 +2183,12 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       </span>
       {#if (session?.state.extraTimeS ?? 0) > 0}
         <span class="lv-chip lv-chip--amb num" title={t("mock.extraTip")}><Icon name="clock" size={13} />+{Math.round((session!.state.extraTimeS ?? 0) / 60)}{t("entry.minutes")}</span>
+      {:else}
+        <!-- 55-06 lite：单次条件覆盖——延时入快照与成绩记录，原卷不变 -->
+        <button class="lv-chip" title={t("mock.extraTip")} disabled={extraTimeBusy || examLocked} onclick={extendExamTime}>
+          <Icon name="clock" size={13} />+5{t("entry.minutes")}
+        </button>
       {/if}
-      <!-- 55-06 lite：单次条件覆盖——延时入快照与成绩记录，原卷不变 -->
-        <button class="lv-chip" title={t("mock.extraTip")} disabled={(session?.state.extraTimeS ?? 0) > 0 || extraTimeBusy || examLocked} onclick={extendExamTime}>
-        <Icon name="clock" size={13} />+5{t("entry.minutes")}
-      </button>
     {/if}
     <button type="button" class="lv-mobile-close-btn" aria-label="关闭" title="关闭" onclick={() => { lvLaunchpad.haptic(8); void plugin?.closeMobileDialog?.(); }}>
       <Icon name="close" size={18} />
@@ -2193,7 +2198,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
   <Rail active="mock" taskactive="mock" tasknavhidden={view === "exam" || view === "report"} ontasknavigate={onTaskNav} {plugin} open={railOpen} onclose={closeRail}
     project={{ name: railBankName || t("guard.title"), kicker: t("rail.projectKicker") }} onproject={() => plugin.openPractice?.()} />
   <div class="lv-main" style={viewportBottomPad > 0 ? `padding-bottom: calc(${viewportBottomPad + 16}px + env(safe-area-inset-bottom, 0px));` : undefined}>
-  <div class="fn__flex-1 lv-pad">
+  <div class="fn__flex-1 lv-pad" class:lv-pad--mock-exam={view === "exam"}>
   {#if view === "config"}
     <div class="lv-screen-head"><span class="lv-eyebrow">{t("head.mock.eyebrow")}</span><h1 class="lv-h1">{t("head.mock.title")}</h1><p>{t("head.mock.desc")}</p></div>
   {/if}
@@ -2519,12 +2524,18 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       {/if}
       {/if}
     </details>
-  {:else if view === "exam" && session && currentQ}
+  {:else if view === "exam" && !session}
+    <div class="lvx-error" role="alert" style="padding:48px 16px;text-align:center">
+      <span class="lvx-error__icon"><Icon name="alert-triangle" size={26} /></span>
+      <span class="lvx-error__title">{t("mock.emptyPaper", "当前考卷试题内容为空或无法读取")}</span>
+      <span class="lvx-error__actions"><button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button></span>
+    </div>
+  {:else if view === "exam" && session}
     <!-- ===== S6 全真考试 ===== -->
     <div class="lv-row lv-mock-exam-head">
       <span class="lv-chip">{currentSection}</span>
       {#if bp.sectionTimed}
-        {@const sr = session.sectionRemaining(currentSection, Date.now())}
+        {@const sr = session.sectionRemaining(currentSection, nowTick)}
         <span class="lv-chip num" class:lv-chip--red={sr !== null && sr < 60_000}>
           <Icon name="clock" size={13} /> {t("mock.secTime")} {sr !== null ? `${Math.max(0, Math.floor(sr / 60_000))}:${String(Math.floor((sr % 60_000) / 1000)).padStart(2, "0")}` : "--"}
         </span>
@@ -2542,7 +2553,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       <button class="lv-btn sm lv-flag-btn" class:lv-flag-btn--on={session.flags.has(current)} title={`${t("mock.flag")} (F)`} aria-label={`${t("mock.flag")} (F)`} aria-pressed={session.flags.has(current)} disabled={examLocked} onclick={(e) => handleToggleFlag(e.currentTarget)}><Icon name="pin" size={14} /> <span class="lv-kbd sm">F</span></button>
       <button class="lv-btn sm lv-flag-btn" class:acc={scratchpadOpen} title={t("scratchpad.tip")} aria-label={t("scratchpad.tip")} aria-pressed={scratchpadOpen} disabled={examLocked} onclick={() => scratchpadOpen = !scratchpadOpen}><Icon name="pencil" size={13} /></button>
       <button class="lv-btn sm" class:acc={isFullscreen} title={isFullscreen ? t("mock.exitFullscreen") : t("mock.fullscreen")} aria-label={isFullscreen ? t("mock.exitFullscreen") : t("mock.fullscreen")} disabled={examLocked} onclick={(e) => void toggleExamFullscreen(e.currentTarget)}><Icon name={isFullscreen ? "close" : "expand"} size={14} /></button>
-      <button class="lv-btn lv-btn--primary sm" disabled={examLocked || handInConfirming} aria-busy={submitting || handInConfirming} onclick={() => finishExam(false)}>{submitting ? t("mock.savingScore", "正在保存成绩…") : handInConfirming ? t("mock.confirmingHandIn", "等待交卷确认…") : t("mock.handIn")}</button>
+      <button class="lv-btn lv-btn--primary sm lv-mock-handin-btn" disabled={examLocked || handInConfirming} aria-busy={submitting || handInConfirming} onclick={() => finishExam(false)}>{submitting ? t("mock.savingScore", "正在保存成绩…") : handInConfirming ? t("mock.confirmingHandIn", "等待交卷确认…") : t("mock.handIn")}</button>
     </div>
     {#if submitError}
       <div class="lv-error" role="alert" style="margin:8px 0">
@@ -3106,6 +3117,13 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         </div>
       </div>
     {/if}
+  {:else if view === "report" && !score}
+    <div class="lv-empty" role="status" style="padding:48px 16px;text-align:center">
+      <div class="lv-empty-icon"><Icon name="chart" size={24} /></div>
+      <b>{t("mock.scoreNotReady", "成绩单尚未结算")}</b>
+      <p class="lv-muted">{t("mock.scoreNotReadyDesc", "请在考场作答后点击交卷生成成绩单。")}</p>
+      <button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button>
+    </div>
   {:else if view === "report" && score}
     <!-- ===== S7 成绩单 ===== -->
     <div class="lv-row">
@@ -3543,6 +3561,13 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       </div>
     {/if}
     {#if scoreWriteError}<div class="lv-error" role="alert">{scoreWriteError}</div>{/if}
+  {:else}
+    <div class="lv-empty" role="status" style="padding:48px 16px;text-align:center">
+      <div class="lv-empty-icon"><Icon name="clock" size={26} /></div>
+      <b>{t("mock.emptyView", "考场视图暂不可用")}</b>
+      <p class="lv-muted">{t("mock.emptyViewDesc", "请点击下方按钮返回考场配置。")}</p>
+      <button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button>
+    </div>
   {/if}
 </div>
   </div>
@@ -3647,15 +3672,30 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       grid-column: 1 / -1;
       min-width: 0;
     }
+    .lv-pad.lv-pad--mock-exam {
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    }
     .lv-mock-exam-head {
-      flex-wrap: nowrap;
-      gap: 4px;
-      overflow-x: auto;
-      scrollbar-width: none;
+      flex-wrap: wrap;
+      row-gap: 6px;
+      column-gap: 4px;
+      overflow: visible;
       margin: 0 0 8px;
     }
-    .lv-mock-exam-head::-webkit-scrollbar {
-      display: none;
+    .lv-mock-exam-head > .lv-chip:first-child {
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lv-mock-exam-head > .fn__flex-1 {
+      flex: 1 1 100%;
+      height: 0;
+      margin: 0;
+      padding: 0;
+    }
+    .lv-mock-exam-head .lv-mock-handin-btn {
+      margin-left: auto;
     }
     .lv-mock-exam-head .lv-btn.sm {
       min-height: 36px;
@@ -3672,6 +3712,9 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     }
     .lv-mock-exam-head .lv-kbd {
       display: none;
+    }
+    :global(.lv-exam-tab.lv-keyboard-open) .lv-mock-floating-pills {
+      display: none !important;
     }
     .lv-mock-floating-pills {
       right: 10px !important;

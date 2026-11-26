@@ -1435,6 +1435,8 @@ input[type="range"] {
   gap: var(--lv-space-2);
   color: var(--lv-text);
   font-size: var(--lv-font-size-body-compact);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* —— 共用原语（上收自三 Tab 的逐字重复定义；改一处三处生效） —— */

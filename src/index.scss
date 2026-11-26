@@ -214,8 +214,17 @@
   }
 
   .lv-exam-tab > .block__icons.lv-focus-toolbar {
-    min-height: 38px;
-    height: 38px;
+    min-height: 46px;
+    height: 46px;
+  }
+
+  .lv-exam-tab > .block__icons.lv-focus-toolbar .lv-focus-brand {
+    display: none;
+  }
+
+  .lv-exam-tab > .block__icons :is(.lv-chip, .lv-save-status) {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .lv-pad {
