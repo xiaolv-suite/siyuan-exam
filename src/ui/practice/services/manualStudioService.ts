@@ -383,6 +383,7 @@ export interface BlankManualFormState {
   studyPhonetic: string;
   status: QuestionLifecycleStatus;
   family?: Question["family"];
+  sourceBlockId?: string;
 }
 
 /**
@@ -414,6 +415,7 @@ export function createBlankManualFormState(): BlankManualFormState {
     studyPhonetic: "",
     status: "published",
     family: undefined,
+    sourceBlockId: "",
   };
 }
 
@@ -427,6 +429,7 @@ export function createManualDraftSnapshot(state: Partial<BlankManualFormState>):
     options: [...(state.options ?? [])],
     answer: state.answer ?? "",
     analysis: state.analysis ?? "",
+    expansion: state.expansion ?? "",
     kp: state.kp ?? "",
     secondaryKps: state.secondaryKps ?? "",
     prerequisites: state.prerequisites ?? "",
@@ -444,6 +447,7 @@ export function createManualDraftSnapshot(state: Partial<BlankManualFormState>):
     studyLang: state.studyLang ?? "zh-CN",
     studyPhonetic: state.studyPhonetic ?? "",
     status: state.status ?? "published",
+    ...(state.sourceBlockId ? { sourceBlockId: state.sourceBlockId } : {}),
     ...(state.family ? { family: state.family } : {}),
   };
 }

@@ -2168,7 +2168,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       {:else if activeBankName}
         <span class="lv-chip sm">{activeBankName}</span>
       {/if}
-      <button class="lv-btn sm lv-btn--ghost" onclick={() => { plugin.openPractice?.(); }} title={t("mock2.openBankHub", "打开题库画廊管理")} aria-label="打开题库画廊管理">
+      <button class="lv-btn sm lv-btn--ghost" onclick={() => { openPracticeView(plugin, "banks"); }} title={t("mock2.openBankHub", "打开题库画廊管理")} aria-label="打开题库画廊管理">
         <Icon name="folder" size={13} /> <span class="lv-topbar-btn-label">{t("bank.hubTitle", "题库管理")}</span>
       </button>
     </div>

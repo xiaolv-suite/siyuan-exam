@@ -85,6 +85,7 @@
     ontracebackBlock?: (blockId: string, rootId?: string) => void;
     ondiagnosePrereqs?: (q: Question) => void;
     oneditReflection?: (qid: string) => void;
+    onvariantPromoted?: (res: { seedQid: string; nextStage: string; streak: number; isMastered: boolean }) => void;
     reflections?: Record<string, { text: string; at: number }>;
     lastSavedWrongbookDoc?: { docId: string; title: string } | null;
   }
@@ -154,6 +155,7 @@
     ontracebackBlock,
     ondiagnosePrereqs,
     oneditReflection,
+    onvariantPromoted,
     reflections = {},
     lastSavedWrongbookDoc = null,
     activeBankId = "",
@@ -1104,6 +1106,7 @@
     {app}
     onclose={() => (variantModalOpen = false)}
     onpromoted={(res) => {
+      onvariantPromoted?.(res);
       showExamNotice(
         res.isMastered
           ? `🏆 变式连续攻坚通过！该错题已晋级【🟢 已掌握】，正式出库！`

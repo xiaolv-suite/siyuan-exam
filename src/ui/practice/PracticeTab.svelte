@@ -1609,16 +1609,17 @@ import { confirmDialogSync } from "@/libs/dialog";
           // 45-06：恢复未提交的录题草稿（切视图/重载不丢输入）
           try {
             const d = await loadManualDraftAux(app);
-            if (d?.stem?.trim()) {
+            if (d?.stem?.trim() || d?.expansion?.trim()) {
               mType = (d.type as typeof mType) ?? "single";
-              mStem = d.stem; mOptions = d.options?.length ? d.options : ["", ""];
-              mAnswer = d.answer ?? ""; mAnalysis = d.analysis ?? "";
+              mStem = d.stem ?? ""; mOptions = d.options?.length ? d.options : ["", ""];
+              mAnswer = d.answer ?? ""; mAnalysis = d.analysis ?? ""; mExpansion = d.expansion ?? "";
               mKp = d.kp ?? ""; mSecondaryKps = d.secondaryKps ?? ""; mPrerequisites = d.prerequisites ?? ""; mSource = d.source ?? ""; mGroup = d.group ?? "";
               mSpecOpen = d.specOpen ?? false; mSpecUnit = d.specUnit ?? ""; mSpecAbsTol = d.specAbsTol ?? ""; mSpecRelPct = d.specRelPct ?? ""; mSpecAltUnits = d.specAltUnits ?? "";
               mSpecOrderIndependent = d.orderIndependent ?? false;
               mRubricOpen = d.rubricOpen ?? false; mRubricText = d.rubricText ?? "";
               mStudyLang = d.studyLang ?? "zh-CN"; mStudyPhonetic = d.studyPhonetic ?? "";
               mStatus = d.status ?? "published"; mFamily = d.family;
+              mSourceBlockId = d.sourceBlockId ?? "";
               draftRestored = true;
             }
           } catch { /* 草稿读取失败静默 */ }
@@ -4426,14 +4427,15 @@ import { confirmDialogSync } from "@/libs/dialog";
       // 读取全部草稿字段建立依赖；防抖 800ms 落盘（切视图/崩溃后可恢复）
       const snap = createManualDraftSnapshot({
         type: mType, stem: mStem, options: mOptions, answer: mAnswer,
-        analysis: mAnalysis, kp: mKp, secondaryKps: mSecondaryKps, prerequisites: mPrerequisites, source: mSource, group: mGroup,
+        analysis: mAnalysis, expansion: mExpansion, kp: mKp, secondaryKps: mSecondaryKps, prerequisites: mPrerequisites, source: mSource, group: mGroup,
         specOpen: mSpecOpen, specUnit: mSpecUnit, specAbsTol: mSpecAbsTol, specRelPct: mSpecRelPct, specAltUnits: mSpecAltUnits,
         orderIndependent: mSpecOrderIndependent,
         rubricOpen: mRubricOpen, rubricText: mRubricText,
         studyLang: mStudyLang, studyPhonetic: mStudyPhonetic, status: mStatus, family: mFamily,
+        sourceBlockId: mSourceBlockId,
       });
       if (draftTimer) clearTimeout(draftTimer);
-      if (!snap.stem.trim() && !snap.answer.trim() && !snap.analysis.trim()) return; // 空草稿不写
+      if (!snap.stem.trim() && !snap.answer.trim() && !snap.analysis.trim() && !snap.expansion.trim()) return; // 空草稿不写
       draftTimer = setTimeout(() => {
         void saveManualDraftAux(app, snap);
       }, 800);
@@ -6875,6 +6877,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       bind:wbDocFilter
       bind:wbSortMode
       ontracebackBlock={tracebackBlock}
+      onvariantPromoted={() => { dataRev++; }}
       {filteredWrongQueue}
       {shownWrongQueue}
       {wbQueueHasMore}

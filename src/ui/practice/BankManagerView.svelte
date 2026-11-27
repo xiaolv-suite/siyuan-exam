@@ -87,6 +87,7 @@
   let renameInputName = $state("");
   let categoryPickerBankId = $state("");
   let openMoreId = $state("");
+  let fixedMenuStyle = $state("");
   let revealedCodeId = $state("");
   let busyBankId = $state("");
 
@@ -123,11 +124,18 @@
     const onWinClick = () => {
       openMoreId = "";
     };
+    const onWinScrollOrResize = () => {
+      if (viewMode === "list") openMoreId = "";
+    };
     window.addEventListener("keydown", onWinKey, true);
     window.addEventListener("click", onWinClick);
+    window.addEventListener("scroll", onWinScrollOrResize, true);
+    window.addEventListener("resize", onWinScrollOrResize);
     return () => {
       window.removeEventListener("keydown", onWinKey, true);
       window.removeEventListener("click", onWinClick);
+      window.removeEventListener("scroll", onWinScrollOrResize, true);
+      window.removeEventListener("resize", onWinScrollOrResize);
     };
   });
 
@@ -252,7 +260,29 @@
 
   function toggleMore(id: string, ev: MouseEvent) {
     ev.stopPropagation();
-    openMoreId = openMoreId === id ? "" : id;
+    if (openMoreId === id) {
+      openMoreId = "";
+      fixedMenuStyle = "";
+      return;
+    }
+    const trigger = ev.currentTarget as HTMLElement | null;
+    if (trigger && typeof window !== "undefined") {
+      const rect = trigger.getBoundingClientRect();
+      const menuWidth = 216;
+      const estMenuHeight = 256;
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 720;
+      const spaceBelow = vh - rect.bottom - 8;
+      const openUp = spaceBelow < estMenuHeight && rect.top > spaceBelow;
+      const left = Math.max(8, Math.min(rect.right - menuWidth, vw - menuWidth - 8));
+      const verticalPos = openUp
+        ? `bottom:${Math.max(8, Math.round(vh - rect.top + 4))}px;top:auto;`
+        : `top:${Math.min(Math.round(rect.bottom + 4), Math.max(8, vh - 120))}px;bottom:auto;`;
+      fixedMenuStyle = `position:fixed;left:${Math.round(left)}px;right:auto;${verticalPos}min-width:${menuWidth}px;max-height:calc(100vh - 24px);overflow-y:auto;z-index:1200;`;
+    } else {
+      fixedMenuStyle = "";
+    }
+    openMoreId = id;
   }
 
   function revealCode(b: BankInfo) {
@@ -522,7 +552,7 @@
     </section>
   {:else if viewMode === "grid"}
     <div class="lv-bm-grid" role="region" aria-label="题库卡片网格">
-      {#each filteredBanks as b, idx (b.id)}
+      {#each filteredBanks as b (b.id)}
         {@const metrics = bankMetrics[b.id]}
         {@const isCurrent = b.id === activeBankId}
         {@const isPinned = pinnedSet.has(b.id)}
@@ -657,8 +687,8 @@
                 {#if openMoreId === b.id}
                   <!-- svelte-ignore a11y_click_events_have_key_events -->
                   <div
-                    class="lv-bm-more-menu"
-                    class:is-up={filteredBanks.length >= 3 && idx >= filteredBanks.length - 2}
+                    class="lv-bm-more-menu lv-bm-more-menu--fixed"
+                    style={fixedMenuStyle}
                     role="menu"
                     tabindex="-1"
                     onclick={(e) => e.stopPropagation()}
@@ -731,7 +761,7 @@
           <span>操作</span>
         </div>
 
-        {#each filteredBanks as b, idx (b.id)}
+        {#each filteredBanks as b (b.id)}
           {@const metrics = bankMetrics[b.id]}
           {@const isCurrent = b.id === activeBankId}
           {@const isPinned = pinnedSet.has(b.id)}
@@ -829,8 +859,8 @@
                 {#if openMoreId === b.id}
                   <!-- svelte-ignore a11y_click_events_have_key_events -->
                   <div
-                    class="lv-bm-more-menu"
-                    class:is-up={filteredBanks.length >= 3 && idx >= filteredBanks.length - 2}
+                    class="lv-bm-more-menu lv-bm-more-menu--fixed"
+                    style={fixedMenuStyle}
                     role="menu"
                     tabindex="-1"
                     onclick={(e) => e.stopPropagation()}
@@ -1539,6 +1569,11 @@
   .lv-bm-more-menu.is-up {
     top: auto;
     bottom: calc(100% + 4px);
+  }
+
+  .lv-bm-more-menu--fixed {
+    position: fixed;
+    z-index: 1200;
   }
 
   .lv-bm-more-item {

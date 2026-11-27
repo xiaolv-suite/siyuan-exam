@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import type { Question } from "@/core/types";
   import Icon from "../shared/Icon.svelte";
@@ -85,35 +86,46 @@
   let newSourceUrl = $state("");
   let loadingCatalog = $state(false);
   let catalogError = $state<string | null>(null);
+  let studioInitialized = false;
+  let catalogRequestSeq = 0;
 
   $effect(() => {
-    customSources = loadMarketplaceSources(readLocal);
-    try {
-      const rawCart = readLocal(CART_STORAGE_KEY);
-      if (rawCart) {
-        const parsed = JSON.parse(rawCart);
-        if (Array.isArray(parsed)) cartItems = parsed;
+    if (studioInitialized) return;
+    studioInitialized = true;
+    untrack(() => {
+      customSources = loadMarketplaceSources(readLocal);
+      try {
+        const rawCart = readLocal(CART_STORAGE_KEY);
+        if (rawCart) {
+          const parsed = JSON.parse(rawCart);
+          if (Array.isArray(parsed)) cartItems = parsed;
+        }
+      } catch {
+        // 容错忽略
       }
-    } catch {
-      // 容错忽略
-    }
-    localBanks = app ? app.listBanks() : [];
-    void refreshCatalog(currentSourceUrl);
+      localBanks = app ? app.listBanks() : [];
+      void refreshCatalog(currentSourceUrl);
+    });
   });
 
   async function refreshCatalog(url: string) {
+    const reqId = ++catalogRequestSeq;
     loadingCatalog = true;
     catalogError = null;
     try {
       const res = await fetchMarketplaceCatalog(url);
+      if (reqId !== catalogRequestSeq) return;
       catalog = res.catalog;
       if (res.error) {
         catalogError = res.error;
       }
     } catch (e) {
+      if (reqId !== catalogRequestSeq) return;
       catalogError = String(e instanceof Error ? e.message : e);
     } finally {
-      loadingCatalog = false;
+      if (reqId === catalogRequestSeq) {
+        loadingCatalog = false;
+      }
     }
   }
 

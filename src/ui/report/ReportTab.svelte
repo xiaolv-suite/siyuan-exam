@@ -693,15 +693,26 @@
           return await app.listOpenActions().catch(() => [] as typeof openActionList);
         })();
 
+        const fetchBankQuestionsBounded = async (items: typeof bankOptions, concurrency = 4) => {
+          const out: Array<{ bankId: string; questions: Question[] }> = new Array(items.length);
+          let cursor = 0;
+          const workerCount = Math.max(1, Math.min(concurrency, items.length));
+          const runWorker = async () => {
+            while (cursor < items.length) {
+              const i = cursor++;
+              const b = items[i];
+              const qs = await app.listQuestions(b.id).catch(() => [] as Question[]);
+              out[i] = { bankId: b.id, questions: qs };
+            }
+          };
+          await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+          return out;
+        };
+
         const [actions, mocks, bankQuestionLists] = await Promise.all([
           actionsTask,
           app.listMockResults().catch(() => [] as typeof mockHistory),
-          Promise.all(
-            bankOptions.map(async (b) => {
-              const qs = await app.listQuestions(b.id).catch(() => [] as Question[]);
-              return { bankId: b.id, questions: qs };
-            }),
-          ),
+          fetchBankQuestionsBounded(bankOptions, 4),
         ]);
 
         openActionList = actions;
@@ -1112,7 +1123,10 @@
     }
 </script>
 
-<svelte:window onclick={(e) => { if (reportMoreOpen && reportMoreRoot && !reportMoreRoot.contains(e.target as Node)) reportMoreOpen = false; }} />
+<svelte:window
+  onclick={(e) => { if (reportMoreOpen && reportMoreRoot && !reportMoreRoot.contains(e.target as Node)) reportMoreOpen = false; }}
+  onkeydown={(e) => { if (reportMoreOpen && e.key === "Escape") { e.stopPropagation(); reportMoreOpen = false; } }}
+/>
 
 <div class="fn__flex-1 lv-exam-tab" bind:this={tabRoot}>
   <div class="block__icons">

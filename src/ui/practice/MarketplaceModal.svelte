@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import Icon from "../shared/Icon.svelte";
   import {
@@ -54,27 +55,39 @@
   let newSourceUrl = $state("");
   let loadingCatalog = $state(false);
   let catalogError = $state<string | null>(null);
+  let wasOpen = false;
+  let catalogRequestSeq = 0;
 
   $effect(() => {
-    if (open) {
-      customSources = loadMarketplaceSources(readLocal);
-      void refreshCatalog(currentSourceUrl);
+    if (open && !wasOpen) {
+      wasOpen = true;
+      untrack(() => {
+        customSources = loadMarketplaceSources(readLocal);
+        void refreshCatalog(currentSourceUrl);
+      });
+    } else if (!open && wasOpen) {
+      wasOpen = false;
     }
   });
 
   async function refreshCatalog(url: string) {
+    const reqId = ++catalogRequestSeq;
     loadingCatalog = true;
     catalogError = null;
     try {
       const res = await fetchMarketplaceCatalog(url);
+      if (reqId !== catalogRequestSeq) return;
       catalog = res.catalog;
       if (res.error) {
         catalogError = res.error;
       }
     } catch (e) {
+      if (reqId !== catalogRequestSeq) return;
       catalogError = String(e instanceof Error ? e.message : e);
     } finally {
-      loadingCatalog = false;
+      if (reqId === catalogRequestSeq) {
+        loadingCatalog = false;
+      }
     }
   }
 
