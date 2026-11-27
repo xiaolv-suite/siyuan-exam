@@ -66,13 +66,30 @@ export function parseSingleClozeSentence(
   }
 
   if (modes.includes("bracket")) {
+    // 保护代码块、LaTeX 公式（$$...$$ / \[...\] / $...$ / \(...\)）与 Markdown 图片，防止把 $f(x)=(x+1)^2$ 误挖空
+    const spans: string[] = [];
+    const tokenOf = (raw: string) => {
+      const idx = spans.length;
+      spans.push(raw);
+      return `@@CLOZEMASK_${idx}@@`;
+    };
+    let masked = processed;
+    masked = masked.replace(/```[\s\S]*?```/g, tokenOf);
+    masked = masked.replace(/`[^`\n\r]+?`/g, tokenOf);
+    masked = masked.replace(/\$\$[\s\S]*?\$\$/g, tokenOf);
+    masked = masked.replace(/\\\[[\s\S]*?\\\]/g, tokenOf);
+    masked = masked.replace(/!\[[^\]]*\]\([^)]*\)/g, tokenOf);
+    masked = masked.replace(/(?<!\\)\$[^$\n\r]+?\$/g, tokenOf);
+    masked = masked.replace(/\\\([^\n\r]+?\\\)/g, tokenOf);
+
     const bracketRegex = /[（(]([^）)\n\r]{1,40})[）)]/g;
-    processed = processed.replace(bracketRegex, (_match, ans) => {
+    masked = masked.replace(bracketRegex, (_match, ans) => {
       const cleanAns = String(ans ?? "").trim();
       if (!cleanAns) return _match;
       answers.push(cleanAns);
       return placeholder;
     });
+    processed = masked.replace(/@@CLOZEMASK_(\d+)@@/g, (_m, i: string) => spans[Number(i)] ?? _m);
   }
 
   if (answers.length === 0) return null;
