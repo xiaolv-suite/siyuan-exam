@@ -1024,8 +1024,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       }
     }
 
-    let mockPrintFormat = $state<"exam" | "answer" | "lecture" | "homework">("exam");
-    let reportPrintFormat = $state<"answer" | "lecture" | "exam" | "homework">("answer");
+    let mockPrintFormat = $state<"exam" | "card" | "answer" | "lecture" | "homework" | "interactive">("exam");
+    let reportPrintFormat = $state<"answer" | "card" | "lecture" | "exam" | "homework" | "interactive">("answer");
     let mockAssembleOpen = $state(false);
     let mockAssembleQuestions = $state<Question[]>([]);
 
@@ -1038,14 +1038,22 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       mockAssembleOpen = true;
     }
 
-    async function printMockByFormat(format: "exam" | "answer" | "lecture" | "homework" | "interactive") {
+    async function printMockByFormat(format: "exam" | "card" | "answer" | "lecture" | "homework" | "interactive") {
       if (printBusy || !activeBankId || !questions.length) return;
       printBusy = true;
       const title = bp.name || "全真模拟试卷";
       try {
         let html: string;
         let suffix: string;
-        if (format === "interactive") {
+        if (format === "card") {
+          if (typeof app.buildStandardAnswerCard === "function") {
+            html = await app.buildStandardAnswerCard(title, activeBankId);
+          } else {
+            const { buildStandardAnswerCardPro } = await import("../../core/printPro");
+            html = buildStandardAnswerCardPro(title, questions, { paperSize: "A4", columns: "single" });
+          }
+          suffix = "标准答题卡";
+        } else if (format === "interactive") {
           const { buildInteractiveReviewSheetPro } = await import("../../core/printPro");
           html = buildInteractiveReviewSheetPro(title, questions);
           suffix = "交互式讲题自测卷";
@@ -3554,6 +3562,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       <button class="lv-btn lv-btn--ghost sm" onclick={exportScoreMd} disabled={scoreExportBusy}><Icon name="table" size={13} /> {scoreExportBusy ? "…" : t("mock.exportScore")}</button>
       <select class="lv-select sm" bind:value={reportPrintFormat} disabled={printBusy} aria-label="选择考后打印版式">
         <option value="answer">独立答案册</option>
+        <option value="card">🗂️ 标准答题卡</option>
         <option value="lecture">授课讲义卷</option>
         <option value="exam">标准测试卷</option>
         <option value="homework">留白作业单</option>

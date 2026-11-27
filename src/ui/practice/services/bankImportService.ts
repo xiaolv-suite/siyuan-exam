@@ -38,13 +38,22 @@ export async function exportBankPackageZip(
   if (!activeBankId) return;
   try {
     const { zipPath, filename } = await app.exportBankSyZip(activeBankId);
+    if (!zipPath?.trim()) {
+      throw new Error("导出响应缺少有效下载路径");
+    }
+    const resolvedHref = /^https?:|^blob:|^data:/i.test(zipPath)
+      ? zipPath
+      : (() => {
+          const normalized = zipPath.startsWith("/") ? zipPath : `/${zipPath}`;
+          return typeof window !== "undefined" ? `${window.location.origin}${normalized}` : normalized;
+        })();
     if (typeof document !== "undefined") {
       const a = document.createElement("a");
-      a.href = typeof window !== "undefined" ? `${window.location.origin}${zipPath}` : zipPath;
-      a.download = filename;
+      a.href = resolvedHref;
+      a.download = filename || "bank.sy.zip";
       a.click();
     }
-    showMessage(t("share.exportDone") + filename, 4000, "info");
+    showMessage(t("share.exportDone") + (filename || "bank.sy.zip"), 4000, "info");
   } catch (e) {
     showMessage(offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e), 4200, "error");
   }

@@ -31,6 +31,7 @@ import {
   registerLaunchpad,
   registerCommands,
   registerProtyleSlash,
+  unregisterProtyleSlash,
 } from "./bootstrap/commandRegistrars";
 import { setupPluginSettings } from "./bootstrap/settingsSetup";
 import { MobileDialogController } from "./bootstrap/mobileDialogController";
@@ -170,6 +171,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     }
     registerCommands(this);
     registerProtyleSlash(this);
+    this.disposer.add(() => unregisterProtyleSlash(this));
 
     const onBlockIcon = (d: any) => handleBlockIconClick(this, d?.detail);
     const onImgMenu = (d: any) => handleImageMenu(this, d?.detail);

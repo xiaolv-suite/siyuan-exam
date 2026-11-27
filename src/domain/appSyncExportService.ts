@@ -30,6 +30,21 @@ export class AppSyncExportService {
     return buildCompactAnswerSheetPro(title, questions, options);
   }
 
+  async buildStandardAnswerCard(
+    title: string,
+    bankId?: string,
+    options?: import("../core/printPro").PrintProOptions,
+  ): Promise<string> {
+    const targetBank = bankId ?? this.app.listBanks()[0]?.id;
+    const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
+    const { buildStandardAnswerCardPro } = await import("../core/printPro");
+    return buildStandardAnswerCardPro(title, questions, {
+      paperSize: "A4",
+      columns: "single",
+      ...options,
+    });
+  }
+
   async buildTeacherLectureSheet(
     title: string,
     bankId?: string,
