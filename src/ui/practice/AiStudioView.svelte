@@ -4,7 +4,11 @@
   import type { Question } from "../../core/types";
   import type { BankInfo } from "../../app";
   import type { GleanClip } from "@/core/gleanBridge";
+  import { PROMPT_PRESETS } from "@/ai/gen";
   import StudioSubNav from "./StudioSubNav.svelte";
+
+  const AI_GEN_TYPES: Question["type"][] = ["single", "multiple", "judge", "fill", "short"];
+  const AI_PRESET_KEYS = Object.keys(PROMPT_PRESETS) as Array<keyof typeof PROMPT_PRESETS>;
 
   interface Props {
     hasBank: boolean;
@@ -23,6 +27,7 @@
     gleanPendingDone: GleanClip[];
     gleanDoneBusy: boolean;
     gleanDoneNote: string;
+    aiTypes?: Question["type"][];
     aiCount: number;
     aiDifficulty: "easy" | "medium" | "hard" | "mixed";
     aiPreset: string;
@@ -80,6 +85,7 @@
     gleanPendingDone,
     gleanDoneBusy,
     gleanDoneNote,
+    aiTypes = $bindable(["single", "multiple", "judge", "fill", "short"]),
     aiCount = $bindable(),
     aiDifficulty = $bindable(),
     aiPreset = $bindable(),
@@ -209,10 +215,31 @@
         </div>
       </div>
       <div class="lv-row" style="margin:4px 0;gap:var(--lv-space-3);flex-wrap:wrap">
+        <div class="lv-session-dock" role="group" aria-label={t("manual.type", "题型")}>
+          <span class="lv-chip" style="color:var(--lv-text-3);cursor:default">{t("manual.type", "题型")}</span>
+          {#each AI_GEN_TYPES as qt (qt)}
+            {@const active = aiTypes.includes(qt)}
+            <button
+              type="button"
+              class="lv-chip"
+              class:acc={active}
+              aria-pressed={active}
+              onclick={() => {
+                if (active) {
+                  if (aiTypes.length > 1) aiTypes = aiTypes.filter((x) => x !== qt);
+                } else {
+                  aiTypes = [...aiTypes, qt];
+                }
+              }}
+            >{t("qtype." + qt)}</button>
+          {/each}
+        </div>
+      </div>
+      <div class="lv-row" style="margin:4px 0;gap:var(--lv-space-3);flex-wrap:wrap">
         <div class="lv-session-dock" role="group" aria-label={t("ai.preset")}>
           <span class="lv-chip" style="color:var(--lv-text-3);cursor:default">{t("ai.preset")}</span>
-          {#each ["default", "medical", "legal", "exam_cn"] as p, _i (_i)}
-            <button type="button" class="lv-chip" class:acc={aiPreset === p} aria-pressed={aiPreset === p} onclick={() => (aiPreset = p)}>{t("ai.preset." + p)}</button>
+          {#each AI_PRESET_KEYS as p (p)}
+            <button type="button" class="lv-chip" class:acc={aiPreset === p} aria-pressed={aiPreset === p} onclick={() => (aiPreset = p)}>{t("ai.preset." + p, PROMPT_PRESETS[p].label)}</button>
           {/each}
         </div>
         <div class="lv-session-dock" role="group" aria-label={t("ai.quality")}>
