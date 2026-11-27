@@ -96,6 +96,38 @@ export async function processOcrImageUpload(
   }
 }
 
+/** 上传图片资产并返回可直接嵌入题干/选项/解析的 Markdown 配图语法 */
+export async function uploadManualAssetImage(
+  app: any,
+  file: File | Blob,
+): Promise<{ success: boolean; assetPath?: string; markdown?: string; message: string }> {
+  if (!app || !file) {
+    return { success: false, message: "参数错误，无法上传配图" };
+  }
+  if (!app.kernelOnline || typeof app?.bridge?.uploadAsset !== "function") {
+    return { success: false, message: "思源内核未连接，暂无法上传配图资产" };
+  }
+  try {
+    const ext = (file.type && file.type.split("/")[1]?.replace("jpeg", "jpg")) || "png";
+    const fileName = (file as File).name && (file as File).name !== "image.png"
+      ? (file as File).name
+      : `manual-fig-${Date.now()}.${ext}`;
+    const assetPath = await app.bridge.uploadAsset(file, fileName);
+    const markdown = `![配图](${assetPath})`;
+    return {
+      success: true,
+      assetPath,
+      markdown,
+      message: `已直接插入配图 ${assetPath}`,
+    };
+  } catch (e) {
+    return {
+      success: false,
+      message: `配图上传失败：${String(e instanceof Error ? e.message : e)}`,
+    };
+  }
+}
+
 /** 从剪贴板事件中提取图片文件对象 */
 export function findImageInClipboard(e: ClipboardEvent): File | null {
   const items = e.clipboardData?.items;

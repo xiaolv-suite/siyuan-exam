@@ -45,6 +45,10 @@
     ocrModalOpen: boolean;
     ocrInputText: string;
     ocrUploadBusy: boolean;
+    manualImageBusy?: boolean;
+    lastPastedManualImage?: { file: File | Blob; assetPath: string } | null;
+    onrunOcrOnLastImage?: () => void;
+    ondismissLastImage?: () => void;
     t: (k: string, fb?: string) => string;
     sanitizeRichHtml: (s: string) => string;
     renderMathInText: (s: string) => string;
@@ -105,6 +109,10 @@
     ocrModalOpen = $bindable(),
     ocrInputText = $bindable(),
     ocrUploadBusy,
+    manualImageBusy = false,
+    lastPastedManualImage = null,
+    onrunOcrOnLastImage = () => {},
+    ondismissLastImage = () => {},
     t,
     sanitizeRichHtml,
     renderMathInText,
@@ -284,6 +292,27 @@
     if (nearDupeMatched.answer && !mAnswer) mAnswer = nearDupeMatched.answer;
   }
 
+  function renderPreviewWithImages(raw: string): string {
+    if (!raw) return "";
+    const parts: string[] = [];
+    let last = 0;
+    const imgRe = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
+    let m: RegExpExecArray | null;
+    while ((m = imgRe.exec(raw)) !== null) {
+      if (m.index > last) {
+        parts.push(renderMathAndDiagramsInText(raw.slice(last, m.index), renderMathInText, renderMathDiagramsInText));
+      }
+      const alt = m[1].replace(/"/g, "&quot;");
+      const src = m[2].replace(/"/g, "&quot;");
+      parts.push(`<img src="${src}" alt="${alt || "配图"}" style="max-width:100%;max-height:220px;border-radius:6px;margin:4px 0;display:block" />`);
+      last = m.index + m[0].length;
+    }
+    if (last < raw.length) {
+      parts.push(renderMathAndDiagramsInText(raw.slice(last), renderMathInText, renderMathDiagramsInText));
+    }
+    return sanitizeRichHtml(parts.join(""));
+  }
+
   // 选项整段秒拆
   let quickSplitOpen = $state(false);
   let quickSplitInput = $state("");
@@ -315,6 +344,7 @@
     <button class="lv-btn lv-btn--ghost lv-mobile-back" onclick={onback} style="display:inline-flex;align-items:center;gap:4px"><Icon name="chev-left" size={13} /> {t("mode.practice")}</button>
     <span class="lv-chip">{t("manual.title")}</span>
     <button class="lv-btn sm lv-btn--primary" onclick={onopenOcrModal} title="粘贴整段试题文本或试卷图片，一键智能拆分填入所有字段"><Icon name="sparkles" size={13} /> ⚡ 智能粘贴拆单</button>
+    <button type="button" class="lv-btn sm" onclick={() => { ocrModalOpen = true; }} disabled={ocrUploadBusy} title="上传或粘贴题目图片执行识图转文字 (OCR)"><Icon name="camera" size={13} /> 识图转文字 (OCR)</button>
     <button class="lv-btn sm" onclick={onnormalizeFormulas} title="清洗题干与选项中公式的空格与语法"><Icon name="sparkles" size={13} /> {t("manual.formulaNormalize")}</button>
     <select class="lv-select" style="max-width:135px" aria-label="插入数学图表" onchange={(e) => {
       const val = (e.target as HTMLSelectElement).value;
@@ -543,6 +573,21 @@
           {/if}
         </div>
         <textarea id="lv-manual-stem" class="lv-input lv-textarea" style="min-height:90px;resize:vertical!important;width:100%" bind:value={mStem} oninput={onclearManualValidation} placeholder={t("manual.stemPlaceholder")} data-manual-field="stem" aria-invalid={manualErrorField === "stem" ? "true" : undefined} aria-describedby={manualErrorField === "stem" ? "manual-validation-error" : undefined}></textarea>
+        {#if manualImageBusy}
+          <div class="lv-chip sm" style="margin-top:4px">正在上传粘贴的配图到思源资产库…</div>
+        {:else if lastPastedManualImage}
+          <div class="lv-row" style="margin:6px 0 0;padding:6px 10px;background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-2);align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span style="font-size:12px;color:var(--lv-text);display:inline-flex;align-items:center;gap:5px">
+              <Icon name="check" size={12} /> 已插入图文混排配图 <code>{lastPastedManualImage.assetPath}</code>
+            </span>
+            <div class="lv-row" style="margin:0;gap:6px">
+              <button type="button" class="lv-btn sm" disabled={ocrUploadBusy} onclick={onrunOcrOnLastImage} title="若剪贴板是整道试题截图，可点此转为文字填入表单">
+                <Icon name="camera" size={12} /> 识图转文字 (OCR)
+              </button>
+              <button type="button" class="lv-btn sm lv-btn--ghost" onclick={ondismissLastImage} aria-label="关闭提示"><Icon name="close" size={11} /></button>
+            </div>
+          </div>
+        {/if}
         {#if !stemLatexIssue.valid}
           <div class="lv-chip sm lv-chip--amb" style="margin-top:4px;display:inline-flex;align-items:center;gap:4px">
             <Icon name="alert-triangle" size={11} /> {stemLatexIssue.message}
@@ -698,7 +743,7 @@
       {/if}
       <div class="lv-field">
         <label class="lv-muted" for="lv-manual-analysis" style="font-weight:600;font-size:13px">{t("manual.analysis")}</label>
-        <textarea id="lv-manual-analysis" class="lv-input lv-textarea" style="min-height:80px;resize:vertical!important;width:100%" bind:value={mAnalysis} placeholder="输入破题思路、考点解析或记忆技巧（可选）"></textarea>
+        <textarea id="lv-manual-analysis" data-manual-field="analysis" class="lv-input lv-textarea" style="min-height:80px;resize:vertical!important;width:100%" bind:value={mAnalysis} placeholder="输入破题思路、考点解析或记忆技巧（支持 Ctrl+V 直接粘贴配图）"></textarea>
         {#if !analysisLatexIssue.valid}
           <div class="lv-chip sm lv-chip--amb" style="margin-top:4px;display:inline-flex;align-items:center;gap:4px">
             <Icon name="alert-triangle" size={11} /> {analysisLatexIssue.message}
@@ -842,13 +887,13 @@
       </div>
       <div class="lv-preview-face">
         <span class="lv-chip lv-chip--acc">{t("qtype." + mType)}</span>
-        <h3>{@html sanitizeRichHtml(renderMathAndDiagramsInText(mStem.trim() || t("manual.stemPlaceholder"), renderMathInText, renderMathDiagramsInText))}</h3>
+        <h3>{@html renderPreviewWithImages(mStem.trim() || t("manual.stemPlaceholder"))}</h3>
         {#if mType === "single" || mType === "multiple"}
           <div class="lv-preview-options">
             {#each mOptions as option, i (i)}
               <div class="lv-preview-option" class:selected={mAnswer.includes(String.fromCharCode(65 + i))}>
                 <span class="lv-preview-key">{String.fromCharCode(65 + i)}</span>
-                <span>{@html sanitizeRichHtml(renderMathInText(option.trim() || "待填写选项"))}</span>
+                <span>{@html renderPreviewWithImages(option.trim() || "待填写选项")}</span>
               </div>
             {/each}
           </div>
