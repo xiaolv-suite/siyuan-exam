@@ -352,4 +352,121 @@ describe("错题原块深度穿透服务 (Error Notebook Deep Traceback)", () =>
       keepCursor: false,
     });
   });
+
+  it("11. 负向回归：编辑器 .protyle-wysiwyg 内同名节点/同属性节点逐字完好零删改，仅清理 body 插件自有浮层", async () => {
+    vi.useFakeTimers();
+
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const src = fs.readFileSync(
+      path.resolve(__dirname, "../src/ui/practice/services/tracebackService.ts"),
+      "utf8",
+    );
+    expect(src).not.toMatch(/querySelectorAll\s*\(\s*["'`]\.lv-exam-trace-overlay["'`]\s*\)/);
+
+    const wysiwyg = document.createElement("div");
+    wysiwyg.className = "protyle-wysiwyg";
+    wysiwyg.setAttribute("contenteditable", "true");
+
+    const block = document.createElement("div");
+    block.setAttribute("data-node-id", "b-protected-target");
+    block.setAttribute("data-type", "NodeParagraph");
+    block.textContent = "正文原块内容";
+    block.scrollIntoView = vi.fn();
+    block.getBoundingClientRect = vi.fn(() => ({
+      left: 80,
+      top: 120,
+      width: 320,
+      height: 32,
+      right: 400,
+      bottom: 152,
+      x: 80,
+      y: 120,
+      toJSON: () => ({}),
+    }));
+
+    // 编辑器正文内存在同名类（甚至同属性）用户/笔记节点
+    const editorSameClassNode = document.createElement("span");
+    editorSameClassNode.className = "lv-exam-trace-overlay";
+    editorSameClassNode.textContent = "正文里的同名类节点";
+
+    const editorSameAttrNode = document.createElement("div");
+    editorSameAttrNode.className = "lv-exam-trace-overlay";
+    editorSameAttrNode.setAttribute("data-lv-exam-trace-overlay", "1");
+    editorSameAttrNode.textContent = "正文里的同名属性节点";
+
+    // 编辑器 .protyle-attr 内也放置同名属性节点
+    const protyleAttr = document.createElement("div");
+    protyleAttr.className = "protyle-attr";
+    const attrSameNode = document.createElement("span");
+    attrSameNode.className = "lv-exam-trace-overlay";
+    attrSameNode.setAttribute("data-lv-exam-trace-overlay", "1");
+    attrSameNode.textContent = "属性区同名节点";
+    protyleAttr.appendChild(attrSameNode);
+
+    block.appendChild(editorSameClassNode);
+    block.appendChild(editorSameAttrNode);
+    block.appendChild(protyleAttr);
+    wysiwyg.appendChild(block);
+    document.body.appendChild(wysiwyg);
+
+    // 模拟 body 直挂的非插件同名类节点（无自有标识）
+    const foreignBodyNode = document.createElement("div");
+    foreignBodyNode.className = "lv-exam-trace-overlay";
+    foreignBodyNode.textContent = "非插件自有标识节点";
+    document.body.appendChild(foreignBodyNode);
+
+    const beforeWysiwygHtml = wysiwyg.outerHTML;
+    const beforeForeignHtml = foreignBodyNode.outerHTML;
+
+    // 多次触发 highlightTracePulse()
+    highlightTracePulse("b-protected-target", 2000);
+    vi.advanceTimersByTime(50);
+
+    const ownedOverlays1 = Array.from(document.body.children).filter(
+      (el) => el.getAttribute("data-lv-exam-trace-overlay") === "1",
+    );
+    expect(ownedOverlays1).toHaveLength(1);
+    expect(ownedOverlays1[0].parentElement).toBe(document.body);
+    expect(wysiwyg.outerHTML).toBe(beforeWysiwygHtml);
+
+    // 再次触发（内部会调用 clearTracePulseOverlays）
+    highlightTracePulse("b-protected-target", 2000);
+    vi.advanceTimersByTime(50);
+
+    const ownedOverlays2 = Array.from(document.body.children).filter(
+      (el) => el.getAttribute("data-lv-exam-trace-overlay") === "1",
+    );
+    expect(ownedOverlays2).toHaveLength(1);
+    expect(wysiwyg.outerHTML).toBe(beforeWysiwygHtml);
+
+    // 超时自动清理
+    vi.advanceTimersByTime(2000);
+    const ownedOverlaysAfterTimeout = Array.from(document.body.children).filter(
+      (el) => el.getAttribute("data-lv-exam-trace-overlay") === "1",
+    );
+    expect(ownedOverlaysAfterTimeout).toHaveLength(0);
+    expect(wysiwyg.outerHTML).toBe(beforeWysiwygHtml);
+
+    // 再次触发并用 clearTracePulseOverlays() 显式清理（附带一个孤儿 body 自有浮层验证一并回收）
+    const orphanOwnedOverlay = document.createElement("div");
+    orphanOwnedOverlay.className = "lv-exam-trace-overlay";
+    orphanOwnedOverlay.setAttribute("data-lv-exam-trace-overlay", "1");
+    document.body.appendChild(orphanOwnedOverlay);
+
+    highlightTracePulse("b-protected-target", 2000);
+    vi.advanceTimersByTime(50);
+    clearTracePulseOverlays();
+
+    const ownedOverlaysAfterClear = Array.from(document.body.children).filter(
+      (el) => el.getAttribute("data-lv-exam-trace-overlay") === "1",
+    );
+    expect(ownedOverlaysAfterClear).toHaveLength(0);
+    expect(wysiwyg.outerHTML).toBe(beforeWysiwygHtml);
+    expect(wysiwyg.contains(editorSameClassNode)).toBe(true);
+    expect(wysiwyg.contains(editorSameAttrNode)).toBe(true);
+    expect(wysiwyg.contains(attrSameNode)).toBe(true);
+    expect(document.body.contains(foreignBodyNode)).toBe(true);
+    expect(foreignBodyNode.outerHTML).toBe(beforeForeignHtml);
+  });
 });

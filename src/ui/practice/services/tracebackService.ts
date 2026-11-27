@@ -23,18 +23,45 @@ export interface WrongDocOption {
   count: number;
 }
 
+const TRACE_OVERLAY_ATTR = "data-lv-exam-trace-overlay";
+const PROTECTED_EDITOR_SELECTOR = ".protyle-wysiwyg, .protyle-attr, [contenteditable='true']";
+
 let activeOverlayCleanup: (() => void) | null = null;
+let activeOverlay: HTMLElement | null = null;
+
+function isOwnedBodyOverlay(node: Element | null): node is HTMLElement {
+  if (!node || typeof document === "undefined" || !document.body) return false;
+  if (node.parentElement !== document.body) return false;
+  if (node.getAttribute(TRACE_OVERLAY_ATTR) !== "1") return false;
+  if (node.closest(PROTECTED_EDITOR_SELECTOR)) return false;
+  return true;
+}
 
 /**
  * 清除所有残留的原块溯源悬浮高亮框（Zero-Touch 脱离式挂载在 document.body）
+ * 严格限定仅清理模块持有的 activeOverlay 及 document.body 直接子元素中的插件自有浮层，
+ * 严禁全局 querySelectorAll 触碰编辑器受保护子树。
  */
 export function clearTracePulseOverlays(): void {
   if (activeOverlayCleanup) {
     activeOverlayCleanup();
     activeOverlayCleanup = null;
   }
-  if (typeof document !== "undefined") {
-    document.querySelectorAll(".lv-exam-trace-overlay").forEach((node) => node.remove());
+  if (activeOverlay) {
+    if (isOwnedBodyOverlay(activeOverlay)) {
+      activeOverlay.remove();
+    }
+    activeOverlay = null;
+  }
+  if (typeof document !== "undefined" && document.body) {
+    for (const el of Array.from(document.body.children)) {
+      if (
+        el.getAttribute(TRACE_OVERLAY_ATTR) === "1" &&
+        !el.closest(PROTECTED_EDITOR_SELECTOR)
+      ) {
+        el.remove();
+      }
+    }
   }
 }
 
@@ -73,6 +100,7 @@ export function highlightTracePulse(blockId: string, durationMs = 2000): void {
 
     const overlay = document.createElement("div");
     overlay.className = "lv-exam-trace-overlay";
+    overlay.setAttribute(TRACE_OVERLAY_ATTR, "1");
     overlay.setAttribute("aria-hidden", "true");
     overlay.dataset.traceBlockId = blockId;
 
@@ -91,6 +119,7 @@ export function highlightTracePulse(blockId: string, durationMs = 2000): void {
 
     syncPos();
     document.body.appendChild(overlay);
+    activeOverlay = overlay;
 
     const createdAt = Date.now();
     let cleaned = false;
@@ -104,7 +133,12 @@ export function highlightTracePulse(blockId: string, durationMs = 2000): void {
         clearTimeout(expireTimer);
         expireTimer = null;
       }
-      overlay.remove();
+      if (isOwnedBodyOverlay(overlay)) {
+        overlay.remove();
+      }
+      if (activeOverlay === overlay) {
+        activeOverlay = null;
+      }
       if (typeof window !== "undefined") {
         window.removeEventListener("scroll", onScroll, true);
         window.removeEventListener("wheel", cleanup, true);
