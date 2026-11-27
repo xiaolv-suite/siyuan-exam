@@ -7,6 +7,7 @@ import {
   buildTeacherLectureSheetPro,
   buildStudentHomeworkSheetPro,
   buildWrongbookRetestSheetPro,
+  buildInteractiveReviewSheetPro,
   auditQuestionSheetSafety,
   computeOptionColumns,
   groupAndSortPaperQuestions,
@@ -162,13 +163,14 @@ describe("PrintPro A4 双栏紧凑打印与分页防断引擎 (68-04 / 79-02)", 
       expect(html).toContain('class="teacher-box"');
     });
 
-    it("groupByKp 开启时自动在题目跨章节考点时插入考点小标题", () => {
+    it("groupByKp 显式开启时插入纯净黑白考点小标题（绝无彩色 📌 图标）", () => {
       const q1 = mkQ("q-kp-1", { kp: "常识/宪法" });
       const q2 = mkQ("q-kp-2", { kp: "常识/经济" });
       const html = buildCompactQuestionSheetPro("试卷", [q1, q2], { groupByKp: true });
       expect(html).toContain("section-divider");
-      expect(html).toContain("📌 考点章节：常识/宪法");
-      expect(html).toContain("📌 考点章节：常识/经济");
+      expect(html).toContain("考点章节：常识/宪法");
+      expect(html).toContain("考点章节：常识/经济");
+      expect(html).not.toContain("📌");
     });
   });
 
@@ -362,6 +364,168 @@ describe("PrintPro A4 双栏紧凑打印与分页防断引擎 (68-04 / 79-02)", 
       expect(audit.errors.length).toBeGreaterThan(0);
       expect(audit.errors.some((e) => e.includes("超出选项范围"))).toBe(true);
       expect(audit.warnings.some((w) => w.includes("0 分"))).toBe(true);
+    });
+  });
+
+  describe("真实组卷版式与 6 套预设回归门禁 (exam 20261127-05)", () => {
+    const richPaper: Question[] = [
+      mkQ("r-s1", {
+        type: "single",
+        stem: "上月销量为 80 件，本月为 100 件，环比增长率是多少？",
+        options: ["20%", "25%", "80%", "125%"],
+        answer: "B",
+        kp: "基础计算/增长率",
+        score: 2,
+        expansion: "秒杀口诀：增量除以基期。",
+      }),
+      mkQ("r-m1", {
+        type: "multiple",
+        stem: "一道好题通常应具备哪些要素？",
+        options: ["清晰题干", "准确答案", "无关废话", "详尽解析"],
+        answer: "ABD",
+        kp: "题库规范",
+        score: 4,
+      }),
+      mkQ("r-j1", {
+        type: "judge",
+        stem: "计算增长率时应以基期数值作为分母。",
+        options: [],
+        answer: "对",
+        kp: "基础计算/增长率",
+        score: 2,
+      }),
+      mkQ("r-f1", {
+        type: "fill",
+        stem: "计算增长率时，分母应填入____。",
+        options: [],
+        answer: "比较基准量",
+        kp: "基础计算/增长率",
+        score: 3,
+      }),
+      mkQ("r-sh1", {
+        type: "short",
+        stem: "简述主动回忆的核心价值。",
+        options: [],
+        answer: "从记忆中提取知识并暴露薄弱环节。",
+        kp: "学习方法/主动回忆",
+        score: 10,
+        rubric: {
+          v: 1,
+          kind: "rubric",
+          fullScore: 10,
+          criteria: [
+            { id: "c1", label: "提取记忆", weight: 0.6 },
+            { id: "c2", label: "定位薄弱", weight: 0.4 },
+          ],
+        },
+      }),
+    ];
+
+    it("1. 标准测试卷：启用密封线时绝不重复渲染第二排考生信息条，且无彩色 📌 考点条与无答案", () => {
+      const html = buildCompactQuestionSheetPro("期末统一测试卷", richPaper, {
+        columns: "single",
+        showSealLine: true,
+        showStudentInfoBar: true, // 即使传入 true，启用密封线时也必须去重
+        showScoreGrid: true,
+        showExamNotice: true,
+        showScore: true,
+      });
+
+      expect(html).toContain(`<div class="seal-line-bar">`);
+      expect(html).not.toContain(`<div class="student-info-bar">`);
+      expect(html).not.toContain("📌");
+      expect(html).not.toContain("#0284c7");
+      expect(html).not.toContain(`<span class="q-type">`);
+      expect(html).toContain("（　　）");
+      expect(html).toContain("fill-blank-line");
+      expect(html).toContain("SimSun");
+      expect(html).toContain("SimHei");
+      expect(html).toContain("font-size: 20pt");
+      expect(html).toContain("font-size: 10.5pt");
+      expect(auditQuestionSheetSafety(html, richPaper)).toEqual({ safe: true, violations: [] });
+    });
+
+    it("2. 未启用密封线且开启信息条时，仅渲染清爽单行考生信息条", () => {
+      const html = buildCompactQuestionSheetPro("随堂练习卷", richPaper, {
+        showSealLine: false,
+        showStudentInfoBar: true,
+      });
+      expect(html).not.toContain(`<div class="seal-line-bar">`);
+      expect(html).toContain(`<div class="student-info-bar">`);
+    });
+
+    it("3. 标准填涂答题卡：包含 OMR 定位点、准考证号 [0]-[9] 填涂矩阵、5 题一组客观区与黑框主观区", () => {
+      const html = buildStandardAnswerCardPro("期中模拟考", richPaper, {
+        shortAnswerSpaceCm: 4,
+      });
+      expect(html).toContain("omr-corner");
+      expect(html).toContain("准考证号填涂区");
+      expect(html).toContain("[0]");
+      expect(html).toContain("[9]");
+      expect(html).toContain("条形码粘贴区");
+      expect(html).toContain("bubble-group-box");
+      expect(html).toContain("[T]");
+      expect(html).toContain("[F]");
+      expect(html).toContain("card-subjective-box");
+      expect(html).toContain("请 勿 在 此 区 域 内 作 答");
+      expect(html).not.toContain("📌");
+      expect(html).not.toContain("#0284c7");
+    });
+
+    it("4. 教师备课与授课讲义卷：含主标题横幅、大字清晰排版、参考答案、采分细则、解析与秒杀拓展", () => {
+      const html = buildTeacherLectureSheetPro("高三数学专题讲义", richPaper, {
+        subtitle: "2026 学年教研备课专用",
+      });
+      expect(html).toContain("sheet-title-banner");
+      expect(html).toContain("高三数学专题讲义 · 教师授课讲义卷");
+      expect(html).toContain("2026 学年教研备课专用");
+      expect(html).toContain("font-size: 12pt"); // 默认讲义适度放大便于讲台阅读
+      expect(html).toContain("teacher-box");
+      expect(html).toContain("采分点细则");
+      expect(html).toContain("+6分");
+      expect(html).toContain("讲评拓展与秒杀要诀");
+      expect(html).toContain("秒杀口诀：增量除以基期");
+      expect(html).not.toContain("📌");
+    });
+
+    it("5. 课后分层作业单：含主标题、单行信息条、横线书写区与自我诊断栏，无密封线/总分表/📌", () => {
+      const html = buildStudentHomeworkSheetPro("每日分层巩固练习", richPaper, {
+        shortAnswerSpaceCm: 4,
+      });
+      expect(html).toContain("sheet-title-banner");
+      expect(html).toContain("每日分层巩固练习 · 课后分层作业单");
+      expect(html).toContain("homework-student-bar");
+      expect(html).toContain("answer-area-ruled");
+      expect(html).toContain("homework-reflection-box");
+      expect(html).not.toContain(`<div class="seal-line-bar">`);
+      expect(html).not.toContain(`<table class="score-grid-table">`);
+      expect(html).not.toContain("📌");
+      expect(auditQuestionSheetSafety(html, richPaper)).toEqual({ safe: true, violations: [] });
+    });
+
+    it("6. 独立答案与采分册：含主标题、5 题一组客观题速查表与分步 +X 分采分点", () => {
+      const html = buildCompactAnswerSheetPro("期中模拟考", richPaper, {
+        columns: "double",
+      });
+      expect(html).toContain("sheet-title-banner");
+      expect(html).toContain("期中模拟考 · 参考答案与采分标准");
+      expect(html).toContain("一、客观题极速核对表");
+      expect(html).toContain("answer-quick-table");
+      expect(html).toContain("二、逐题答案、分步采分点与简明解析");
+      expect(html).toContain("提取记忆(60%)");
+      expect(html).toContain("+6 分");
+      expect(html).toContain("+4 分");
+      expect(html).not.toContain("📌");
+    });
+
+    it("7. 离线交互讲题自测卷：展示副标题、短选项双列网格与 @media print 纸面退化规范", () => {
+      const html = buildInteractiveReviewSheetPro("周末交互自测", richPaper, {
+        subtitle: "限时 30 分钟",
+      });
+      expect(html).toContain("限时 30 分钟");
+      expect(html).toContain("interactive-opts-group is-2col");
+      expect(html).toContain("@media print");
+      expect(html).toContain("break-inside: avoid");
     });
   });
 });
