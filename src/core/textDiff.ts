@@ -153,20 +153,35 @@ export function splitRawOptionsText(text: string): { options: string[]; answer?:
     .replace(/(?<!\\)\$[^$\n\r]+?\$/g, tokenOf);
   const restore = (s: string) => s.replace(/@@OPTDIFF_(\d+)@@/g, (_m, i: string) => spans[Number(i)] ?? _m);
 
-  // 1. 优先匹配按顺序排列的字母选项（支持 A. / A、 / A: / (A) / （A） / A) ）
-  const letterRe = /(?:^|\n|\s+)(?:[（(]([A-Ja-j])[)）]|([A-Ja-j])[.、:：)）])\s*|(?:[（(]([A-Ja-j])[)）])\s*/g;
-  const letterMatches: Array<{ code: number; index: number; len: number }> = [];
-  let m: RegExpExecArray | null;
-  while ((m = letterRe.exec(masked)) !== null) {
-    const letter = (m[1] || m[2] || m[3]).toUpperCase();
-    const expectedCode = 65 + letterMatches.length;
-    if (letter.charCodeAt(0) === expectedCode) {
-      letterMatches.push({ code: letter.charCodeAt(0), index: m.index, len: m[0].length });
-      if (letterMatches.length >= 10) break;
-    } else if (letterMatches.length >= 2) {
-      break;
+  // 1. 优先匹配带行首或空白边界的字母选项（支持 A. / A、 / A: / (A) / （A） / A) ），
+  // 防止把正文中的内嵌括号如 "A. 维生素(B)群 B. ..." 误切为 B 选项；
+  // 仅当无空白分隔选项标号时（如 "（A）10（B）20"），才兜底启用紧凑括号匹配
+  const collectSequentialLetterMatches = (
+    re: RegExp,
+    getLetter: (match: RegExpExecArray) => string,
+  ): Array<{ code: number; index: number; len: number }> => {
+    const out: Array<{ code: number; index: number; len: number }> = [];
+    let match: RegExpExecArray | null;
+    while ((match = re.exec(masked)) !== null) {
+      const letter = getLetter(match).toUpperCase();
+      const expectedCode = 65 + out.length;
+      if (letter.charCodeAt(0) === expectedCode) {
+        out.push({ code: letter.charCodeAt(0), index: match.index, len: match[0].length });
+        if (out.length >= 10) break;
+      } else if (out.length >= 2) {
+        break;
+      }
     }
+    return out;
+  };
+
+  const spacedLetterRe = /(?:^|\n|\s+)(?:[（(]([A-Ja-j])[)）]|([A-Ja-j])[.、:：)）])\s*/g;
+  let letterMatches = collectSequentialLetterMatches(spacedLetterRe, (match) => match[1] || match[2]);
+  if (letterMatches.length < 2) {
+    const compactParenRe = /[（(]([A-Ja-j])[)）]\s*/g;
+    letterMatches = collectSequentialLetterMatches(compactParenRe, (match) => match[1]);
   }
+  let m: RegExpExecArray | null;
   if (letterMatches.length >= 2) {
     const parts: string[] = [];
     for (let i = 0; i < letterMatches.length; i++) {

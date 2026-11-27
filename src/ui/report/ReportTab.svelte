@@ -498,15 +498,13 @@
       const ctrl = new AbortController();
       explainAbortCtrl = ctrl;
       try {
-        const { SiyuanAiChannel, OpenAiChannel } = await import("@/ai/client");
+        const { createAiChannel } = await import("@/ui/practice/services/aiWorkflowService");
         const { buildReportExplainMessages } = await import("@/ai/reportExplain");
         const { AiTaskRunner } = await import("@/ai/task");
         const endpoint = String(plugin?.settingUtils?.get?.("aiEndpoint") ?? "");
         const key = resolveAiKey(plugin);
         const model = String(plugin?.settingUtils?.get?.("aiModel") ?? "gpt-4o-mini");
-        const ch = endpoint && key
-          ? new OpenAiChannel({ endpoint, apiKey: key, model }, (u, i) => fetch(u, i))
-          : new SiyuanAiChannel(app.bridge as any);
+        const ch = await createAiChannel(app.bridge as any, { endpoint, apiKey: key, model }, "考试");
         const cutoff = reportWindowStart(rangeDays);
         const events = reportEvents;
         let attempts = 0, correct = 0;
@@ -573,16 +571,14 @@
       const ctrl = new AbortController();
       nextActionAbortCtrl = ctrl;
       try {
-        const { SiyuanAiChannel, OpenAiChannel } = await import("@/ai/client");
+        const { createAiChannel } = await import("@/ui/practice/services/aiWorkflowService");
         const { buildNextActionMessages } = await import("@/ai/nextAction");
         const { AiTaskRunner } = await import("@/ai/task");
         const { estimatePlanMinutes, avgMsByType } = await import("@/core/timeBudget");
         const endpoint = String(plugin?.settingUtils?.get?.("aiEndpoint") ?? "");
         const key = resolveAiKey(plugin);
         const model = String(plugin?.settingUtils?.get?.("aiModel") ?? "gpt-4o-mini");
-        const ch = endpoint && key
-          ? new OpenAiChannel({ endpoint, apiKey: key, model }, (u, i) => fetch(u, i))
-          : new SiyuanAiChannel(app.bridge as any);
+        const ch = await createAiChannel(app.bridge as any, { endpoint, apiKey: key, model }, "考试");
         // 容量口径：错题重练队列前 10 题（53-01 估算；入口页今日计划不在此上下文，如实标注口径）
         const wrongItems = app.wrongItems();
         let redoQueue: Question[] = [];

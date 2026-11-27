@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   createAiChannel,
   formatEnvStatusLine,
@@ -18,6 +18,21 @@ import type { KernelApiClient } from "@/kernel/client";
 import type { Question } from "@/core/types";
 
 describe("AI 互动与试题导学服务 (aiWorkflowService)", () => {
+  beforeEach(async () => {
+    const { lvAi } = await import("@/libs/lv-notice-kit");
+    lvAi.setConfig(null as any);
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem("lv_ai_shared_config");
+    }
+  });
+  afterEach(async () => {
+    const { lvAi } = await import("@/libs/lv-notice-kit");
+    lvAi.setConfig(null as any);
+    if (typeof localStorage !== "undefined") {
+      localStorage.removeItem("lv_ai_shared_config");
+    }
+    vi.restoreAllMocks();
+  });
   const fakeQuestion: Question = {
     id: "q-101",
     type: "single",
@@ -72,6 +87,17 @@ describe("AI 互动与试题导学服务 (aiWorkflowService)", () => {
       model: "gpt-4o",
     });
     expect(ch2.id).toBe("openai");
+
+    // 3. 存在全生态共享密钥时，即使 client 具备 aiChat 也必须路由到 LvGatewayAiChannel
+    const { lvAi } = await import("@/libs/lv-notice-kit");
+    vi.spyOn(lvAi, "getConfig").mockReturnValue({
+      endpoint: "https://api.example.com/v1",
+      model: "gpt-4o-mini",
+      hasSecret: true,
+    } as any);
+    const clientWithAiChat = { aiChat: vi.fn() } as unknown as KernelApiClient;
+    const ch3 = await createAiChannel(clientWithAiChat, {});
+    expect(ch3.id).toBe("lv-ai");
   });
 
   it("4. executeAiExplain 与 executeAiHint 与 executeAiFollowUp 任务流转", async () => {

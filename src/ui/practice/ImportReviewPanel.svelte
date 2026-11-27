@@ -138,6 +138,23 @@
     return importReport.ok.map((q, qi) => ({ q, qi }));
   });
 
+  let lastImportReportRef: ImportReport | null = null;
+  $effect(() => {
+    if (importReport !== lastImportReportRef) {
+      lastImportReportRef = importReport;
+      confidenceFilter = "all";
+      selectedImportQids = {};
+      return;
+    }
+    if (
+      (confidenceFilter === "high" && highConfidenceCount === 0) ||
+      (confidenceFilter === "need_review" && needReviewCount === 0) ||
+      (confidenceFilter === "malformed" && malformedCount === 0)
+    ) {
+      confidenceFilter = "all";
+    }
+  });
+
   function selectOnlyHighConfidence() {
     if (!importReport?.ok) return;
     const next: Record<string, boolean> = {};

@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "../shared/Icon.svelte";
   import type { Question } from "@/core/types";
+  import { escapeHtml } from "@/libs/sanitize";
   import {
     buildCompactQuestionSheetPro,
     buildTeacherLectureSheetPro,
@@ -339,7 +340,7 @@
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head>
 <meta charset="utf-8">
-<title>${mainTitle || "试卷"}</title>
+<title>${escapeHtml(mainTitle || "试卷")}</title>
 <!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
 <style>
 @page WordSection1 { size: ${paperSize === "Letter" ? "8.5in 11in" : "21cm 29.7cm"}; margin: 1.8cm 1.6cm; }

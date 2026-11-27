@@ -44,7 +44,7 @@
     onopenMaterial: (m: MaterialDoc) => void;
     ontoggleNotes: (m: MaterialDoc) => void;
     onbridgeToManual: (m: MaterialDoc, noteText?: string) => void;
-    onbridgeToAi: (m: MaterialDoc) => void;
+    onbridgeToAi: (m: MaterialDoc, noteText?: string) => void;
     onremoveMaterial: (m: MaterialDoc) => void;
     onopenMaterialAt: (m: MaterialDoc, n: MaterialNote) => void;
     onstartEditNote: (n: MaterialNote) => void;
@@ -144,7 +144,7 @@
       noteQuote = txt;
       if (notesOpenId !== selectedMaterial.id) ontoggleNotes(selectedMaterial);
     } else if (num === 4) {
-      onbridgeToAi(selectedMaterial);
+      onbridgeToAi(selectedMaterial, txt);
     }
   }
 

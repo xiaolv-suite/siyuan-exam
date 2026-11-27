@@ -127,18 +127,31 @@ export function cleanSiyuanDocMarkdown(raw: string): string {
   s = s.replace(/^\s*(?:Q\d*|【问\d*】)\s*[:：]\s*/gim, "");
   s = s.replace(/^\s*(?:A\d*|【答\d*】)\s*[:：]\s*/gim, "【答案】：");
 
-  // 7.1 概念与术语定义卡：**术语**：定义内容 ➔ 转换为问答结构（保护公式/图片、题号与知识点小节标题防误匹配）
-  const { masked: maskedTerm, restore: restoreTerm } = maskDocProtectedSpans(s);
-  s = maskedTerm.replace(/^\s*\*\*([^*\n\r]{2,40})\*\*\s*[:：]\s*([^\n\r]{4,})/gm, (full, term: string, def: string) => {
-    const cleanTerm = term.trim();
-    if (/^\d+(?:\.(?!\d)|[、)）])|^(?:知识点|考点|类型|专题|思想|模块|例题?|试题|解答|答案|解析)/.test(cleanTerm)) {
-      return full;
-    }
-    return `\n1. 简述 ${cleanTerm} 的概念与定义。\n【答案】：${def.trim()}\n`;
-  });
-  s = restoreTerm(s);
-
   return s.trim();
+}
+
+/**
+ * 概念与术语定义卡改写：**术语**：定义内容 ➔ 转换为问答结构
+ * （仅用于非 paper 笔记模式，并保护公式/图片、题号、知识点小节与解法/思路等解题词）
+ */
+function rewriteBoldTermDefinitions(raw: string): string {
+  if (!raw) return "";
+  const { masked: maskedTerm, restore: restoreTerm } = maskDocProtectedSpans(raw);
+  const replaced = maskedTerm.replace(
+    /^\s*\*\*([^*\n\r]{2,40})\*\*\s*[:：]\s*([^\n\r]{4,})/gm,
+    (full, term: string, def: string) => {
+      const cleanTerm = term.trim();
+      if (
+        /^\d+(?:\.(?!\d)|[、)）])|^(?:知识点|考点|类型|专题|思想|模块|例题?|试题|解答|答案|解析|解法[一二三四五六七八九十\d]*|思路|分析|证明|提示|点评|小结|归纳|变式|拓展|注意|易错)/.test(
+          cleanTerm,
+        )
+      ) {
+        return full;
+      }
+      return `\n1. 简述 ${cleanTerm} 的概念与定义。\n【答案】：${def.trim()}\n`;
+    },
+  );
+  return restoreTerm(replaced).trim();
 }
 
 /**
@@ -848,7 +861,9 @@ export async function parseQuestionsFromSiyuanDoc(
 ): Promise<ImportReport> {
   // 0. 优先无损提取带 custom-exam-type / exam-type IAL 的 {{{row 题块（覆盖 6 种题型、图片与公式）
   const { questions: rowBlockQuestions, remainingMarkdown } = extractRowBlockQuestions(docMarkdown, docMeta);
-  const cleanedText = cleanSiyuanDocMarkdown(remainingMarkdown);
+  const profile: DocImportProfile = options.profile || "all";
+  const baseCleanedText = cleanSiyuanDocMarkdown(remainingMarkdown);
+  const cleanedText = profile === "paper" ? baseCleanedText : rewriteBoldTermDefinitions(baseCleanedText);
   if (!cleanedText && rowBlockQuestions.length === 0) {
     return {
       batch: newBatchId(),
@@ -858,7 +873,6 @@ export async function parseQuestionsFromSiyuanDoc(
     };
   }
 
-  const profile: DocImportProfile = options.profile || "all";
   const shouldRunPaper = profile === "all" || profile === "paper";
   const shouldRunNotes = profile === "all" || profile === "notes";
   const shouldRunCloze = profile === "all" || profile === "cloze" || profile === "notes";

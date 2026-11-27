@@ -4284,13 +4284,17 @@ import { confirmDialogSync } from "@/libs/dialog";
       ocrAbortCtrl?.abort();
     }
 
-    async function handleOcrImageFile(file: File | Blob) {
+    async function handleOcrImageFile(file: File | Blob, existingAssetPath?: string) {
       if (ocrUploadBusy || !app) return;
       const ctrl = new AbortController();
       ocrAbortCtrl = ctrl;
       ocrUploadBusy = true;
       try {
-        const res = await processOcrImageUpload(app, file, t, ctrl.signal);
+        const ocrEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
+        const res = await processOcrImageUpload(app, file, t, ctrl.signal, {
+          assetPath: existingAssetPath,
+          ocrEndpoint,
+        });
         if (res.cancelled || ctrl.signal.aborted) {
           showMessage("已取消图片 OCR 识别", 2200, "info");
           return;
@@ -4818,6 +4822,10 @@ import { confirmDialogSync } from "@/libs/dialog";
           genOptions: requestOptions,
           signal: aiCancel,
         });
+        if (aiCancel.aborted) {
+          showMessage(t("ai.cancelled"), 4200, "info");
+          return;
+        }
         aiCost = `≈${r.approxTokens} tok · ${r.calls} ${t("ai.usageCalls")}`;
         aiQueue = aiSourceBlockId
           ? r.pending.map((q) => ({ ...q, sourceBlockId: q.sourceBlockId || aiSourceBlockId }))
@@ -4829,9 +4837,6 @@ import { confirmDialogSync } from "@/libs/dialog";
         } catch {
           showMessage(t("ai.usageSaveFailed"), 4200, "error");
         }
-        if (aiCancel.aborted) {
-          showMessage(t("ai.cancelled"), 4200, "info");
-        }
         void persistAiQueue();
         if (r.pending.length && gleanPendingDone.length) {
           const g = probeGlean(window);
@@ -4839,7 +4844,11 @@ import { confirmDialogSync } from "@/libs/dialog";
         }
         if (!r.pending.length && !r.rejected.length) aiError = t("ai.empty");
       } catch (e) {
-        aiError = String(e instanceof Error ? e.message : e);
+        if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
+          showMessage(t("ai.cancelled"), 3000, "info");
+        } else {
+          aiError = String(e instanceof Error ? e.message : e);
+        }
       } finally {
         aiCancel.aborted = false;
         aiBusy = false;
@@ -4863,6 +4872,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         }
         aiSource = res.content;
         aiSourceOrigin = res.sourceOrigin;
+        aiSourceBlockId = "";
         if (!aiKp.trim() && res.suggestedKp) aiKp = res.suggestedKp;
         showMessage(res.toast, 2600, "info");
       } catch (e) {
@@ -4890,6 +4900,10 @@ import { confirmDialogSync } from "@/libs/dialog";
           genOptions: requestOptions,
           signal: aiCancel,
         });
+        if (aiCancel.aborted) {
+          showMessage(t("ai.cancelled"), 4200, "info");
+          return;
+        }
         aiCost = `≈${r.approxTokens} tok · ${r.calls} ${t("ai.usageCalls")}`;
         aiQueue = [...aiQueue, ...r.pending];
         aiRejected = r.rejected;
@@ -4900,10 +4914,13 @@ import { confirmDialogSync } from "@/libs/dialog";
           showMessage(t("ai.usageSaveFailed"), 4200, "error");
         }
         void persistAiQueue();
-        if (aiCancel.aborted) showMessage(t("ai.cancelled"), 4200, "info");
-        else if (r.pending.length) showMessage(t("ai.repaired").replace("{n}", String(r.pending.length)), 2600, "info");
+        if (r.pending.length) showMessage(t("ai.repaired").replace("{n}", String(r.pending.length)), 2600, "info");
       } catch (e) {
-        aiError = String(e instanceof Error ? e.message : e);
+        if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
+          showMessage(t("ai.cancelled"), 3000, "info");
+        } else {
+          aiError = String(e instanceof Error ? e.message : e);
+        }
       } finally {
         aiCancel.aborted = false;
         aiBusy = false;
@@ -5047,52 +5064,57 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (sheetRowsCache.get(activeSheet)?.length) parseActiveSheet();
       else { importReport = null; importPreviewBankId = ""; importError = t("import.repreview"); }
     }
-    async function doParseText() {
-      if (importBusy) return;
+    async function parseImportTextCore() {
       importError = ""; importResult = null; retryPool = []; trialConfirmed = []; trialNote = "";
       if (!importText.trim()) { importError = t("import.noInput"); return; }
       const targetBankId = activeBankId;
-      importParsing = true; importReport = null; updateResult = null;
-      try {
-        const trimmed = importText.trim();
-        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-          const { parseQCardsJson } = await import("@/core/qcard");
-          const qres = parseQCardsJson(trimmed);
-          if (qres.valid && qres.questions.length > 0) {
-            importReport = {
-              ok: qres.questions,
-              errors: [],
-              duplicates: 0,
-              batch: `batch_${Date.now()}`,
-            };
-            importPreviewBankId = targetBankId;
-            showMessage(`已识别标准 Agent 题卡（QCard），成功载入 ${qres.count} 道试题 ✓`, 3500, "info");
-            return;
-          }
-
-          // 逆向桥接：支持从小驴闪卡（.lvcards）或集市闪卡包导入试题
-          const { parseLvCardsJsonToQuestions } = await import("@/core/lvcardsBridge");
-          const lvres = parseLvCardsJsonToQuestions(trimmed);
-          if (lvres.valid && lvres.questions.length > 0) {
-            importReport = {
-              ok: lvres.questions,
-              errors: [],
-              duplicates: 0,
-              batch: `batch_${Date.now()}`,
-            };
-            importPreviewBankId = targetBankId;
-            showMessage(`已识别小驴闪卡包（.lvcards - 《${lvres.deckName || "未命名卡包"}》），成功载入 ${lvres.count} 道试题 ✓`, 3500, "info");
-            return;
-          }
+      importReport = null; updateResult = null;
+      const trimmed = importText.trim();
+      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+        const { parseQCardsJson } = await import("@/core/qcard");
+        const qres = parseQCardsJson(trimmed);
+        if (qres.valid && qres.questions.length > 0) {
+          importReport = {
+            ok: qres.questions,
+            errors: [],
+            duplicates: 0,
+            batch: `batch_${Date.now()}`,
+          };
+          importPreviewBankId = targetBankId;
+          showMessage(`已识别标准 Agent 题卡（QCard），成功载入 ${qres.count} 道试题 ✓`, 3500, "info");
+          return;
         }
 
-        // parseText 按内容特征分流（廿五批）：GIFT / TSV(Anki) / Aiken；
-        // 并存模式（2.3 重复合并策略 lite）：不回灌已有题 hash → 与题库重复的行照常入库（批内去重仍生效）
-        importReport = await parseText(importText, {
-          existingHashes: dupeStrategy === "coexist" ? new Set<string>() : new Set(questions.map((q) => q.hash)),
-          duplicateStrategy: dupeStrategy,
-        });
-        importPreviewBankId = targetBankId;
+        // 逆向桥接：支持从小驴闪卡（.lvcards）或集市闪卡包导入试题
+        const { parseLvCardsJsonToQuestions } = await import("@/core/lvcardsBridge");
+        const lvres = parseLvCardsJsonToQuestions(trimmed);
+        if (lvres.valid && lvres.questions.length > 0) {
+          importReport = {
+            ok: lvres.questions,
+            errors: [],
+            duplicates: 0,
+            batch: `batch_${Date.now()}`,
+          };
+          importPreviewBankId = targetBankId;
+          showMessage(`已识别小驴闪卡包（.lvcards - 《${lvres.deckName || "未命名卡包"}》），成功载入 ${lvres.count} 道试题 ✓`, 3500, "info");
+          return;
+        }
+      }
+
+      // parseText 按内容特征分流（廿五批）：GIFT / TSV(Anki) / Aiken；
+      // 并存模式（2.3 重复合并策略 lite）：不回灌已有题 hash → 与题库重复的行照常入库（批内去重仍生效）
+      importReport = await parseText(importText, {
+        existingHashes: dupeStrategy === "coexist" ? new Set<string>() : new Set(questions.map((q) => q.hash)),
+        duplicateStrategy: dupeStrategy,
+      });
+      importPreviewBankId = targetBankId;
+    }
+
+    async function doParseText() {
+      if (importBusy) return;
+      importParsing = true;
+      try {
+        await parseImportTextCore();
       } catch (e) { importError = String(e); }
       finally { importParsing = false; }
     }
@@ -5114,8 +5136,9 @@ import { confirmDialogSync } from "@/libs/dialog";
         try {
           const content = await file.text();
           importText = content;
+          importSubTab = "standard";
           showMessage(`已成功载入文件《${file.name}》，正在自动解析预览…`, 3000, "info");
-          doParseText();
+          await parseImportTextCore();
         } catch (err) {
           importError = `文本文件读取失败：${String(err instanceof Error ? err.message : err)}`;
         } finally {
@@ -5135,8 +5158,9 @@ import { confirmDialogSync } from "@/libs/dialog";
             importError = `Word 文档《${file.name}》中未提取到有效段落正文`;
           } else {
             importText = docxText;
+            importSubTab = "standard";
             showMessage(`已成功提取 Word 文档《${file.name}》正文文本，正在自动解析试题…`, 3200, "info");
-            doParseText();
+            await parseImportTextCore();
           }
         } catch (err) {
           importError = `Word 文档提取失败：${String(err instanceof Error ? err.message : err)}`;
@@ -5178,7 +5202,8 @@ import { confirmDialogSync } from "@/libs/dialog";
         });
         if (!result.questions.length) {
           importText = text;
-          await doParseText();
+          importSubTab = "standard";
+          await parseImportTextCore();
           if (importReport?.ok?.length) return;
           importError = "未检测到标准题号（如 1. / 2. / **1.** / 一、单选），已将提取文本填入下方文本框，可手动调整后点击「解析并预览」";
           return;
@@ -5526,6 +5551,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         const bridged = await serviceBridgeMaterialToAi(app, m, noteText);
         aiSource = bridged.content;
         aiSourceOrigin = `来源学习资料：${m.title}`;
+        aiSourceBlockId = "";
         view = "ai";
         showMessage(bridged.toast, 3400, "info");
       } finally {
@@ -7147,7 +7173,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {ocrUploadBusy}
       {manualImageBusy}
       {lastPastedManualImage}
-      onrunOcrOnLastImage={() => { if (lastPastedManualImage) void handleOcrImageFile(lastPastedManualImage.file); }}
+      onrunOcrOnLastImage={() => { if (lastPastedManualImage) void handleOcrImageFile(lastPastedManualImage.file, lastPastedManualImage.assetPath); }}
       ondismissLastImage={() => { lastPastedManualImage = null; }}
       {t}
       {sanitizeRichHtml}

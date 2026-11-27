@@ -86,7 +86,7 @@ function joinLineItems(items: PositionedItem[]): string {
   return out.replace(/\s{2,}/g, " ").trim();
 }
 
-function groupPositionedItemsToLines(items: PositionedItem[], yTolerance = 4): string[] {
+function groupPositionedItemsToLineEntries(items: PositionedItem[], yTolerance = 4): Array<{ y: number; text: string }> {
   if (items.length === 0) return [];
   // PDF 坐标原点在左下角，y 越大越靠上
   const sorted = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
@@ -99,7 +99,13 @@ function groupPositionedItemsToLines(items: PositionedItem[], yTolerance = 4): s
       rows.push([item]);
     }
   }
-  return rows.map(joinLineItems).filter(Boolean);
+  return rows
+    .map((row) => ({ y: row[0].y, text: joinLineItems(row) }))
+    .filter((entry) => Boolean(entry.text));
+}
+
+function groupPositionedItemsToLines(items: PositionedItem[], yTolerance = 4): string[] {
+  return groupPositionedItemsToLineEntries(items, yTolerance).map((e) => e.text);
 }
 
 /**
@@ -125,7 +131,7 @@ export function assemblePdfPageLines(items: readonly PdfTextItemLike[], pageWidt
   const gutterHalf = Math.max(8, pageWidth * 0.02);
   const leftItems: PositionedItem[] = [];
   const rightItems: PositionedItem[] = [];
-  let crossingItems = 0;
+  const crossingList: PositionedItem[] = [];
 
   for (const it of positioned) {
     const rightEdge = it.x + it.w;
@@ -134,19 +140,37 @@ export function assemblePdfPageLines(items: readonly PdfTextItemLike[], pageWidt
     } else if (it.x >= midX + gutterHalf) {
       rightItems.push(it);
     } else {
-      crossingItems++;
+      crossingList.push(it);
     }
   }
 
   const isTwoColumn =
     leftItems.length >= 6 &&
     rightItems.length >= 6 &&
-    crossingItems / positioned.length < 0.12;
+    crossingList.length / positioned.length < 0.12;
 
   if (isTwoColumn) {
-    const leftLines = groupPositionedItemsToLines(leftItems);
-    const rightLines = groupPositionedItemsToLines(rightItems);
-    return [...leftLines, ...rightLines];
+    if (crossingList.length === 0) {
+      return [...groupPositionedItemsToLines(leftItems), ...groupPositionedItemsToLines(rightItems)];
+    }
+    // 保留跨中线大标题/大题号项，按纵坐标分段穿插排序（先栏段内左栏→右栏，再跨栏行）
+    const crossingRows = groupPositionedItemsToLineEntries(crossingList);
+    const out: string[] = [];
+    let remLeft = [...leftItems];
+    let remRight = [...rightItems];
+
+    for (const cRow of crossingRows) {
+      const aboveLeft = remLeft.filter((it) => it.y > cRow.y + 4);
+      const aboveRight = remRight.filter((it) => it.y > cRow.y + 4);
+      remLeft = remLeft.filter((it) => it.y <= cRow.y + 4);
+      remRight = remRight.filter((it) => it.y <= cRow.y + 4);
+      if (aboveLeft.length) out.push(...groupPositionedItemsToLines(aboveLeft));
+      if (aboveRight.length) out.push(...groupPositionedItemsToLines(aboveRight));
+      out.push(cRow.text);
+    }
+    if (remLeft.length) out.push(...groupPositionedItemsToLines(remLeft));
+    if (remRight.length) out.push(...groupPositionedItemsToLines(remRight));
+    return out;
   }
 
   return groupPositionedItemsToLines(positioned);

@@ -9,6 +9,7 @@
 // ============================================================
 
 import type { Question } from "./types";
+import { OPTION_LETTERS } from "./answer";
 import { renderMathInText, getMathPrintStyles } from "./math";
 import { renderMathAndDiagramsInText } from "./mathDiagram";
 import { renderOcclusionSvg } from "./imageOcclusion";
@@ -79,6 +80,15 @@ function escapeHtml(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function resolveMaterialText(q?: Question): string {
+  if (!q) return "";
+  const stem = String(q.stem ?? "").trim();
+  const analysis = String(q.analysis ?? "").trim();
+  if (!stem) return analysis;
+  if (!analysis) return stem;
+  return analysis.length > stem.length ? analysis : stem;
 }
 
 /**
@@ -1105,9 +1115,10 @@ export function buildCompactQuestionSheetPro(
 
     let materialHtml = "";
     if (q.group && !printedGroups.has(q.group)) {
-      const carrier = questions.find((m) => m.group === q.group && m.type === "material" && m.analysis);
-      if (carrier?.analysis) {
-        materialHtml = `<div class="material-block q-group-head">${renderMathInText(carrier.analysis)}</div>`;
+      const carrier = questions.find((m) => m.group === q.group && m.type === "material" && Boolean(resolveMaterialText(m)));
+      const carrierBody = resolveMaterialText(carrier);
+      if (carrierBody) {
+        materialHtml = `<div class="material-block q-group-head">${renderMathAndDiagramsInText(carrierBody)}</div>`;
         printedGroups.add(q.group);
       }
     }
@@ -1117,8 +1128,9 @@ export function buildCompactQuestionSheetPro(
         if (materialHtml) parts.push(`<div class="q">${materialHtml}</div>`);
         return;
       }
-      if (q.analysis) {
-        parts.push(`<div class="q"><div class="material-block">${renderMathInText(q.analysis)}</div></div>`);
+      const selfBody = resolveMaterialText(q);
+      if (selfBody) {
+        parts.push(`<div class="q"><div class="material-block">${renderMathAndDiagramsInText(selfBody)}</div></div>`);
       }
       return;
     }
@@ -1456,9 +1468,10 @@ export function buildTeacherLectureSheetPro(
     }
     let materialHtml = "";
     if (q.group && !printedGroups.has(q.group)) {
-      const carrier = questions.find((m) => m.group === q.group && m.type === "material" && m.analysis);
-      if (carrier?.analysis) {
-        materialHtml = `<div class="material-block q-group-head">${renderMathInText(carrier.analysis)}</div>`;
+      const carrier = questions.find((m) => m.group === q.group && m.type === "material" && Boolean(resolveMaterialText(m)));
+      const carrierBody = resolveMaterialText(carrier);
+      if (carrierBody) {
+        materialHtml = `<div class="material-block q-group-head">${renderMathAndDiagramsInText(carrierBody)}</div>`;
         printedGroups.add(q.group);
       }
     }
@@ -1468,8 +1481,9 @@ export function buildTeacherLectureSheetPro(
         if (materialHtml) parts.push(`<div class="q">${materialHtml}</div>`);
         return;
       }
-      if (q.analysis) {
-        parts.push(`<div class="q"><div class="material-block">${renderMathInText(q.analysis)}</div></div>`);
+      const selfBody = resolveMaterialText(q);
+      if (selfBody) {
+        parts.push(`<div class="q"><div class="material-block">${renderMathAndDiagramsInText(selfBody)}</div></div>`);
       }
       return;
     }
@@ -1591,9 +1605,10 @@ export function buildStudentHomeworkSheetPro(
     }
     let materialHtml = "";
     if (q.group && !printedGroups.has(q.group)) {
-      const carrier = questions.find((m) => m.group === q.group && m.type === "material" && m.analysis);
-      if (carrier?.analysis) {
-        materialHtml = `<div class="material-block q-group-head">${renderMathInText(carrier.analysis)}</div>`;
+      const carrier = questions.find((m) => m.group === q.group && m.type === "material" && Boolean(resolveMaterialText(m)));
+      const carrierBody = resolveMaterialText(carrier);
+      if (carrierBody) {
+        materialHtml = `<div class="material-block q-group-head">${renderMathAndDiagramsInText(carrierBody)}</div>`;
         printedGroups.add(q.group);
       }
     }
@@ -1603,8 +1618,9 @@ export function buildStudentHomeworkSheetPro(
         if (materialHtml) parts.push(`<div class="q">${materialHtml}</div>`);
         return;
       }
-      if (q.analysis) {
-        parts.push(`<div class="q"><div class="material-block">${renderMathInText(q.analysis)}</div></div>`);
+      const selfBody = resolveMaterialText(q);
+      if (selfBody) {
+        parts.push(`<div class="q"><div class="material-block">${renderMathAndDiagramsInText(selfBody)}</div></div>`);
       }
       return;
     }
@@ -1699,9 +1715,10 @@ export function buildWrongbookRetestSheetPro(
     }
     let materialHtml = "";
     if (q.group && !printedGroups.has(q.group)) {
-      const carrier = questions.find((m) => m.group === q.group && m.type === "material" && m.analysis);
-      if (carrier?.analysis) {
-        materialHtml = `<div class="material-block q-group-head">${renderMathInText(carrier.analysis)}</div>`;
+      const carrier = questions.find((m) => m.group === q.group && m.type === "material" && Boolean(resolveMaterialText(m)));
+      const carrierBody = resolveMaterialText(carrier);
+      if (carrierBody) {
+        materialHtml = `<div class="material-block q-group-head">${renderMathAndDiagramsInText(carrierBody)}</div>`;
         printedGroups.add(q.group);
       }
     }
@@ -1711,8 +1728,9 @@ export function buildWrongbookRetestSheetPro(
         if (materialHtml) parts.push(`<div class="q">${materialHtml}</div>`);
         return;
       }
-      if (q.analysis) {
-        parts.push(`<div class="q"><div class="material-block">${renderMathInText(q.analysis)}</div></div>`);
+      const selfBody = resolveMaterialText(q);
+      if (selfBody) {
+        parts.push(`<div class="q"><div class="material-block">${renderMathAndDiagramsInText(selfBody)}</div></div>`);
       }
       return;
     }
@@ -1804,14 +1822,29 @@ export function buildInteractiveReviewSheetPro(
   options: PrintProOptions = {},
 ): string {
   const displayTitle = options.headerTitle || title;
-  const letters = ["A", "B", "C", "D", "E", "F", "G", "H"];
-  const totalScore = questions.reduce((sum, q) => sum + (q.score || 1), 0);
+  const nonMaterialQuestions = questions.filter((q) => q.type !== "material");
+  const totalScore = nonMaterialQuestions.reduce((sum, q) => sum + (q.score || 1), 0);
 
   const questionsHtml: string[] = [];
+  let no = 0;
 
   questions.forEach((q, idx) => {
-    const no = idx + 1;
-    const qid = q.id || `q_${no}`;
+    if (q.type === "material") {
+      const matBody = resolveMaterialText(q);
+      if (matBody) {
+        questionsHtml.push(`
+          <div class="material-block" style="margin-bottom:14px;padding:12px 16px;background:var(--card-bg);border:1px solid var(--border);border-left:4px solid var(--brand);border-radius:var(--radius)">
+            <div style="font-size:12px;font-weight:700;color:var(--brand);margin-bottom:6px">📄 阅读材料</div>
+            <div class="material-body">${renderMathAndDiagramsInText(matBody)}</div>
+          </div>
+        `);
+      }
+      return;
+    }
+
+    no++;
+    const qid = q.id || `q_${idx + 1}`;
+    const safeQid = escapeHtml(qid);
     const score = q.score || 1;
     const typeName = TYPE_NAMES[q.type] || q.type;
 
@@ -1821,9 +1854,9 @@ export function buildInteractiveReviewSheetPro(
       const inputType = isMulti ? "checkbox" : "radio";
       const useTwoCol = computeOptionColumns(q.options, "single") >= 2;
       const opts = q.options.map((opt, oi) => {
-        const letter = letters[oi];
+        const letter = OPTION_LETTERS[oi] ?? String.fromCharCode(65 + oi);
         return `<label class="interactive-opt">
-          <input type="${inputType}" name="ans_${qid}" value="${letter}" class="opt-input">
+          <input type="${inputType}" name="ans_${safeQid}" value="${letter}" class="opt-input">
           <span class="opt-letter">${letter}.</span>
           <span class="opt-text">${renderMathInText(opt)}</span>
         </label>`;
@@ -1832,23 +1865,23 @@ export function buildInteractiveReviewSheetPro(
     } else if (q.type === "judge") {
       optionsMarkup = `<div class="interactive-opts-group is-2col">
         <label class="interactive-opt">
-          <input type="radio" name="ans_${qid}" value="对" class="opt-input">
+          <input type="radio" name="ans_${safeQid}" value="对" class="opt-input">
           <span class="opt-letter">√</span>
           <span class="opt-text">正确 (True)</span>
         </label>
         <label class="interactive-opt">
-          <input type="radio" name="ans_${qid}" value="错" class="opt-input">
+          <input type="radio" name="ans_${safeQid}" value="错" class="opt-input">
           <span class="opt-letter">×</span>
           <span class="opt-text">错误 (False)</span>
         </label>
       </div>`;
     } else if (q.type === "fill") {
       optionsMarkup = `<div class="interactive-input-wrap">
-        <input type="text" name="ans_${qid}" class="interactive-text-input" placeholder="输入填空答案（多空请用半角 ;; 分隔）…">
+        <input type="text" name="ans_${safeQid}" class="interactive-text-input" placeholder="输入填空答案（多空请用半角 ;; 分隔）…">
       </div>`;
     } else if (q.type === "short") {
       optionsMarkup = `<div class="interactive-input-wrap">
-        <textarea name="ans_${qid}" class="interactive-textarea" rows="3" placeholder="写下你的简答核心要点…"></textarea>
+        <textarea name="ans_${safeQid}" class="interactive-textarea" rows="3" placeholder="写下你的简答核心要点…"></textarea>
       </div>`;
     }
 
@@ -2239,7 +2272,7 @@ export function buildInteractiveReviewSheetPro(
           ${options.subtitle ? `<div style="font-size:13px;color:var(--text-muted);margin-top:4px">${escapeHtml(options.subtitle)}</div>` : ""}
         </div>
         <div class="header-meta">
-          <span class="badge">共 ${questions.length} 题</span>
+          <span class="badge">共 ${nonMaterialQuestions.length} 题</span>
           <span class="badge">总计 ${totalScore} 分</span>
           <span>生成日期：${new Date().toLocaleDateString("zh-CN")}</span>
         </div>
@@ -2340,27 +2373,27 @@ export function buildInteractiveReviewSheetPro(
       const cards = document.querySelectorAll('.q-card');
 
       cards.forEach(function(card) {
-        const qid = card.getAttribute('data-qid');
         const qtype = card.getAttribute('data-type');
+        if (qtype === 'material') return;
         const rawAns = (card.getAttribute('data-answer') || '').trim();
         const score = parseFloat(card.getAttribute('data-score')) || 1;
         totalScore += score;
 
         let myAns = '';
         if (qtype === 'single' || qtype === 'judge') {
-          const sel = card.querySelector('input[name="ans_' + qid + '"]:checked');
+          const sel = card.querySelector('input[type="radio"]:checked');
           if (sel) myAns = sel.value.trim();
         } else if (qtype === 'multiple') {
-          const checked = card.querySelectorAll('input[name="ans_' + qid + '"]:checked');
+          const checked = card.querySelectorAll('input[type="checkbox"]:checked');
           const arr = [];
           checked.forEach(function(c) { arr.push(c.value.trim()); });
           arr.sort();
           myAns = arr.join('');
         } else if (qtype === 'fill') {
-          const inp = card.querySelector('input[name="ans_' + qid + '"]');
+          const inp = card.querySelector('.interactive-text-input');
           if (inp) myAns = inp.value.trim();
         } else if (qtype === 'short') {
-          const ta = card.querySelector('textarea[name="ans_' + qid + '"]');
+          const ta = card.querySelector('.interactive-textarea');
           if (ta) myAns = ta.value.trim();
         }
 
@@ -2415,7 +2448,7 @@ export function generatePaperVariant(
   questions: readonly Question[],
   variantKind: "A" | "B",
 ): Question[] {
-  const letters = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  const letters = [...OPTION_LETTERS];
   const seedNum = variantKind === "A" ? 1337 : 4242;
 
   let seed = seedNum;
@@ -2438,7 +2471,7 @@ export function generatePaperVariant(
       const cleanUpper = (orig.answer || "").toUpperCase();
       const origAnswerLetters = cleanUpper.includes(",") || cleanUpper.includes(" ") || cleanUpper.includes("、")
         ? cleanUpper.split(/[,，、\s]+/).map((l) => l.trim()).filter(Boolean)
-        : cleanUpper.replace(/[^A-H]/g, "").split("");
+        : cleanUpper.replace(/[^A-J]/g, "").split("");
       const origAnswerIndices = origAnswerLetters
         .map((l) => letters.indexOf(l))
         .filter((idx) => idx >= 0);

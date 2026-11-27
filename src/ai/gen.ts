@@ -179,9 +179,10 @@ function repairLlmJsonString(jsonText: string): string {
       continue;
     }
     if (next === "b" || next === "f" || next === "n" || next === "r" || next === "t") {
-      // 若后面紧跟 1+ 个英文字母形成 LaTeX 命令（如 \frac, \times, \theta, \text, \to, \right, \rule, \neq, \beta, \begin），按 LaTeX 转义
+      // 若后面紧跟明确的 LaTeX 命令（如 \frac, \times, \theta, \text, \to, \right, \rule, \neq, \beta, \begin），按 LaTeX 转义；
+      // 严禁使用 [a-zA-Z]{2,} 泛化兜底，以免把合法 JSON 换行 \nTherefore 错改为字面量 \\nTherefore
       const tail = jsonText.slice(i + 1, i + 16);
-      if (/^(?:frac|fbox|forall|times|theta|text|to|tan|tau|triangle|right|rangle|rceil|rfloor|rho|rule|neq|nu|nabla|notin|bar|beta|binom|bot|begin|because|bullet|[a-zA-Z]{2,})/.test(tail)) {
+      if (/^(?:frac|fbox|forall|times|theta|textbf|textit|textrm|tfrac|text|top|to(?![a-zA-Z])|tan(?![a-zA-Z])|tau(?![a-zA-Z])|triangle|rightarrow|right|rangle|rceil|rfloor|rho(?![a-zA-Z])|rule|neq|nu(?![a-zA-Z])|nabla|notin|bar(?![a-zA-Z])|beta|binom|boldsymbol|bot(?![a-zA-Z])|begin|because|bullet)/.test(tail)) {
         out += "\\\\" + next;
       } else {
         out += ch + next;
