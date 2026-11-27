@@ -184,7 +184,7 @@
   </div>
   <StudioSubNav currentView="materials" {t} {onchangeView} />
   <!-- 使用说明向导卡片 -->
-  <div class="lv-card" style="margin:8px 0 10px;padding:12px 16px;background:color-mix(in srgb, var(--lv-accent-soft) 30%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);display:flex;align-items:flex-start;gap:12px">
+  <div class="lv-card lv-studio-intro-card" style="margin:8px 0 10px;padding:12px 16px;background:color-mix(in srgb, var(--lv-accent-soft) 30%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);display:flex;align-items:flex-start;gap:12px">
     <Icon name="info" size={16} />
     <div style="font-size:12.5px;line-height:1.6;color:var(--lv-text-2)">
       <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 学习资料库如何使用？</b>

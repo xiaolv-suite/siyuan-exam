@@ -678,11 +678,11 @@
       <button class="lv-btn sm lv-btn--primary" onclick={onstartFilteredFocusDrill} title="将当前筛选出的这批题目直接发起专注特训">
         <Icon name="play" size={13} /> {t("browse.drillFiltered").replace("{n}", String(shownQuestions.length))}
       </button>
-      <button class="lv-btn sm lv-btn--ghost lv-browse-desktop-only" onclick={() => (presentationOpen = true)} title="进入试卷大屏放映模式，支持投屏演示与键盘翻页">
+      <button class="lv-btn sm lv-browse-desktop-only" onclick={() => (presentationOpen = true)} title="进入试卷大屏放映模式，支持投屏演示与键盘翻页">
         <Icon name="monitor" size={13} /> 投屏放映
       </button>
-      <button class="lv-btn sm lv-btn--ghost lv-browse-desktop-only" onclick={() => openAssembleStudio()} title="进入专业组卷排版工坊，自定义 A4 双栏/单栏、卷面大标题、密封线与答题留白并直接打印">
-        <Icon name="printer" size={13} /> 🖨️ 组卷排版打印
+      <button class="lv-btn sm lv-browse-desktop-only" onclick={() => openAssembleStudio()} title="进入专业组卷排版工坊，自定义 A4 双栏/单栏、卷面大标题、密封线与答题留白并直接打印">
+        <Icon name="printer" size={13} /> 组卷排版打印
       </button>
     {/if}
     <button class="lv-chip" class:acc={sectionOpen} aria-pressed={sectionOpen} onclick={ontoggleSectionTree}><Icon name="file-text" size={13} /> {t("browse.sectionTree")}</button>

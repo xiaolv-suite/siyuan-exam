@@ -6,7 +6,6 @@
   import type { MapAssignment } from "../../importer/mapping";
   import type { ParsedClozeItem } from "@/core/cloze";
   import StudioSubNav from "./StudioSubNav.svelte";
-  import { handleTablistKeydown } from "./services/practiceKeyboardService";
   import AiThinkingCard from "../shared/AiThinkingCard.svelte";
 
   interface Props {
@@ -91,9 +90,9 @@
     onCancelRowFix: () => void;
     onDownloadErrorsCsv: () => void;
     onSaveMapping: () => void;
-    onCommitImport: () => void;
+    onCommitImport: (selectedQuestions?: any[]) => void;
     onCancelCommit: () => void;
-    onTrialImport5: () => void;
+    onTrialImport5: (selectedQuestions?: any[]) => void;
     onRetryMissing: () => void;
     onGoPractice: () => void;
     onGoBrowse: () => void;
@@ -252,8 +251,14 @@
   let selectedImportQids = $state<Record<string, boolean>>({});
   let confidenceFilter = $state<"all" | "high" | "need_review" | "malformed">("all");
 
-  const selectedImportCount = $derived(
-    importReport?.ok?.filter((q, qi) => selectedImportQids[q.id || String(qi)] !== false).length ?? 0,
+  const selectedImportQuestions = $derived(
+    importReport?.ok?.filter((q, qi) => selectedImportQids[q.id || String(qi)] !== false) ?? [],
+  );
+
+  const selectedImportCount = $derived(selectedImportQuestions.length);
+
+  const remainingSelectedImportCount = $derived(
+    selectedImportQuestions.filter((q) => !trialConfirmed.includes(q.id)).length,
   );
 
   const highConfidenceCount = $derived(
@@ -451,24 +456,14 @@
       ondragleave={() => { importDragOver = false; }}
       ondrop={onImportFileDrop}
     >
-      <!-- 思源笔记原生内容出题导流卡片 -->
-      <div class="lv-card" style="margin-bottom:12px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft, rgba(66, 133, 244, 0.08)) 25%, var(--lv-surface));border-left:4px solid var(--lv-brand);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <!-- 思源笔记原生内容出题导流卡片（精简唯一入口，避免与上方 StudioSubNav 重复堆叠） -->
+      <div class="lv-card lv-studio-intro-card" style="margin-bottom:12px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft, rgba(66, 133, 244, 0.08)) 25%, var(--lv-surface));border-left:4px solid var(--lv-brand);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
         <div style="font-size:12.5px;color:var(--lv-text);line-height:1.5">
-          <b>📑 想直接从思源笔记文档出题？</b>
+          <b>想直接从思源笔记文档出题？</b>
           <span class="lv-muted" style="margin-left:6px">支持文档正文提炼、划重点高光挖空、#考点# 标签及小驴拾遗剪藏一键出题。</span>
         </div>
         <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => onchangeView("siyuan")} style="display:inline-flex;align-items:center;gap:4px">
           <Icon name="book" size={12} /> <span>前往【思源出题】工作台 →</span>
-        </button>
-      </div>
-
-      <!-- 导入方式子分面切换：外部文件题库导入 vs 试卷智能切题 -->
-      <div class="lv-session-dock lv-import-subtabs" role="tablist" tabindex="-1" aria-label="导入方式切换" style="margin-bottom:10px;width:100%;box-sizing:border-box" onkeydown={handleTablistKeydown}>
-        <button type="button" role="tab" tabindex={importSubTab === "standard" ? 0 : -1} class="lv-chip" class:acc={importSubTab === "standard"} aria-selected={importSubTab === "standard"} onclick={() => importSubTab = "standard"}>
-          <Icon name="import" size={12} /> {t("import.title")}<span class="lv-dock-label">（Excel / CSV / Aiken / Word）</span>
-        </button>
-        <button type="button" role="tab" tabindex={importSubTab === "siyuan" ? 0 : -1} class="lv-chip" class:acc={importSubTab === "siyuan"} aria-selected={importSubTab === "siyuan"} onclick={() => onchangeView("siyuan")}>
-          <Icon name="book" size={12} /> 从思源文档提炼（已升级为一级【思源出题】）
         </button>
       </div>
       {#if importSubTab === "siyuan"}
@@ -1197,14 +1192,11 @@
           {/if}
           <div class="lv-row">
             <button class="lv-btn lv-btn--primary" onclick={() => {
-              if (importReport) {
-                importReport.ok = importReport.ok.filter((q, qi) => selectedImportQids[q.id || String(qi)] !== false);
-              }
-              onCommitImport();
+              onCommitImport(selectedImportQuestions);
             }} disabled={importBusy || (!selectedImportCount && !importReport.updates?.length && !trialConfirmed.length)} aria-busy={committing}>
               {committing ? t("import.committing") : importReport.updates?.length ? t("import.commitSummary").replace("{new}", String(selectedImportCount)).replace("{update}", String(importReport.updates.length)) : selectedImportCount ? t("import.commit") + " (" + selectedImportCount + ")" : t("import.finishTrial")}
             </button>
-            <button class="lv-btn sm" onclick={onTrialImport5} disabled={importBusy || !selectedImportCount} aria-busy={trialBusy}>
+            <button class="lv-btn sm" onclick={() => onTrialImport5(selectedImportQuestions)} disabled={importBusy || !remainingSelectedImportCount} aria-busy={trialBusy}>
               {trialBusy ? "…" : t("import.trial5")}
             </button>
             {#if committing && commitProgress}

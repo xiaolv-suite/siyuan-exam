@@ -152,6 +152,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     });
     this.disposer.add(async () => { await this.examApp?.flush(); });
     this.disposer.add(async () => { await this.tabApps.clear((instance) => unmount(instance)); });
+    this.disposer.add(() => this.settingUtils?.disposeThemeWatch?.());
     this.disposer.add(() => this.mobileController.forceDestroyMobileDialog());
     this.disposer.add(() => this.cancelTier2Schedule());
     this.disposer.add(() => {

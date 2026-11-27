@@ -340,6 +340,7 @@
   <!-- 顶部汇总与操作栏 -->
   <header class="lv-bm-header">
     <div class="lv-bm-title-wrap">
+      <span class="lv-eyebrow lv-bm-eyebrow">题库管理中心</span>
       <div class="lv-bm-title-row">
         <h1 class="lv-bm-title">题库管理</h1>
         <span class="lv-bm-summary num">
@@ -952,11 +953,25 @@
 
 <style>
   .lv-bm-page {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    box-sizing: border-box;
     min-width: 0;
-    padding: 20px 22px 32px;
+    padding: var(--lv-space-4) 22px var(--lv-space-9);
     display: flex;
     flex-direction: column;
     gap: 14px;
+  }
+
+  .lv-bm-eyebrow {
+    display: block;
+    font-size: var(--lv-font-size-xs);
+    letter-spacing: 1.5px;
+    font-weight: var(--lv-font-weight-bold);
+    color: var(--lv-brand);
+    margin-bottom: var(--lv-space-2);
+    text-transform: uppercase;
   }
 
   .lv-bm-header {
@@ -981,9 +996,10 @@
 
   .lv-bm-title {
     margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    line-height: 1.3;
+    font-size: var(--lv-font-size-h1);
+    font-weight: var(--lv-font-weight-bold);
+    line-height: var(--lv-line-height-tight);
+    letter-spacing: -0.56px;
     color: var(--lv-text);
   }
 
@@ -1118,7 +1134,10 @@
     border: 1px solid transparent;
     background: transparent;
     color: var(--lv-text-2);
-    padding: 4px 9px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
     border-radius: var(--lv-radius-pill, 999px);
     font-size: 12px;
     font-weight: 500;
@@ -1474,7 +1493,7 @@
   /* 紧凑清单视图 */
   .lv-bm-list-scroll {
     max-width: 100%;
-    overflow: visible;
+    overflow-x: auto;
   }
 
   .lv-bm-list-wrap {
@@ -1487,7 +1506,7 @@
   .lv-bm-list-head,
   .lv-bm-list-row {
     display: grid;
-    grid-template-columns: 32px minmax(180px, 1.8fr) 76px 72px 72px 68px 146px;
+    grid-template-columns: 32px minmax(160px, 1.8fr) 68px 64px 64px 60px 140px;
     align-items: center;
     gap: 8px;
     padding: 9px 12px;
@@ -1659,7 +1678,15 @@
     }
 
     .lv-bm-list-wrap {
-      min-width: 620px;
+      min-width: 580px;
+      width: 100%;
+    }
+
+    .lv-bm-list-head,
+    .lv-bm-list-row {
+      grid-template-columns: 28px minmax(130px, 1.5fr) 56px 52px 52px 48px 132px;
+      gap: 6px;
+      padding: 9px 10px;
     }
   }
 

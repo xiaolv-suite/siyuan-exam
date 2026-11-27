@@ -39,7 +39,7 @@ describe("八轮巡查 P1/P2 深度根治回归套件", () => {
       expect(applyBlock).toContain("importPreviewBankId = activeBankId");
 
       const importViewSrc = readFileSync(resolve(ROOT, "src/ui/practice/ImportStudioView.svelte"), "utf8");
-      const commitIdx = importViewSrc.indexOf("onCommitImport()");
+      const commitIdx = importViewSrc.indexOf("onCommitImport(");
       expect(commitIdx).toBeGreaterThan(0);
       expect(importViewSrc.slice(commitIdx, commitIdx + 1200)).toContain("importError");
     });

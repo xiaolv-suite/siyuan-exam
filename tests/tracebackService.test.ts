@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   tracebackToSourceBlock,
   highlightTracePulse,
+  clearTracePulseOverlays,
   extractWrongQueueDocOptions,
 } from "../src/ui/practice/services/tracebackService";
 import { filterAndSortWrongQueue } from "../src/ui/practice/services/wrongbookDispositionService";
@@ -27,50 +28,103 @@ describe("错题原块深度穿透服务 (Error Notebook Deep Traceback)", () =>
   });
 
   afterEach(() => {
+    clearTracePulseOverlays();
     capsuleSpy.mockRestore();
     document.body.innerHTML = "";
     vi.useRealTimers();
   });
 
-  it("1. highlightTracePulse：就绪后为块元素添加脉冲高亮类，2秒后清除并移除空 class 属性", () => {
+  it("1. highlightTracePulse 100% Zero-Touch：不修改 [data-node-id] 节点 class/attr/子节点，并在 body 挂载悬浮高亮框且定时移除", () => {
     vi.useFakeTimers();
 
+    const wysiwyg = document.createElement("div");
+    wysiwyg.className = "protyle-wysiwyg";
     const block = document.createElement("div");
     block.setAttribute("data-node-id", "b-20261105-target");
+    block.setAttribute("data-type", "NodeParagraph");
+    block.textContent = "原始笔记段落内容";
     block.scrollIntoView = vi.fn();
-    document.body.appendChild(block);
+    block.getBoundingClientRect = vi.fn(() => ({
+      left: 120,
+      top: 240,
+      width: 480,
+      height: 36,
+      right: 600,
+      bottom: 276,
+      x: 120,
+      y: 240,
+      toJSON: () => ({}),
+    }));
+    wysiwyg.appendChild(block);
+    document.body.appendChild(wysiwyg);
+
+    const beforeOuterHtml = wysiwyg.outerHTML;
+    const beforeHadClass = block.hasAttribute("class");
 
     highlightTracePulse("b-20261105-target", 2000);
-
-    // 立即或首帧执行
     vi.advanceTimersByTime(50);
-    expect(block.classList.contains("lv-exam-trace-pulse")).toBe(true);
+
+    // 严守 Zero-Touch：Protyle 节点零 DOM 污染
+    expect(wysiwyg.outerHTML).toBe(beforeOuterHtml);
+    expect(block.hasAttribute("class")).toBe(beforeHadClass);
+    expect(block.classList.contains("lv-exam-trace-pulse")).toBe(false);
     expect(block.scrollIntoView).toHaveBeenCalled();
 
-    // 2 秒后脉冲类名被移除，且由于原本无其他类名，class 属性被彻底移除
+    // 脱离式悬浮框挂在 document.body 且按 getBoundingClientRect() 定位
+    const overlay = document.body.querySelector<HTMLElement>(".lv-exam-trace-overlay");
+    expect(overlay).not.toBeNull();
+    expect(overlay!.parentElement).toBe(document.body);
+    expect(wysiwyg.contains(overlay!)).toBe(false);
+    expect(overlay!.style.position).toBe("fixed");
+    expect(overlay!.style.pointerEvents).toBe("none");
+    expect(overlay!.style.left).toBe("116px");
+    expect(overlay!.style.top).toBe("236px");
+    expect(overlay!.style.width).toBe("488px");
+    expect(overlay!.style.height).toBe("44px");
+
+    // 2 秒后自动移除，Protyle 节点仍零改动
     vi.advanceTimersByTime(2000);
-    expect(block.classList.contains("lv-exam-trace-pulse")).toBe(false);
-    expect(block.hasAttribute("class")).toBe(false);
+    expect(document.body.querySelector(".lv-exam-trace-overlay")).toBeNull();
+    expect(wysiwyg.outerHTML).toBe(beforeOuterHtml);
   });
 
-  it("2. highlightTracePulse：若块元素已有其他类名，脉冲移除后保留原有类名", () => {
+  it("2. highlightTracePulse 滚动/重触发自动清零：不残留旧悬浮框且不触碰已有 protyle 类名", () => {
     vi.useFakeTimers();
 
     const block = document.createElement("div");
     block.setAttribute("data-node-id", "b-with-existing-class");
-    block.className = "protyle-wysiwyg p";
+    block.className = "p";
     block.scrollIntoView = vi.fn();
+    block.getBoundingClientRect = vi.fn(() => ({
+      left: 50,
+      top: 100,
+      width: 300,
+      height: 40,
+      right: 350,
+      bottom: 140,
+      x: 50,
+      y: 100,
+      toJSON: () => ({}),
+    }));
     document.body.appendChild(block);
 
     highlightTracePulse("b-with-existing-class", 2000);
     vi.advanceTimersByTime(50);
+    expect(document.body.querySelectorAll(".lv-exam-trace-overlay")).toHaveLength(1);
+    expect(block.className).toBe("p");
 
-    expect(block.classList.contains("lv-exam-trace-pulse")).toBe(true);
-    expect(block.classList.contains("protyle-wysiwyg")).toBe(true);
+    // 超过平滑滚动窗口后滚动立即自动移除
+    vi.advanceTimersByTime(500);
+    window.dispatchEvent(new Event("scroll"));
+    expect(document.body.querySelector(".lv-exam-trace-overlay")).toBeNull();
+    expect(block.className).toBe("p");
 
-    vi.advanceTimersByTime(2000);
-    expect(block.classList.contains("lv-exam-trace-pulse")).toBe(false);
-    expect(block.className).toBe("protyle-wysiwyg p");
+    // 连续触发两次不叠加多个 overlay
+    highlightTracePulse("b-with-existing-class", 2000);
+    vi.advanceTimersByTime(50);
+    highlightTracePulse("b-with-existing-class", 2000);
+    vi.advanceTimersByTime(50);
+    expect(document.body.querySelectorAll(".lv-exam-trace-overlay")).toHaveLength(1);
   });
 
   it("3. tracebackToSourceBlock 桌面端分流：调用 openTab 并触发脉冲高亮", async () => {

@@ -9,9 +9,10 @@ const ROOT = path.resolve(__dirname, "..");
 const readSrc = (...parts: string[]) => fs.readFileSync(path.join(ROOT, "src", ...parts), "utf8");
 
 describe("小驴考试真核走查 P0/P1 修复全量回归", () => {
-  it("1. [P0] SocraticGuidanceModal: window Esc 关闭 + 聚焦管理/Tab陷阱 + Enter 仅限输入框", () => {
+  it("1. [P0] SocraticGuidanceModal: 捕获阶段 Esc + lvSurfaceStack 关闭 + 聚焦管理/Tab陷阱 + Enter 仅限输入框", () => {
     const src = readSrc("ui", "practice", "SocraticGuidanceModal.svelte");
-    expect(src).toContain("<svelte:window onkeydown={handleWindowKeydown} />");
+    expect(src).toContain("lvSurfaceStack.push");
+    expect(src).toContain('window.addEventListener("keydown", onCaptureKeydown, true)');
     expect(src).toContain('e.key === "Escape"');
     expect(src).toContain("e.isComposing || e.keyCode === 229");
     expect(src).toContain("queueMicrotask(() => modalEl?.focus())");

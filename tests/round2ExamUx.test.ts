@@ -147,12 +147,12 @@ describe("Round 2 UX regressions: ManualStudio & WrongbookStudio", () => {
 
     expect(manualSrc).toContain("executeSaveAndContinueManual");
     expect(manualSrc).toContain("handleSaveAndContinue");
-    expect(manualSrc).toContain('await onsaveManual("published")');
-    expect(manualSrc).not.toMatch(/onsaveManual\("published"\);\s*mStem\s*=\s*""/);
+    expect(manualSrc).toContain('await onsaveManual("published", { syncAppendToNote })');
+    expect(manualSrc).not.toMatch(/onsaveManual\("published"[^)]*\);\s*mStem\s*=\s*""/);
 
-    expect(tabSrc).toContain("async function saveManual(targetStatus?: QuestionLifecycleStatus): Promise<boolean>");
+    expect(tabSrc).toContain("async function saveManual(targetStatus?: QuestionLifecycleStatus, opts?: { syncAppendToNote?: boolean }): Promise<boolean>");
     expect(tabSrc).toContain("manualErrorMsg = errText;");
-    expect(tabSrc).toContain("onsaveManual={(st) => saveManual(st)}");
+    expect(tabSrc).toContain("onsaveManual={(st, opts) => saveManual(st, opts)}");
   });
 
   it("3. 错题本 5 维筛选条件与「清空筛选」端到端回归：筛选无结果后一键复位恢复全部错题", () => {

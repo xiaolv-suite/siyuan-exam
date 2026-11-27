@@ -529,9 +529,24 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       if (bankDataDirty && view === "config" && !starting && !resumeBusy && !discardBusy) void loadMockData();
     }
 
+    function clearRunningExamState() {
+      if (timer) { clearInterval(timer); timer = null; }
+      if (snapshotTimer) { clearTimeout(snapshotTimer); snapshotTimer = null; }
+      disarmExamHistory();
+      session = null;
+      scratchpadOpen = false;
+      handInConfirming = false;
+      submitting = false;
+      if (isFullscreen) {
+        isFullscreen = false;
+        applyNativeDocksForFullscreen(false);
+      }
+    }
+
     /** 所有回配置页的入口统一在此消费考试/成绩期间积累的题库变化。 */
     function showConfig() {
       if (scoreWriteBusy || scoreExportBusy || rewrongBusy) return;
+      clearRunningExamState();
       view = "config";
       refreshPendingBankData();
     }
@@ -592,11 +607,13 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         }),
         onExamEvent<{ blueprint: Blueprint; bankId?: string }>("apply-blueprint", (event) => {
           if (event?.payload?.blueprint) {
+            clearRunningExamState();
             bp = event.payload.blueprint;
             if (event.payload.bankId) {
               activeBankId = event.payload.bankId;
             }
             view = "config";
+            refreshPendingBankData();
             showMessage(t("mock2.blueprintLoaded", "已载入试卷蓝图：{name}", {name: bp.name}), 3000, "info");
           }
         }),
@@ -2341,18 +2358,20 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
             <option value="mixed">{t("mock.sourceMixed", "不限来源")}</option><option value="real">{t("mock.sourceReal")}</option><option value="mock">{t("mock.sourceMock")}</option>
           </select></label>
           <!-- 55-02 lite：考点配额（前缀匹配；缺口显式计入短缺，不用其他考点补齐） -->
-          <div class="lv-row" style="margin:0;gap:4px;align-items:center;flex-wrap:wrap">
-            <span class="lv-bp-field-label" style="width:100%">{t("mock.secKp")}</span>
-            <input class="lv-input" style="flex:1;min-width:90px" value={s.kp ?? ""} placeholder={t("mock.secKpHint")}
-              aria-label={t("mock.secKp")}
-              oninput={(e) => updateSection(i, { kp: (e.target as HTMLInputElement).value.trim() || undefined })} />
-            <label class="lv-chip sm" style="cursor:pointer;margin:0;padding:2px 5px" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点")}>
-              <input type="checkbox" checked={!!s.matchSecondaryKp} onchange={(e) => updateSection(i, { matchSecondaryKp: (e.target as HTMLInputElement).checked })} />
-              <span style="font-size:10px">辅考点</span>
-            </label>
+          <div class="lv-bp-field lv-bp-kp-cell">
+            <span class="lv-bp-field-label">{t("mock.secKp")}</span>
+            <div class="lv-bp-kp-controls">
+              <input class="lv-input" value={s.kp ?? ""} placeholder={t("mock.secKpHint")}
+                aria-label={t("mock.secKp")}
+                oninput={(e) => updateSection(i, { kp: (e.target as HTMLInputElement).value.trim() || undefined })} />
+              <label class="lv-chip sm lv-bp-sec-kp-chip" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点")}>
+                <input type="checkbox" checked={!!s.matchSecondaryKp} onchange={(e) => updateSection(i, { matchSecondaryKp: (e.target as HTMLInputElement).checked })} />
+                <span>辅考点</span>
+              </label>
+            </div>
           </div>
           <!-- MathCyclus 难度梯度分桶配比 (7:2:1 标准 / 5:3:2 拔高) -->
-          <label class="lv-bp-field"><span class="lv-bp-field-label">{t("mock.difficulty", "难度配比")}</span><select class="lv-select" style="max-width:130px" aria-label="难度梯度配比"
+          <label class="lv-bp-field"><span class="lv-bp-field-label">{t("mock.difficulty", "难度配比")}</span><select class="lv-select" aria-label="难度梯度配比"
             value={s.difficultyQuota ? (s.difficultyQuota.easy === 7 ? "721" : s.difficultyQuota.easy === 5 ? "532" : "111") : "none"}
             onchange={(e) => {
               const val = (e.target as HTMLSelectElement).value;
@@ -3616,12 +3635,19 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
   .lv-opt.eliminated .lv-opt-text { text-decoration: line-through; }
   .lv-opt.eliminated .key { opacity: 0.6; text-decoration: line-through; }
   .lv-bp-table { border: 1px solid var(--lv-border); border-radius: 12px; overflow-x: auto; margin: 10px 0; background: var(--lv-surface); }
-  .lv-bp-row { display: grid; grid-template-columns: 1fr .45fr .45fr .65fr 1.1fr .85fr 36px; gap: var(--lv-space-2); padding: 8px 12px; border-bottom: 1px solid var(--lv-border-subtle, var(--lv-border)); align-items: center; min-width: 680px; }
+  .lv-bp-row { display: grid; grid-template-columns: minmax(128px, 1.25fr) 68px 68px 104px minmax(186px, 1.55fr) 118px 36px; gap: var(--lv-space-2); padding: 8px 12px; border-bottom: 1px solid var(--lv-border-subtle, var(--lv-border)); align-items: center; min-width: 756px; }
+  .lv-bp-row > * { min-width: 0; }
+  .lv-bp-field { display: block; min-width: 0; width: 100%; }
+  .lv-bp-kp-controls { display: flex; align-items: center; gap: 4px; min-width: 0; width: 100%; }
+  .lv-bp-sec-kp-chip { flex: 0 0 auto; white-space: nowrap; margin: 0; padding: 2px 6px; cursor: pointer; font-size: 11px; }
   .lv-bp-row:last-child { border-bottom: none; }
   .lv-bp-row:not(.head):hover { background: var(--lv-surface-2); }
   .lv-bp-row.head { background: var(--lv-surface-2); font-size: var(--lv-font-size-caption); font-weight: var(--lv-font-weight-bold); color: var(--lv-text-3); border-bottom: 1px solid var(--lv-border); }
-  /* 蓝图行数据网格密度（规范 v6）：34px 控件，行更紧凑 */
-  .lv-bp-row .lv-input, .lv-bp-row .lv-select { min-height: 34px; padding: 5px 10px; border-radius: var(--lv-radius-control-sm); font-size: var(--lv-font-size-body-compact); }
+  .lv-bp-row.head > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 蓝图行数据网格密度（规范 v6）：34px 控件，列宽与表头严格同轨 */
+  .lv-bp-row .lv-input, .lv-bp-row .lv-select, .lv-bp-row .lv-input.num { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; min-height: 34px; padding: 5px 10px; border-radius: var(--lv-radius-control-sm); font-size: var(--lv-font-size-body-compact); }
+  .lv-bp-kp-controls .lv-input { flex: 1 1 0; width: auto; min-width: 0; }
+  .lv-bp-del { width: 36px; height: 34px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
   .lv-bp-del:hover:not(:disabled) { border-color: var(--lv-red); color: var(--lv-red); background: var(--lv-red-soft); }
   /* 答题卡（规范 v6 §5.4）：现代微质感 CBT 格子矩阵 */
   .lv-sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--lv-space-2); margin-top: 14px; margin-bottom: 8px; flex-wrap: wrap; }
@@ -3668,7 +3694,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       max-width: 100% !important;
       min-width: 0;
     }
-    .lv-bp-row:not(.head) > .lv-row {
+    .lv-bp-row:not(.head) > .lv-row,
+    .lv-bp-row:not(.head) > .lv-bp-kp-cell {
       grid-column: 1 / -1;
       min-width: 0;
     }

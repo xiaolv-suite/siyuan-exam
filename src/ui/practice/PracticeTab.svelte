@@ -244,6 +244,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       createManualDraftSnapshot,
       assembleManualFormData,
       computePostSaveManualReset,
+      appendQuestionMirrorToSourceNote,
     } from "./services/manualStudioService";
     import {
       parseOcrFormResult,
@@ -4462,7 +4463,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       return form;
     }
 
-    async function saveManual(targetStatus?: QuestionLifecycleStatus): Promise<boolean> {
+    async function saveManual(targetStatus?: QuestionLifecycleStatus, opts?: { syncAppendToNote?: boolean }): Promise<boolean> {
       const statusToSave = targetStatus ?? mStatus;
       if (mSaving || !mStem.trim()) return false;
       const targetBankId = activeBankId;
@@ -4481,8 +4482,28 @@ import { confirmDialogSync } from "@/libs/dialog";
           return false;
         }
 
+        let mirrorNoteFailed = false;
+        if (opts?.syncAppendToNote && formData.sourceBlockId && res.question && statusToSave === "published") {
+          try {
+            await appendQuestionMirrorToSourceNote(app, formData.sourceBlockId, res.question);
+          } catch (syncErr) {
+            mirrorNoteFailed = true;
+            console.warn("[LvExam] syncAppendToNote failed:", syncErr);
+          }
+        }
+
         mSaved = res.question!.id;
-        showMessage(statusToSave === "draft" ? "试题已成功保存为草稿 ✓" : "试题已成功入库 ✓", 2800, "info");
+        showMessage(
+          mirrorNoteFailed
+            ? "试题已成功入库，但同步追加原笔记失败"
+            : opts?.syncAppendToNote && formData.sourceBlockId && statusToSave === "published"
+              ? "试题已入库并同步追加折叠题块到原笔记 ✓"
+              : statusToSave === "draft"
+                ? "试题已成功保存为草稿 ✓"
+                : "试题已成功入库 ✓",
+          2800,
+          "info",
+        );
         if (signature === JSON.stringify(currentManualFormData(statusToSave))) {
           if (pinAttributes) {
             // 📌 属性锁定 (AUTH-01)：保留当前题型、考点、出处与标签，只清空题干、选项、答案与解析并聚焦首行
@@ -5968,14 +5989,15 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
-    async function commitImport() {
+    async function commitImport(selectedQuestions?: import("../../core/types").Question[]) {
       if (!importReport || importBusy) return;
       if (importPreviewBankId !== activeBankId) {
         importError = t("import.bankChanged");
         showMessage(importError, 3600, "error");
         return;
       }
-      const remaining = filterUnconfirmedQuestions(importReport.ok, trialConfirmed);
+      const sourceOk = Array.isArray(selectedQuestions) ? selectedQuestions : importReport.ok;
+      const remaining = filterUnconfirmedQuestions(sourceOk, trialConfirmed);
       if (!remaining.length && !importReport.updates?.length) {
         importResult = { written: trialConfirmed.length, confirmed: trialConfirmed.length, missing: 0, verified: true };
         retryPool = []; importReport = null; importText = ""; trialConfirmed = []; trialNote = "";
@@ -5989,8 +6011,10 @@ import { confirmDialogSync } from "@/libs/dialog";
     let trialNote = $state("");
     const remainingImportQuestions = $derived(importReport ? filterUnconfirmedQuestions(importReport.ok, trialConfirmed) : []);
 
-    async function trialImport5() {
-      if (!importReport || importBusy || !remainingImportQuestions.length) return;
+    async function trialImport5(selectedQuestions?: import("../../core/types").Question[]) {
+      const sourceOk = Array.isArray(selectedQuestions) ? selectedQuestions : (importReport?.ok ?? []);
+      const targetPool = importReport ? filterUnconfirmedQuestions(sourceOk, trialConfirmed) : [];
+      if (!importReport || importBusy || !targetPool.length) return;
       if (importPreviewBankId !== activeBankId) {
         importError = t("import.bankChanged");
         showMessage(importError, 3600, "error");
@@ -5998,7 +6022,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
       trialBusy = true; importError = ""; trialNote = "";
       try {
-        const res = await executeTrialImport(app, activeBankId, remainingImportQuestions, importReport.batch, t);
+        const res = await executeTrialImport(app, activeBankId, targetPool, importReport.batch, t);
         trialConfirmed = [...new Set([...trialConfirmed, ...res.confirmedIds])];
         trialNote = res.note;
         await refreshQuestionsAfterWrite(0);
@@ -6983,7 +7007,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onswitchManualType={(tt) => void switchManualType(tt)}
       onclearManualValidation={clearManualValidation}
       onsetCorrectOption={(i) => setCorrectOption(i)}
-      onsaveManual={(st) => saveManual(st)}
+      onsaveManual={(st, opts) => saveManual(st, opts)}
       onblankManualDraft={blankManualDraft}
       onshowChartMessage={() => showMessage("已在题干插入图表模板", 2500, "info")}
       bind:mSourceBlockId
@@ -7515,9 +7539,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       onCancelRowFix={cancelRowFix}
       onDownloadErrorsCsv={downloadErrorsCsv}
       onSaveMapping={saveMapping}
-      onCommitImport={commitImport}
+      onCommitImport={(qs) => void commitImport(qs)}
       onCancelCommit={() => { commitCancelRequested = true; }}
-      onTrialImport5={trialImport5}
+      onTrialImport5={(qs) => void trialImport5(qs)}
       onRetryMissing={retryMissing}
       onGoPractice={() => { view = "entry"; void loadQuestions(); }}
       onGoBrowse={() => { view = "browse"; void loadQuestions(); }}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Question } from "@/core/types";
+  import { lvSurfaceStack } from "@/libs/lv-notice-kit";
   import Icon from "../shared/Icon.svelte";
   import AiThinkingCard from "../shared/AiThinkingCard.svelte";
 
@@ -39,6 +40,31 @@
   let modalEl = $state<HTMLDivElement | null>(null);
   let returnFocusEl: HTMLElement | null = null;
   let wasOpen = false;
+  let handledEscEvent: KeyboardEvent | null = null;
+
+  function dismissByEsc(e?: KeyboardEvent) {
+    if (!open) return false;
+    if (e) {
+      if (handledEscEvent === e) return true;
+      handledEscEvent = e;
+    }
+    onclose();
+    return true;
+  }
+
+  $effect(() => {
+    if (!open) return;
+    const popSurface = lvSurfaceStack.push({
+      id: "lv-exam-socratic-modal",
+      dismiss: () => dismissByEsc(),
+    });
+    const onCaptureKeydown = (e: KeyboardEvent) => handleWindowKeydown(e);
+    window.addEventListener("keydown", onCaptureKeydown, true);
+    return () => {
+      popSurface();
+      window.removeEventListener("keydown", onCaptureKeydown, true);
+    };
+  });
 
   $effect(() => {
     if (open && modalEl) {
@@ -73,9 +99,14 @@
     if (!open) return;
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape") {
+      if (handledEscEvent === e) return;
       e.preventDefault();
       e.stopPropagation();
-      onclose();
+      if (typeof e.stopImmediatePropagation === "function") {
+        e.stopImmediatePropagation();
+      }
+      lvSurfaceStack.pop("lv-exam-socratic-modal");
+      dismissByEsc(e);
     }
   }
 
@@ -134,8 +165,6 @@
     onsendFollowUp?.(val);
   }
 </script>
-
-<svelte:window onkeydown={handleWindowKeydown} />
 
 {#if open}
   <div class="lv-hotkeys-backdrop" onclick={onclose} aria-hidden="true"></div>

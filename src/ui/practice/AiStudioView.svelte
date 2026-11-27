@@ -142,7 +142,7 @@
     </div>
   {/if}
   <!-- AI 出题使用说明向导卡片 -->
-  <div class="lv-card" style="margin:8px 0 10px;padding:12px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
+  <div class="lv-card lv-studio-intro-card" style="margin:8px 0 10px;padding:12px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
     <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 AI 智能出题使用说明：</b>
     1. <b>出题材料</b>：在左侧粘贴课文段落、读书笔记或知识点（亦可从思源笔记或考纲资料库一键带入）；<br />
     2. <b>生成配置</b>：可自选题量、难度倾向与重点提示词，点击「开始生成」；<br />
@@ -247,7 +247,7 @@
         {#if aiUsageTotal}<span class="lv-chip lv-chip--data num" style="display:inline-flex;align-items:center;gap:4px" title={t("ai.usageTitle")}><Icon name="activity" size={11} /> ≈{aiUsageTotal.totalTokens} tok · {aiUsageTotal.totalCalls} {t("ai.usageCalls")}</span>{/if}
       </div>
     </div>
-    <section class="lv-ai-review">
+    <section class="lv-card lv-pad-card lv-ai-review">
       <div class="lv-section-head">
         <div><span class="lv-eyebrow">审核工作区</span><h2>{t("ai.queue")}</h2></div>
         {#if aiQueue.length}<span class="lv-chip lv-chip--data num">{aiQueue.length} 待审核</span>{/if}
