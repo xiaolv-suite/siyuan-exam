@@ -170,13 +170,13 @@ export type ImportDrawerDropResult =
   | { kind: "error"; messageKey: string };
 
 /**
- * 处理导入抽屉文件拖拽（支持 Excel 文件流、文本文件直接读取为文本）
+ * 处理导入抽屉文件拖拽（支持 Excel/Word/PDF 文件流、文本文件直接读取为文本）
  */
 export async function processImportDrawerDrop(file: File): Promise<ImportDrawerDropResult> {
-  if (/\.(xlsx|xls|csv)$/i.test(file.name)) {
+  if (/\.(xlsx|xls|csv|tsv|docx|pdf)$/i.test(file.name)) {
     return { kind: "excel", file };
   }
-  if (/\.(txt|md|gift|aiken)$/i.test(file.name)) {
+  if (/\.(txt|md|gift|aiken|json|qcard|lvcards)$/i.test(file.name)) {
     try {
       const text = await file.text();
       return { kind: "text", text };

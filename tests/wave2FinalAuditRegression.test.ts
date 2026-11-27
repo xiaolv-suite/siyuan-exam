@@ -30,7 +30,7 @@ describe("二轮盲区与 ui-checker UI 专项整改回归护栏", { timeout: 25
   });
 
   it("A4. ImportStudioView 提交前不原地覆写 importReport.ok，且试导 5 题尊重勾选集合", () => {
-    const viewSrc = readSrc("ui", "practice", "ImportStudioView.svelte");
+    const viewSrc = readSrc("ui", "practice", "ImportStudioView.svelte") + "\n" + readSrc("ui", "practice", "ImportReviewPanel.svelte");
     const commitBtnStart = viewSrc.indexOf("onCommitImport(selectedImportQuestions)");
     expect(commitBtnStart).toBeGreaterThan(0);
     const commitArea = viewSrc.slice(Math.max(0, commitBtnStart - 200), commitBtnStart + 600);

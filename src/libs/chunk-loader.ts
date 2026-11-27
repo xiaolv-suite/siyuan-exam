@@ -4,7 +4,7 @@
  */
 const BASE = "/plugins/siyuan-exam";
 
-export type ChunkName = "sheetjs";
+export type ChunkName = "sheetjs" | "pdfjs";
 
 declare global {
   interface Window {
@@ -76,6 +76,12 @@ export async function loadChunk<T = any>(name: ChunkName): Promise<T> {
     if (name === "sheetjs") {
       const mod = await import("xlsx");
       return (mod.default || mod) as unknown as T;
+    }
+    if (name === "pdfjs") {
+      const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+      (globalThis as Record<string, unknown>).pdfjsWorker = worker;
+      const mod = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      return mod as unknown as T;
     }
     throw new Error(`unsupported chunk in headless environment: ${name}`);
   }

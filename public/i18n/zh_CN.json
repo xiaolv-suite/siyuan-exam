@@ -1832,5 +1832,7 @@
   "report.syncJournalTip": "将待办行动清单与错题反思同步至《03 备考行动与复盘日志》思源文档",
   "report.openBlockTip": "在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开，右键呼出原生菜单）",
   "report.openDailyTip": "打开今日战报（右键呼出原生菜单）",
-  "report.openOverviewTip": "打开题库总览（右键呼出原生菜单）"
+  "report.openOverviewTip": "打开题库总览（右键呼出原生菜单）",
+  "setting.ocrEndpoint.title": "本地 OCR 服务地址（可选 Umi-OCR）",
+  "setting.ocrEndpoint.desc": "扫描件 PDF 或图片无思源内置 OCR 时可选填写本地 Umi-OCR 接口（如 http://127.0.0.1:1224/api/ocr），留空则仅用思源内置识图与纯文本提取。"
 }

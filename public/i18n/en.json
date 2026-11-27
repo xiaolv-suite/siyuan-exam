@@ -1832,5 +1832,7 @@
   "report.syncJournalTip": "Sync the action list and wrong-answer reflections to the SiYuan Action Journal (03)",
   "report.openBlockTip": "Open and highlight the source block in SiYuan (Ctrl/Cmd-click opens split view; right-click for the native menu)",
   "report.openDailyTip": "Open today's battle report (right-click for the native menu)",
-  "report.openOverviewTip": "Open the bank overview (right-click for the native menu)"
+  "report.openOverviewTip": "Open the bank overview (right-click for the native menu)",
+  "setting.ocrEndpoint.title": "Local OCR endpoint (optional Umi-OCR)",
+  "setting.ocrEndpoint.desc": "Optional local Umi-OCR HTTP endpoint (e.g. http://127.0.0.1:1224/api/ocr) used as fallback for scanned PDFs/images when SiYuan OCR is unavailable."
 }

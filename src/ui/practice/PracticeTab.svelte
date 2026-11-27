@@ -249,6 +249,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     import {
       parseOcrFormResult,
       processOcrImageUpload,
+      uploadManualAssetImage,
       findImageInClipboard,
     } from "./services/manualOcrService";
     import {
@@ -337,6 +338,10 @@ import { confirmDialogSync } from "@/libs/dialog";
       filterMaterialsList,
       extractDocxTextFromBytes,
     } from "./services/materialManagementService";
+    import {
+      extractPdfPaperTextWithFallback,
+      recognizeImageBlobWithFallback,
+    } from "./services/pdfOcrService";
     import {
       loadSmartViewsAux,
       isViewBankMismatched,
@@ -4272,6 +4277,8 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     let ocrUploadBusy = $state(false);
     let ocrAbortCtrl: AbortController | null = null;
+    let manualImageBusy = $state(false);
+    let lastPastedManualImage = $state<{ file: File | Blob; assetPath: string } | null>(null);
 
     function cancelOcrImageUpload() {
       ocrAbortCtrl?.abort();
@@ -4288,7 +4295,10 @@ import { confirmDialogSync } from "@/libs/dialog";
           showMessage("已取消图片 OCR 识别", 2200, "info");
           return;
         }
-        if (res.form) applyOcrForm(res.form);
+        if (res.form) {
+          applyOcrForm(res.form);
+          lastPastedManualImage = null;
+        }
         showMessage(res.message, res.isError ? 4000 : 3000, res.isError ? "error" : "info");
       } finally {
         if (ocrAbortCtrl === ctrl) ocrAbortCtrl = null;
@@ -4305,12 +4315,74 @@ import { confirmDialogSync } from "@/libs/dialog";
       input.value = "";
     }
 
+    function insertTextAtCursorOrAppend(
+      currentVal: string,
+      snippet: string,
+      el: HTMLTextAreaElement | HTMLInputElement | null,
+      inlineJoin = false,
+    ): string {
+      if (el && typeof el.selectionStart === "number" && typeof el.selectionEnd === "number") {
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        const prefix = currentVal.slice(0, start);
+        const suffix = currentVal.slice(end);
+        const needLeading = prefix && !/[\s\n]$/.test(prefix) ? (inlineJoin ? " " : "\n") : "";
+        const needTrailing = suffix && !/^[\s\n]/.test(suffix) ? (inlineJoin ? " " : "\n") : "";
+        return `${prefix}${needLeading}${snippet}${needTrailing}${suffix}`;
+      }
+      if (!currentVal.trim()) return snippet;
+      return inlineJoin ? `${currentVal.trimEnd()} ${snippet}` : `${currentVal.trimEnd()}\n${snippet}`;
+    }
+
+    async function handleDirectPasteManualImage(
+      file: File,
+      targetField: string,
+      targetEl: HTMLTextAreaElement | HTMLInputElement | null,
+    ) {
+      if (!app || manualImageBusy) return;
+      manualImageBusy = true;
+      try {
+        const res = await uploadManualAssetImage(app, file);
+        if (!res.success || !res.markdown || !res.assetPath) {
+          showMessage(res.message, 3800, "error");
+          return;
+        }
+        if (targetField === "analysis") {
+          mAnalysis = insertTextAtCursorOrAppend(mAnalysis, res.markdown, targetEl);
+        } else if (targetField === "answer") {
+          mAnswer = insertTextAtCursorOrAppend(mAnswer, res.markdown, targetEl);
+        } else if (targetField.startsWith("option-")) {
+          const optIdx = parseInt(targetField.slice(7), 10);
+          if (!Number.isNaN(optIdx) && optIdx >= 0 && optIdx < mOptions.length) {
+            mOptions[optIdx] = insertTextAtCursorOrAppend(mOptions[optIdx] ?? "", res.markdown, targetEl, true);
+            mOptions = [...mOptions];
+          } else {
+            mStem = insertTextAtCursorOrAppend(mStem, res.markdown, targetEl);
+          }
+        } else {
+          mStem = insertTextAtCursorOrAppend(mStem, res.markdown, targetEl);
+        }
+        clearManualValidation();
+        lastPastedManualImage = { file, assetPath: res.assetPath };
+        showMessage(`${res.message}（若需识字可点「识图转文字」）`, 3600, "info");
+      } finally {
+        manualImageBusy = false;
+      }
+    }
+
     function onManualPaste(e: ClipboardEvent) {
       const file = findImageInClipboard(e);
-      if (file) {
-        e.preventDefault();
+      if (!file) return;
+      e.preventDefault();
+      if (ocrModalOpen) {
         void handleOcrImageFile(file);
+        return;
       }
+      const targetEl = e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement
+        ? e.target
+        : null;
+      const targetField = targetEl?.dataset?.manualField || "stem";
+      void handleDirectPasteManualImage(file, targetField, targetEl);
     }
 
     let printWrongBusy = $state(false);
@@ -4642,6 +4714,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         gleanError = t("ai.gleanMarkFailed").replace("{message}", String(e instanceof Error ? e.message : e));
       } finally { gleanDoneBusy = false; }
     }
+    let aiTypes = $state<Question["type"][]>(["single", "multiple", "judge", "fill", "short"]);
     let aiCount = $state(5);
     let aiDifficulty = $state<"easy" | "medium" | "hard" | "mixed">("mixed");
     let aiKp = $state("");
@@ -4658,6 +4731,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     let aiQueueOptions = $state<import("@/ai/gen").GenOptions | null>(null);
     function snapshotAiOptions(): import("@/ai/gen").GenOptions {
       return buildGenOptionsSnapshot({
+        types: aiTypes,
         count: aiCount,
         difficulty: aiDifficulty,
         kp: aiKp,
@@ -5072,6 +5146,13 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
 
+      // 2.5 如果用户选择了 PDF 文件 (.pdf)：优先通过 pdfjs-dist 提取文字层（L1），扫描页自动走 PNG + 思源 OCR/Umi-OCR（L2）
+      if (/\.pdf$/i.test(fileName) || file.type === "application/pdf") {
+        input.value = "";
+        await handlePdfFileImport(file);
+        return;
+      }
+
       importParsing = true; updateResult = null;
       try {
         const parsed = await readAndParseWorkbookFile(file, t, showMessage);
@@ -5083,6 +5164,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     let paperOcrBusy = $state(false);
+    let paperOcrStatusText = $state("");
 
     async function doSegmentPaperText(text: string, sourceName = "纸质扫描试卷") {
       if (!text.trim()) return;
@@ -5095,7 +5177,10 @@ import { confirmDialogSync } from "@/libs/dialog";
           defaultKp: bankName || "纸质试卷",
         });
         if (!result.questions.length) {
-          importError = "整卷切题未检测到有效题目，请检查试卷是否有题号（如 1. / 2. / 一、单选）";
+          importText = text;
+          await doParseText();
+          if (importReport?.ok?.length) return;
+          importError = "未检测到标准题号（如 1. / 2. / **1.** / 一、单选），已将提取文本填入下方文本框，可手动调整后点击「解析并预览」";
           return;
         }
         const { newBatchId } = await import("@/core/ids");
@@ -5126,31 +5211,92 @@ import { confirmDialogSync } from "@/libs/dialog";
       paperOcrAbortCtrl?.abort();
     }
 
-    async function handlePaperImageFile(file: File | Blob) {
-      if (!app || paperOcrBusy) return;
+    async function handlePdfFileImport(file: File | Blob) {
+      if (paperOcrBusy) return;
       const ctrl = new AbortController();
       paperOcrAbortCtrl = ctrl;
       paperOcrBusy = true;
+      paperOcrStatusText = "正在加载 PDF 解析引擎…";
+      importError = "";
       try {
-        const fileName = (file as File).name || "scanned-paper.png";
-        const assetPath = await app.bridge.uploadAsset(file, fileName, { signal: ctrl.signal });
+        const fileName = (file as File).name || "exam.pdf";
+        const buf = new Uint8Array(await file.arrayBuffer());
+        const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
+        const res = await extractPdfPaperTextWithFallback(app, buf, {
+          fileName,
+          umiOcrEndpoint: umiEndpoint,
+          signal: ctrl.signal,
+          onProgress: (p) => {
+            paperOcrStatusText = p.message;
+          },
+        });
         if (ctrl.signal.aborted) return;
-        const ocrData = await app.bridge.assetOcr(assetPath, { signal: ctrl.signal });
-        if (ctrl.signal.aborted) return;
-        if (!ocrData?.text?.trim()) {
-          showMessage("OCR 未在试卷图片中识别到文字内容，请确保图片清晰且无强烈反光", 4500, "error");
+        if (!res.text.trim()) {
+          importError = res.notice;
+          showMessage(res.notice, 5000, "info");
           return;
         }
-        await doSegmentPaperText(ocrData.text, fileName);
+        if (res.failedOcrPages.length > 0) {
+          showMessage(res.notice, 5000, "info");
+        } else {
+          showMessage(res.notice, 3500, "info");
+        }
+        await doSegmentPaperText(res.text, fileName.replace(/\.pdf$/i, ""));
+      } catch (err) {
+        if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
+          showMessage("已取消 PDF 解析识别", 2400, "info");
+          return;
+        }
+        const msg = `PDF 解析失败：${String(err instanceof Error ? err.message : err)}`;
+        importError = msg;
+        showMessage(msg, 4200, "error");
+      } finally {
+        if (paperOcrAbortCtrl === ctrl) paperOcrAbortCtrl = null;
+        paperOcrBusy = false;
+        paperOcrStatusText = "";
+      }
+    }
+
+    async function handlePaperImageFile(file: File | Blob) {
+      if (paperOcrBusy) return;
+      const fileName = (file as File).name || "scanned-paper.png";
+      // 严守思源内核事实：/api/asset/ocr 仅支持图片不接受 .pdf；PDF 一律分流到本地 pdfjs-dist 双轨链路
+      if (/\.pdf$/i.test(fileName) || file.type === "application/pdf") {
+        await handlePdfFileImport(file);
+        return;
+      }
+      if (!app) return;
+      const ctrl = new AbortController();
+      paperOcrAbortCtrl = ctrl;
+      paperOcrBusy = true;
+      paperOcrStatusText = "正在上传试卷图片并识别文字…";
+      try {
+        const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
+        const ocrRes = await recognizeImageBlobWithFallback(app, file, {
+          fileName,
+          umiOcrEndpoint: umiEndpoint,
+          signal: ctrl.signal,
+        });
+        if (ctrl.signal.aborted) return;
+        if (!ocrRes.text.trim()) {
+          const msg = ocrRes.warning || "OCR 未在试卷图片中识别到文字内容，请确保图片清晰且无强烈反光";
+          importError = msg;
+          showMessage(msg, 5000, "info");
+          return;
+        }
+        await doSegmentPaperText(ocrRes.text, fileName);
       } catch (err) {
         if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
           showMessage("已取消整卷 OCR 识别", 2400, "info");
           return;
         }
-        showMessage(`试卷 OCR 识别失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
+        const msg = `试卷 OCR 识别失败：${String(err instanceof Error ? err.message : err)}`;
+        importError = msg;
+        showMessage(msg, 4200, "error");
       } finally {
         if (paperOcrAbortCtrl === ctrl) paperOcrAbortCtrl = null;
         paperOcrBusy = false;
+        paperOcrStatusText = "";
       }
     }
 
@@ -5375,10 +5521,16 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     /** R54 原型高级交互：把资料/笔记一键带入 AI 材料 */
     async function bridgeMaterialToAi(m: import("../../core/materials").MaterialDoc, noteText = "") {
-      const bridged = await serviceBridgeMaterialToAi(app, m, noteText);
-      aiSource = bridged.content;
-      view = "ai";
-      showMessage(bridged.toast, 2800, "info");
+      materialsBusy = true;
+      try {
+        const bridged = await serviceBridgeMaterialToAi(app, m, noteText);
+        aiSource = bridged.content;
+        aiSourceOrigin = `来源学习资料：${m.title}`;
+        view = "ai";
+        showMessage(bridged.toast, 3400, "info");
+      } finally {
+        materialsBusy = false;
+      }
     }
 
     async function removeMaterialEntry(m: import("../../core/materials").MaterialDoc) {
@@ -6205,7 +6357,10 @@ import { confirmDialogSync } from "@/libs/dialog";
         importText = "";
         importSubTab = "standard";
         selectedDocIds = {};
-        view = "import";
+        // 留在当前工作台（思源出题原地展开审校入库清单，不再突兀跳页失焦）
+        if (view !== "siyuan") {
+          view = "import";
+        }
         showMessage(res.message, 4200, "info");
       } else {
         showMessage(res.message, toastTime, res.isError ? "error" : "info");
@@ -6990,6 +7145,10 @@ import { confirmDialogSync } from "@/libs/dialog";
       bind:ocrModalOpen
       bind:ocrInputText
       {ocrUploadBusy}
+      {manualImageBusy}
+      {lastPastedManualImage}
+      onrunOcrOnLastImage={() => { if (lastPastedManualImage) void handleOcrImageFile(lastPastedManualImage.file); }}
+      ondismissLastImage={() => { lastPastedManualImage = null; }}
       {t}
       {sanitizeRichHtml}
       {renderMathInText}
@@ -7044,6 +7203,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {gleanPendingDone}
       {gleanDoneBusy}
       {gleanDoneNote}
+      bind:aiTypes
       bind:aiCount
       bind:aiDifficulty
       bind:aiPreset
@@ -7443,6 +7603,39 @@ import { confirmDialogSync } from "@/libs/dialog";
       onextractSelectedGlean={() => void importSelectedGleanDocs()}
       ontoggleGleanId={(id) => { selectedGleanIds[id] = !selectedGleanIds[id]; selectedGleanIds = { ...selectedGleanIds }; }}
       ontoggleSelectAllGlean={toggleSelectAllGlean}
+      onPickGleanClip={(c) => void pickAndImportSiyuanDoc(c.id, c.title)}
+      onAiExtractGleanClip={(c) => void aiExtractSiyuanDoc(c.id, c.title)}
+      {importBusy}
+      {importError}
+      bind:importReport
+      {importPreviewBankId}
+      {spotBusy}
+      {spotIds}
+      {spotHtml}
+      {fixRow}
+      {fixCells}
+      bind:fixText
+      {fixNote}
+      {committing}
+      {trialConfirmed}
+      {trialBusy}
+      {commitProgress}
+      {trialNote}
+      {importResult}
+      {updateResult}
+      {retryPool}
+      {escapeHtml}
+      onSpotCheckRender={() => void spotCheckRender()}
+      onStartRowFix={(row) => startRowFix(row)}
+      onApplyRowFix={(row) => void applyRowFix(row)}
+      onCancelRowFix={cancelRowFix}
+      onDownloadErrorsCsv={downloadErrorsCsv}
+      onCommitImport={(qs) => void commitImport(qs)}
+      onCancelCommit={() => { commitCancelRequested = true; }}
+      onTrialImport5={(qs) => void trialImport5(qs)}
+      onRetryMissing={retryMissing}
+      onGoPractice={() => { view = "entry"; void loadQuestions(); }}
+      onGoBrowse={() => { view = "browse"; void loadQuestions(); }}
     />
   {:else if view === "import"}
     <ImportStudioView
@@ -7475,7 +7668,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {MAP_FIELDS}
       {mapErrors}
       {importError}
-      {importReport}
+      bind:importReport
       {importPreviewBankId}
       {spotBusy}
       {spotIds}
@@ -7552,6 +7745,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onDoSearchTags={(tg) => void doSearchTags(tg)}
       onImportTagQuestions={(tg) => void doImportTagQuestions(tg)}
       {paperOcrBusy}
+      {paperOcrStatusText}
       onSegmentPaperText={(txt, name) => void doSegmentPaperText(txt, name)}
       onPaperImageUpload={(file) => void handlePaperImageFile(file)}
       onCancelPaperOcr={cancelPaperOcr}
