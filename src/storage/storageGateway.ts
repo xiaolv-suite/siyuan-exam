@@ -15,6 +15,14 @@ export class StorageGateway {
   private readonly activeTokens = new Map<string, symbol>();
   /** 读取失败与“键不存在”必须区分；出现读取错误时阻止后续写入覆盖未知的磁盘数据。 */
   readonly storageReadErrors = new Map<string, string>();
+  private readonly saveListeners = new Set<(key: string) => void>();
+
+  onDidSave(listener: (key: string) => void): () => void {
+    this.saveListeners.add(listener);
+    return () => {
+      this.saveListeners.delete(listener);
+    };
+  }
 
   /** 关键核心持久化存储键（若读取失败则全局锁定以防数据覆写） */
   static readonly CRITICAL_STORAGE_KEYS = new Set([
@@ -78,6 +86,13 @@ export class StorageGateway {
     }
     this.assertStorageWritable();
     await this.queueStorageWrite(key, () => this.saves.runLatest(key, () => this.storage.save(key, value)), reentryToken);
+    for (const listener of this.saveListeners) {
+      try {
+        listener(key);
+      } catch {
+        /* ignore listener errors */
+      }
+    }
   }
 
   /**

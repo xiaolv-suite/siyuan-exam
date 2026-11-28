@@ -5,6 +5,7 @@
 // 数据流承诺（README/设置文案一致）：题源本地；仅用户主动调用时发送所选内容
 // ============================================================
 import type { KernelApiClient } from "../kernel/client";
+import { assertLvAiChannelAllowed } from "../libs/lv-ai-gate";
 
 
 export interface OpenAiConfig {
@@ -66,6 +67,12 @@ export class OpenAiChannel implements AiChannel {
   ) {}
 
   async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
+    assertLvAiChannelAllowed({
+      pluginId: "siyuan-exam",
+      source: "siyuan-exam",
+      channel: "user_custom",
+      endpoint: this.cfg.endpoint,
+    });
     if (!this.cfg.endpoint || !this.cfg.apiKey) {
       throw new Error("[LvExam] AI 端点或 Key 未配置");
     }
@@ -104,6 +111,16 @@ export class LvGatewayAiChannel implements AiChannel {
 
   async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
     const { lvAi } = await import("@/libs/lv-notice-kit");
+    const cfg = lvAi.getConfig?.() as { endpoint?: string; provider?: string } | undefined;
+    const ep = String(cfg?.endpoint ?? "").trim();
+    const ch = String(cfg?.provider ?? "").trim() || (ep ? "user_custom" : "siyuan");
+    assertLvAiChannelAllowed({
+      pluginId: "siyuan-exam",
+      source: this.source,
+      channel: ch,
+      endpoint: ep,
+      usesSharedKey: true,
+    });
     const res = await lvAi.chat({
       source: this.source,
       messages,

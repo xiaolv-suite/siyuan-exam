@@ -1,7 +1,13 @@
 import * as siyuanApi from "siyuan";
 const { showMessage } = siyuanApi;
 import manifest from "../../plugin.json";
-import { lvBackup, lvLaunchpad, lvNotify, lvOmnisearch } from "@/libs/lv-notice-kit";
+import { lvBackup, lvLaunchpad, lvNotify, lvOmnisearch, lvSnapshotVault } from "@/libs/lv-notice-kit";
+import {
+  createExamVaultAdapter,
+  EXAM_VAULT_PLUGIN_ID,
+  SAFE_PREFERENCE_KEYS,
+  VAULT_TRIGGER_STORAGE_KEYS,
+} from "../domain/snapshotVaultAdapter";
 import { mountLvExamBridge } from "../core/examBridge";
 import { registerExamDailySummary } from "../ecosystem/speedSwitch";
 import { startReviewReminderScheduler } from "@/core/reviewReminder";
@@ -50,6 +56,42 @@ export function setupEarlyEcosystem(plugin: PluginHost): void {
     ),
   );
 
+  // Wave 1：接入全生态 8 仓共用跨机容灾快照底座 (lvSnapshotVault)
+  const vaultAdapter = createExamVaultAdapter({
+    dumpData: () => plugin.dumpData(),
+    restoreData: (data) => plugin.restoreData(data),
+    readSafePreferences: () => {
+      const out: Record<string, unknown> = {};
+      for (const k of SAFE_PREFERENCE_KEYS) {
+        const v = plugin.settingUtils?.get?.(k);
+        if (v !== undefined) out[k] = v;
+      }
+      return out;
+    },
+    mergeSafePreferences: async (prefs) => {
+      if (!plugin.settingUtils) return;
+      let changed = false;
+      for (const [k, v] of Object.entries(prefs)) {
+        const cur = plugin.settingUtils.get?.(k);
+        const def = plugin.settingDefaults?.get?.(k);
+        if ((cur === undefined || cur === "" || cur === def) && v !== undefined && v !== "") {
+          plugin.settingUtils.set?.(k, v);
+          changed = true;
+        }
+      }
+      if (changed) {
+        await plugin.settingUtils.save?.();
+      }
+    },
+    invalidateApp: () => plugin.examApp?.invalidate(),
+    dispatchPublicStats: () => plugin.dispatchPublicStats(),
+  });
+  const unregisterVault = lvSnapshotVault.register(vaultAdapter);
+  plugin.disposer.add(() => {
+    unregisterVault();
+    lvSnapshotVault.unregister(EXAM_VAULT_PLUGIN_ID);
+  });
+
   // Epoch 7 Phase 7：注册全生态穿透搜索提供者 (lvOmnisearch)
   plugin.disposer.add(
     lvOmnisearch.registerProvider(
@@ -93,6 +135,14 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       }
     };
     plugin.disposer.addEvent(window, "lv-notice-mute-forever", handleMuteForever);
+
+    const stopVaultWatch = plugin.examApp.storageGateway.onDidSave((key) => {
+      if (plugin.isUnloaded || plugin.examApp?.isUnloading) return;
+      if (VAULT_TRIGGER_STORAGE_KEYS.has(key)) {
+        lvSnapshotVault.scheduleAutoBackup(EXAM_VAULT_PLUGIN_ID);
+      }
+    });
+    plugin.disposer.add(stopVaultWatch);
   }
 
   plugin.disposeLvExamBridge = mountLvExamBridge({

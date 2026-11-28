@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import Icon from "./Icon.svelte";
   import type { Question } from "@/core/types";
   import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
@@ -6,6 +7,9 @@
   import { formatDisplayAnswer } from "@/core/structuredAnswer";
   import { sanitizeRichHtml, renderInlineText } from "../../libs/sanitize";
   import ScratchpadDrawer from "../practice/ScratchpadDrawer.svelte";
+  import ImageZoomLightbox from "./ImageZoomLightbox.svelte";
+  import { lvSurfaceStack } from "@/libs/lv-notice-kit";
+  import { createFocusTrap, type FocusTrapInstance } from "@/libs/lv-focus-trap";
 
   interface Props {
     open: boolean;
@@ -29,6 +33,11 @@
   let revealed = $state(false);
   let sketchpadOpen = $state(false);
   let scratchpadText = $state("");
+  let zoomImageSrc = $state("");
+  let zoomImageAlt = $state("");
+  let dialogEl = $state<HTMLDivElement | null>(null);
+  let focusTrap: FocusTrapInstance | null = null;
+  let surfaceCleanup: (() => void) | null = null;
 
   const currentQ = $derived(questions[currentIndex] || null);
   const total = $derived(questions.length);
@@ -38,7 +47,35 @@
       currentIndex = Math.max(0, Math.min(startIndex, questions.length - 1));
       revealed = false;
       sketchpadOpen = false;
+      zoomImageSrc = "";
+      surfaceCleanup?.();
+      surfaceCleanup = lvSurfaceStack.push({
+        id: "lv-exam-paper-presentation",
+        type: "dialog",
+        dismiss: () => {
+          onclose();
+          return true;
+        },
+      });
+    } else {
+      surfaceCleanup?.();
+      surfaceCleanup = null;
+      focusTrap?.release();
+      focusTrap = null;
     }
+  });
+
+  $effect(() => {
+    if (open && dialogEl) {
+      focusTrap?.release();
+      focusTrap = createFocusTrap(dialogEl, { restoreFocus: true, fallbackToContainer: true });
+      focusTrap.activate();
+    }
+  });
+
+  onDestroy(() => {
+    surfaceCleanup?.();
+    focusTrap?.release();
   });
 
   function nextQ() {
@@ -59,12 +96,22 @@
     revealed = !revealed;
   }
 
+  function handleCardClick(e: MouseEvent) {
+    const target = e.target as HTMLElement | null;
+    if (target instanceof HTMLImageElement && target.src) {
+      zoomImageSrc = target.src;
+      zoomImageAlt = target.alt || "题目配图预览";
+    }
+  }
+
   function handleKeydown(e: KeyboardEvent) {
-    if (!open) return;
+    if (!open || zoomImageSrc) return;
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
     if (e.key === "Escape") {
       e.preventDefault();
+      e.stopPropagation();
       onclose();
     } else if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === "j" || e.key === "J") {
       e.preventDefault();
@@ -88,10 +135,12 @@
 
 {#if open && currentQ}
   <div
+    bind:this={dialogEl}
     class="lv-present-overlay"
     role="dialog"
     aria-modal="true"
     aria-label="试卷大屏放映模式"
+    tabindex="-1"
   >
     <!-- 顶部极简信息栏 -->
     <header class="lv-present-header">
@@ -150,6 +199,7 @@
       {/if}
 
       <!-- 试题卡片主体 -->
+      <div role="presentation" style="width:min(920px,100%)" onclick={handleCardClick}>
       <article class="lv-card lv-present-card">
         <div class="lv-present-stem b3-typography">
           {@html sanitizeRichHtml(renderMathAndDiagramsInText(currentQ.stem))}
@@ -212,6 +262,7 @@
           </div>
         {/if}
       </article>
+      </div>
     </main>
 
     <!-- 底部悬浮控制台 -->
@@ -249,6 +300,13 @@
     </div>
   </div>
 {/if}
+
+<ImageZoomLightbox
+  open={Boolean(zoomImageSrc)}
+  src={zoomImageSrc}
+  alt={zoomImageAlt}
+  onclose={() => { zoomImageSrc = ""; zoomImageAlt = ""; }}
+/>
 
 <style>
   .lv-present-overlay {

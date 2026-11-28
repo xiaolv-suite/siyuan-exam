@@ -4,7 +4,9 @@
   import type { Question } from "../../core/types";
   import type { BankInfo } from "../../app";
   import type { GleanClip } from "@/core/gleanBridge";
-  import { PROMPT_PRESETS } from "@/ai/gen";
+  import { PROMPT_PRESETS, AI_CHUNK_MAX_CHARS, sliceText } from "@/ai/gen";
+  import type { MaterialExtractMeta } from "./services/materialManagementService";
+  import { classifyReviewQueue, batchConfirmNonWarning, type ReviewQueueState } from "@/core/reviewQueue";
   import StudioSubNav from "./StudioSubNav.svelte";
 
   const AI_GEN_TYPES: Question["type"][] = ["single", "multiple", "judge", "fill", "short"];
@@ -49,6 +51,10 @@
     aiEditDraft: any;
     aiEditError: string;
     aiTaskLog: any[];
+    aiSegmentMeta?: MaterialExtractMeta | null;
+    aiSegmentBusy?: boolean;
+    aiRemainingChunksCount?: number;
+    aiDestinationLabel?: string;
     t: (k: string, fb?: string) => string;
     onback: () => void;
     onchangeView: (view: "manual" | "siyuan" | "materials" | "import" | "ai") => void;
@@ -56,9 +62,12 @@
     onimportGlean: () => void;
     onmarkGleanDone: () => void;
     ongenerate: () => void;
+    onsegmentedGenerate?: () => void;
+    oncontinueNextChunk?: () => void;
+    onnextPdfSegment?: () => void;
     oncancel: () => void;
     onretryRejected: () => void;
-    onapproveAll: () => void;
+    onapproveAll: (subset?: Question[]) => void;
     onclearQueue: () => void;
     onstartEdit: (q: Question) => void;
     onsaveEdit: (q: Question) => void;
@@ -107,6 +116,10 @@
     aiEditDraft,
     aiEditError,
     aiTaskLog,
+    aiSegmentMeta = null,
+    aiSegmentBusy = false,
+    aiRemainingChunksCount = 0,
+    aiDestinationLabel = "",
     t,
     onback,
     onchangeView,
@@ -114,6 +127,9 @@
     onimportGlean,
     onmarkGleanDone,
     ongenerate,
+    onsegmentedGenerate,
+    oncontinueNextChunk,
+    onnextPdfSegment,
     oncancel,
     onretryRejected,
     onapproveAll,
@@ -125,6 +141,40 @@
     onregenOne,
     ondropOne,
   }: Props = $props();
+
+  const aiPreviewChunks = $derived(aiSource.trim() ? sliceText(aiSource, AI_CHUNK_MAX_CHARS) : []);
+  let aiReviewFilter = $state<"all" | ReviewQueueState>("all");
+  let confirmedAiIds = $state<string[]>([]);
+
+  const aiQueueSummary = $derived(classifyReviewQueue(aiQueue, { confirmedIds: confirmedAiIds }));
+  const visibleAiItems = $derived(aiQueueSummary.filterBy(aiReviewFilter));
+
+  $effect(() => {
+    const validIds = new Set(aiQueue.map((q) => q.id));
+    if (confirmedAiIds.some((id) => !validIds.has(id))) {
+      confirmedAiIds = confirmedAiIds.filter((id) => validIds.has(id));
+    }
+    if (
+      (aiReviewFilter === "confirmed" && aiQueueSummary.counts.confirmed === 0) ||
+      (aiReviewFilter === "pending" && aiQueueSummary.counts.pending === 0) ||
+      (aiReviewFilter === "warning" && aiQueueSummary.counts.warning === 0)
+    ) {
+      aiReviewFilter = "all";
+    }
+  });
+
+  function toggleAiConfirmed(qId: string) {
+    if (confirmedAiIds.includes(qId)) {
+      confirmedAiIds = confirmedAiIds.filter((id) => id !== qId);
+    } else {
+      confirmedAiIds = [...confirmedAiIds, qId];
+    }
+  }
+
+  function confirmAllCleanAi() {
+    const res = batchConfirmNonWarning(aiQueue, confirmedAiIds);
+    confirmedAiIds = res.nextConfirmedIds;
+  }
 </script>
 
 <div class="lv-pad">
@@ -159,7 +209,9 @@
     <button class="lv-btn lv-btn--ghost lv-mobile-back" onclick={onback} style="display:inline-flex;align-items:center;gap:4px"><Icon name="chev-left" size={13} /> {t("mode.practice")}</button>
     <span class="lv-chip"><Icon name="sparkles" size={12} /> {t("ai.title")}</span>
     <span class="fn__flex-1"></span>
-    {#if aiCustomEndpointSet}
+    {#if aiDestinationLabel}
+      <span class="lv-chip {aiCustomEndpointSet ? 'lv-chip--amb' : 'lv-chip--grn'}" title={t("ai.endpointTitle")}>{aiDestinationLabel}</span>
+    {:else if aiCustomEndpointSet}
       <span class="lv-chip lv-chip--amb" title={t("ai.endpointTitle") + " · " + t("setting.aiEndpoint.desc")}>{t("ai.channel.openai")}</span>
     {:else}
       <span class="lv-chip lv-chip--grn" title={t("ai.endpointTitle")}>{t("ai.channel.siyuan")}</span>
@@ -170,12 +222,36 @@
     <div class="lv-card lv-pad-card lv-ai-source-card">
       <div class="lv-section-head">
         <div><span class="lv-eyebrow">材料</span><h2>{t("ai.source")}</h2></div>
-        <span class="lv-chip num">{aiSource.length} 字</span>
+        <span class="lv-chip num">{aiSource.length} 字 · {aiPreviewChunks.length} 段（≤{AI_CHUNK_MAX_CHARS}字/段）</span>
       </div>
       <div class="lv-field">
         <span class="lv-muted">{t("ai.source")}</span>
         <button class="lv-chip" title={t("ai.fromDocTitle")} onclick={onfromDoc}><Icon name="file-text" size={13} /> {t("ai.fromDoc")}</button>
         {#if aiSourceOrigin}<div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:4px 0" aria-live="polite">{aiSourceOrigin}</div>{/if}
+        {#if aiSegmentMeta && (aiSegmentMeta.truncated || aiSegmentMeta.hasMorePages || aiSegmentMeta.totalPages)}
+          <div class="lv-card" role="status" style="margin:6px 0;padding:8px 12px;background:var(--lv-amber-soft);border:1px solid color-mix(in srgb, var(--lv-amber) 32%, transparent);border-radius:var(--lv-r-1);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span>
+              {#if aiSegmentMeta.totalPages && aiSegmentMeta.pageStart !== undefined && aiSegmentMeta.pageEnd !== undefined}
+                已截取第 <b>{aiSegmentMeta.pageStart}–{aiSegmentMeta.pageEnd}</b> 页（共 {aiSegmentMeta.totalPages} 页）· 实际送检 <b>{aiSource.length}</b> 字（按自然段落/题号边界分 {aiPreviewChunks.length} 段）
+              {:else}
+                实际送检 <b>{aiSource.length}</b> 字（原文档 {aiSegmentMeta.totalChars} 字，已按自然段落边界截取，分 {aiPreviewChunks.length} 段）
+              {/if}
+            </span>
+            {#if aiSegmentMeta.hasMorePages && onnextPdfSegment}
+              <button type="button" class="lv-btn sm lv-btn--primary" disabled={aiSegmentBusy || aiMutationBusy} onclick={onnextPdfSegment}>
+                {aiSegmentBusy ? "加载中…" : `续拆下一段（第 ${aiSegmentMeta.nextStartPage ?? ((aiSegmentMeta.pageEnd ?? 1) + 1)} 页起）`}
+              </button>
+            {/if}
+          </div>
+        {/if}
+        {#if aiRemainingChunksCount > 0 && oncontinueNextChunk}
+          <div class="lv-card" role="status" style="margin:6px 0;padding:8px 12px;background:var(--lv-surface-2);border:1px solid var(--lv-border);border-radius:var(--lv-r-1);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <span>分段续拆队列：尚余 <b>{aiRemainingChunksCount}</b> 段材料待送检（每段 ≤ {AI_CHUNK_MAX_CHARS} 字）</span>
+            <button type="button" class="lv-btn sm lv-btn--primary" disabled={aiMutationBusy} onclick={oncontinueNextChunk}>
+              继续拆解下一段
+            </button>
+          </div>
+        {/if}
         <textarea class="lv-input lv-textarea" rows="7" bind:value={aiSource} oninput={() => (aiSourceOrigin = "")} placeholder={t("ai.sourcePlaceholder")} aria-label={t("ai.source")}></textarea>
         {#if gleanAvailable}
           <div class="lv-row" style="margin:4px 0 0">
@@ -267,6 +343,11 @@
         <button class="lv-btn lv-btn--primary" onclick={ongenerate} disabled={aiMutationBusy || !aiSource.trim() || !hasBank} aria-busy={aiBusy} title={!hasBank ? t("guard.needBankFirst") : t("ai.generate")}>
           {aiBusy ? t("ai.generating") : t("ai.generate")}
         </button>
+        {#if aiPreviewChunks.length > 1 && onsegmentedGenerate}
+          <button type="button" class="lv-btn sm" onclick={onsegmentedGenerate} disabled={aiMutationBusy || !hasBank} title="仅先送检第 1 段（≤3000 字），其余段入续拆队列">
+            分段拆第 1 段（共 {aiPreviewChunks.length} 段）
+          </button>
+        {/if}
         {#if aiBusy || aiRegenBusy}
           <button class="lv-btn sm" onclick={oncancel} style="display:inline-flex;align-items:center;gap:4px"><Icon name="close" size={12} /> {t("ai.cancel")}</button>
         {/if}
@@ -297,31 +378,57 @@
       {/if}
       {#if aiQueue.length || aiRejected.length || aiDuplicates || aiCost}
         <div class="lv-row" style="margin-top:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <div class="lv-row" style="margin:0;gap:6px;align-items:center">
+          <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
             <b style="font-size:var(--lv-font-size-md)">{t("ai.queue")}</b>
-            <span class="lv-chip lv-chip--data num">{aiQueue.length} 待审</span>
+            <button type="button" class="lv-chip sm" class:acc={aiReviewFilter === "all"} onclick={() => (aiReviewFilter = "all")}>全部 ({aiQueueSummary.counts.all})</button>
+            <button type="button" class="lv-chip lv-chip--grn sm" class:acc={aiReviewFilter === "confirmed"} onclick={() => (aiReviewFilter = "confirmed")}>✅ 已确认 ({aiQueueSummary.counts.confirmed})</button>
+            <button type="button" class="lv-chip lv-chip--amb sm" class:acc={aiReviewFilter === "pending"} onclick={() => (aiReviewFilter = "pending")}>🟡 待校对 ({aiQueueSummary.counts.pending})</button>
+            {#if aiQueueSummary.counts.warning > 0}
+              <button type="button" class="lv-chip lv-chip--red sm" class:acc={aiReviewFilter === "warning"} onclick={() => (aiReviewFilter = "warning")}>⚠️ 有警告 ({aiQueueSummary.counts.warning})</button>
+            {/if}
             {#if aiRejected.length}<span class="lv-chip lv-chip--red num" style="display:inline-flex;align-items:center;gap:4px"><Icon name="close" size={11} /> {aiRejected.length}</span>{/if}
             {#if aiDuplicates}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px"><Icon name="copy" size={11} /> {aiDuplicates}</span>{/if}
             {#if aiCost}<span class="lv-chip num">{aiCost}</span>{/if}
           </div>
-          <div class="lv-row" style="margin:0;gap:6px">
+          <div class="lv-row" style="margin:0;gap:6px;flex-wrap:wrap">
             {#if aiRejected.length}
               <button class="lv-btn sm" onclick={onretryRejected} disabled={aiMutationBusy || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} title={t("ai.retryTitle")}><Icon name="rotate" size={13} /> {t("ai.retryRejected")}（{aiRejected.length}）</button>
             {/if}
+            {#if aiQueueSummary.counts.pending > 0}
+              <button type="button" class="lv-btn sm" onclick={confirmAllCleanAi} disabled={aiMutationBusy} title="一键批量确认所有无警告题，跳过有警告题">✅ 批量确认无警告</button>
+            {/if}
+            {#if aiQueueSummary.counts.confirmed > 0}
+              <button class="lv-btn lv-btn--primary sm" onclick={() => onapproveAll(aiQueueSummary.filterBy("confirmed").map((it) => it.question))} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> 入库已确认（{aiQueueSummary.counts.confirmed}）</button>
+            {/if}
             {#if aiQueue.length}
-              <button class="lv-btn lv-btn--primary sm" onclick={onapproveAll} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> {t("ai.approveAll")}（{aiQueue.length}）</button>
+              <button class="lv-btn {aiQueueSummary.counts.confirmed > 0 ? '' : 'lv-btn--primary'} sm" onclick={() => onapproveAll()} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> {t("ai.approveAll")}（{aiQueue.length}）</button>
               <button class="lv-btn sm lv-btn--ghost" onclick={onclearQueue} disabled={aiMutationBusy} title="清空当前待审核候选池">清空队列</button>
             {/if}
           </div>
         </div>
         {#if aiSaved}<div class="lv-success num" role="status" style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> {t("ai.saved")} {aiSaved}</div>{/if}
-        {#each aiQueue as q (q.id)}
-          <div class="lv-card lv-qrow">
+        {#each visibleAiItems as item (item.question.id)}
+          {@const q = item.question}
+          <div class="lv-card lv-qrow" style="border-left:3px solid {item.state === 'confirmed' ? 'var(--lv-green)' : item.state === 'warning' ? 'var(--lv-red)' : 'var(--lv-amber)'}">
             <div class="lv-qrow-head">
               <span class="lv-chip lv-chip--acc">{t("qtype." + q.type)}</span>
+              {#if item.state === "confirmed"}
+                <span class="lv-chip lv-chip--grn sm">✅ 已确认</span>
+              {:else if item.state === "warning"}
+                <span class="lv-chip lv-chip--red sm">⚠️ 有警告</span>
+              {:else}
+                <span class="lv-chip lv-chip--amb sm">🟡 待校对</span>
+              {/if}
               {#if q.kp}<span class="lv-chip">{q.kp}</span>{/if}
               <span class="lv-muted lv-qrow-src">{t("ai.pendingBadge")}</span>
             </div>
+            {#if item.warnings.length > 0}
+              <div class="lv-row" style="margin:4px 0 6px;gap:4px;flex-wrap:wrap">
+                {#each item.warnings as warn (warn)}
+                  <span class="lv-chip lv-chip--red sm">⚠️ {warn}</span>
+                {/each}
+              </div>
+            {/if}
             {#if editingAiId === q.id && aiEditDraft}
               <div class="lv-row" style="margin:6px 0 0"><input class="lv-input" bind:value={aiEditDraft.stem} placeholder={t("manual.stem")} aria-label={t("manual.stem")} /></div>
               {#each aiEditDraft.options as _opt, i (i)}
@@ -363,6 +470,9 @@
               {/if}
               <div class="lv-row" style="margin:8px 0 0">
                 <button class="lv-btn sm lv-btn--primary" onclick={() => onapproveOne(q)} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> {t("ai.approve")}</button>
+                <button type="button" class="lv-btn sm" onclick={() => toggleAiConfirmed(q.id)} disabled={aiMutationBusy || item.state === "warning"} title={item.state === "warning" ? "请先修复警告项后再确认" : "切换已确认/待校对状态"}>
+                  {item.state === "confirmed" ? "取消确认" : "✅ 标为已确认"}
+                </button>
                 <button class="lv-btn sm" onclick={() => onstartEdit(q)} disabled={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="edit" size={13} /> {t("ai.edit")}</button>
                 <button class="lv-btn sm" disabled={aiMutationBusy || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiRegenBusy === q.id} onclick={() => onregenOne(q)}><Icon name="rotate" size={13} /> {aiRegenBusy === q.id ? "…" : t("ai.regen")}</button>
                 <button class="lv-btn sm lv-btn--ghost" onclick={() => ondropOne(q)} disabled={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="close" size={13} /> {t("ai.drop")}</button>

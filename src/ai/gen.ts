@@ -46,23 +46,126 @@ export interface GenResult {
   batch: string;
 }
 
-/** 长材料切片（段落聚合，maxChars 上限） */
-export function sliceText(text: string, maxChars = 6000): string[] {
-  const paras = text
+export const AI_CHUNK_MAX_CHARS = 3000;
+
+const QUESTION_BOUNDARY_RE = /\n(?=\s*(?:第?\s*\d+\s*[.、)）]|[(（]\d+[)）]|[一二三四五六七八九十]+\s*[、.．]))/;
+
+function splitOversizedBlock(block: string, maxChars: number): string[] {
+  const trimmed = block.trim();
+  if (!trimmed) return [];
+  if (trimmed.length <= maxChars) return [trimmed];
+
+  // 1) 优先按单换行切分（不截断行内题干或选项）
+  const lines = trimmed.split(/\r?\n/).map((l) => l.trimEnd()).filter((l) => l.trim().length > 0);
+  if (lines.length > 1) {
+    const out: string[] = [];
+    let cur = "";
+    for (const line of lines) {
+      if (line.length > maxChars) {
+        if (cur) {
+          out.push(cur);
+          cur = "";
+        }
+        out.push(...splitBySentenceOrHard(line, maxChars));
+      } else if (cur && cur.length + 1 + line.length > maxChars) {
+        out.push(cur);
+        cur = line;
+      } else {
+        cur = cur ? `${cur}\n${line}` : line;
+      }
+    }
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  // 2) 单行超长：按句末标点兜底切分，最后才硬切
+  return splitBySentenceOrHard(trimmed, maxChars);
+}
+
+function splitBySentenceOrHard(text: string, maxChars: number): string[] {
+  const sents = text.match(/[^。！？.!?；;]+[。！？.!?；;]?/g) ?? [text];
+  const out: string[] = [];
+  let cur = "";
+  for (const s of sents) {
+    if (s.length > maxChars) {
+      if (cur) {
+        out.push(cur);
+        cur = "";
+      }
+      for (let i = 0; i < s.length; i += maxChars) {
+        out.push(s.slice(i, i + maxChars));
+      }
+    } else if (cur && cur.length + s.length > maxChars) {
+      out.push(cur);
+      cur = s;
+    } else {
+      cur += s;
+    }
+  }
+  if (cur) out.push(cur);
+  return out;
+}
+
+/** 长材料切片（按自然段落与题号边界聚合，maxChars 默认 3000 字，与二遍核验 1:1 对齐） */
+export function sliceText(text: string, maxChars = AI_CHUNK_MAX_CHARS): string[] {
+  const safeMax = Math.max(100, Math.floor(maxChars));
+  const rawParas = text
     .split(/\n{2,}/)
     .map((s) => s.trim())
     .filter(Boolean);
-  if (!paras.length) return text.trim() ? [text.trim()] : [];
+  if (!rawParas.length) return text.trim() ? [text.trim()] : [];
+
+  // 若段落内包含多道连续题目且超出上限，先按题号边界拆开再聚合，避免题干与选项被硬拆
+  const units: string[] = [];
+  for (const p of rawParas) {
+    if (p.length <= safeMax) {
+      units.push(p);
+      continue;
+    }
+    const qParts = p.split(QUESTION_BOUNDARY_RE).map((s) => s.trim()).filter(Boolean);
+    if (qParts.length > 1) {
+      for (const qp of qParts) {
+        units.push(...splitOversizedBlock(qp, safeMax));
+      }
+    } else {
+      units.push(...splitOversizedBlock(p, safeMax));
+    }
+  }
+
   const chunks: string[] = [];
   let cur = "";
-  for (const p of paras) {
-    if ((cur + "\n\n" + p).length > maxChars && cur) {
+  for (const u of units) {
+    if (cur && cur.length + 2 + u.length > safeMax) {
       chunks.push(cur);
-      cur = p;
-    } else cur = cur ? cur + "\n\n" + p : p;
+      cur = u;
+    } else {
+      cur = cur ? `${cur}\n\n${u}` : u;
+    }
   }
   if (cur) chunks.push(cur);
   return chunks;
+}
+
+/** 按自然边界截断文本（不在题干或选项中间硬截断），返回截断详情供前端诚实提示 */
+export function truncateAtNaturalBoundary(
+  text: string,
+  maxChars = AI_CHUNK_MAX_CHARS,
+): { text: string; truncated: boolean; originalLength: number; omittedLength: number } {
+  const original = String(text ?? "");
+  const trimmed = original.trim();
+  if (!trimmed) {
+    return { text: "", truncated: false, originalLength: 0, omittedLength: 0 };
+  }
+  if (trimmed.length <= maxChars) {
+    return { text: trimmed, truncated: false, originalLength: trimmed.length, omittedLength: 0 };
+  }
+  const firstChunk = sliceText(trimmed, maxChars)[0] ?? trimmed.slice(0, maxChars);
+  return {
+    text: firstChunk,
+    truncated: firstChunk.length < trimmed.length,
+    originalLength: trimmed.length,
+    omittedLength: Math.max(0, trimmed.length - firstChunk.length),
+  };
 }
 
 /** Prompt 预设（Prompt Settings lite；用户自定义模板编辑待 v0.4.x） */
@@ -369,6 +472,7 @@ export async function reviewQuestions(
 ): Promise<Map<string, { confidence: number; pass: boolean; reason?: string }>> {
   const out = new Map<string, { confidence: number; pass: boolean; reason?: string }>();
   if (!questions.length) return out;
+  const boundedSource = truncateAtNaturalBoundary(sourceChunk, AI_CHUNK_MAX_CHARS).text;
   const compact = questions.map((q, i) => ({
     index: i + 1,
     id: q.id,
@@ -384,7 +488,7 @@ export async function reviewQuestions(
       content:
         '你是苛刻的审题人。对照材料逐题核查：答案是否唯一正确、解析是否因果成立、干扰项是否合理。只输出 JSON 数组：[{"id":题目id,"confidence":0到1,"pass":布尔,"reason":一句否决理由（pass 时省略）}]。',
     },
-    { role: "user", content: `【材料】\n${sourceChunk.slice(0, 3000)}\n\n【待核题目】\n${JSON.stringify(compact)}` },
+    { role: "user", content: `【材料】\n${boundedSource}\n\n【待核题目】\n${JSON.stringify(compact)}` },
   ];
   const raw = await channel.chat(messages, abortSignal);
   const arr = extractJsonArray(raw);
@@ -422,10 +526,21 @@ export async function generate(channel: AiChannel, sourceText: string, opt: GenO
   const batch = newBatchId();
   const quality = opt.quality ?? "standard";
   const abortSignal = resolveAbortSignal(opt);
-  // 超量 1.2×：分片自然超量（每片按 count 出，收满即停）；取消信号每片间检查并透传至底层 fetch
-  for (const chunk of chunks) {
+  // 动态题数配额 + 自然边界 3000 字分片：按剩余待出题数均匀分配各分片目标，避免多分片重复超量爆超时
+  for (let ci = 0; ci < chunks.length; ci++) {
+    const chunk = chunks[ci];
     if (isGenAborted(opt)) break;
-    const messages = buildPrompt(chunk, opt);
+    const remainingNeeded = Math.max(1, opt.count - pending.length);
+    const remainingChunks = chunks.length - ci;
+    const chunkTargetCount =
+      chunks.length === 1
+        ? opt.count
+        : Math.min(
+            remainingNeeded,
+            Math.max(1, Math.ceil(remainingNeeded / remainingChunks) + (quality === "standard" ? 1 : 0)),
+          );
+    const chunkOpt = chunkTargetCount === opt.count ? opt : { ...opt, count: chunkTargetCount };
+    const messages = buildPrompt(chunk, chunkOpt);
     let raw: string;
     try {
       raw = await channel.chat(messages, abortSignal);
@@ -540,6 +655,7 @@ export async function repairIssues(
     );
   }
   let completedFixable = 0;
+  const repairSource = truncateAtNaturalBoundary(sourceText, AI_CHUNK_MAX_CHARS).text;
   for (let ci = 0; ci < chunks.length; ci++) {
     if (isGenAborted(opt)) break;
     const group = fixable.slice(ci * 5, ci * 5 + 5);
@@ -553,7 +669,7 @@ export async function repairIssues(
         content:
           '你是严谨的命题修订人。针对每道被否决的题，按否决原因修复（改干扰项/补解析/修答案），保持题型与考点不变。只输出修复后的 JSON 数组，元素结构：{"type":"single|multiple|judge|fill|short","stem":"...","options":[...],"answer":"...","analysis":"...","kp":"..."}。',
       },
-      { role: "user", content: `【材料】\n${sourceText.slice(0, 3000)}\n\n【待修复题目】\n${chunks[ci]}` },
+      { role: "user", content: `【材料】\n${repairSource}\n\n【待修复题目】\n${chunks[ci]}` },
     ];
     let raw: string;
     try {
@@ -587,7 +703,7 @@ export async function repairIssues(
       if (isGenAborted(opt)) break;
       let verdicts: Map<string, { confidence: number; pass: boolean; reason?: string }>;
       try {
-        verdicts = await reviewQuestions(channel, candidates, sourceText.slice(0, 3000), abortSignal);
+        verdicts = await reviewQuestions(channel, candidates, repairSource, abortSignal);
       } catch (e) {
         if (isGenAborted(opt)) break;
         throw e;

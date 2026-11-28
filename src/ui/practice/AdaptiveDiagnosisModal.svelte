@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import type { AdaptiveDiagnosisReport } from "@/core/diagnosticEngine";
   import type { Question } from "@/core/types";
+  import { lvSurfaceStack } from "@/libs/lv-notice-kit";
+  import { createFocusTrap, type FocusTrapInstance } from "@/libs/lv-focus-trap";
 
   interface Props {
     diagnosisModal: AdaptiveDiagnosisReport | null;
@@ -10,12 +13,50 @@
   }
 
   let { diagnosisModal, onclose, onstartQuickPractice }: Props = $props();
+
+  let dialogEl = $state<HTMLDivElement | null>(null);
+  let focusTrap: FocusTrapInstance | null = null;
+  let surfaceCleanup: (() => void) | null = null;
+
+  $effect(() => {
+    if (diagnosisModal) {
+      surfaceCleanup?.();
+      surfaceCleanup = lvSurfaceStack.push({
+        id: "lv-exam-adaptive-diagnosis",
+        type: "dialog",
+        dismiss: () => {
+          onclose();
+          return true;
+        },
+      });
+    } else {
+      surfaceCleanup?.();
+      surfaceCleanup = null;
+      focusTrap?.release();
+      focusTrap = null;
+    }
+  });
+
+  $effect(() => {
+    if (diagnosisModal && dialogEl) {
+      focusTrap?.release();
+      focusTrap = createFocusTrap(dialogEl, { restoreFocus: true, fallbackToContainer: true });
+      focusTrap.activate();
+    }
+  });
+
+  onDestroy(() => {
+    surfaceCleanup?.();
+    focusTrap?.release();
+  });
 </script>
+
+<svelte:window onkeydown={(e) => { if (diagnosisModal && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
 
 {#if diagnosisModal}
   <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭自适应诊断弹层" onclick={onclose}></button>
   <div class="lv-hotkeys-wrap">
-    <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="错题自适应先修根因诊断" style="width:min(620px, 94vw);max-height:85vh;overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
+    <div bind:this={dialogEl} class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="错题自适应先修根因诊断" style="width:min(620px, 94vw);max-height:85vh;overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 12px">
         <div class="lv-dialog-title-wrap">
           <span class="lv-dialog-title-icon"><Icon name="compass" size={13} /></span>

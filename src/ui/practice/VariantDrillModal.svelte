@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import type { Question } from "@/core/types";
   import type { WrongItem } from "@/core/types";
   import Icon from "../shared/Icon.svelte";
   import AiThinkingCard from "../shared/AiThinkingCard.svelte";
+  import { lvSurfaceStack } from "@/libs/lv-notice-kit";
+  import { createFocusTrap, type FocusTrapInstance } from "@/libs/lv-focus-trap";
   import {
     type VariantKind,
     VARIANT_KINDS,
@@ -100,11 +103,49 @@
     return getLadderProgress(wrongItem, eliminateThreshold);
   });
 
+  let dialogEl = $state<HTMLDivElement | null>(null);
+  let focusTrap: FocusTrapInstance | null = null;
+  let surfaceCleanup: (() => void) | null = null;
+
+  $effect(() => {
+    if (open && seed) {
+      surfaceCleanup?.();
+      surfaceCleanup = lvSurfaceStack.push({
+        id: "lv-exam-variant-drill",
+        type: "dialog",
+        dismiss: () => {
+          handleModalClose();
+          return true;
+        },
+      });
+    } else {
+      surfaceCleanup?.();
+      surfaceCleanup = null;
+      focusTrap?.release();
+      focusTrap = null;
+    }
+  });
+
+  $effect(() => {
+    if (open && seed && dialogEl) {
+      focusTrap?.release();
+      focusTrap = createFocusTrap(dialogEl, { restoreFocus: true, fallbackToContainer: true });
+      focusTrap.activate();
+    }
+  });
+
+  onDestroy(() => {
+    surfaceCleanup?.();
+    focusTrap?.release();
+  });
+
   async function handleGenerate() {
     if (!seed || generating) return;
     const { readLocal, writeLocal } = createBrowserConsentStorage();
     const rawEndpoint = String((app as any)?.aiEndpoint ?? "");
-    const consented = await ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t);
+    const consented = await ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t, {
+      onBlocked: (msg) => { errorMessage = msg; },
+    });
     if (!consented) return;
     openedAt = Date.now();
     generating = true;
@@ -230,11 +271,11 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); handleModalClose(); } }} />
+<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); handleModalClose(); } }} />
 
 {#if open && seed}
   <button type="button" class="lv-variant-backdrop" aria-label={t("variant.closeAria", "关闭")} onclick={handleModalClose}></button>
-  <div class="lv-variant-wrap" role="dialog" aria-modal="true" aria-labelledby="lv-variant-title">
+  <div bind:this={dialogEl} class="lv-variant-wrap" role="dialog" aria-modal="true" aria-labelledby="lv-variant-title">
     <div tabindex="-1" class="lv-variant-card">
       <!-- 头部 -->
       <div class="lv-variant-header">

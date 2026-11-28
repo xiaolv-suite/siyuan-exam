@@ -44,7 +44,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
+<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
 
 {#if open && session}
   <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭" onclick={onclose}></button>

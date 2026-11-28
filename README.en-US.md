@@ -116,6 +116,14 @@ pnpm build            # production bundle & package.zip generation
 
 ---
 
+## 🔒 Privacy, AI Gate & Cross-Device Snapshot Vault
+
+- **Local-First & Zero Telemetry**: Questions live inside your native SiYuan notebooks; study logs, wrongbook overlays, mock results, and smart views live locally in `data/storage/petal/siyuan-exam/`.
+- **Unified AI Privacy Gate**: All AI flows pass through `assertLvAiChannelAllowed` and display the exact destination label (`思源内置 AI` / custom domain / local Ollama) before sending. Enabling "SiYuan Built-in AI Only" (`aiSiyuanOnly`) or revoking shared key access hard-blocks all external AI endpoints.
+- **Cross-Device Snapshot Vault (`lvSnapshotVault`)**: Incrementally backs up banks metadata, wrongbook, practice & mock records, and templates to `assets/xiaolv-vault-siyuan-exam.lvsnap.gz` with automatic secret/API-key stripping and a cross-device diff & merge restore wizard.
+
+---
+
 ## 📄 License
 
 Licensed under the [MIT License](LICENSE).

@@ -1,6 +1,7 @@
 import type { KernelApiClient } from "@/kernel/client";
 import type { Question } from "@/core/types";
 import { questionFingerprint, type AiTaskContext, type ExplainTemplateId } from "@/ai/task";
+import { assertLvAiChannelAllowed, resolveLvAiDestinationLabel } from "@/libs/lv-ai-gate";
 
 export interface AiChannelConfig {
   endpoint?: string;
@@ -8,8 +9,17 @@ export interface AiChannelConfig {
   model?: string;
 }
 
+export function resolveExamAiDestinationLabel(config: AiChannelConfig) {
+  const endpoint = String(config.endpoint ?? "").trim();
+  const apiKey = String(config.apiKey ?? "").trim();
+  return resolveLvAiDestinationLabel({
+    channel: endpoint && apiKey ? "user_custom" : "siyuan",
+    endpoint: endpoint && apiKey ? endpoint : "",
+  });
+}
+
 /**
- * 构造统一 AI 调用通道（优先 OpenAI 兼容端点 / 统一 AI 网关，回退思源内置 AI）
+ * 构造统一 AI 调用通道（先过单一真相隐私闸门 assertLvAiChannelAllowed，再选择 OpenAI / 统一网关 / 思源内置 AI）
  */
 export async function createAiChannel(client: KernelApiClient, config: AiChannelConfig, source = "考试") {
   const { SiyuanAiChannel, OpenAiChannel, LvGatewayAiChannel } = await import("@/ai/client");
@@ -19,15 +29,21 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
   const apiKey = String(config.apiKey ?? "").trim();
   const model = String(config.model ?? "").trim();
 
-  // 1. 若本插件已配置专属端点与 Key，同步更新至统一网关并使用
+  // 1. 若本插件已配置专属端点与 Key，先过隐私闸门（aiSiyuanOnly=true 时硬拦截），再更新网关并使用
   if (endpoint && apiKey) {
+    assertLvAiChannelAllowed({
+      pluginId: "siyuan-exam",
+      source,
+      channel: "user_custom",
+      endpoint,
+    });
     try {
       lvAi.setConfig({ endpoint, apiKey, model: model || "gpt-4o-mini" });
     } catch { /* ignore */ }
     return new OpenAiChannel({ endpoint, apiKey, model: model || "gpt-4o-mini" }, (u, i) => fetch(u, i));
   }
 
-  // 2. 统一 AI 网关 (lvAi)：若全生态已存在共享 Key，免填 Key 自动继承复用
+  // 2. 统一 AI 网关 (lvAi)：若全生态已存在共享 Key，校验共享 Key 授权与 aiSiyuanOnly 隐私策略
   const shared = lvAi.getConfig();
   const hasSharedSecret = Boolean(
     shared?.apiKey ||
@@ -35,10 +51,24 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
     (typeof window !== "undefined" && (window as { hasTier2SecretConfigured?: () => boolean }).hasTier2SecretConfigured?.()),
   );
   if (hasSharedSecret) {
+    const sharedEp = String(shared?.endpoint ?? "").trim();
+    const sharedCh = String((shared as { provider?: string } | undefined)?.provider ?? "").trim() || (sharedEp ? "user_custom" : "siyuan");
+    assertLvAiChannelAllowed({
+      pluginId: "siyuan-exam",
+      source,
+      channel: sharedCh,
+      endpoint: sharedEp,
+      usesSharedKey: true,
+    });
     return new LvGatewayAiChannel(source);
   }
 
-  // 3. 回退思源内置 AI 代理通道
+  // 3. 回退思源内置 AI 代理通道（经过闸门登记，允许 aiSiyuanOnly=true 模式通行）
+  assertLvAiChannelAllowed({
+    pluginId: "siyuan-exam",
+    source,
+    channel: "siyuan",
+  });
   return new SiyuanAiChannel(client);
 }
 

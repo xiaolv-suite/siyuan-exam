@@ -14,7 +14,7 @@ import { openPracticeView, type ExamPluginLike, type PracticeViewRequest } from 
 import { TabAppRegistry } from "./core/tabAppRegistry";
 import { DisposerRegistry } from "./core/disposer";
 import type { Question } from "./core/types";
-import { lvLaunchpad, type LvSearchResultItem } from "./libs/lv-notice-kit";
+import { lvLaunchpad, lvSnapshotVault, type LvSearchResultItem } from "./libs/lv-notice-kit";
 import { type ReviewReminderController } from "./core/reviewReminder";
 import { TIER1_STORE_KEYS, TIER2_STORE_KEYS, ALL_STORE_KEYS } from "./constants";
 import { safePerfMark, safePerfMeasure } from "./core/perf";
@@ -311,6 +311,11 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     }
 
     await this.disposer.disposeAsync();
+    try {
+      lvSnapshotVault.unregister("siyuan-exam");
+    } catch {
+      /* ignore */
+    }
     clearRuntimeAiSecret();
 
     if (this.examApp) {

@@ -1,7 +1,16 @@
 <script lang="ts">
+  import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import type { Question } from "@/core/types";
   import { escapeHtml } from "@/libs/sanitize";
+  import { lvSurfaceStack } from "@/libs/lv-notice-kit";
+  import { createFocusTrap, type FocusTrapInstance } from "@/libs/lv-focus-trap";
+  import {
+    computePinchDistance,
+    computePinchScale,
+    computeDoubleTapZoomScale,
+    computeFitWidthZoomPercent,
+  } from "@/core/pinchZoom";
   import {
     buildCompactQuestionSheetPro,
     buildTeacherLectureSheetPro,
@@ -65,6 +74,63 @@
   let shortAnswerSpaceCm = $state(5);
   let zoomLevel = $state<number>(100);
   let previewIframeHeight = $state<number>(1180);
+  let dialogEl = $state<HTMLDivElement | null>(null);
+  let previewContainerEl = $state<HTMLDivElement | null>(null);
+  let focusTrap: FocusTrapInstance | null = null;
+  let surfaceCleanup: (() => void) | null = null;
+
+  let pinchStartDist = 0;
+  let pinchStartScale = 1;
+  let isPinching = false;
+  let lastTapTs = 0;
+
+  function applyFitWidthZoom() {
+    const w = previewContainerEl?.clientWidth ?? (typeof window !== "undefined" ? window.innerWidth : 794);
+    zoomLevel = computeFitWidthZoomPercent(w, 794, 40, 100);
+  }
+
+  function handlePreviewTouchStart(e: TouchEvent) {
+    e.stopPropagation();
+    if (e.touches.length === 2) {
+      isPinching = true;
+      pinchStartDist = computePinchDistance(e.touches[0]!, e.touches[1]!);
+      pinchStartScale = zoomLevel / 100;
+      return;
+    }
+    if (e.touches.length === 1) {
+      const now = Date.now();
+      if (now - lastTapTs < 280) {
+        lastTapTs = 0;
+        const fitPct = computeFitWidthZoomPercent(
+          previewContainerEl?.clientWidth ?? (typeof window !== "undefined" ? window.innerWidth : 794),
+          794,
+          40,
+          100,
+        );
+        const nextScale = computeDoubleTapZoomScale(zoomLevel / 100, fitPct / 100, Math.min(1.5, (fitPct / 100) * 1.6));
+        zoomLevel = Math.round(nextScale * 100);
+      } else {
+        lastTapTs = now;
+      }
+    }
+  }
+
+  function handlePreviewTouchMove(e: TouchEvent) {
+    e.stopPropagation();
+    if (isPinching && e.touches.length === 2) {
+      e.preventDefault();
+      const dist = computePinchDistance(e.touches[0]!, e.touches[1]!);
+      const next = computePinchScale(pinchStartDist, dist, pinchStartScale, 0.4, 2.5);
+      zoomLevel = Math.round(next * 100);
+    }
+  }
+
+  function handlePreviewTouchEnd(e: TouchEvent) {
+    e.stopPropagation();
+    if (e.touches.length < 2) {
+      isPinching = false;
+    }
+  }
 
   let wasOpen = false;
   $effect(() => {
@@ -77,9 +143,40 @@
       const totalScore = incoming.reduce((sum, q) => sum + (q.score || 1), 0);
       subtitle = `考试时长：120 分钟 · 满分：${totalScore} 分 · 适用年级/范围：全卷综合`;
       paperNo = `EXAM-${localDateKeyOf(Date.now()).replace(/-/g, "")}`;
+      if (typeof window !== "undefined" && window.innerWidth <= 840) {
+        zoomLevel = computeFitWidthZoomPercent(window.innerWidth, 794, 40, 100);
+      } else {
+        zoomLevel = 100;
+      }
+      surfaceCleanup?.();
+      surfaceCleanup = lvSurfaceStack.push({
+        id: "lv-exam-paper-assemble",
+        type: "dialog",
+        dismiss: () => {
+          onclose();
+          return true;
+        },
+      });
     } else if (!open && wasOpen) {
       wasOpen = false;
+      surfaceCleanup?.();
+      surfaceCleanup = null;
+      focusTrap?.release();
+      focusTrap = null;
     }
+  });
+
+  $effect(() => {
+    if (open && dialogEl) {
+      focusTrap?.release();
+      focusTrap = createFocusTrap(dialogEl, { restoreFocus: true, fallbackToContainer: true });
+      focusTrap.activate();
+    }
+  });
+
+  onDestroy(() => {
+    surfaceCleanup?.();
+    focusTrap?.release();
   });
 
   const effectiveQuestions = $derived.by(() => {
@@ -373,17 +470,18 @@ ${extractedStyle}
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && e.key === "Escape") onclose(); }} />
+<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
 
 {#if open}
   <div
+    bind:this={dialogEl}
     class="lv-modal-mask"
     role="dialog"
     aria-modal="true"
     aria-labelledby="paper-assemble-title"
     tabindex="-1"
     onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}
-    onkeydown={(e) => { if (e.key === "Escape") onclose(); }}
+    onkeydown={(e) => { if (!e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }}
   >
     <div
       class="lv-modal-card lv-assemble-card"
@@ -434,9 +532,11 @@ ${extractedStyle}
           </div>
 
           <div class="lv-session-dock" style="margin:0" role="group" aria-label="预览缩放">
+            <button type="button" class="lv-chip sm" onclick={applyFitWidthZoom} title="按当前屏幕宽度自适应缩放">适配屏宽</button>
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 75} onclick={() => (zoomLevel = 75)}>75%</button>
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 100} onclick={() => (zoomLevel = 100)}>100%</button>
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 125} onclick={() => (zoomLevel = 125)}>125%</button>
+            <span class="lv-chip sm num" aria-live="polite">{zoomLevel}%</span>
           </div>
 
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label="关闭">
@@ -719,9 +819,18 @@ ${extractedStyle}
           </div>
         </div>
 
-        <!-- 右侧拟真白底 A4 纸张实时预览区 -->
-        <div style="flex:1;background:var(--lv-surface-3, var(--b3-theme-background-light, var(--lv-surface-2)));display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:24px">
-          <div style="width:calc(210mm * {zoomLevel / 100});min-height:calc({previewIframeHeight}px * {zoomLevel / 100});flex-shrink:0">
+        <!-- 右侧拟真白底 A4 纸张实时预览区（支持移动端双指捏合缩放与双击复原） -->
+        <div
+          bind:this={previewContainerEl}
+          role="region"
+          aria-label="试卷排版实时预览区"
+          style="flex:1;background:var(--lv-surface-3, var(--b3-theme-background-light, var(--lv-surface-2)));display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:24px;touch-action:none"
+          ontouchstart={handlePreviewTouchStart}
+          ontouchmove={handlePreviewTouchMove}
+          ontouchend={handlePreviewTouchEnd}
+          ontouchcancel={handlePreviewTouchEnd}
+        >
+          <div style="width:calc(210mm * {zoomLevel / 100});min-height:calc({previewIframeHeight}px * {zoomLevel / 100});flex-shrink:0;touch-action:none">
             <div
               class="a4-sheet-container"
               style="width:210mm;min-height:297mm;background:var(--lv-print-paper-bg, #ffffff);box-shadow:var(--lv-sh-pop, 0 8px 30px rgba(0,0,0,0.18));border-radius:2px;overflow:hidden;transform:scale({zoomLevel / 100});transform-origin:top left;transition:transform 0.15s ease"
@@ -731,7 +840,7 @@ ${extractedStyle}
                   title="试卷排版实时预览"
                   srcdoc={previewHtml}
                   onload={handlePreviewIframeLoad}
-                  style="width:100%;height:{previewIframeHeight}px;border:none;display:block;background:var(--lv-print-paper-bg, #ffffff)"
+                  style="width:100%;height:{previewIframeHeight}px;border:none;display:block;background:var(--lv-print-paper-bg, #ffffff);pointer-events:{paperFormat === 'interactive' ? 'auto' : 'none'}"
                 ></iframe>
               {/if}
             </div>

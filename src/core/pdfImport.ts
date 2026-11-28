@@ -6,6 +6,8 @@
  * 3. 提供 Umi-OCR HTTP 调用与友好的非崩溃扫描件兜底引导文案。
  */
 
+export const PDF_MAX_RENDER_DIMENSION = 2400;
+
 export interface PdfTextItemLike {
   str?: string;
   transform?: number[];
@@ -19,16 +21,29 @@ export interface PdfViewportLike {
   height: number;
 }
 
+export interface PdfRenderTaskLike {
+  promise: Promise<void>;
+  cancel?: () => void;
+}
+
 export interface PdfPageLike {
   getViewport: (opts: { scale: number }) => PdfViewportLike;
   getTextContent: () => Promise<{ items: PdfTextItemLike[] }>;
-  render?: (opts: { canvasContext: CanvasRenderingContext2D; viewport: PdfViewportLike }) => { promise: Promise<void> };
+  render?: (opts: { canvasContext: CanvasRenderingContext2D; viewport: PdfViewportLike }) => PdfRenderTaskLike;
+  cleanup?: () => void;
 }
 
 export interface PdfDocumentLike {
   numPages: number;
   getPage: (pageNum: number) => Promise<PdfPageLike>;
+  cleanup?: () => Promise<void> | void;
   destroy?: () => Promise<void> | void;
+}
+
+export interface PdfLoadingTaskLike {
+  promise: Promise<PdfDocumentLike>;
+  destroy?: () => Promise<void> | void;
+  onPassword?: (updatePassword: (pw: string) => void, reason: number) => void;
 }
 
 export interface PdfJsModuleLike {
@@ -37,7 +52,202 @@ export interface PdfJsModuleLike {
     useSystemFonts?: boolean;
     disableFontFace?: boolean;
     verbosity?: number;
-  }) => { promise: Promise<PdfDocumentLike> };
+  }) => PdfLoadingTaskLike;
+}
+
+export class PdfEncryptedError extends Error {
+  constructor(message = "该 PDF 已加密受密码保护，请先解除密码后再导入，或使用截图粘贴功能。") {
+    super(message);
+    this.name = "PdfEncryptedError";
+  }
+}
+
+export function isPdfEncryptedError(err: unknown): boolean {
+  if (err instanceof PdfEncryptedError) return true;
+  const e = err as { name?: unknown; message?: unknown } | null;
+  const name = String(e?.name ?? "");
+  const msg = String(e?.message ?? err ?? "").toLowerCase();
+  return name === "PasswordException" || msg.includes("password") || msg.includes("encrypted");
+}
+
+/**
+ * 预检 PDF 字节尾部交叉引用/trailer 字典是否含 /Encrypt 加密标记，提前拦截密码保护文件
+ */
+export function hasPdfTrailerEncryptMarker(bytes: Uint8Array): boolean {
+  if (!bytes || bytes.byteLength < 16) return false;
+  const tailStart = Math.max(0, bytes.byteLength - 4096);
+  let tail = "";
+  for (let i = tailStart; i < bytes.byteLength; i++) {
+    tail += String.fromCharCode(bytes[i]);
+  }
+  return /\/Encrypt(?:\s+\d+\s+\d+\s+R|\s*<<)/.test(tail);
+}
+
+/**
+ * 计算钳位后的渲染倍率，保证长边不超过 maxDimension（默认 2400px，防止移动端画布 OOM）
+ */
+export function computeClampedPdfScale(
+  pageWidth: number,
+  pageHeight: number,
+  desiredScale = 2.0,
+  maxDimension = PDF_MAX_RENDER_DIMENSION,
+): number {
+  const safeScale = Number.isFinite(desiredScale) && desiredScale > 0 ? desiredScale : 1.0;
+  const maxDim = Math.max(Number(pageWidth) || 0, Number(pageHeight) || 0);
+  if (maxDim <= 0 || !Number.isFinite(maxDimension) || maxDimension <= 0) return safeScale;
+  if (maxDim * safeScale > maxDimension) {
+    return maxDimension / maxDim;
+  }
+  return safeScale;
+}
+
+interface ActivePdfSession {
+  task: PdfLoadingTaskLike | null;
+  doc: PdfDocumentLike | null;
+}
+
+const activePdfSession: ActivePdfSession = { task: null, doc: null };
+
+/**
+ * 关闭并销毁当前活跃的单例 PDF 文档与加载任务，防止连续上传大 PDF 时 worker/内存持续上涨
+ */
+export async function destroyActivePdfSession(): Promise<void> {
+  const prevDoc = activePdfSession.doc;
+  const prevTask = activePdfSession.task;
+  activePdfSession.doc = null;
+  activePdfSession.task = null;
+  if (prevDoc) {
+    try {
+      await prevDoc.cleanup?.();
+    } catch {
+      /* ignore */
+    }
+    try {
+      await prevDoc.destroy?.();
+    } catch {
+      /* ignore */
+    }
+  }
+  if (prevTask) {
+    try {
+      await prevTask.destroy?.();
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+export interface ManagedPdfHandle {
+  doc: PdfDocumentLike;
+  task: PdfLoadingTaskLike;
+  close: () => Promise<void>;
+}
+
+/**
+ * 打开单实例托管 PDFDocumentProxy：
+ * 1) 打开前自动清理旧会话实例；
+ * 2) 预检 trailer / onPassword 加密保护；
+ * 3) 支持 AbortSignal 取消 loadingTask.destroy()；
+ * 4) 结束时调用 close() 彻底释放 doc.cleanup + doc.destroy + loadingTask.destroy。
+ */
+export async function openManagedPdfDocument(
+  pdfjs: PdfJsModuleLike,
+  bytes: Uint8Array,
+  options: { signal?: AbortSignal } = {},
+): Promise<ManagedPdfHandle> {
+  if (options.signal?.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+  await destroyActivePdfSession();
+  if (options.signal?.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
+  if (hasPdfTrailerEncryptMarker(bytes)) {
+    throw new PdfEncryptedError();
+  }
+
+  // pdfjs.getDocument 会转移/消耗传入 TypedArray，克隆副本保护原始 bytes 供后续扫描页渲染
+  const dataCopy = new Uint8Array(bytes.byteLength);
+  dataCopy.set(bytes);
+
+  const task = pdfjs.getDocument({
+    data: dataCopy,
+    useSystemFonts: true,
+    disableFontFace: true,
+    verbosity: 0,
+  });
+  activePdfSession.task = task;
+
+  let rejectPassword: ((err: Error) => void) | null = null;
+  const passwordPromise = new Promise<never>((_resolve, reject) => {
+    rejectPassword = reject;
+  });
+  task.onPassword = () => {
+    try {
+      void task.destroy?.();
+    } catch {
+      /* ignore */
+    }
+    rejectPassword?.(new PdfEncryptedError());
+  };
+
+  const onAbort = () => {
+    try {
+      void task.destroy?.();
+    } catch {
+      /* ignore */
+    }
+  };
+  options.signal?.addEventListener("abort", onAbort, { once: true });
+
+  let doc: PdfDocumentLike;
+  try {
+    doc = await Promise.race([task.promise, passwordPromise]);
+  } catch (err) {
+    options.signal?.removeEventListener("abort", onAbort);
+    try {
+      await task.destroy?.();
+    } catch {
+      /* ignore */
+    }
+    if (activePdfSession.task === task) {
+      activePdfSession.task = null;
+    }
+    if (options.signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
+    if (isPdfEncryptedError(err)) {
+      throw err instanceof PdfEncryptedError ? err : new PdfEncryptedError();
+    }
+    throw err;
+  }
+
+  activePdfSession.doc = doc;
+  let closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    options.signal?.removeEventListener("abort", onAbort);
+    if (activePdfSession.doc === doc) activePdfSession.doc = null;
+    if (activePdfSession.task === task) activePdfSession.task = null;
+    try {
+      await doc.cleanup?.();
+    } catch {
+      /* ignore */
+    }
+    try {
+      await doc.destroy?.();
+    } catch {
+      /* ignore */
+    }
+    try {
+      await task.destroy?.();
+    } catch {
+      /* ignore */
+    }
+  };
+
+  return { doc, task, close };
 }
 
 export interface ExtractedPdfPage {
@@ -49,6 +259,7 @@ export interface ExtractedPdfPage {
 
 export interface ExtractedPdfResult {
   totalPages: number;
+  totalDocumentPages?: number;
   pages: ExtractedPdfPage[];
   combinedText: string;
   textPagesCount: number;
@@ -183,44 +394,54 @@ export async function extractPdfPagesFromBytes(
   pdfjs: PdfJsModuleLike,
   bytes: Uint8Array,
   options: {
+    startPage?: number;
     maxPages?: number;
     minTextCharsPerPage?: number;
     onProgress?: (info: { page: number; total: number }) => void;
     signal?: AbortSignal;
+    docOverride?: PdfDocumentLike;
   } = {},
 ): Promise<ExtractedPdfResult> {
   const minChars = options.minTextCharsPerPage ?? 24;
-  // pdfjs.getDocument 会转移/消耗传入 TypedArray，克隆副本保护原始 bytes 供后续扫描页渲染
-  const dataCopy = new Uint8Array(bytes.byteLength);
-  dataCopy.set(bytes);
-  const doc = await pdfjs.getDocument({
-    data: dataCopy,
-    useSystemFonts: true,
-    disableFontFace: true,
-    verbosity: 0,
-  }).promise;
+  const managed = options.docOverride
+    ? null
+    : await openManagedPdfDocument(pdfjs, bytes, { signal: options.signal });
+  const doc = options.docOverride ?? managed!.doc;
 
   try {
-    const totalPages = options.maxPages ? Math.min(doc.numPages, options.maxPages) : doc.numPages;
+    const startPage = Math.max(1, options.startPage ?? 1);
+    const totalDocumentPages = doc.numPages;
+    const endPage = options.maxPages
+      ? Math.min(totalDocumentPages, startPage + options.maxPages - 1)
+      : totalDocumentPages;
+    const totalPages = Math.max(0, endPage - startPage + 1);
     const pages: ExtractedPdfPage[] = [];
     const scannedPages: number[] = [];
     let textPagesCount = 0;
 
-    for (let p = 1; p <= totalPages; p++) {
+    for (let p = startPage; p <= endPage; p++) {
       if (options.signal?.aborted) {
         throw new DOMException("Aborted", "AbortError");
       }
-      options.onProgress?.({ page: p, total: totalPages });
+      options.onProgress?.({ page: p - startPage + 1, total: totalPages });
       const page = await doc.getPage(p);
-      const viewport = page.getViewport({ scale: 1 });
-      const tc = await page.getTextContent();
-      const lines = assemblePdfPageLines(tc.items ?? [], viewport.width || 600);
-      const text = lines.join("\n").trim();
-      const nonWsChars = text.replace(/\s+/g, "").length;
-      const needsOcr = nonWsChars < minChars;
-      if (needsOcr) scannedPages.push(p);
-      else textPagesCount++;
-      pages.push({ page: p, text, nonWsChars, needsOcr });
+      try {
+        const viewport = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent();
+        const lines = assemblePdfPageLines(tc.items ?? [], viewport.width || 600);
+        const text = lines.join("\n").trim();
+        const nonWsChars = text.replace(/\s+/g, "").length;
+        const needsOcr = nonWsChars < minChars;
+        if (needsOcr) scannedPages.push(p);
+        else textPagesCount++;
+        pages.push({ page: p, text, nonWsChars, needsOcr });
+      } finally {
+        try {
+          page.cleanup?.();
+        } catch {
+          /* ignore */
+        }
+      }
     }
 
     const combinedText = pages
@@ -230,16 +451,15 @@ export async function extractPdfPagesFromBytes(
 
     return {
       totalPages,
+      totalDocumentPages,
       pages,
       combinedText,
       textPagesCount,
       scannedPages,
     };
   } finally {
-    try {
-      await doc.destroy?.();
-    } catch {
-      /* ignore */
+    if (managed) {
+      await managed.close();
     }
   }
 }

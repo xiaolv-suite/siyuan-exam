@@ -72,6 +72,7 @@
     mSourceBlockId?: string;
     onopenInSiYuan?: (rootId?: string, blockId?: string, opt?: any) => void;
     onsearchSiyuanDocs?: (query: string) => Promise<Array<{ id: string; title: string; hpath: string }>>;
+    onOpenPdfCrop?: (file: File) => void;
   }
 
   let {
@@ -136,6 +137,7 @@
     mSourceBlockId = $bindable(""),
     onopenInSiYuan = () => {},
     onsearchSiyuanDocs = async () => [],
+    onOpenPdfCrop,
   }: Props = $props();
 
   const stemLatexIssue = $derived(validateLatexSyntax(mStem));
@@ -316,6 +318,7 @@
   // 选项整段秒拆
   let quickSplitOpen = $state(false);
   let quickSplitInput = $state("");
+  let pdfCropInput = $state<HTMLInputElement | null>(null);
 
   function applyQuickSplit() {
     if (!quickSplitInput.trim()) return;
@@ -345,6 +348,15 @@
     <span class="lv-chip">{t("manual.title")}</span>
     <button class="lv-btn sm lv-btn--primary" onclick={onopenOcrModal} title="粘贴整段试题文本或试卷图片，一键智能拆分填入所有字段"><Icon name="sparkles" size={13} /> ⚡ 智能粘贴拆单</button>
     <button type="button" class="lv-btn sm" onclick={() => { ocrModalOpen = true; }} disabled={ocrUploadBusy} title="上传或粘贴题目图片执行识图转文字 (OCR)"><Icon name="camera" size={13} /> 识图转文字 (OCR)</button>
+    {#if onOpenPdfCrop}
+      <button type="button" class="lv-btn sm" disabled={ocrUploadBusy || manualImageBusy} onclick={() => pdfCropInput?.click()} title="选择 PDF 试卷手动矩形框选题目图片或识图填入表单">✂️ PDF 框选截题</button>
+      <input type="file" bind:this={pdfCropInput} accept=".pdf,application/pdf" hidden onchange={(e) => {
+        const input = e.target as HTMLInputElement;
+        const file = input.files?.[0];
+        if (file) onOpenPdfCrop?.(file);
+        input.value = "";
+      }} />
+    {/if}
     <button class="lv-btn sm" onclick={onnormalizeFormulas} title="清洗题干与选项中公式的空格与语法"><Icon name="sparkles" size={13} /> {t("manual.formulaNormalize")}</button>
     <select class="lv-select" style="max-width:135px" aria-label="插入数学图表" onchange={(e) => {
       const val = (e.target as HTMLSelectElement).value;

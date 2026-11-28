@@ -6,6 +6,7 @@ import {
   BANK_REGISTRY_KEY,
   SESSION_KEY,
   WRONG_REASON_KEY,
+  WRONG_DIAGNOSIS_KEY,
   REVISIONS_KEY,
   ACTIONS_KEY,
   MATERIALS_KEY,
@@ -42,6 +43,8 @@ export const KNOWN_STORAGE_KEYS = [
   "attempts/log",
   "wrongbook/overlays",
   "wrongbook/reasons",
+  "wrongbook/reflections",
+  "wrongbook/diagnosis",
   "actions/items",
   "mock/blueprint",
   "mock/results",
@@ -118,18 +121,35 @@ export class DataTransferDomainService {
   async dumpData(): Promise<Record<string, unknown>> {
     await this.app.ensureTier2Loaded();
     const sessionCheckin = await withSessionCheckinLock(async () => validateSessionLedger(await this.app.loadAux(SESSION_CHECKIN_KEY)));
-    const [overlays, reasons, reflections, actions, mockResults, mockBlueprint, misdiagnoses, syllabus, kpRelations] =
-      await Promise.all([
-        this.app.loadAux("wrongbook/overlays"),
-        this.app.loadAux(WRONG_REASON_KEY),
-        this.app.loadAux("wrongbook/reflections"),
-        this.app.loadAux(ACTIONS_KEY),
-        this.app.listMockResults(),
-        this.app.loadAux("mock/blueprint"),
-        this.app.loadAux(MISDIAGNOSIS_KEY),
-        this.app.loadAux(SYLLABUS_KEY),
-        this.app.loadAux(KP_RELATIONS_KEY),
-      ]);
+    const [
+      overlays,
+      reasons,
+      reflections,
+      wrongDiagnosis,
+      actions,
+      mockResults,
+      mockBlueprint,
+      misdiagnoses,
+      syllabus,
+      kpRelations,
+      smartViews,
+      importMappings,
+      estimateHistory,
+    ] = await Promise.all([
+      this.app.loadAux("wrongbook/overlays"),
+      this.app.loadAux(WRONG_REASON_KEY),
+      this.app.loadAux("wrongbook/reflections"),
+      this.app.loadAux(WRONG_DIAGNOSIS_KEY),
+      this.app.loadAux(ACTIONS_KEY),
+      this.app.listMockResults(),
+      this.app.loadAux("mock/blueprint"),
+      this.app.loadAux(MISDIAGNOSIS_KEY),
+      this.app.loadAux(SYLLABUS_KEY),
+      this.app.loadAux(KP_RELATIONS_KEY),
+      this.app.loadAux("browse/smartViews"),
+      this.app.loadAux("import/mappings"),
+      this.app.loadAux("estimate/history"),
+    ]);
 
     return {
       schema: "lv-exam.backup/1",
@@ -139,6 +159,7 @@ export class DataTransferDomainService {
       wrongbookOverlays: overlays ?? {},
       wrongReasons: reasons ?? {},
       wrongReflections: reflections ?? {},
+      wrongDiagnosis: wrongDiagnosis ?? {},
       actions: actions ?? [],
       mockResults: mockResults ?? [],
       mockBlueprint: mockBlueprint ?? null,
@@ -148,6 +169,9 @@ export class DataTransferDomainService {
       materials: serializeRegistry(this.app.materialsRegistry),
       materialNotes: serializeNoteStore(this.app.materialNoteStore),
       materialLinks: serializeLinkStore(this.app.materialLinkStore),
+      smartViews: Array.isArray(smartViews) ? smartViews : [],
+      importMappings: Array.isArray(importMappings) ? importMappings : [],
+      estimateHistory: Array.isArray(estimateHistory) ? estimateHistory : [],
       sessionCheckin,
     };
   }
@@ -304,6 +328,58 @@ export class DataTransferDomainService {
           await this.app.saveAux(MATERIAL_QREFS_KEY, parsed.store);
           this.app.materialLinkStore = parsed.store;
         }
+      }
+
+      if (data.wrongDiagnosis && typeof data.wrongDiagnosis === "object" && !Array.isArray(data.wrongDiagnosis)) {
+        const existing = (await this.app.loadAux<Record<string, unknown>>(WRONG_DIAGNOSIS_KEY)) ?? {};
+        const merged = { ...existing, ...(data.wrongDiagnosis as Record<string, unknown>) };
+        await this.app.saveAux(WRONG_DIAGNOSIS_KEY, merged);
+      }
+
+      if (Array.isArray(data.smartViews)) {
+        const existing = (await this.app.loadAux<Array<Record<string, unknown>>>("browse/smartViews")) ?? [];
+        const existingIds = new Set(existing.map((v) => String(v?.id ?? v?.name ?? "")).filter(Boolean));
+        const merged = [...existing];
+        for (const v of data.smartViews as Array<Record<string, unknown>>) {
+          if (!v || typeof v !== "object") continue;
+          const id = String(v.id ?? v.name ?? "");
+          if (id && !existingIds.has(id)) {
+            merged.push(v);
+            existingIds.add(id);
+          }
+        }
+        await this.app.saveAux("browse/smartViews", merged);
+      }
+
+      if (Array.isArray(data.importMappings)) {
+        const existing = (await this.app.loadAux<Array<Record<string, unknown>>>("import/mappings")) ?? [];
+        const existingNames = new Set(existing.map((m) => String(m?.name ?? "")).filter(Boolean));
+        const merged = [...existing];
+        for (const m of data.importMappings as Array<Record<string, unknown>>) {
+          if (!m || typeof m !== "object") continue;
+          const name = String(m.name ?? "");
+          if (name && !existingNames.has(name)) {
+            merged.push(m);
+            existingNames.add(name);
+          }
+        }
+        await this.app.saveAux("import/mappings", merged);
+      }
+
+      if (Array.isArray(data.estimateHistory)) {
+        const existing = (await this.app.loadAux<Array<Record<string, unknown>>>("estimate/history")) ?? [];
+        const sigOf = (r: Record<string, unknown>) => `${r.at ?? ""}|${r.key ?? ""}|${r.percent ?? ""}`;
+        const seen = new Set(existing.map(sigOf));
+        const merged = [...existing];
+        for (const r of data.estimateHistory as Array<Record<string, unknown>>) {
+          if (!r || typeof r !== "object") continue;
+          const sig = sigOf(r);
+          if (!seen.has(sig)) {
+            merged.push(r);
+            seen.add(sig);
+          }
+        }
+        await this.app.saveAux("estimate/history", merged.slice(-200));
       }
 
       this.app.invalidate();

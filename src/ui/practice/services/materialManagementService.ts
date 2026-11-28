@@ -12,6 +12,23 @@ import { escapeHtml } from "@/libs/sanitize";
 import { safeDocTitleFromHPath } from "@/libs/lv-notice-kit";
 import { loadChunk } from "@/libs/chunk-loader";
 import { extractPdfPagesFromBytes, type PdfJsModuleLike } from "@/core/pdfImport";
+import { AI_CHUNK_MAX_CHARS, sliceText, truncateAtNaturalBoundary } from "@/ai/gen";
+
+export const MAX_MATERIAL_AI_CHARS = 24000;
+export const MATERIAL_PDF_PAGE_BATCH = 30;
+
+export interface MaterialExtractMeta {
+  kind: string;
+  totalPages?: number;
+  pageStart?: number;
+  pageEnd?: number;
+  sentChars: number;
+  totalChars: number;
+  truncated: boolean;
+  hasMorePages: boolean;
+  nextStartPage?: number;
+  chunkCount: number;
+}
 
 export interface MaterialRegisterMeta {
   subject?: string;
@@ -555,8 +572,21 @@ export async function extractDocxTextFromBytes(bytes: Uint8Array): Promise<strin
   return lines.join("\n\n");
 }
 
-/** 智能读取资料文件真实正文（Word / PDF 文本层 / Markdown / 纯文本 / 思源笔记） */
-export async function extractMaterialDocText(app: any, material: MaterialDoc): Promise<string> {
+export interface ExtractedMaterialDetail {
+  text: string;
+  totalPages?: number;
+  pageStart?: number;
+  pageEnd?: number;
+  hasMorePages: boolean;
+  pages?: Array<{ page: number; text: string }>;
+}
+
+/** 智能读取资料文件真实正文与页码元信息（Word / PDF 文本层 / Markdown / 纯文本 / 思源笔记） */
+export async function extractMaterialDocDetail(
+  app: any,
+  material: MaterialDoc,
+  options: { startPage?: number; maxPages?: number } = {},
+): Promise<ExtractedMaterialDetail> {
   const siyuanLoc = material.locations.find((l) => /^siyuan:\/\/blocks\//i.test(l.path));
   if (siyuanLoc && app?.bridge?.exportDocMarkdown) {
     const blockIdMatch = siyuanLoc.path.match(/siyuan:\/\/blocks\/([0-9a-zA-Z-]+)/i);
@@ -564,7 +594,9 @@ export async function extractMaterialDocText(app: any, material: MaterialDoc): P
     if (docId) {
       try {
         const res = await app.bridge.exportDocMarkdown(docId);
-        if (res?.content?.trim()) return res.content;
+        if (res?.content?.trim()) {
+          return { text: res.content, hasMorePages: false };
+        }
       } catch {
         /* 继续尝试资产文件 */
       }
@@ -572,26 +604,43 @@ export async function extractMaterialDocText(app: any, material: MaterialDoc): P
   }
 
   const assetLoc = material.locations.find((l) => l.kind === "assets");
-  if (!assetLoc || !app?.bridge?.getFileBytes) return "";
+  if (!assetLoc || !app?.bridge?.getFileBytes) return { text: "", hasMorePages: false };
   try {
     const bytes = await app.bridge.getFileBytes(assetLoc.path);
-    if (!bytes) return "";
+    if (!bytes) return { text: "", hasMorePages: false };
     const pathLower = assetLoc.path.toLowerCase();
     if (pathLower.endsWith(".docx")) {
-      return await extractDocxTextFromBytes(bytes);
+      return { text: await extractDocxTextFromBytes(bytes), hasMorePages: false };
     }
     if (pathLower.endsWith(".pdf") || material.kind === "pdf") {
       const pdfjs = await loadChunk<PdfJsModuleLike>("pdfjs");
-      const res = await extractPdfPagesFromBytes(pdfjs, bytes, { maxPages: 30 });
-      return res.combinedText;
+      const startPage = Math.max(1, options.startPage ?? 1);
+      const maxPages = options.maxPages ?? MATERIAL_PDF_PAGE_BATCH;
+      const res = await extractPdfPagesFromBytes(pdfjs, bytes, { startPage, maxPages });
+      const totalDocPages = res.totalDocumentPages ?? (startPage + res.totalPages - 1);
+      const lastReadPage = res.pages.length ? res.pages[res.pages.length - 1]!.page : startPage - 1;
+      return {
+        text: res.combinedText,
+        totalPages: totalDocPages,
+        pageStart: res.pages.length ? res.pages[0]!.page : startPage,
+        pageEnd: lastReadPage,
+        hasMorePages: lastReadPage < totalDocPages,
+        pages: res.pages.map((p) => ({ page: p.page, text: p.text })),
+      };
     }
     if (/\.(txt|md|text|csv|tsv|json)$/i.test(pathLower)) {
-      return new TextDecoder().decode(bytes);
+      return { text: new TextDecoder().decode(bytes), hasMorePages: false };
     }
   } catch {
     // 容错降级
   }
-  return "";
+  return { text: "", hasMorePages: false };
+}
+
+/** 智能读取资料文件真实正文（Word / PDF 文本层 / Markdown / 纯文本 / 思源笔记） */
+export async function extractMaterialDocText(app: any, material: MaterialDoc): Promise<string> {
+  const detail = await extractMaterialDocDetail(app, material);
+  return detail.text;
 }
 
 /** 桥接资料到手工录题（纯函数，同步返回） */
@@ -635,7 +684,7 @@ export async function bridgeMaterialToManualAsync(
   let stem = noteText || "";
   if (!stem && app) {
     const fileText = await extractMaterialDocText(app, material);
-    stem = fileText.slice(0, 300).trim();
+    stem = truncateAtNaturalBoundary(fileText, 300).text;
   }
   return {
     source,
@@ -644,37 +693,109 @@ export async function bridgeMaterialToManualAsync(
   };
 }
 
-/** 异步读取资料正文并桥接资料到 AI 出题工作台 */
+/** 异步读取资料正文并桥接资料到 AI 出题工作台（放宽至 24,000 字，按自然段落/题号边界截断并诚实回传页码与分段提示） */
 export async function bridgeMaterialToAiAsync(
   app: any,
   material: MaterialDoc,
   noteText = "",
-): Promise<{ content: string; toast: string }> {
+  options: { startPage?: number; maxChars?: number } = {},
+): Promise<{ content: string; toast: string; meta: MaterialExtractMeta }> {
   const notes = app?.listMaterialNotes?.(material.id)?.map((n: MaterialNote) => n.text).join("\n\n") ?? "";
-  const fileText = app ? await extractMaterialDocText(app, material) : "";
+  const detail = app ? await extractMaterialDocDetail(app, material, { startPage: options.startPage }) : { text: "", hasMorePages: false };
   const noteSection = (noteText || notes).trim();
-  const bodySection = fileText.trim();
+  const maxBodyChars = options.maxChars ?? MAX_MATERIAL_AI_CHARS;
+
+  let bodySection = detail.text.trim();
+  const pageStart = detail.pageStart;
+  let pageEnd = detail.pageEnd;
+  let hasMorePages = detail.hasMorePages;
+  let truncatedByChars = false;
+  const rawBodyLen = bodySection.length;
+
+  // 若为 PDF 且带逐页信息：优先按完整页边界累加，若单页即超限再按自然段落边界截断
+  if (detail.pages && detail.pages.length > 0 && rawBodyLen > maxBodyChars) {
+    const pickedTexts: string[] = [];
+    let accLen = 0;
+    let lastPageIncluded = pageStart ?? 1;
+    for (const pg of detail.pages) {
+      const pgText = pg.text.trim();
+      if (!pgText) continue;
+      const nextLen = accLen === 0 ? pgText.length : accLen + 2 + pgText.length;
+      if (nextLen > maxBodyChars && pickedTexts.length > 0) {
+        truncatedByChars = true;
+        hasMorePages = true;
+        break;
+      }
+      if (nextLen > maxBodyChars && pickedTexts.length === 0) {
+        const bound = truncateAtNaturalBoundary(pgText, maxBodyChars);
+        pickedTexts.push(bound.text);
+        lastPageIncluded = pg.page;
+        truncatedByChars = bound.truncated;
+        if (bound.truncated || pg.page < (detail.totalPages ?? pg.page)) {
+          hasMorePages = true;
+        }
+        break;
+      }
+      pickedTexts.push(pgText);
+      accLen = nextLen;
+      lastPageIncluded = pg.page;
+    }
+    bodySection = pickedTexts.join("\n\n");
+    pageEnd = lastPageIncluded;
+  } else if (rawBodyLen > maxBodyChars) {
+    const bound = truncateAtNaturalBoundary(bodySection, maxBodyChars);
+    bodySection = bound.text;
+    truncatedByChars = bound.truncated;
+  }
 
   const parts = [`【资料出处】${[material.subject, material.chapter, material.title].filter(Boolean).join(" / ")}`];
   if (noteSection) {
-    parts.push(`【重点笔记】\n${noteSection.slice(0, 2000)}`);
+    parts.push(`【重点笔记】\n${truncateAtNaturalBoundary(noteSection, 2000).text}`);
   }
   if (bodySection) {
-    parts.push(`【资料正文与重点】\n${bodySection.slice(0, 5000)}`);
+    parts.push(`【资料正文与重点】\n${bodySection}`);
   }
   const content = parts.join("\n\n");
+  const chunkCount = content.trim() ? sliceText(content, AI_CHUNK_MAX_CHARS).length : 0;
+  const truncated = truncatedByChars || hasMorePages;
+  const nextStartPage = hasMorePages && pageEnd !== undefined ? pageEnd + 1 : undefined;
 
-  const toast = bodySection
-    ? `已将资料《${material.title}》正文（${bodySection.length} 字）带入 AI 出题工作台！`
-    : noteSection
-      ? `已将资料《${material.title}》笔记带入 AI 出题工作台！`
-      : material.kind === "pdf"
-        ? `已带入《${material.title}》出处（未检测到 PDF 内嵌文字层，可能是纯扫描件；可截图粘贴或先用外部导入 OCR 识别）`
-        : `已将资料《${material.title}》带入 AI 出题工作台！`;
+  const meta: MaterialExtractMeta = {
+    kind: material.kind,
+    totalPages: detail.totalPages,
+    pageStart,
+    pageEnd,
+    sentChars: content.length,
+    totalChars: rawBodyLen,
+    truncated,
+    hasMorePages,
+    nextStartPage,
+    chunkCount,
+  };
+
+  let toast: string;
+  if (bodySection) {
+    if (detail.totalPages && pageStart !== undefined && pageEnd !== undefined) {
+      toast = hasMorePages
+        ? `已截取《${material.title}》第 ${pageStart}–${pageEnd} 页（共 ${detail.totalPages} 页），实际送检 ${content.length} 字（将按 3000 字/段自然边界分 ${chunkCount} 段），可随时续拆第 ${nextStartPage} 页起！`
+        : `已读取《${material.title}》第 ${pageStart}–${pageEnd} 页（共 ${detail.totalPages} 页），实际送检 ${content.length} 字（分 ${chunkCount} 段）！`;
+    } else if (truncatedByChars) {
+      toast = `已按自然段落边界截取《${material.title}》前 ${bodySection.length}/${rawBodyLen} 字（实际送检 ${content.length} 字，分 ${chunkCount} 段）带入 AI 出题工作台！`;
+    } else {
+      toast = `已将资料《${material.title}》正文（${bodySection.length} 字，分 ${chunkCount} 段）带入 AI 出题工作台！`;
+    }
+  } else if (noteSection) {
+    toast = `已将资料《${material.title}》笔记带入 AI 出题工作台！`;
+  } else if (material.kind === "pdf") {
+    toast = `已带入《${material.title}》出处（未检测到 PDF 内嵌文字层，可能是纯扫描件；可截图粘贴或先用外部导入 OCR 识别）`;
+  } else {
+    toast = `已将资料《${material.title}》带入 AI 出题工作台！`;
+  }
 
   return {
     content,
     toast,
+    meta,
   };
 }
 

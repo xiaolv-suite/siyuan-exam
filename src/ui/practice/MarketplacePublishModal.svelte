@@ -114,7 +114,7 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && e.key === "Escape") onclose(); }} />
+<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
 
 {#if open}
   <div
@@ -124,7 +124,7 @@
     aria-labelledby="mp-pub-title"
     tabindex="-1"
     onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}
-    onkeydown={(e) => { if (e.key === "Escape") onclose(); }}
+    onkeydown={(e) => { if (!e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }}
   >
     <div
       class="lv-modal-card"

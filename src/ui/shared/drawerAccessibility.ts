@@ -60,11 +60,28 @@ export function markAncestorSiblingsInert(
   };
 }
 
+const FLOATING_MENU_PASSTHROUGH_SELECTOR = ".b3-menu, #commonMenu, .protyle-hint, [role='menu']";
+
+function isImeComposingEvent(e: KeyboardEvent): boolean {
+  return Boolean((e as KeyboardEvent & { isComposing?: boolean; keyCode?: number }).isComposing || (e as KeyboardEvent & { keyCode?: number }).keyCode === 229);
+}
+
+function isInFloatingMenu(el: Element | null | undefined): boolean {
+  if (!el || typeof el.closest !== "function") return false;
+  try {
+    return Boolean(el.closest(FLOATING_MENU_PASSTHROUGH_SELECTOR));
+  } catch {
+    return false;
+  }
+}
+
 /**
- * 处理抽屉内部的 Tab / Shift+Tab 键盘焦点循环
+ * 处理抽屉内部的 Tab / Shift+Tab 键盘焦点循环（与 lv-focus-trap.ts 规则对齐：IME 合成期与原生菜单放行）
  */
 export function handleDrawerTabKey(drawer: HTMLElement, e: KeyboardEvent): void {
+  if (isImeComposingEvent(e)) return;
   if (e.key !== "Tab") return;
+  if (typeof document !== "undefined" && isInFloatingMenu(document.activeElement)) return;
 
   const focusables = [
     ...drawer.querySelectorAll<HTMLElement>(
@@ -107,6 +124,7 @@ export interface DrawerNavHandlers {
  * 处理详情抽屉内部的键盘导航事件（Escape 退出、方向键与 j/k 切题、e 键收藏）
  */
 export function handleDrawerNavKey(e: KeyboardEvent, handlers: DrawerNavHandlers): void {
+  if (isImeComposingEvent(e)) return;
   const isInput =
     e.target instanceof HTMLInputElement ||
     e.target instanceof HTMLTextAreaElement ||
@@ -144,6 +162,7 @@ export function handleModalDrawerKeydown(
   onClose: () => void,
 ): boolean {
   if (!drawerEl) return false;
+  if (isImeComposingEvent(e)) return true;
   // A host confirmation/input dialog takes precedence over the page peek.
   if (typeof document !== "undefined") {
     const externalDialog = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].some((el) => el !== drawerEl);

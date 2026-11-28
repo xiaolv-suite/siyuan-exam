@@ -5,6 +5,7 @@
     import { SvelteMap } from "svelte/reactivity";
     import { showMessage } from "@/libs/notice";
     import { resolveAiKey } from "@/ai/secrets";
+    import { lvSnapshotVault } from "@/libs/lv-notice-kit";
     import { ensureAiEndpointConsent } from "../practice/services/aiStudioService";
     import { confirmDialogSync } from "@/libs/dialog";
     import { weeklyAggregates, weekCompare, dailyTrend, weeklyTrend, monthlyTrend } from "@/core/weekly";
@@ -57,7 +58,9 @@
 
     async function requireReportAiConsent(): Promise<boolean> {
       const rawEndpoint = String(plugin?.settingUtils?.get?.("aiEndpoint") ?? "");
-      return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t);
+      return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t, {
+        onBlocked: (msg) => showMessage(msg, 4600, "error"),
+      });
     }
 
     let railOpen = $state(false);
@@ -1027,6 +1030,32 @@
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
       } finally { exportBusy = false; }
+    }
+
+    let vaultBackupBusy = $state(false);
+    async function runVaultBackupNow() {
+      if (vaultBackupBusy) return;
+      vaultBackupBusy = true;
+      try {
+        const res = (await lvSnapshotVault.runBackupNow("siyuan-exam", { force: true })) as
+          | { ok?: boolean; skipped?: boolean; reason?: string; error?: string; recordCount?: number }
+          | undefined;
+        if (res?.ok) {
+          showMessage(`已备份小驴考试快照到跨机容灾中心（${res.recordCount ?? 0} 条记录）✓`, 3200, "info");
+        } else {
+          showMessage(res?.error || res?.reason || "当前暂无可备份的数据记录或已跳过", 3400, res?.error ? "error" : "info");
+        }
+      } catch (e) {
+        showMessage(`跨机容灾备份失败：${String(e instanceof Error ? e.message : e)}`, 4200, "error");
+      } finally {
+        vaultBackupBusy = false;
+      }
+    }
+
+    function openVaultRestoreWizard() {
+      void lvSnapshotVault.openRestoreWizardDialog().catch((e) => {
+        showMessage(`打开跨机恢复向导失败：${String(e instanceof Error ? e.message : e)}`, 4200, "error");
+      });
     }
 
     /** 清除插件数据（58-03 lite）：双确认 → 逐键置空 → 逐对象回执。
@@ -2205,6 +2234,12 @@
       {/if}
       <button class="lv-btn sm lv-btn--ghost" style="margin-top:8px" disabled={exportBusy} onclick={() => void exportAllData()}>
         <Icon name="export" size={14} /> {t("data.export")}
+      </button>
+      <button type="button" class="lv-btn sm lv-btn--ghost" style="margin-top:8px" disabled={vaultBackupBusy} aria-busy={vaultBackupBusy} onclick={() => void runVaultBackupNow()}>
+        <Icon name="save" size={14} /> {vaultBackupBusy ? "正在备份…" : "立即备份到跨机容灾中心"}
+      </button>
+      <button type="button" class="lv-btn sm lv-btn--ghost" style="margin-top:8px" onclick={openVaultRestoreWizard}>
+        <Icon name="rotate" size={14} /> 全生态跨机恢复向导
       </button>
       <button class="lv-btn sm" style="margin-top:8px;color:var(--lv-red);border-color:color-mix(in srgb, var(--lv-red) 35%, var(--lv-border))" disabled={purgeBusy} onclick={() => void purgeAllData()}>
         {purgeBusy ? "…" : t("data.purge")}

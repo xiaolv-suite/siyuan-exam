@@ -6,7 +6,8 @@ import {
   notifyPracticeFinishCard,
   showExamNotice,
 } from "@/libs/notice";
-import { lvActivity, lvLaunchpad } from "@/libs/lv-notice-kit";
+import { lvActivity, lvLaunchpad, resolveLvAiDestinationLabel } from "@/libs/lv-notice-kit";
+import { AI_CHUNK_MAX_CHARS, sliceText } from "@/ai/gen";
 import { watchSiYuanTheme } from "@/libs/lv-theme";
 import { armExamHistory, disarmExamHistory } from "@/core/examHistoryGuard";
 const showMessage = (msg: string, timeout = 3000, type: "info" | "error" = "info") => {
@@ -168,6 +169,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       executeRestoreQuestionRevision,
     } from "./services/questionRevisionService";
     import PaperAssembleModal from "./PaperAssembleModal.svelte";
+    import ImageZoomLightbox from "../shared/ImageZoomLightbox.svelte";
+    import PdfCropModal from "./PdfCropModal.svelte";
     import {
       archiveWrongItem,
       unarchiveWrongItem,
@@ -337,6 +340,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       extractNoteEditValues,
       filterMaterialsList,
       extractDocxTextFromBytes,
+      type MaterialExtractMeta,
     } from "./services/materialManagementService";
     import {
       extractPdfPaperTextWithFallback,
@@ -886,6 +890,43 @@ import { confirmDialogSync } from "@/libs/dialog";
     /** 重复合并策略（2.3/38-03）：skip=跳过（默认）/ coexist=并存（重复行照常入库）/ update=更新已有题答案解析 */
     let dupeStrategy = $state<import("../../importer/pipeline").DuplicateStrategy>("skip");
     let importResult = $state<null | { written: number; confirmed: number; missing: number; verified: boolean; cancelled?: boolean; unprocessed?: number; pendingIndex?: number }>(null);
+
+    /** 思源出题与外部导入两页审校状态彻底隔离（doc#36 v4） */
+    let siyuanImportReport = $state<ImportReport | null>(null);
+    let siyuanImportError = $state("");
+    let siyuanImportPreviewBankId = $state("");
+    let siyuanImportResult = $state<null | { written: number; confirmed: number; missing: number; verified: boolean; cancelled?: boolean; unprocessed?: number; pendingIndex?: number }>(null);
+    let siyuanUpdateResult = $state<null | { ok: number; failed: number; missing: number; unprocessed?: number }>(null);
+    let siyuanTrialConfirmed = $state<string[]>([]);
+    let siyuanTrialNote = $state("");
+    let siyuanRetryPool = $state<Question[]>([]);
+    let siyuanRetryBatch = $state("");
+    let siyuanRetryBankId = $state("");
+    let siyuanSpotIds = $state<string[]>([]);
+    let siyuanSpotHtml = $state<Record<string, string>>({});
+    let siyuanFixRow = $state<number | null>(null);
+    let siyuanFixCells = $state<string[]>([]);
+    let siyuanFixText = $state("");
+    let siyuanFixNote = $state("");
+
+    /** 题图双指缩放灯箱 & PDF 框选截题状态 */
+    let zoomImageSrc = $state("");
+    let zoomImageAlt = $state("");
+    let pdfCropOpen = $state(false);
+    let pdfCropFile = $state<File | null>(null);
+    function openPdfCropModal(file: File) {
+      pdfCropFile = file;
+      pdfCropOpen = true;
+    }
+    function handlePracticeImageClick(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      if (!(target instanceof HTMLImageElement) || !target.src) return;
+      if (target.closest("button, a, .lv-crop-card, .lv-occlusion-canvas, .lv-lightbox-mask")) return;
+      if (target.closest(".lv-question, .lv-rich, .lv-peek, .lv-recite-card, .lv-q-stem, .lv-opt-text, .lv-analysis, .lv-manual-preview")) {
+        zoomImageSrc = target.src;
+        zoomImageAlt = target.alt || "题目配图预览";
+      }
+    }
 
     /** 答前置信自评（U12 最小）：随本次 attempt 落流水；提交后不可改写最初记录 */
     let confidenceSel = $state<"sure" | "fuzzy" | "guess" | "">("");
@@ -2319,6 +2360,11 @@ import { confirmDialogSync } from "@/libs/dialog";
         importPreviewBankId = "";
         importError = t("import.bankChanged");
       }
+      if (siyuanImportPreviewBankId && siyuanImportPreviewBankId !== activeBankId && !importBusy) {
+        siyuanImportReport = null; siyuanTrialConfirmed = []; siyuanTrialNote = "";
+        siyuanImportPreviewBankId = "";
+        siyuanImportError = t("import.bankChanged");
+      }
       if (session && session.state.bankId && session.state.bankId !== activeBankId) {
         session = null;
         sessionRev++;
@@ -3332,7 +3378,12 @@ import { confirmDialogSync } from "@/libs/dialog";
     async function requireAiConsent(): Promise<boolean> {
       const { confirmDialogSync } = await import("../../libs/dialog");
       const rawEndpoint = String(plugin.settingUtils?.get?.("aiEndpoint") ?? "");
-      return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t);
+      return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t, {
+        onBlocked: (msg) => {
+          explainError = msg;
+          showMessage(msg, 4600, "error");
+        },
+      });
     }
 
     async function explainCurrent(mode: "explain" | "hint" | "socratic" | "dual-loop" | "storm" = "explain") {
@@ -4724,6 +4775,16 @@ import { confirmDialogSync } from "@/libs/dialog";
     let aiKp = $state("");
     let aiQuote = $state("");
     const aiCustomEndpointSet = $derived(!!String(plugin.settingUtils?.get?.("aiEndpoint") ?? "").trim() && !!resolveAiKey(plugin));
+    const aiDestinationLabel = $derived(
+      resolveLvAiDestinationLabel({
+        channel: aiCustomEndpointSet ? "user_custom" : "siyuan",
+        endpoint: String(plugin.settingUtils?.get?.("aiEndpoint") ?? ""),
+      }).label,
+    );
+    let aiSourceMaterial = $state<import("../../core/materials").MaterialDoc | null>(null);
+    let aiSegmentMeta = $state<MaterialExtractMeta | null>(null);
+    let aiSegmentBusy = $state(false);
+    let aiRemainingChunks = $state<string[]>([]);
     let aiBusy = $state(false);
     let aiCancel = $state<{ aborted: boolean; controller?: AbortController }>({ aborted: false });
     let aiQuality = $state<"standard" | "economy">("standard");
@@ -4791,27 +4852,45 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
-    async function runAiGenerate() {
-      if (aiMutationBusy || !aiSource.trim() || !activeBankId) return;
+    async function runAiGenerate(options?: { segmentedFirstOnly?: boolean; appendChunkText?: string }) {
+      if (aiMutationBusy || !activeBankId) return;
+      const baseText = options?.appendChunkText ?? aiSource;
+      if (!baseText.trim()) return;
       const requestBankId = activeBankId;
-      const requestMaterial = aiSource;
+      let requestMaterial = baseText;
+      if (options?.segmentedFirstOnly) {
+        const parts = sliceText(baseText, AI_CHUNK_MAX_CHARS);
+        requestMaterial = parts[0] ?? baseText;
+        aiRemainingChunks = parts.slice(1);
+      } else if (!options?.appendChunkText) {
+        aiRemainingChunks = [];
+      }
+      const isAppending = Boolean(options?.appendChunkText);
       const requestOptions = snapshotAiOptions();
       const requestGleanClips = [...gleanPendingDone];
       aiPreparing = true;
       try {
       // 未审旧队列守卫（41-04）：重新生成会替换队列，旧候选需用户显式确认放弃
       const { confirmDialogSync } = await import("../../libs/dialog");
-      if (aiQueue.length && !(await confirmDialogSync({
+      if (!isAppending && aiQueue.length && !(await confirmDialogSync({
         title: t("ai.regenerate"),
         content: t("ai.regenerateConfirm").replace("{n}", String(aiQueue.length)),
       }))) return;
       // 首次调用数据流确认（26.2 P0）：端点/范围/取消入口（41-06 确认绑定端点）
       const rawEndpoint = String(plugin.settingUtils?.get?.("aiEndpoint") ?? "");
-      const consented = await ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t);
+      const consented = await ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t, {
+        onBlocked: (msg) => {
+          aiError = msg;
+          showMessage(msg, 4600, "error");
+        },
+      });
       if (!consented) return;
       const controller = new AbortController();
       aiCancel = { aborted: false, controller };
-      aiBusy = true; aiError = ""; aiQueue = []; aiRejected = []; aiDuplicates = 0; aiSaved = 0;
+      aiBusy = true; aiError = "";
+      if (!isAppending) {
+        aiQueue = []; aiRejected = []; aiDuplicates = 0; aiSaved = 0;
+      }
       aiQueueBankId = requestBankId; aiQueueMaterial = requestMaterial; aiQueueOptions = requestOptions;
       void persistAiQueue();
       try {
@@ -4827,10 +4906,12 @@ import { confirmDialogSync } from "@/libs/dialog";
           return;
         }
         aiCost = `≈${r.approxTokens} tok · ${r.calls} ${t("ai.usageCalls")}`;
-        aiQueue = aiSourceBlockId
+        const mappedPending = aiSourceBlockId
           ? r.pending.map((q) => ({ ...q, sourceBlockId: q.sourceBlockId || aiSourceBlockId }))
           : r.pending;
-        aiRejected = r.rejected; aiDuplicates = r.duplicates;
+        aiQueue = isAppending ? [...aiQueue, ...mappedPending] : mappedPending;
+        aiRejected = isAppending ? [...aiRejected, ...r.rejected] : r.rejected;
+        aiDuplicates = isAppending ? aiDuplicates + r.duplicates : r.duplicates;
         gleanPendingDone = requestGleanClips;
         try {
           aiUsageTotal = await recordGenerationUsage(app, r.channelId, r.approxTokens, r.calls);
@@ -4842,7 +4923,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           const g = probeGlean(window);
           gleanDoneNote = g ? "" : t("ai.gleanUnavailable");
         }
-        if (!r.pending.length && !r.rejected.length) aiError = t("ai.empty");
+        if (!r.pending.length && !r.rejected.length && !isAppending) aiError = t("ai.empty");
       } catch (e) {
         if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
           showMessage(t("ai.cancelled"), 3000, "info");
@@ -4854,6 +4935,29 @@ import { confirmDialogSync } from "@/libs/dialog";
         aiBusy = false;
       }
       } finally { aiPreparing = false; }
+    }
+
+    async function continueNextAiSegment() {
+      if (aiMutationBusy || !aiRemainingChunks.length) return;
+      const [nextChunk, ...rest] = aiRemainingChunks;
+      aiRemainingChunks = rest;
+      await runAiGenerate({ appendChunkText: nextChunk });
+    }
+
+    async function loadNextMaterialPdfSegment() {
+      if (!app || !aiSourceMaterial || !aiSegmentMeta?.nextStartPage || aiSegmentBusy) return;
+      aiSegmentBusy = true;
+      try {
+        const bridged = await serviceBridgeMaterialToAi(app, aiSourceMaterial, "", {
+          startPage: aiSegmentMeta.nextStartPage,
+        });
+        aiSource = bridged.content;
+        aiSegmentMeta = bridged.meta;
+        aiRemainingChunks = [];
+        showMessage(bridged.toast, 4000, "info");
+      } finally {
+        aiSegmentBusy = false;
+      }
     }
 
     function cancelAiGenerate() {
@@ -4965,15 +5069,18 @@ import { confirmDialogSync } from "@/libs/dialog";
       void persistAiQueue();
     }
 
-    async function approveAllAi() {
+    async function approveAllAi(subset?: Question[]) {
       if (aiMutationBusy || queueBankMismatch() || !activeBankId) return;
+      const targets = Array.isArray(subset) && subset.length > 0 ? subset : aiQueue;
+      if (!targets.length) return;
       aiBatchBusy = true;
       try {
         const targetBankId = aiQueueBankId || activeBankId;
-        const total = aiQueue.length;
-        const res = await approveBatchQuestions(app, targetBankId, aiQueue);
+        const total = targets.length;
+        const res = await approveBatchQuestions(app, targetBankId, targets);
         aiSaved += res.approved.length;
-        aiQueue = res.failed;
+        const approvedIds = new Set(res.approved.map((q) => q.id));
+        aiQueue = aiQueue.filter((q) => !approvedIds.has(q.id));
         if (res.approved.length) await refreshQuestionsAfterWrite(questions.length + res.approved.length);
         void persistAiQueue();
         const failed = res.failed.length;
@@ -5520,7 +5627,10 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!(target instanceof Element)) return;
       if (!tabRoot?.contains(target)) return;
       const anchor = target.closest("a[href]");
-      if (!anchor || !target.closest(".lv-rich")) return;
+      if (!anchor || !target.closest(".lv-rich")) {
+        if (e.type === "click") handlePracticeImageClick(e);
+        return;
+      }
       const href = anchor.getAttribute("href");
       if (!href) return;
       const link = resolveLink(href, window.location.href);
@@ -5552,8 +5662,11 @@ import { confirmDialogSync } from "@/libs/dialog";
         aiSource = bridged.content;
         aiSourceOrigin = `来源学习资料：${m.title}`;
         aiSourceBlockId = "";
+        aiSourceMaterial = m;
+        aiSegmentMeta = bridged.meta;
+        aiRemainingChunks = [];
         view = "ai";
-        showMessage(bridged.toast, 3400, "info");
+        showMessage(bridged.toast, 4200, "info");
       } finally {
         materialsBusy = false;
       }
@@ -6167,21 +6280,38 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
-    async function commitImport(selectedQuestions?: import("../../core/types").Question[]) {
-      if (!importReport || importBusy) return;
-      if (importPreviewBankId !== activeBankId) {
-        importError = t("import.bankChanged");
-        showMessage(importError, 3600, "error");
+    async function commitImport(selectedQuestions?: import("../../core/types").Question[], scope: "import" | "siyuan" = "import") {
+      const report = scope === "siyuan" ? siyuanImportReport : importReport;
+      if (!report || importBusy) return;
+      const sourceOk = Array.isArray(selectedQuestions) ? selectedQuestions : report.ok;
+      const previewBankId = scope === "siyuan" ? siyuanImportPreviewBankId : importPreviewBankId;
+      if (previewBankId !== activeBankId) {
+        if (scope === "siyuan") {
+          siyuanImportError = t("import.bankChanged");
+          showMessage(siyuanImportError, 3600, "error");
+        } else {
+          importError = t("import.bankChanged");
+          showMessage(importError, 3600, "error");
+        }
         return;
       }
-      const sourceOk = Array.isArray(selectedQuestions) ? selectedQuestions : importReport.ok;
-      const remaining = filterUnconfirmedQuestions(sourceOk, trialConfirmed);
-      if (!remaining.length && !importReport.updates?.length) {
-        importResult = { written: trialConfirmed.length, confirmed: trialConfirmed.length, missing: 0, verified: true };
-        retryPool = []; importReport = null; importText = ""; trialConfirmed = []; trialNote = "";
+      const confirmedList = scope === "siyuan" ? siyuanTrialConfirmed : trialConfirmed;
+      const remaining = filterUnconfirmedQuestions(sourceOk, confirmedList);
+      if (!remaining.length && !report.updates?.length) {
+        const doneRes = { written: confirmedList.length, confirmed: confirmedList.length, missing: 0, verified: true };
+        if (scope === "siyuan") {
+          siyuanImportResult = doneRes;
+          siyuanRetryPool = []; siyuanImportReport = null; siyuanTrialConfirmed = []; siyuanTrialNote = "";
+        } else {
+          importResult = doneRes;
+          retryPool = []; importReport = null; importText = ""; trialConfirmed = []; trialNote = "";
+        }
         return;
       }
-      if (await runCommit({ ...importReport, ok: remaining })) { trialConfirmed = []; trialNote = ""; }
+      if (await runCommit({ ...report, ok: remaining }, scope)) {
+        if (scope === "siyuan") { siyuanTrialConfirmed = []; siyuanTrialNote = ""; }
+        else { trialConfirmed = []; trialNote = ""; }
+      }
     }
 
     // 先导 5 行试导入（TODO 2.3）：试导前 5 题并读回确认；完整入库时排除已确认行
@@ -6189,23 +6319,37 @@ import { confirmDialogSync } from "@/libs/dialog";
     let trialNote = $state("");
     const remainingImportQuestions = $derived(importReport ? filterUnconfirmedQuestions(importReport.ok, trialConfirmed) : []);
 
-    async function trialImport5(selectedQuestions?: import("../../core/types").Question[]) {
-      const sourceOk = Array.isArray(selectedQuestions) ? selectedQuestions : (importReport?.ok ?? []);
-      const targetPool = importReport ? filterUnconfirmedQuestions(sourceOk, trialConfirmed) : [];
-      if (!importReport || importBusy || !targetPool.length) return;
-      if (importPreviewBankId !== activeBankId) {
-        importError = t("import.bankChanged");
-        showMessage(importError, 3600, "error");
+    async function trialImport5(selectedQuestions?: import("../../core/types").Question[], scope: "import" | "siyuan" = "import") {
+      const report = scope === "siyuan" ? siyuanImportReport : importReport;
+      const confirmedList = scope === "siyuan" ? siyuanTrialConfirmed : trialConfirmed;
+      const sourceOk = Array.isArray(selectedQuestions) ? selectedQuestions : (report?.ok ?? []);
+      const targetPool = report ? filterUnconfirmedQuestions(sourceOk, confirmedList) : [];
+      if (!report || importBusy || !targetPool.length) return;
+      const previewBankId = scope === "siyuan" ? siyuanImportPreviewBankId : importPreviewBankId;
+      if (previewBankId !== activeBankId) {
+        const msg = t("import.bankChanged");
+        if (scope === "siyuan") siyuanImportError = msg;
+        else importError = msg;
+        showMessage(msg, 3600, "error");
         return;
       }
-      trialBusy = true; importError = ""; trialNote = "";
+      trialBusy = true;
+      if (scope === "siyuan") { siyuanImportError = ""; siyuanTrialNote = ""; }
+      else { importError = ""; trialNote = ""; }
       try {
-        const res = await executeTrialImport(app, activeBankId, targetPool, importReport.batch, t);
-        trialConfirmed = [...new Set([...trialConfirmed, ...res.confirmedIds])];
-        trialNote = res.note;
+        const res = await executeTrialImport(app, activeBankId, targetPool, report.batch, t);
+        if (scope === "siyuan") {
+          siyuanTrialConfirmed = [...new Set([...siyuanTrialConfirmed, ...res.confirmedIds])];
+          siyuanTrialNote = res.note;
+        } else {
+          trialConfirmed = [...new Set([...trialConfirmed, ...res.confirmedIds])];
+          trialNote = res.note;
+        }
         await refreshQuestionsAfterWrite(0);
       } catch (e) {
-        importError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        const msg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        if (scope === "siyuan") siyuanImportError = msg;
+        else importError = msg;
       } finally { trialBusy = false; }
     }
 
@@ -6372,20 +6516,28 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     function applyDocExtractionResult(res: { report?: import("../../importer/pipeline").ImportReport; message: string; isError?: boolean }, toastTime = 4000) {
       if (res.report) {
-        importError = "";
-        importPreviewBankId = activeBankId;
-        importResult = null;
-        updateResult = null;
-        trialConfirmed = [];
-        trialNote = "";
-        retryPool = [];
-        importReport = res.report;
-        importText = "";
-        importSubTab = "standard";
         selectedDocIds = {};
-        // 留在当前工作台（思源出题原地展开审校入库清单，不再突兀跳页失焦）
         if (view !== "siyuan") {
+          importError = "";
+          importPreviewBankId = activeBankId;
+          importResult = null;
+          updateResult = null;
+          trialConfirmed = [];
+          trialNote = "";
+          retryPool = [];
+          importReport = res.report;
+          importText = "";
+          importSubTab = "standard";
           view = "import";
+        } else {
+          siyuanImportError = "";
+          siyuanImportPreviewBankId = activeBankId;
+          siyuanImportResult = null;
+          siyuanUpdateResult = null;
+          siyuanTrialConfirmed = [];
+          siyuanTrialNote = "";
+          siyuanRetryPool = [];
+          siyuanImportReport = res.report;
         }
         showMessage(res.message, 4200, "info");
       } else {
@@ -6493,34 +6645,51 @@ import { confirmDialogSync } from "@/libs/dialog";
     /** 38-03 更新式重导回执 */
     let updateResult = $state<null | { ok: number; failed: number; missing: number; unprocessed?: number }>(null);
 
-    async function runCommit(report: ImportReport): Promise<boolean> {
+    async function runCommit(report: ImportReport, scope: "import" | "siyuan" = "import"): Promise<boolean> {
       if (importBusy) return false;
       const missingAnswerCount = report.ok.filter(
         (q) => (q.type === "single" || q.type === "multiple" || q.type === "judge") && !String(q.answer ?? "").trim(),
       ).length;
       if (missingAnswerCount > 0) {
-        importError = `有 ${missingAnswerCount} 道选择/判断题缺少参考答案，请先在预览区点击设答案按钮或移除后再入库。`;
-        showMessage(importError, 3600, "error");
+        const msg = `有 ${missingAnswerCount} 道选择/判断题缺少参考答案，请先在预览区点击设答案按钮或移除后再入库。`;
+        if (scope === "siyuan") siyuanImportError = msg;
+        else importError = msg;
+        showMessage(msg, 3600, "error");
         return false;
       }
       const targetBankId = activeBankId;
       const targetQuestions = [...questions];
-      committing = true; importError = ""; updateResult = null;
+      committing = true;
+      if (scope === "siyuan") { siyuanImportError = ""; siyuanUpdateResult = null; }
+      else { importError = ""; updateResult = null; }
       commitCancelRequested = false;
       commitProgress = { done: 0, total: report.ok.length };
+      const confirmedLen = scope === "siyuan" ? siyuanTrialConfirmed.length : trialConfirmed.length;
       try {
-        const commitRes = await executeCommitImport(app, targetBankId, report, trialConfirmed.length, {
+        const commitRes = await executeCommitImport(app, targetBankId, report, confirmedLen, {
           onProgress: (done, total) => { commitProgress = { done, total }; },
           isCancelled: () => commitCancelRequested,
         });
-        importResult = commitRes.importResult;
-        retryPool = commitRes.retryPool;
-        retryBatch = commitRes.retryBatch;
-        retryBankId = commitRes.retryBankId;
+        if (scope === "siyuan") {
+          siyuanImportResult = commitRes.importResult;
+          siyuanRetryPool = commitRes.retryPool;
+          siyuanRetryBatch = commitRes.retryBatch;
+          siyuanRetryBankId = commitRes.retryBankId;
+        } else {
+          importResult = commitRes.importResult;
+          retryPool = commitRes.retryPool;
+          retryBatch = commitRes.retryBatch;
+          retryBankId = commitRes.retryBankId;
+        }
         void checkImportCheckpoint();
         if (commitRes.cancelled) {
-          importResult.cancelled = true;
-          importReport = { ...report, ok: retryPool };
+          if (scope === "siyuan") {
+            siyuanImportResult.cancelled = true;
+            siyuanImportReport = { ...report, ok: siyuanRetryPool };
+          } else {
+            importResult.cancelled = true;
+            importReport = { ...report, ok: retryPool };
+          }
           await refreshQuestionsAfterWrite(0);
           return false;
         }
@@ -6530,20 +6699,32 @@ import { confirmDialogSync } from "@/libs/dialog";
             isCancelled: () => commitCancelRequested,
             onProgress: (done, total) => { commitProgress = { done, total }; },
           });
-          updateResult = updRes.updateResult;
+          if (scope === "siyuan") siyuanUpdateResult = updRes.updateResult;
+          else updateResult = updRes.updateResult;
           showMessage(updRes.message, 5600, updRes.messageType);
           if (updRes.hasIssue) {
-            if (updRes.updateResult.unprocessed) importResult.cancelled = true;
-            importReport = { ...report, ok: retryPool, updates: report.updates };
+            if (scope === "siyuan") {
+              if (updRes.updateResult.unprocessed) siyuanImportResult.cancelled = true;
+              siyuanImportReport = { ...report, ok: siyuanRetryPool, updates: report.updates };
+            } else {
+              if (updRes.updateResult.unprocessed) importResult.cancelled = true;
+              importReport = { ...report, ok: retryPool, updates: report.updates };
+            }
             await refreshQuestionsAfterWrite(0);
             return false;
           }
         }
-        importReport = null; importText = "";
+        if (scope === "siyuan") {
+          siyuanImportReport = null;
+        } else {
+          importReport = null; importText = "";
+        }
         await refreshQuestionsAfterWrite(0);
         return true;
       } catch (e) {
-        importError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        const msg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        if (scope === "siyuan") siyuanImportError = msg;
+        else importError = msg;
         return false;
       } finally {
         committing = false;
@@ -6555,13 +6736,19 @@ import { confirmDialogSync } from "@/libs/dialog";
     let spotIds = $state<string[]>([]);
     let spotHtml = $state<Record<string, string>>({});
     let spotBusy = $state(false);
-    async function spotCheckRender() {
-      if (!importReport?.ok.length || spotBusy) return;
+    async function spotCheckRender(scope: "import" | "siyuan" = "import") {
+      const report = scope === "siyuan" ? siyuanImportReport : importReport;
+      if (!report?.ok.length || spotBusy) return;
       spotBusy = true;
       try {
-        const res = await executeSpotCheckRender(app, importReport.ok, 3);
-        spotIds = res.spotIds;
-        spotHtml = res.spotHtml;
+        const res = await executeSpotCheckRender(app, report.ok, 3);
+        if (scope === "siyuan") {
+          siyuanSpotIds = res.spotIds;
+          siyuanSpotHtml = res.spotHtml;
+        } else {
+          spotIds = res.spotIds;
+          spotHtml = res.spotHtml;
+        }
       } finally { spotBusy = false; }
     }
 
@@ -6570,38 +6757,48 @@ import { confirmDialogSync } from "@/libs/dialog";
     let fixCells = $state<string[]>([]);
     let fixText = $state(""); // 文本路径：Aiken 块原文
     let fixNote = $state("");
-    function startRowFix(row: number) {
+    function startRowFix(row: number, scope: "import" | "siyuan" = "import") {
       if (importBusy) return;
-      const report = importReport;
-      const sheet = sheetRowsCache.get(activeSheet);
+      const report = scope === "siyuan" ? siyuanImportReport : importReport;
+      const sheet = scope === "siyuan" ? undefined : sheetRowsCache.get(activeSheet);
       const abs = row - 1;
       const init = prepareRowFixInitialState(row, sheet?.[abs]);
-      fixRow = init.row;
-      fixCells = init.cells;
-      fixText = init.text;
-      fixNote = init.note;
+      if (scope === "siyuan") {
+        siyuanFixRow = init.row; siyuanFixCells = init.cells; siyuanFixText = init.text; siyuanFixNote = init.note;
+      } else {
+        fixRow = init.row; fixCells = init.cells; fixText = init.text; fixNote = init.note;
+      }
       if (init.cells.length) return;
       void (async () => {
         const blk = await extractTextRowAt(importText, row);
-        if (fixRow !== row || importReport !== report) return;
+        const curFixRow = scope === "siyuan" ? siyuanFixRow : fixRow;
+        const curReport = scope === "siyuan" ? siyuanImportReport : importReport;
+        if (curFixRow !== row || curReport !== report) return;
         if (!blk) {
-          fixNote = t("import.fixUnavailable");
-          fixRow = null;
+          if (scope === "siyuan") { siyuanFixNote = t("import.fixUnavailable"); siyuanFixRow = null; }
+          else { fixNote = t("import.fixUnavailable"); fixRow = null; }
           return;
         }
-        fixText = blk;
+        if (scope === "siyuan") siyuanFixText = blk;
+        else fixText = blk;
       })();
     }
-    function cancelRowFix() {
-      fixRow = null; fixCells = []; fixText = ""; fixNote = "";
+    function cancelRowFix(scope: "import" | "siyuan" = "import") {
+      if (scope === "siyuan") {
+        siyuanFixRow = null; siyuanFixCells = []; siyuanFixText = ""; siyuanFixNote = "";
+      } else {
+        fixRow = null; fixCells = []; fixText = ""; fixNote = "";
+      }
     }
-    async function applyRowFix(errRow: number) {
-      if (!importReport || fixRow == null || importBusy) return;
+    async function applyRowFix(errRow: number, scope: "import" | "siyuan" = "import") {
+      const report = scope === "siyuan" ? siyuanImportReport : importReport;
+      const curFixRow = scope === "siyuan" ? siyuanFixRow : fixRow;
+      if (!report || curFixRow == null || importBusy) return;
       const res = await executeApplyRowFix({
-        currentReport: importReport,
+        currentReport: report,
         errRow,
-        fixCells,
-        fixText,
+        fixCells: scope === "siyuan" ? siyuanFixCells : fixCells,
+        fixText: scope === "siyuan" ? siyuanFixText : fixText,
         sheetRowsCache,
         activeSheet,
         lastMap,
@@ -6609,21 +6806,82 @@ import { confirmDialogSync } from "@/libs/dialog";
         dupeStrategy,
         t,
       });
-      importReport = res.nextReport;
+      if (scope === "siyuan") siyuanImportReport = res.nextReport;
+      else importReport = res.nextReport;
       if (res.nextSheetCache) sheetRowsCache = res.nextSheetCache;
       if (res.fixed) {
-        cancelRowFix();
+        cancelRowFix(scope);
         showMessage(t("import.rowFixed"), 2600, "info");
       } else if (res.fixNote) {
-        fixNote = res.fixNote;
+        if (scope === "siyuan") siyuanFixNote = res.fixNote;
+        else fixNote = res.fixNote;
       }
     }
 
     /** 重试缺失部分（38-04）：同一 batch 重新提交未读回的题；换库后拒绝（41-04 切库不误写目标库） */
-    async function retryMissing() {
-      if (committing || !retryPool.length) return;
-      if (activeBankId !== retryBankId) { importError = t("import.retryWrongBank"); return; }
-      await runCommit(buildRetryMissingReport(retryPool, retryBatch, importReport?.updates));
+    async function retryMissing(scope: "import" | "siyuan" = "import") {
+      const pool = scope === "siyuan" ? siyuanRetryPool : retryPool;
+      const bank = scope === "siyuan" ? siyuanRetryBankId : retryBankId;
+      const batch = scope === "siyuan" ? siyuanRetryBatch : retryBatch;
+      const updates = scope === "siyuan" ? siyuanImportReport?.updates : importReport?.updates;
+      if (committing || !pool.length) return;
+      if (activeBankId !== bank) {
+        if (scope === "siyuan") siyuanImportError = t("import.retryWrongBank");
+        else importError = t("import.retryWrongBank");
+        return;
+      }
+      await runCommit(buildRetryMissingReport(pool, batch, updates), scope);
+    }
+
+    async function handleCropInsertImageToManual(blob: Blob, dataUrl: string, pageNum: number) {
+      let markdown = `![PDF第${pageNum}页截题](${dataUrl})`;
+      let assetPath = "";
+      if (app?.kernelOnline) {
+        const cropFile = new File([blob], `pdf-crop-p${pageNum}-${Date.now()}.png`, { type: "image/png" });
+        const uploaded = await uploadManualAssetImage(app, cropFile);
+        if (uploaded.success && uploaded.markdown && uploaded.assetPath) {
+          markdown = uploaded.markdown;
+          assetPath = uploaded.assetPath;
+        }
+      }
+      mStem = mStem.trim() ? `${mStem.trim()}\n\n${markdown}` : markdown;
+      if (assetPath) lastPastedManualImage = { file: blob, assetPath };
+      pdfCropOpen = false;
+      view = "manual";
+      showMessage(`已将 PDF 第 ${pageNum} 页框选区域插入题干配图 ✓`, 3000, "info");
+    }
+
+    async function handleCropOcrToManual(blob: Blob, pageNum: number) {
+      const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
+      const res = await processOcrImageUpload(app, blob, t, undefined, { ocrEndpoint: umiEndpoint });
+      if (res.success && res.form) {
+        mType = res.form.type;
+        mStem = res.form.stem;
+        mOptions = res.form.options;
+        mAnswer = res.form.answer;
+        mAnalysis = res.form.analysis;
+        mKp = res.form.kp;
+        pdfCropOpen = false;
+        view = "manual";
+        showMessage(`已识别 PDF 第 ${pageNum} 页框选题目并填入录题表单 ✓`, 3200, "info");
+      } else {
+        showMessage(res.message || "框选区域未能识别出文字", 3600, "error");
+      }
+    }
+
+    async function handleCropOcrToImport(blob: Blob, pageNum: number) {
+      const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
+      const res = await recognizeImageBlobWithFallback(app, blob, {
+        fileName: `pdf-crop-p${pageNum}.png`,
+        umiOcrEndpoint: umiEndpoint,
+      });
+      if (!res.text.trim()) {
+        showMessage(res.warning || "框选区域未识别出有效文字，请框选更清晰区域或插入为题干配图", 3800, "error");
+        return;
+      }
+      pdfCropOpen = false;
+      view = "import";
+      await doSegmentPaperText(res.text, `${pdfCropFile?.name || "PDF截题"} (P.${pageNum})`);
     }
 </script>
 
@@ -7198,6 +7456,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       bind:mSourceBlockId
       onopenInSiYuan={(rid, bid, opt) => openInSiYuan(rid, bid, opt)}
       onsearchSiyuanDocs={async (q) => app ? (q.trim() ? await searchSiyuanDocCandidates(app, q.trim()) : await app.searchSiyuanDocs("")) : []}
+      onOpenPdfCrop={openPdfCropModal}
     />
     <!-- 图片遮挡填图可视化编辑器：拖拽框选 → 填答案 → 裂变同族题（遮挡题唯一创作入口） -->
     <div class="lv-row" style="margin:8px 0 0">
@@ -7251,16 +7510,23 @@ import { confirmDialogSync } from "@/libs/dialog";
       {aiEditDraft}
       {aiEditError}
       {aiTaskLog}
+      {aiSegmentMeta}
+      {aiSegmentBusy}
+      aiRemainingChunksCount={aiRemainingChunks.length}
+      {aiDestinationLabel}
       {t}
       onback={() => view = "entry"}
       onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
       onfromDoc={aiSourceFromCurrentDoc}
       onimportGlean={() => void importGleanClips()}
       onmarkGleanDone={() => void markGleanDone()}
-      ongenerate={runAiGenerate}
+      ongenerate={() => void runAiGenerate()}
+      onsegmentedGenerate={() => void runAiGenerate({ segmentedFirstOnly: true })}
+      oncontinueNextChunk={() => void continueNextAiSegment()}
+      onnextPdfSegment={() => void loadNextMaterialPdfSegment()}
       oncancel={cancelAiGenerate}
       onretryRejected={retryRejected}
-      onapproveAll={approveAllAi}
+      onapproveAll={(subset) => void approveAllAi(subset)}
       onclearQueue={async () => {
         if (aiQueue.length === 0) return;
         const ok = await confirmDialogSync({
@@ -7632,34 +7898,34 @@ import { confirmDialogSync } from "@/libs/dialog";
       onPickGleanClip={(c) => void pickAndImportSiyuanDoc(c.id, c.title)}
       onAiExtractGleanClip={(c) => void aiExtractSiyuanDoc(c.id, c.title)}
       {importBusy}
-      {importError}
-      bind:importReport
-      {importPreviewBankId}
+      importError={siyuanImportError}
+      bind:importReport={siyuanImportReport}
+      importPreviewBankId={siyuanImportPreviewBankId}
       {spotBusy}
-      {spotIds}
-      {spotHtml}
-      {fixRow}
-      {fixCells}
-      bind:fixText
-      {fixNote}
+      spotIds={siyuanSpotIds}
+      spotHtml={siyuanSpotHtml}
+      fixRow={siyuanFixRow}
+      fixCells={siyuanFixCells}
+      bind:fixText={siyuanFixText}
+      fixNote={siyuanFixNote}
       {committing}
-      {trialConfirmed}
+      trialConfirmed={siyuanTrialConfirmed}
       {trialBusy}
       {commitProgress}
-      {trialNote}
-      {importResult}
-      {updateResult}
-      {retryPool}
+      trialNote={siyuanTrialNote}
+      importResult={siyuanImportResult}
+      updateResult={siyuanUpdateResult}
+      retryPool={siyuanRetryPool}
       {escapeHtml}
-      onSpotCheckRender={() => void spotCheckRender()}
-      onStartRowFix={(row) => startRowFix(row)}
-      onApplyRowFix={(row) => void applyRowFix(row)}
-      onCancelRowFix={cancelRowFix}
-      onDownloadErrorsCsv={downloadErrorsCsv}
-      onCommitImport={(qs) => void commitImport(qs)}
+      onSpotCheckRender={() => void spotCheckRender("siyuan")}
+      onStartRowFix={(row) => startRowFix(row, "siyuan")}
+      onApplyRowFix={(row) => void applyRowFix(row, "siyuan")}
+      onCancelRowFix={() => cancelRowFix("siyuan")}
+      onDownloadErrorsCsv={() => exportImportErrorsCsv(siyuanImportReport)}
+      onCommitImport={(qs) => void commitImport(qs, "siyuan")}
       onCancelCommit={() => { commitCancelRequested = true; }}
-      onTrialImport5={(qs) => void trialImport5(qs)}
-      onRetryMissing={retryMissing}
+      onTrialImport5={(qs) => void trialImport5(qs, "siyuan")}
+      onRetryMissing={() => void retryMissing("siyuan")}
       onGoPractice={() => { view = "entry"; void loadQuestions(); }}
       onGoBrowse={() => { view = "browse"; void loadQuestions(); }}
     />
@@ -7774,6 +8040,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {paperOcrStatusText}
       onSegmentPaperText={(txt, name) => void doSegmentPaperText(txt, name)}
       onPaperImageUpload={(file) => void handlePaperImageFile(file)}
+      onOpenPdfCrop={openPdfCropModal}
       onCancelPaperOcr={cancelPaperOcr}
     />
   {:else if view === "marketplace"}
@@ -7941,6 +8208,22 @@ import { confirmDialogSync } from "@/libs/dialog";
       onsaveToNote={() => { void saveExplain(); }}
       saveBusy={explainSaveBusy}
       saved={Boolean(session?.current && explainSavedQid === session.current.id)}
+    />
+    <ImageZoomLightbox
+      open={Boolean(zoomImageSrc)}
+      src={zoomImageSrc}
+      alt={zoomImageAlt}
+      onclose={() => { zoomImageSrc = ""; zoomImageAlt = ""; }}
+    />
+    <PdfCropModal
+      open={pdfCropOpen}
+      file={pdfCropFile}
+      fileName={pdfCropFile?.name || "paper.pdf"}
+      onclose={() => { pdfCropOpen = false; }}
+      onInsertImageToManual={handleCropInsertImageToManual}
+      onOcrCropToManual={handleCropOcrToManual}
+      onOcrCropToImport={handleCropOcrToImport}
+      {showMessage}
     />
   </div>
 </div>

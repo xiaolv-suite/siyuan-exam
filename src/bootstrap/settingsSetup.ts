@@ -2,6 +2,7 @@ import { showMessage } from "siyuan";
 import { SettingUtils } from "../libs/setting-utils";
 import { resolveAiKey, saveAiSecretToHost } from "../ai/secrets";
 import { emitExamEvent } from "../core/bus";
+import { lvSnapshotVault } from "../libs/lv-notice-kit";
 import type { PluginHost } from "./pluginContext";
 
 export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
@@ -281,6 +282,61 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     key: "speechEvalEnabled",
     value: false,
     direction: "row",
+  });
+  plugin.settingUtils.addItem({
+    title: "[数据与容灾] 跨机容灾快照中心",
+    description: "将题库配置、错题本、刷题记录、模考统计与自定义模板压缩备份至共享快照中心（绝不含任何 API Key/Token），支持新设备一键合并恢复。",
+    type: "custom",
+    key: "snapshotVaultActions",
+    value: undefined,
+    direction: "row",
+    createElement: () => {
+      const wrap = document.createElement("div");
+      wrap.className = "fn__flex fn__flex-center";
+      wrap.style.gap = "8px";
+      wrap.style.flexWrap = "wrap";
+
+      const backupBtn = document.createElement("button");
+      backupBtn.type = "button";
+      backupBtn.className = "b3-button b3-button--outline";
+      backupBtn.textContent = "立即备份到跨机容灾中心";
+      backupBtn.addEventListener("click", async () => {
+        backupBtn.disabled = true;
+        const origText = backupBtn.textContent;
+        backupBtn.textContent = "正在备份…";
+        try {
+          const res = (await lvSnapshotVault.runBackupNow("siyuan-exam", { force: true })) as
+            | { ok?: boolean; skipped?: boolean; reason?: string; error?: string; recordCount?: number }
+            | undefined;
+          if (res?.ok) {
+            showMessage(`已备份小驴考试快照到跨机容灾中心（${res.recordCount ?? 0} 条记录）✓`, 3200, "info");
+          } else {
+            showMessage(res?.error || res?.reason || "当前暂无可备份的数据记录或已跳过", 3400, res?.error ? "error" : "info");
+          }
+        } catch (err) {
+          showMessage(`跨机容灾备份失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
+        } finally {
+          backupBtn.disabled = false;
+          backupBtn.textContent = origText;
+        }
+      });
+
+      const restoreBtn = document.createElement("button");
+      restoreBtn.type = "button";
+      restoreBtn.className = "b3-button b3-button--outline";
+      restoreBtn.textContent = "全生态跨机恢复向导";
+      restoreBtn.addEventListener("click", () => {
+        void lvSnapshotVault.openRestoreWizardDialog().catch((err) => {
+          showMessage(`打开跨机恢复向导失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
+        });
+      });
+
+      wrap.appendChild(backupBtn);
+      wrap.appendChild(restoreBtn);
+      return wrap;
+    },
+    getEleVal: () => undefined,
+    setEleVal: () => {},
   });
 
   return new Map([...plugin.settingUtils.settings].map(([k, item]) => [k, item.value]));

@@ -9,11 +9,16 @@ import { normalizeAnswer, questionHash } from "@/core/answer";
 import { validate } from "@/importer/pipeline";
 import { escapeHtml } from "@/libs/sanitize";
 import { redactUrlForDisplay } from "@/core/urlRedaction";
+import {
+  assertLvAiChannelAllowed,
+  resolveLvAiDestinationLabel,
+  LvAiPolicyBlockedError,
+} from "@/libs/lv-ai-gate";
 
 export const AI_CONSENT_KEY = "lv-exam-ai-consent";
 
 /**
- * 首次调用 AI 数据流确认与端点绑定隐私闸（26.2 P0 / 41-06）
+ * 首次调用 AI 数据流确认与端点绑定隐私闸（26.2 P0 / 41-06 / v200 单一真相隐私闸门）
  */
 export async function ensureAiEndpointConsent(
   rawEndpoint: string,
@@ -21,8 +26,32 @@ export async function ensureAiEndpointConsent(
   readLocal: (k: string) => string | null,
   writeLocal: (k: string, v: string) => void,
   t: (k: string, fb?: string) => string,
+  options?: { onBlocked?: (message: string) => void; usesSharedKey?: boolean },
 ): Promise<boolean> {
-  const currentEndpoint = rawEndpoint.trim() || "(内置)";
+  const ep = rawEndpoint.trim();
+  const dest = resolveLvAiDestinationLabel({
+    channel: ep ? "user_custom" : "siyuan",
+    endpoint: ep,
+  });
+
+  try {
+    assertLvAiChannelAllowed({
+      pluginId: "siyuan-exam",
+      source: "siyuan-exam",
+      channel: dest.kind,
+      endpoint: ep,
+      usesSharedKey: options?.usesSharedKey,
+    });
+  } catch (err) {
+    const msg =
+      err instanceof LvAiPolicyBlockedError
+        ? err.message
+        : String(err instanceof Error ? err.message : err);
+    options?.onBlocked?.(msg);
+    return false;
+  }
+
+  const currentEndpoint = ep || "(内置)";
   let consented = readLocal(AI_CONSENT_KEY);
 
   try {
@@ -35,11 +64,11 @@ export async function ensureAiEndpointConsent(
   }
 
   if (consented !== currentEndpoint) {
-    const ep = rawEndpoint.trim();
     const title = t("ai.consentTitle", "确认向 AI 发送内容？");
+    const destLine = `<div><b>发送去向：</b>${escapeHtml(dest.label)}</div>`;
     const msg = ep
-      ? `${title}<br>${t("ai.consentCustom", "自定义端点：")} ${escapeHtml(redactUrlForDisplay(ep))}`
-      : `${title}<br>${t("ai.consentSiyuan", "将通过思源笔记内置 AI 接口发送所选题目或学习材料。")}`;
+      ? `${destLine}${title}<br>${t("ai.consentCustom", "自定义端点：")} ${escapeHtml(redactUrlForDisplay(ep))}`
+      : `${destLine}${title}<br>${t("ai.consentSiyuan", "将通过思源笔记内置 AI 接口发送所选题目或学习材料。")}`;
 
     const ok = await confirmFn({
       title,

@@ -3,6 +3,7 @@
   import type { BankInfo } from "../../app";
   import type { ImportReport } from "../../importer/pipeline";
   import { hasBlankPlaceholder } from "@/core/questionLinter";
+  import { classifyReviewQueue, batchConfirmNonWarning, type ReviewQueueState } from "@/core/reviewQueue";
 
   interface Props {
     banks: BankInfo[];
@@ -90,6 +91,23 @@
 
   let selectedImportQids = $state<Record<string, boolean>>({});
   let confidenceFilter = $state<"all" | "high" | "need_review" | "malformed">("all");
+  let reviewStateFilter = $state<"all" | ReviewQueueState>("all");
+  let confirmedImportQids = $state<string[]>([]);
+
+  const confirmedImportIdSet = $derived(
+    new Set([
+      ...confirmedImportQids,
+      ...trialConfirmed.map((x: any) => (typeof x === "string" ? x : String(x?.id ?? ""))).filter(Boolean),
+    ]),
+  );
+
+  const reviewQueueSummary = $derived(
+    classifyReviewQueue(importReport?.ok ?? [], { confirmedIds: confirmedImportIdSet }),
+  );
+
+  const reviewItemByQid = $derived(
+    new Map(reviewQueueSummary.items.map((item) => [item.question.id || String(item.index), item])),
+  );
 
   const selectedImportQuestions = $derived(
     importReport?.ok?.filter((q, qi) => selectedImportQids[q.id || String(qi)] !== false) ?? [],
@@ -122,20 +140,27 @@
 
   const visibleImportQuestions = $derived.by(() => {
     if (!importReport?.ok) return [];
+    let list = importReport.ok.map((q, qi) => ({ q, qi }));
+    if (reviewStateFilter !== "all") {
+      list = list.filter(({ q, qi }) => {
+        const item = reviewItemByQid.get(q.id || String(qi));
+        return item?.state === reviewStateFilter;
+      });
+    }
     if (confidenceFilter === "high") {
-      return importReport.ok.map((q, qi) => ({ q, qi })).filter(({ q }) => (q.confidence ?? 1) >= 0.85 && (!q.lintIssues || q.lintIssues.length === 0));
+      return list.filter(({ q }) => (q.confidence ?? 1) >= 0.85 && (!q.lintIssues || q.lintIssues.length === 0));
     }
     if (confidenceFilter === "need_review") {
-      return importReport.ok.map((q, qi) => ({ q, qi })).filter(({ q }) => (q.confidence ?? 1) < 0.85 || (q.lintIssues && q.lintIssues.length > 0));
+      return list.filter(({ q }) => (q.confidence ?? 1) < 0.85 || (q.lintIssues && q.lintIssues.length > 0));
     }
     if (confidenceFilter === "malformed") {
-      return importReport.ok.map((q, qi) => ({ q, qi })).filter(({ q }) =>
+      return list.filter(({ q }) =>
         (q.options?.length ?? 0) > 4 ||
         (q.type === "fill" && !hasBlankPlaceholder(q.stem)) ||
         (q.lintIssues && q.lintIssues.some(isMalformedLintIssue))
       );
     }
-    return importReport.ok.map((q, qi) => ({ q, qi }));
+    return list;
   });
 
   let lastImportReportRef: ImportReport | null = null;
@@ -143,6 +168,8 @@
     if (importReport !== lastImportReportRef) {
       lastImportReportRef = importReport;
       confidenceFilter = "all";
+      reviewStateFilter = "all";
+      confirmedImportQids = [];
       selectedImportQids = {};
       return;
     }
@@ -153,7 +180,38 @@
     ) {
       confidenceFilter = "all";
     }
+    if (
+      (reviewStateFilter === "confirmed" && reviewQueueSummary.counts.confirmed === 0) ||
+      (reviewStateFilter === "pending" && reviewQueueSummary.counts.pending === 0) ||
+      (reviewStateFilter === "warning" && reviewQueueSummary.counts.warning === 0)
+    ) {
+      reviewStateFilter = "all";
+    }
   });
+
+  function confirmAllNonWarningQuestions() {
+    if (!importReport?.ok) return;
+    const res = batchConfirmNonWarning(importReport.ok, confirmedImportIdSet);
+    confirmedImportQids = res.nextConfirmedIds;
+    const nextSel: Record<string, boolean> = { ...selectedImportQids };
+    for (let i = 0; i < importReport.ok.length; i++) {
+      const q = importReport.ok[i]!;
+      const item = reviewItemByQid.get(q.id || String(i));
+      if (item && item.state !== "warning") {
+        nextSel[q.id || String(i)] = true;
+      }
+    }
+    selectedImportQids = nextSel;
+  }
+
+  function toggleQuestionConfirmed(qId: string) {
+    if (!qId) return;
+    if (confirmedImportQids.includes(qId)) {
+      confirmedImportQids = confirmedImportQids.filter((id) => id !== qId);
+    } else {
+      confirmedImportQids = [...confirmedImportQids, qId];
+    }
+  }
 
   function selectOnlyHighConfidence() {
     if (!importReport?.ok) return;
@@ -302,6 +360,22 @@
             <b style="font-size:13.5px;color:var(--lv-text)">
               已识别 {importReport.ok.length} 题 · 已勾选 {selectedImportCount} 题
             </b>
+            <div class="lv-row" style="margin:0;gap:4px;flex-wrap:wrap" role="group" aria-label="审核队列三态筛选">
+              <button type="button" class="lv-chip sm" class:acc={reviewStateFilter === "all"} onclick={() => reviewStateFilter = "all"}>
+                队列全部 ({reviewQueueSummary.counts.all})
+              </button>
+              <button type="button" class="lv-chip lv-chip--grn sm" class:acc={reviewStateFilter === "confirmed"} onclick={() => reviewStateFilter = "confirmed"} title="已确认可入库的无警告题目">
+                ✅ 已确认入库 ({reviewQueueSummary.counts.confirmed})
+              </button>
+              <button type="button" class="lv-chip lv-chip--amb sm" class:acc={reviewStateFilter === "pending"} onclick={() => reviewStateFilter = "pending"} title="待人工校对确认的无警告题目">
+                🟡 待校对 ({reviewQueueSummary.counts.pending})
+              </button>
+              {#if reviewQueueSummary.counts.warning > 0}
+                <button type="button" class="lv-chip lv-chip--red sm" class:acc={reviewStateFilter === "warning"} onclick={() => reviewStateFilter = "warning"} title="含缺答案、选项重复或空题干等警告的题目">
+                  ⚠️ 有警告 ({reviewQueueSummary.counts.warning})
+                </button>
+              {/if}
+            </div>
             <div class="lv-row" style="margin:0;gap:4px">
               <button type="button" class="lv-chip sm" class:acc={confidenceFilter === "all"} onclick={() => confidenceFilter = "all"}>
                 全部 ({importReport.ok.length})
@@ -322,6 +396,11 @@
             </div>
           </div>
           <div class="lv-row" style="margin:0;gap:6px;flex-wrap:wrap">
+            {#if reviewQueueSummary.counts.pending > 0}
+              <button type="button" class="lv-btn sm lv-btn--primary" onclick={confirmAllNonWarningQuestions} title="一键批量确认所有无警告题，自动跳过有警告题">
+                <Icon name="check" size={12} /> 一键确认无警告题 ({reviewQueueSummary.counts.pending})
+              </button>
+            {/if}
             {#if highConfidenceCount > 0}
               <button type="button" class="lv-btn sm lv-btn--primary" onclick={selectOnlyHighConfidence} title="只勾选高置信度好题，一键剔除噪音">
                 <Icon name="check" size={12} /> 仅勾选高置信题
@@ -354,7 +433,8 @@
           {#each visibleImportQuestions as { q, qi } (q.id || qi)}
             {@const isChecked = selectedImportQids[q.id || String(qi)] !== false}
             {@const imgCount = (q.stem.match(/!\[[^\]]*\]\([^)]+\)/g) || []).length}
-            <div class="lv-card" style="padding:12px 14px;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid {isChecked ? 'var(--lv-border)' : 'var(--lv-border-subtle)'};opacity:{isChecked ? 1 : 0.6};transition: transform var(--lv-dur-micro) ease, background var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, opacity var(--lv-dur-micro) ease;box-shadow:var(--lv-sh-1)">
+            {@const reviewItem = reviewItemByQid.get(q.id || String(qi))}
+            <div class="lv-card" style="padding:12px 14px;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid {isChecked ? 'var(--lv-border)' : 'var(--lv-border-subtle)'};border-left:3.5px solid {reviewItem?.state === 'confirmed' ? 'var(--lv-green)' : reviewItem?.state === 'warning' ? 'var(--lv-red)' : 'var(--lv-amber)'};opacity:{isChecked ? 1 : 0.6};transition: transform var(--lv-dur-micro) ease, background var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, opacity var(--lv-dur-micro) ease;box-shadow:var(--lv-sh-1)">
               <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px;gap:8px">
                 <div class="lv-row" style="margin:0;gap:8px;align-items:center;flex:1;min-width:0;flex-wrap:wrap">
                   <input type="checkbox" checked={isChecked} onchange={(e) => {
@@ -362,6 +442,13 @@
                     selectedImportQids[q.id || String(qi)] = checked;
                   }} aria-label={`选择第 ${qi + 1} 题`} style="cursor:pointer" />
                   <span class="num" style="font-weight:700;color:var(--lv-accent);font-size:13px">#{qi + 1}</span>
+                  {#if reviewItem?.state === "confirmed"}
+                    <span class="lv-chip lv-chip--grn sm" style="font-size:10.5px;padding:1px 6px">✅ 已确认</span>
+                  {:else if reviewItem?.state === "warning"}
+                    <span class="lv-chip lv-chip--red sm" style="font-size:10.5px;padding:1px 6px">⚠️ 有警告</span>
+                  {:else}
+                    <span class="lv-chip lv-chip--amb sm" style="font-size:10.5px;padding:1px 6px">🟡 待校对</span>
+                  {/if}
                   <select class="lv-select sm" bind:value={q.type} style="max-width:110px;font-size:12px;padding:2px 8px;height:28px" aria-label="题型选择">
                     <option value="single">单选题</option>
                     <option value="multiple">多选题</option>
@@ -406,15 +493,20 @@
                     </div>
                   {/if}
                 </div>
-                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => removeImportQuestion(q)} title="不导入此题" aria-label="删除此题" style="color:var(--lv-red);padding:2px 6px">
-                  <Icon name="close" size={12} /> 不导入
-                </button>
+                <div class="lv-row" style="margin:0;gap:4px">
+                  <button type="button" class="lv-btn sm" onclick={() => toggleQuestionConfirmed(q.id)} disabled={!q.id || reviewItem?.state === "warning"} title={reviewItem?.state === "warning" ? "请先修复警告项后再确认" : "切换已确认/待校对状态"} style="padding:2px 8px">
+                    {reviewItem?.state === "confirmed" ? "取消确认" : "✅ 确认"}
+                  </button>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => removeImportQuestion(q)} title="不导入此题" aria-label="删除此题" style="color:var(--lv-red);padding:2px 6px">
+                    <Icon name="close" size={12} /> 不导入
+                  </button>
+                </div>
               </div>
 
-              {#if q.lintIssues && q.lintIssues.length > 0}
-                <div class="lv-row" style="margin:2px 0 6px;gap:4px;flex-wrap:wrap">
-                  {#each q.lintIssues as issue (issue)}
-                    <span class="lv-chip lv-chip--red num sm" style="font-size:10px;padding:1px 6px">🚩 {issue}</span>
+              {#if reviewItem && reviewItem.warnings.length > 0}
+                <div class="lv-row" style="margin:2px 0 6px;gap:4px;flex-wrap:wrap;padding:4px 8px;background:var(--lv-red-soft);border-radius:4px">
+                  {#each reviewItem.warnings as warn (warn)}
+                    <span class="lv-chip lv-chip--red num sm" style="font-size:10.5px;padding:1px 6px">⚠️ {warn}</span>
                   {/each}
                 </div>
               {/if}

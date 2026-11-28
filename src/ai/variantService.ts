@@ -14,6 +14,7 @@ import {
   VARIANT_KINDS,
 } from "../core/variantGenerator";
 import { getSharedAiRouter } from "../libs/lv-ai-router";
+import { assertLvAiChannelAllowed, LvAiPolicyBlockedError } from "../libs/lv-ai-gate";
 
 export interface GenerateVariantOptions {
   seed: Question;
@@ -56,8 +57,23 @@ export async function generateVariantQuestion(
 
   try {
     const router = getSharedAiRouter();
+    const routerCfg = typeof router.getConfig === "function" ? router.getConfig() : undefined;
+    if (routerCfg?.userCustom?.enabled && routerCfg?.userCustom?.baseUrl && (routerCfg?.userCustom?.apiKey || routerCfg?.userCustom?.hasSecret)) {
+      try {
+        assertLvAiChannelAllowed({
+          pluginId: "siyuan-exam",
+          source: "siyuan-exam",
+          channel: "user_custom",
+          endpoint: routerCfg.userCustom.baseUrl,
+          usesSharedKey: true,
+        });
+      } catch (policyErr) {
+        if (!allowOfflineFallback) throw policyErr;
+      }
+    }
     const chatResult = await router.chat({
       taskType: "socratic",
+      source: "siyuan-exam",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -114,6 +130,9 @@ export async function generateVariantQuestion(
     throw new Error(chatResult.error || "AI 调度未返回有效内容");
   } catch (err: any) {
     if (signal?.aborted || err?.name === "AbortError") {
+      throw err;
+    }
+    if (err instanceof LvAiPolicyBlockedError && !allowOfflineFallback) {
       throw err;
     }
     if (allowOfflineFallback) {

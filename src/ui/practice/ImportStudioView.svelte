@@ -107,6 +107,7 @@
     paperOcrStatusText?: string;
     onSegmentPaperText?: (text: string, name?: string) => void;
     onPaperImageUpload?: (file: File | Blob) => void;
+    onOpenPdfCrop?: (file: File) => void;
     onCancelPaperOcr?: () => void;
     importDocProfile?: "all" | "paper" | "notes" | "cloze" | "table";
     hasGleanPlugin?: boolean;
@@ -221,6 +222,7 @@
     paperOcrStatusText = "",
     onSegmentPaperText = () => {},
     onPaperImageUpload = () => {},
+    onOpenPdfCrop,
     onCancelPaperOcr = () => {},
     hasGleanPlugin = false,
     gleanClipsList = [],
@@ -251,12 +253,22 @@
   let paperOcrModalOpen = $state(false);
   let paperRawText = $state("");
   let paperFileInput = $state<HTMLInputElement | null>(null);
+  let pdfCropFileInput = $state<HTMLInputElement | null>(null);
 
   function onPaperFileSelected(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     if (file) {
       onPaperImageUpload(file);
+    }
+    input.value = "";
+  }
+
+  function onPdfCropFileSelected(e: Event) {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (file) {
+      onOpenPdfCrop?.(file);
     }
     input.value = "";
   }
@@ -583,6 +595,12 @@
           <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => paperOcrModalOpen = !paperOcrModalOpen} title="上传 PDF 试卷或整张纸质试卷照片，一键整卷切题并反向缝合参考答案">
             <Icon name="camera" size={13} /> 📄 PDF / 纸质试卷导入
           </button>
+          {#if onOpenPdfCrop}
+            <button type="button" class="lv-btn sm" disabled={importBusy || paperOcrBusy} onclick={() => pdfCropFileInput?.click()} title="打开 PDF 页面手动矩形框选截题，裁剪题图或送入识图">
+              ✂️ PDF 框选截题
+            </button>
+            <input type="file" bind:this={pdfCropFileInput} accept=".pdf,application/pdf" hidden onchange={onPdfCropFileSelected} disabled={importBusy || paperOcrBusy} />
+          {/if}
           <button class="lv-btn sm" onclick={onDownloadTemplate}><Icon name="import" size={15} /> {t("import.template")}</button>
           <button class="lv-btn sm lv-btn--ghost" onclick={onPasteClipboard} disabled={importBusy} title={t("import.pasteClipboardTip")}><Icon name="copy" size={14} /> {t("import.pasteClipboard")}</button>
           <span class="lv-muted">{t("import.orPaste")}</span>
