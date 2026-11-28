@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v0.15.8-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v0.15.9-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,14 +22,16 @@
 
 ---
 
-## 🚀 What's New in v0.15.8 (2026-11-27 Maintenance Release)
+## 🚀 What's New in v0.15.9 (2026-11-28 V2 Release)
 
-- **Full-Page Bank Manager & 13-to-6 Navigation Slimming**: Redesigned the full-page question bank manager, streamlined main navigation from 13 to 6 core sections, and clarified module boundaries;
-- **Mobile Mock Exam & Walkthrough Polish**: Fixed the `390×844` mobile mock exam blank screen and layout; resolved Socratic Esc/Enter handling, bank menu clipping, mobile back navigation, `pinAttributes` persistence, manual draft preservation on failure, and wrongbook filter resets;
-- **Ecosystem `lv-kit` & UI Polish**: Completed wave-2 blindspot and `ui-checker` P0/P1 polish, synced `lv-kit` zero-Protyle-DOM-residue fixes and Batch 1 A1–A4 updates while preserving `.lv-ai-thinking` wait UX, zero `:has()`, and zero heavy blur.
+- **Shared `lv-kit` v200 Slimming & Litheness Compass Icon**: Adopted deterministic 5-chunk on-demand loading, unified Block Assistant governance (off by default, native menu integration), and restored SiYuan 3.8+ `litheness` 24×24 outline compass icon with `fill:none!important` guards across all inline outline SVGs;
+- **Stage 2 Creation Studio, Cross-Device Vault & AI Privacy Gate**: Strengthened Wave 1 Stage 2 authoring flows, integrated `lvSnapshotVault` disaster recovery with fail-closed pointer checks, and enforced `lvAiGate` privacy confirmation across AI features;
+- **Release & Performance Gates**: Passes bundle, package, and release gates with zero `:has()` and zero heavy blur.
 
 <details>
-<summary>View Historical Release Highlights (v0.15.7 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.15.8 and earlier)</summary>
+
+- **v0.15.8 (2026-11-27 Maintenance Release)**: Full-page bank manager, 13-to-6 navigation slimming, `390×844` mobile mock exam fix, and `lv-kit` zero-Protyle-DOM-residue alignment.
 
 - **v0.15.7 (2026-11-26 Milestone Release)**: Home-first landing with dual resume cards, unified `.lv-ai-thinking` AI/OCR wait UI with `AbortSignal`, shared ecosystem hubs & `#### 🐴 小驴记录` diary zone, zero `:has()` / zero heavy blur 60fps polish, and startup slim-down.
 </details>

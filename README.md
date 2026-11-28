@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v0.15.8** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v0.15.9** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v0.15.8-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v0.15.9-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -24,14 +24,16 @@
 
 ---
 
-## 🚀 本次更新要点（v0.15.8 · 2026-11-27 稳定优化版）
+## 🚀 本次更新要点（v0.15.9 · 2026-11-28 第二版正式版）
 
-- **全页题库管理与 13→6 导航瘦身**：推出全新全页题库管理工作台，主导航精简收敛为 6 项核心模块并清晰界定功能边界；
-- **移动端模考修复与走查盲区清零**：修复 `390×844` 移动端模考白屏与自适应布局；修复苏格拉底 Esc/Enter 交互、题库菜单裁切、移动端返回与图标细节；完善 `pinAttributes` 持久化、录题失败草稿保留与错题本筛选重置；
-- **全生态底座合龙与 UI 专项清零**：完成 `ui-checker` P0/P1 视觉细节打磨，同步最新 `lv-kit` 零 Protyle DOM 残留治理与 Batch 1 A1–A4 规范，严守零 `:has()` 与 60fps 渲染。
+- **全生态底座 v200 瘦身与原生罗盘图标**：接入 5 件根平铺确定性分包按需加载与唯一块助手收编（默认关闭、原生菜单融合、400ms 点选防抖），恢复小驴罗盘思源 3.8+ `litheness` 24×24 线性四宫格图标并全量加固内联线性 SVG；
+- **阶段 2 制题工坊与跨机容灾**：强化阶段 2 制题工坊流转，接入 `lvSnapshotVault` 联合灾备向导与全链路 `lvAiGate` 隐私闸门；
+- **门禁与性能守恒**：严格通过包体积与资产门禁，保持零 `:has()` 与 60fps 渲染。
 
 <details>
-<summary>展开查看历史版本更新记录（v0.15.7 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v0.15.8 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v0.15.8**：全页题库管理、13→6 导航精简、`390×844` 移动端模考白屏修复、多轮走查盲区与 `lv-kit` 零 Protyle DOM 残留治理。
 
 - **v0.15.7**：全生态大重构里程碑正式版，默认落「今日」主页、全链路 `.lv-ai-thinking` 等待卡、`#### 🐴 小驴记录` 四级折叠日记区、Zero-Touch 块助手与 60fps 优化。
 - **v0.15.6**：主页默认落地与双续做卡、全链路 AI/OCR `.lv-ai-thinking` 等待卡、四级折叠日记区与启动减负。
