@@ -7,6 +7,7 @@
 // ============================================================
 
 import type { Question, QuestionLifecycleStatus, QuestionVersionSnapshot } from "./types";
+import { evaluateQuestionQuality } from "./questionQualityGate";
 
 export type QuestionDiffField = "stem" | "options" | "answer" | "analysis" | "kp" | "difficulty" | "spec" | "status";
 
@@ -348,6 +349,26 @@ export function checkPublishGuard(
   // 孤儿材料检查（共用题干组关联）
   if (q.group && context?.knownGroupIds && !context.knownGroupIds.has(q.group)) {
     errors.push(`关联的材料组【${q.group}】不存在，属于孤儿题目`);
+  }
+
+  // 统一接入 QuestionQualityGate L1 硬拦截（重复选项、盲图指代、禁用选项、AI/解析矛盾、占位废题干）
+  const gate = evaluateQuestionQuality(q, {
+    knownGroupIds: context?.knownGroupIds,
+    allowDraftMissingAnswer: false,
+    minStemChars: 1,
+  });
+  for (const b of gate.blocks) {
+    if (
+      b.code === "DUPLICATE_OPTIONS" ||
+      b.code === "BLIND_MEDIA_REF" ||
+      b.code === "PROHIBITED_OPTION" ||
+      b.code === "AI_SELF_CONTRADICTION" ||
+      (b.code === "EMPTY_STEM" && stem.length > 0)
+    ) {
+      if (!errors.includes(b.message)) {
+        errors.push(b.message);
+      }
+    }
   }
 
   return {

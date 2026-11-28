@@ -339,9 +339,10 @@ import { confirmDialogSync } from "@/libs/dialog";
       isNoteFormDirty,
       extractNoteEditValues,
       filterMaterialsList,
-      extractDocxTextFromBytes,
+      extractDocxWithMediaFromBytes,
       type MaterialExtractMeta,
     } from "./services/materialManagementService";
+    import { PendingMediaRegistry, resolvePendingMediaForCommit } from "../../core/pendingMedia";
     import {
       extractPdfPaperTextWithFallback,
       recognizeImageBlobWithFallback,
@@ -379,6 +380,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       prepareMapAssignment,
       validateAndBuildManualMap,
       readAndParseWorkbookFile,
+      readAndParseZipQuestionBundle,
     } from "./services/excelParseWorkflowService";
     import {
       resolveKeyboardAction,
@@ -986,6 +988,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     onDestroy(() => {
+      pendingImportMedia.clear();
       clearAutoNext();
       disarmExamHistory();
       if (draftSaveTimer) {
@@ -2553,6 +2556,12 @@ import { confirmDialogSync } from "@/libs/dialog";
     const restoreWrongToActive = async (qid: string) => { await restoreWrongItemToActive(app, qid, showMessage); dataRev++; };
 
     function switchView(next: View) {
+      if (next === "session") {
+        // leave blindFlashMode as configured by startCustomDrill
+      } else {
+        blindFlashMode = false;
+        blindFlashRevealed = false;
+      }
       if (view === "session" && next !== "session") {
         clearAutoNext();
         disarmExamHistory();
@@ -2700,6 +2709,8 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     async function safeStart(qs: Question[], mode: string, follow: () => void): Promise<boolean> {
       if (!(await negotiateStart(qs, mode))) return false;
+      blindFlashMode = false;
+      blindFlashRevealed = false;
       follow();
       restoreQuestionControls();
       return true;
@@ -2848,12 +2859,55 @@ import { confirmDialogSync } from "@/libs/dialog";
       await safeStart(qs, "wrong", () => enterSessionView());
     }
 
-    async function startCustomDrill(qids: string[]) {
+    let blindFlashMode = $state(false);
+    let blindFlashRevealed = $state(false);
+
+    async function startCustomDrill(qids: string[], opts?: { blindFlashMode?: boolean }) {
       if (!qids.length) return;
       const all = questions.length ? questions : await loadQuestions();
       const qs = all.filter((q) => qids.includes(q.id));
       if (!qs.length) return;
-      await safeStart(qs, "wrong", () => enterSessionView());
+      const useBlind = Boolean(opts?.blindFlashMode);
+      await safeStart(qs, "wrong", () => {
+        blindFlashMode = useBlind;
+        blindFlashRevealed = false;
+        enterSessionView();
+      });
+    }
+
+    function rateBlindFlash(remembered: boolean) {
+      if (!session || !blindFlashMode) return;
+      const q = session.current;
+      if (!q) return;
+      const timeMs = Date.now() - answerStart;
+      const r = session.submit(remembered ? "盲练记住" : "盲练仍错", timeMs, {
+        overrideVerdict: remembered ? "correct" : "wrong",
+      });
+      if (!r) {
+        blindFlashRevealed = false;
+        nextQuestion();
+        return;
+      }
+      if (q.analysis) addExposure(q.id, "analysis", false);
+      const qExposures = session.getExposures(q.id);
+      recordSessionAttempt({
+        app,
+        session,
+        q,
+        submitResult: r,
+        timeMs,
+        confidenceSel,
+        helpMode: session.helpModeOf(q.id),
+        isRecalled: true,
+        exposures: qExposures.length ? qExposures : undefined,
+        trail: trails.get(q.id),
+      });
+      void app.saveSession().catch(() => undefined);
+      scheduleDebouncedDraftSave();
+      dataRev++;
+      if (remembered && soundEnabled) playSuccessChime();
+      blindFlashRevealed = false;
+      nextQuestion();
     }
 
     let wrongBusyId = $state("");
@@ -3282,7 +3336,12 @@ import { confirmDialogSync } from "@/libs/dialog";
         void onExcelFile(inputLike(route.file) as unknown as Event);
       } else if (route.action === "zip") {
         errorMsg = ""; importError = ""; importResult = null;
-        void importBank(inputLike(route.file) as unknown as Event);
+        if (hasBank && !/\.sy\.zip$/i.test(route.file.name)) {
+          view = "import";
+          void onExcelFile(inputLike(route.file) as unknown as Event);
+        } else {
+          void importBank(inputLike(route.file) as unknown as Event);
+        }
       }
     }
 
@@ -5226,16 +5285,123 @@ import { confirmDialogSync } from "@/libs/dialog";
       finally { importParsing = false; }
     }
 
+    const pendingImportMedia = new PendingMediaRegistry();
+    let sheetCellImagesCache = $state(new Map<string, Map<string, string[]>>());
+    let zipImageRefResolver = $state<((ref: string) => string | undefined) | undefined>(undefined);
+
+    function registerPendingImportMedia(previewUrl: string, blob: Blob, filename: string) {
+      pendingImportMedia.registerExplicitUrl(previewUrl, blob, filename);
+    }
+
+    function registerXlsxCellImagesToStore(
+      cellImagesBySheet?: Map<string, Map<string, Array<{ name: string; path: string; mime: string; bytes: Uint8Array }>>>,
+    ): Map<string, Map<string, string[]>> {
+      const out = new SvelteMap<string, Map<string, string[]>>();
+      if (!cellImagesBySheet) return out;
+      for (const [sheetName, coordMap] of cellImagesBySheet) {
+        const mapped = new SvelteMap<string, string[]>();
+        for (const [coord, list] of coordMap) {
+          const urls = list.map((item) => pendingImportMedia.registerBytes(item.bytes, item.name, item.mime));
+          mapped.set(coord, urls);
+        }
+        out.set(sheetName, mapped);
+      }
+      return out;
+    }
+
+    function buildZipImageRefResolver(
+      imageLookup: Map<string, { name: string; path: string; mime: string; bytes: Uint8Array }>,
+    ): (ref: string) => string | undefined {
+      const urlCache = new SvelteMap<string, string>();
+      return (rawRef: string) => {
+        const clean = rawRef.replace(/\\/g, "/").replace(/^\.\//, "").trim();
+        if (!clean) return undefined;
+        const found =
+          imageLookup.get(clean) ??
+          imageLookup.get(clean.toLowerCase()) ??
+          imageLookup.get(clean.split("/").pop() || "") ??
+          imageLookup.get((clean.split("/").pop() || "").toLowerCase());
+        if (!found) return undefined;
+        if (urlCache.has(found.path)) return urlCache.get(found.path);
+        const url = pendingImportMedia.registerBytes(found.bytes, found.name, found.mime);
+        urlCache.set(found.path, url);
+        return url;
+      };
+    }
+
     async function onExcelFile(e: Event) {
       if (importBusy) return;
       importError = ""; importResult = null; importReport = null; retryPool = []; trialConfirmed = []; trialNote = "";
       sheetRowsCache = new Map();
+      sheetCellImagesCache = new Map();
+      zipImageRefResolver = undefined;
+      pendingImportMedia.clear();
       manualMap = null; mapEditorOpen = false; mapErrors = [];
       const input = e.target as HTMLInputElement;
       const file = input.files?.[0];
       if (!file) return;
 
       const fileName = file.name.toLowerCase();
+      // 0. 如果是 .zip 压缩包：区分 SiYuan 原生 .sy.zip vs 通用图文题库包（Excel/CSV/MD + images/）
+      if (/\.zip$/i.test(fileName)) {
+        input.value = "";
+        importParsing = true;
+        try {
+          const buf = await file.arrayBuffer();
+          const bundle = await readAndParseZipQuestionBundle(new Uint8Array(buf));
+          if (bundle.isSyNativePackage) {
+            importParsing = false;
+            await importBank(inputLike(file) as unknown as Event);
+            return;
+          }
+          if (!bundle.primaryFile) {
+            importError = `压缩包《${file.name}》中未找到支持的试题文件（.xlsx / .csv / .tsv / .md / .txt）`;
+            return;
+          }
+          const resolver = bundle.images.length > 0 ? buildZipImageRefResolver(bundle.imageLookup) : undefined;
+          zipImageRefResolver = resolver;
+          if (bundle.primaryFile.kind === "text") {
+            let text = new TextDecoder().decode(bundle.primaryFile.bytes);
+            if (resolver) {
+              text = text
+                .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (full, alt: string, dest: string) => {
+                  const u = resolver(dest);
+                  return u ? `![${alt || "配图"}](${u})` : full;
+                })
+                .replace(/!\[\[([^\]]+)\]\]/g, (full, target: string) => {
+                  const u = resolver(target.split("|")[0].trim());
+                  return u ? `![配图](${u})` : full;
+                })
+                .replace(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi, (full, src: string) => {
+                  const u = resolver(src);
+                  return u ? `![配图](${u})` : full;
+                });
+            }
+            importText = text;
+            importSubTab = "standard";
+            showMessage(`已解压图文题库包《${file.name}》（含 ${bundle.images.length} 张配图），正在解析预览…`, 3400, "info");
+            await parseImportTextCore();
+            return;
+          }
+          const innerBytes = bundle.primaryFile.bytes;
+          const innerSlice = innerBytes.buffer.slice(innerBytes.byteOffset, innerBytes.byteOffset + innerBytes.byteLength) as ArrayBuffer;
+          const innerFileLike = { name: bundle.primaryFile.name, arrayBuffer: async () => innerSlice };
+          const parsed = await readAndParseWorkbookFile(innerFileLike, t, showMessage);
+          sheetRowsCache = parsed.sheets;
+          sheetCellImagesCache = registerXlsxCellImagesToStore(parsed.cellImagesBySheet);
+          activeSheet = parsed.activeSheet;
+          parseActiveSheet();
+          if (bundle.images.length > 0 || (parsed.totalImages ?? 0) > 0) {
+            showMessage(`已载入图文包《${file.name}》，共匹配图片 ${(parsed.totalImages ?? 0) + bundle.images.length} 张（入库时才上传思源）`, 3600, "info");
+          }
+        } catch (err) {
+          importError = `ZIP 图文包解析失败：${String(err instanceof Error ? err.message : err)}`;
+        } finally {
+          importParsing = false;
+        }
+        return;
+      }
+
       // 1. 如果是纯文本试题文件（.txt / .gift / .aiken / .md / .json / .qcard / .lvcards）：直接读入文本输入框并自动触发解析预览
       if (/\.(txt|gift|aiken|md|text|json|qcard|lvcards)$/i.test(fileName)) {
         input.value = "";
@@ -5254,19 +5420,23 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
 
-      // 2. 如果用户选择了 Word 文档 (.docx)：直接零依赖解压提取正文并自动解析出题
+      // 2. 如果用户选择了 Word 文档 (.docx)：直接零依赖解压提取正文与 word/media/* 内嵌图并自动解析出题
       if (/\.docx$/i.test(fileName)) {
         input.value = "";
         importParsing = true;
         try {
           const buf = await file.arrayBuffer();
-          const docxText = await extractDocxTextFromBytes(new Uint8Array(buf));
+          const { text: docxText, media } = await extractDocxWithMediaFromBytes(
+            new Uint8Array(buf),
+            (name, mediaBytes, mime) => pendingImportMedia.registerBytes(mediaBytes, name, mime),
+          );
           if (!docxText.trim()) {
             importError = `Word 文档《${file.name}》中未提取到有效段落正文`;
           } else {
             importText = docxText;
             importSubTab = "standard";
-            showMessage(`已成功提取 Word 文档《${file.name}》正文文本，正在自动解析试题…`, 3200, "info");
+            const imgNote = media.size > 0 ? `（含 ${media.size} 张内嵌图片，确认入库时自动上传思源）` : "";
+            showMessage(`已成功提取 Word 文档《${file.name}》正文${imgNote}，正在自动解析试题…`, 3400, "info");
             await parseImportTextCore();
           }
         } catch (err) {
@@ -5288,8 +5458,12 @@ import { confirmDialogSync } from "@/libs/dialog";
       try {
         const parsed = await readAndParseWorkbookFile(file, t, showMessage);
         sheetRowsCache = parsed.sheets;
+        sheetCellImagesCache = registerXlsxCellImagesToStore(parsed.cellImagesBySheet);
         activeSheet = parsed.activeSheet;
         parseActiveSheet();
+        if ((parsed.totalImages ?? 0) > 0) {
+          showMessage(`已提取表格内嵌图片 ${parsed.totalImages} 张（预览走内存，确认入库才上传思源）`, 3400, "info");
+        }
       } catch (e) { importError = String(e instanceof Error ? e.message : e); }
       finally { importParsing = false; input.value = ""; }
     }
@@ -5303,6 +5477,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       importError = "";
       try {
         const { segmentExamPaper } = await import("@/importer/examSegmenter");
+        const { evaluateQuestionQuality } = await import("@/core/questionQualityGate");
+        const { newBatchId } = await import("@/core/ids");
         const result = segmentExamPaper(text, {
           source: sourceName,
           defaultKp: bankName || "纸质试卷",
@@ -5315,13 +5491,28 @@ import { confirmDialogSync } from "@/libs/dialog";
           importError = "未检测到标准题号（如 1. / 2. / **1.** / 一、单选），已将提取文本填入下方文本框，可手动调整后点击「解析并预览」";
           return;
         }
-        const { newBatchId } = await import("@/core/ids");
+        const seenHash = new SvelteSet(dupeStrategy === "coexist" ? [] : questions.map((q) => q.hash));
+        const ok: import("../../core/types").Question[] = [];
+        const errors: import("../../importer/pipeline").ImportError[] = result.warnings.map((w, wi) => ({ row: wi + 1, reason: w, raw: "" }));
+        let duplicates = 0;
+        for (let i = 0; i < result.questions.length; i++) {
+          const q = result.questions[i]!;
+          if (seenHash.has(q.hash)) {
+            duplicates++;
+            continue;
+          }
+          seenHash.add(q.hash);
+          const gate = evaluateQuestionQuality(q, { allowDraftMissingAnswer: q.status === "draft" });
+          q.confidence = Math.round(gate.score) / 100;
+          q.lintIssues = [...gate.blocks, ...gate.warnings].map((it) => it.message);
+          ok.push(q);
+        }
         importPreviewBankId = activeBankId;
         importReport = {
           batch: newBatchId(),
-          ok: result.questions,
-          errors: result.warnings.map((w, wi) => ({ row: wi + 1, reason: w, raw: "" })),
-          duplicates: 0,
+          ok,
+          errors,
+          duplicates,
         };
         importResult = null;
         updateResult = null;
@@ -5330,7 +5521,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         retryPool = [];
         importText = "";
         importSubTab = "standard";
-        showMessage(`整卷切题完成！成功识别并缝合 ${result.questions.length} 道试题，请在下方清单校对！`, 4000, "info");
+        showMessage(`整卷切题完成！已切出 ${ok.length} 道试题（含质检标记），请在下方审校台核对！`, 4000, "info");
       } catch (err) {
         importError = `整卷切题失败：${String(err instanceof Error ? err.message : err)}`;
       } finally {
@@ -5457,6 +5648,8 @@ import { confirmDialogSync } from "@/libs/dialog";
         dupeStrategy,
         existingHashes: existing,
         t,
+        cellImages: sheetCellImagesCache.get(activeSheet),
+        resolveImageRef: zipImageRefResolver,
       });
 
       if (res.error) importError = res.error;
@@ -6180,6 +6373,19 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (!(e.target as HTMLElement)?.closest('.lv-opt, .lv-answer-actions')) return;
       }
 
+      if (view === "session" && blindFlashMode && !sessionDone && session?.current) {
+        if (e.key === " " && !blindFlashRevealed) {
+          e.preventDefault();
+          blindFlashRevealed = true;
+          return;
+        }
+        if (blindFlashRevealed && (e.key === "1" || e.key === "2")) {
+          e.preventDefault();
+          rateBlindFlash(e.key === "1");
+          return;
+        }
+      }
+
       const action = resolveKeyboardAction({
         event: e,
         view,
@@ -6296,7 +6502,28 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
       const confirmedList = scope === "siyuan" ? siyuanTrialConfirmed : trialConfirmed;
-      const remaining = filterUnconfirmedQuestions(sourceOk, confirmedList);
+      const { evaluateQuestionQuality } = await import("@/core/questionQualityGate");
+      const matByGroup = new SvelteMap<string, string>();
+      for (const item of report.ok) {
+        if (item.type === "material" && item.group && item.stem) matByGroup.set(item.group, item.stem);
+      }
+      const unblocked = sourceOk.filter((q) => {
+        const hasPending = /!\[[^\]]*\]\((?:blob:|data:|assets\/|@@)/.test([q.stem ?? "", q.analysis ?? "", ...(q.options ?? [])].join("\n"));
+        const gate = evaluateQuestionQuality(q, {
+          allowDraftMissingAnswer: q.status === "draft",
+          materialContextText: q.group ? matByGroup.get(q.group) : undefined,
+          hasPendingMedia: hasPending,
+        });
+        return gate.canCommit;
+      });
+      if (unblocked.length < sourceOk.length && unblocked.length === 0 && !report.updates?.length) {
+        const msg = "所选题目均存在 L1 质检阻断缺陷（空题干/重复选项/缺图等），请先修复后再入库";
+        if (scope === "siyuan") siyuanImportError = msg;
+        else importError = msg;
+        showMessage(msg, 3600, "error");
+        return;
+      }
+      const remaining = filterUnconfirmedQuestions(unblocked, confirmedList);
       if (!remaining.length && !report.updates?.length) {
         const doneRes = { written: confirmedList.length, confirmed: confirmedList.length, missing: 0, verified: true };
         if (scope === "siyuan") {
@@ -6337,7 +6564,16 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (scope === "siyuan") { siyuanImportError = ""; siyuanTrialNote = ""; }
       else { importError = ""; trialNote = ""; }
       try {
-        const res = await executeTrialImport(app, activeBankId, targetPool, report.batch, t);
+        let trialSlice = targetPool.slice(0, 5);
+        if (pendingImportMedia.size > 0 && app?.kernelOnline && typeof app?.bridge?.uploadAsset === "function") {
+          const mediaRes = await resolvePendingMediaForCommit(
+            trialSlice,
+            pendingImportMedia,
+            (blob, fname) => app.bridge.uploadAsset(blob, fname),
+          );
+          trialSlice = mediaRes.questions;
+        }
+        const res = await executeTrialImport(app, activeBankId, trialSlice, report.batch, t);
         if (scope === "siyuan") {
           siyuanTrialConfirmed = [...new Set([...siyuanTrialConfirmed, ...res.confirmedIds])];
           siyuanTrialNote = res.note;
@@ -6666,7 +6902,16 @@ import { confirmDialogSync } from "@/libs/dialog";
       commitProgress = { done: 0, total: report.ok.length };
       const confirmedLen = scope === "siyuan" ? siyuanTrialConfirmed.length : trialConfirmed.length;
       try {
-        const commitRes = await executeCommitImport(app, targetBankId, report, confirmedLen, {
+        let effectiveReport = report;
+        if (pendingImportMedia.size > 0 && app?.kernelOnline && typeof app?.bridge?.uploadAsset === "function") {
+          const mediaRes = await resolvePendingMediaForCommit(
+            report.ok,
+            pendingImportMedia,
+            (blob, fname) => app.bridge.uploadAsset(blob, fname),
+          );
+          effectiveReport = { ...report, ok: mediaRes.questions };
+        }
+        const commitRes = await executeCommitImport(app, targetBankId, effectiveReport, confirmedLen, {
           onProgress: (done, total) => { commitProgress = { done, total }; },
           isCancelled: () => commitCancelRequested,
         });
@@ -6718,6 +6963,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           siyuanImportReport = null;
         } else {
           importReport = null; importText = "";
+          pendingImportMedia.clear();
         }
         await refreshQuestionsAfterWrite(0);
         return true;
@@ -6851,25 +7097,69 @@ import { confirmDialogSync } from "@/libs/dialog";
       showMessage(`已将 PDF 第 ${pageNum} 页框选区域插入题干配图 ✓`, 3000, "info");
     }
 
-    async function handleCropOcrToManual(blob: Blob, pageNum: number) {
+    async function handleCropOcrToManual(blob: Blob, pageNum: number, attachCropImage = false) {
       const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
       const res = await processOcrImageUpload(app, blob, t, undefined, { ocrEndpoint: umiEndpoint });
       if (res.success && res.form) {
+        let stem = res.form.stem;
+        const needsMedia = attachCropImage || /图|表|如下|所示|curve|diagram/i.test(stem);
+        let attachedMsg = "";
+        if (needsMedia && app?.kernelOnline) {
+          const cropFile = new File([blob], `pdf-crop-p${pageNum}-${Date.now()}.png`, { type: "image/png" });
+          const uploaded = await uploadManualAssetImage(app, cropFile).catch(() => null);
+          if (uploaded?.success && uploaded.markdown) {
+            stem = stem.trim() ? `${stem.trim()}\n\n${uploaded.markdown}` : uploaded.markdown;
+            if (uploaded.assetPath) lastPastedManualImage = { file: blob, assetPath: uploaded.assetPath };
+            attachedMsg = "（已自动附带框选配图）";
+          }
+        }
         mType = res.form.type;
-        mStem = res.form.stem;
+        mStem = stem;
         mOptions = res.form.options;
         mAnswer = res.form.answer;
         mAnalysis = res.form.analysis;
         mKp = res.form.kp;
         pdfCropOpen = false;
         view = "manual";
-        showMessage(`已识别 PDF 第 ${pageNum} 页框选题目并填入录题表单 ✓`, 3200, "info");
+        showMessage(`已识别 PDF 第 ${pageNum} 页框选题目并填入录题表单${attachedMsg} ✓`, 3200, "info");
       } else {
         showMessage(res.message || "框选区域未能识别出文字", 3600, "error");
       }
     }
 
-    async function handleCropOcrToImport(blob: Blob, pageNum: number) {
+    async function handleCropBatchOcrToImport(items: Array<{ blob: Blob; pageNum: number; attachImage: boolean }>) {
+      if (!items.length) return;
+      const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
+      const combinedParts: string[] = [];
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i]!;
+        const res = await recognizeImageBlobWithFallback(app, it.blob, {
+          fileName: `pdf-crop-p${it.pageNum}-${i + 1}.png`,
+          umiOcrEndpoint: umiEndpoint,
+        });
+        let text = res.text.trim();
+        if (!text) continue;
+        if (!/^\s*(?:第?\s*\d+\s*[.、)）])/.test(text)) {
+          text = `${i + 1}. ${text}`;
+        }
+        const needsMedia = it.attachImage || /图|表|如下|所示|curve|diagram/i.test(text);
+        if (needsMedia) {
+          const previewUrl = URL.createObjectURL(it.blob);
+          registerPendingImportMedia(previewUrl, it.blob, `pdf-crop-p${it.pageNum}-${i + 1}-${Date.now()}.png`);
+          text = `${text}\n![PDF第${it.pageNum}页图${i + 1}](${previewUrl})`;
+        }
+        combinedParts.push(text);
+      }
+      if (!combinedParts.length) {
+        showMessage("批量框选区域均未识别出有效文字，请框选更清晰区域", 3800, "error");
+        return;
+      }
+      pdfCropOpen = false;
+      view = "import";
+      await doSegmentPaperText(combinedParts.join("\n\n"), `${pdfCropFile?.name || "PDF批量截题"} (${items.length}区)`);
+    }
+
+    async function handleCropOcrToImport(blob: Blob, pageNum: number, attachCropImage = false) {
       const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
       const res = await recognizeImageBlobWithFallback(app, blob, {
         fileName: `pdf-crop-p${pageNum}.png`,
@@ -6879,9 +7169,16 @@ import { confirmDialogSync } from "@/libs/dialog";
         showMessage(res.warning || "框选区域未识别出有效文字，请框选更清晰区域或插入为题干配图", 3800, "error");
         return;
       }
+      let finalText = res.text;
+      const needsMedia = attachCropImage || /图|表|如下|所示|curve|diagram/i.test(finalText);
+      if (needsMedia) {
+        const previewUrl = URL.createObjectURL(blob);
+        registerPendingImportMedia(previewUrl, blob, `pdf-crop-p${pageNum}-${Date.now()}.png`);
+        finalText = `${finalText.trim()}\n![PDF第${pageNum}页题图](${previewUrl})`;
+      }
       pdfCropOpen = false;
       view = "import";
-      await doSegmentPaperText(res.text, `${pdfCropFile?.name || "PDF截题"} (P.${pageNum})`);
+      await doSegmentPaperText(finalText, `${pdfCropFile?.name || "PDF截题"} (P.${pageNum})`);
     }
 </script>
 
@@ -7281,6 +7578,10 @@ import { confirmDialogSync } from "@/libs/dialog";
       oncloseExplain={closeExplain}
       oncancelExplain={cancelExplain}
       explainMode={socraticMode}
+      {blindFlashMode}
+      {blindFlashRevealed}
+      onrevealBlindFlash={() => { blindFlashRevealed = true; }}
+      onrateBlindFlash={(remembered) => rateBlindFlash(remembered)}
     />
   {:else if view === "recite"}
     <ReciteStudioView
@@ -7387,6 +7688,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onchangeWbSortMode={(val) => writeLocal("lv-exam/wrong-sort", val)}
       onstartCbmDrill={(k) => void startCbmDrill(k)}
       onstartCustomDrill={(qids) => void startCustomDrill(qids)}
+      onstartBlindFlashDrill={(qids) => void startCustomDrill(qids, { blindFlashMode: true })}
       onopenInSiYuan={(rid, bid, opt) => openInSiYuan(rid, bid, opt)}
       ondiagnosePrereqs={(q) => handleDiagnosePrereqs(q)}
       oneditReflection={(qid) => void editReflection(qid)}
@@ -8221,8 +8523,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       fileName={pdfCropFile?.name || "paper.pdf"}
       onclose={() => { pdfCropOpen = false; }}
       onInsertImageToManual={handleCropInsertImageToManual}
-      onOcrCropToManual={handleCropOcrToManual}
-      onOcrCropToImport={handleCropOcrToImport}
+      onOcrCropToManual={(blob, pageNum, attach) => handleCropOcrToManual(blob, pageNum, attach)}
+      onOcrCropToImport={(blob, pageNum, attach) => handleCropOcrToImport(blob, pageNum, attach)}
+      onBatchOcrToImport={(items) => handleCropBatchOcrToImport(items)}
       {showMessage}
     />
   </div>

@@ -60,6 +60,19 @@ export function stripQuestionNumberPrefix(text: string): string {
 }
 
 /**
+ * OCR 与试卷文本自愈清洗（容错全角字符与常见 OCR 误识别）
+ */
+export function autoHealExamText(raw: string): string {
+  if (!raw) return "";
+  let s = raw;
+  // 1. 题号全角句点与顿号统一归一为半角点
+  s = s.replace(/^([0-9]+)[．、]/gm, "$1. ");
+  // 2. OCR 常见数字首位误判为英文字母 l 或 I 的容错（行首 l. 或 I. 纠偏为 1.）
+  s = s.replace(/^[lI][.、]\s*/gm, "1. ");
+  return s;
+}
+
+/**
  * 判定独立成行的粗体小节/知识点标题（如 **知识点 1 算术平均数**、**类型 2 ...**、**思想 1 ...**）
  */
 export function isBoldSectionHeadingLine(line: string): boolean {

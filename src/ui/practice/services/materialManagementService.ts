@@ -475,7 +475,22 @@ function parseDocxRels(relsXml: string): Map<string, string> {
   return map;
 }
 
-function extractDocxParagraphText(pXml: string, relsMap: Map<string, string>): string {
+function guessDocxMediaMime(name: string): string {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".png")) return "image/png";
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".gif")) return "image/gif";
+  if (lower.endsWith(".svg")) return "image/svg+xml";
+  if (lower.endsWith(".bmp")) return "image/bmp";
+  return "image/png";
+}
+
+function extractDocxParagraphText(
+  pXml: string,
+  relsMap: Map<string, string>,
+  mediaUrlMap?: Map<string, string>,
+): string {
   let xml = pXml;
   // 1) 块级公式 <m:oMathPara> 与行内公式 <m:oMath>
   xml = xml.replace(/<m:oMathPara\b[^>]*>([\s\S]*?)<\/m:oMathPara>/gi, (_m, inner: string) => {
@@ -486,18 +501,19 @@ function extractDocxParagraphText(pXml: string, relsMap: Map<string, string>): s
     const tex = ommlNodeToLatex(inner);
     return tex ? `$${tex}$` : "";
   });
-  // 2) 内嵌图片占位
+  // 2) 内嵌图片提取：若已解析 word/media/* 预览 URL 则直接渲染 Markdown 图片，否则回退占位文本
   xml = xml.replace(/<w:drawing\b[\s\S]*?<\/w:drawing>|<w:pict\b[\s\S]*?<\/w:pict>/gi, (block) => {
     const rId = block.match(/\b(?:r:embed|r:id)="([^"]+)"/i)?.[1] ?? "";
     const mediaName = (rId && relsMap.get(rId)) || "image";
-    return `[图片: ${mediaName}]`;
+    const resolvedUrl = mediaUrlMap?.get(mediaName);
+    return resolvedUrl ? `![${mediaName}](${resolvedUrl})` : `[图片: ${mediaName}]`;
   });
   // 3) 换行与制表符
   xml = xml.replace(/<w:br\b[^>]*\/?>/gi, "\n").replace(/<w:tab\b[^>]*\/?>/gi, "\t");
 
   // 4) 按顺序收集纯文本与已转换的公式/图片占位
   const out: string[] = [];
-  const tokenRe = /<w:t[^>]*>([\s\S]*?)<\/w:t>|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\[图片:\s*[^\]]+\]|\n|\t/g;
+  const tokenRe = /<w:t[^>]*>([\s\S]*?)<\/w:t>|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|!\[[^\]]*\]\([^)]+\)|\[图片:\s*[^\]]+\]|\n|\t/g;
   let m: RegExpExecArray | null;
   while ((m = tokenRe.exec(xml)) !== null) {
     if (m[1] !== undefined) {
@@ -509,18 +525,28 @@ function extractDocxParagraphText(pXml: string, relsMap: Map<string, string>): s
   return out.join("").replace(/[ \t]+\n/g, "\n").trim();
 }
 
-/** 从 docx 二进制流中零依赖提取文字段落（兼容 Bit-3 流式 ZIP、XML 实体解码、OMML 基础公式与图片占位） */
-export async function extractDocxTextFromBytes(bytes: Uint8Array): Promise<string> {
+export interface DocxExtractedMediaItem {
+  name: string;
+  mime: string;
+  bytes: Uint8Array;
+}
+
+/** 从 docx 二进制流提取文本与内嵌图片（图片字节交给调用方注册内存预览 URL，正式入库时才上传思源 assets/） */
+export async function extractDocxWithMediaFromBytes(
+  bytes: Uint8Array,
+  resolveMediaUrl?: (mediaName: string, mediaBytes: Uint8Array, mime: string) => string,
+): Promise<{ text: string; media: Map<string, DocxExtractedMediaItem> }> {
+  const media = new Map<string, DocxExtractedMediaItem>();
   const entries = findZipEntriesFromCentralDirectory(bytes) ?? findZipEntriesFromLocalHeaders(bytes);
   const docEntry = entries.get("word/document.xml");
-  if (!docEntry || docEntry.compressedSize <= 0) return "";
+  if (!docEntry || docEntry.compressedSize <= 0) return { text: "", media };
 
   const end = Math.min(bytes.length, docEntry.dataOffset + docEntry.compressedSize);
   const rawPayload = bytes.subarray(docEntry.dataOffset, end);
   const decompressed = await decompressZipPayload(docEntry.compression, rawPayload);
-  if (!decompressed) return "";
+  if (!decompressed) return { text: "", media };
   const xml = new TextDecoder().decode(decompressed);
-  if (!xml) return "";
+  if (!xml) return { text: "", media };
 
   let relsMap = new Map<string, string>();
   const relsEntry = entries.get("word/_rels/document.xml.rels");
@@ -535,6 +561,22 @@ export async function extractDocxTextFromBytes(bytes: Uint8Array): Promise<strin
     }
   }
 
+  const mediaUrlMap = new Map<string, string>();
+  if (resolveMediaUrl) {
+    for (const mediaName of new Set(relsMap.values())) {
+      const zipPath = `word/media/${mediaName}`;
+      const mEntry = entries.get(zipPath) ?? entries.get(mediaName);
+      if (!mEntry || mEntry.compressedSize <= 0) continue;
+      const mEnd = Math.min(bytes.length, mEntry.dataOffset + mEntry.compressedSize);
+      const mBytes = await decompressZipPayload(mEntry.compression, bytes.subarray(mEntry.dataOffset, mEnd));
+      if (!mBytes || mBytes.byteLength === 0) continue;
+      const mime = guessDocxMediaMime(mediaName);
+      media.set(mediaName, { name: mediaName, mime, bytes: mBytes });
+      const url = resolveMediaUrl(mediaName, mBytes, mime);
+      if (url) mediaUrlMap.set(mediaName, url);
+    }
+  }
+
   // 保留表格与段落顺序：先替换表格为 Markdown 表格占位，再按段落输出
   const tableBlocks: string[] = [];
   const xmlWithTables = xml.replace(/<w:tbl\b[^>]*>([\s\S]*?)<\/w:tbl>/gi, (_m, tblInner: string) => {
@@ -543,7 +585,7 @@ export async function extractDocxTextFromBytes(bytes: Uint8Array): Promise<strin
       const cells: string[] = [];
       for (const cellM of rowM[1].matchAll(/<w:tc\b[^>]*>([\s\S]*?)<\/w:tc>/gi)) {
         const cellParas = [...cellM[1].matchAll(/<w:p\b[^>]*>([\s\S]*?)<\/w:p>/gi)]
-          .map((pm) => extractDocxParagraphText(pm[1], relsMap))
+          .map((pm) => extractDocxParagraphText(pm[1], relsMap, mediaUrlMap))
           .filter(Boolean);
         cells.push(cellParas.join(" ").replace(/\|/g, "\\|"));
       }
@@ -565,11 +607,17 @@ export async function extractDocxTextFromBytes(bytes: Uint8Array): Promise<strin
     .map((p) => {
       const tblMarker = p.match(/@@DOCXTBL_(\d+)@@/);
       if (tblMarker) return tableBlocks[Number(tblMarker[1])] ?? "";
-      return extractDocxParagraphText(p, relsMap);
+      return extractDocxParagraphText(p, relsMap, mediaUrlMap);
     })
     .filter(Boolean);
 
-  return lines.join("\n\n");
+  return { text: lines.join("\n\n"), media };
+}
+
+/** 从 docx 二进制流中零依赖提取文字段落（兼容 Bit-3 流式 ZIP、XML 实体解码、OMML 基础公式与图片占位） */
+export async function extractDocxTextFromBytes(bytes: Uint8Array): Promise<string> {
+  const { text } = await extractDocxWithMediaFromBytes(bytes);
+  return text;
 }
 
 export interface ExtractedMaterialDetail {

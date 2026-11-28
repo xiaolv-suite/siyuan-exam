@@ -7,6 +7,7 @@ import type { Question } from "../core/types";
 import { normalizeAnswer, questionHash, foldText } from "../core/answer";
 import { newQuestionId, newBatchId } from "../core/ids";
 import { validate } from "../importer/pipeline";
+import { evaluateQuestionQuality, repairQuestionWithGate } from "../core/questionQualityGate";
 import type { AiChannel, AiMessage } from "./client";
 
 export interface GenOptions {
@@ -37,6 +38,7 @@ export interface GenIssue {
   index: number; // 原始序号（1-based）
   reason: string;
   raw: string;
+  chunkIndex?: number; // 所属原切片索引（0-based），用于精确上下文修复
 }
 
 export interface GenResult {
@@ -227,7 +229,8 @@ export function buildPrompt(chunk: string, opt: GenOptions): AiMessage[] {
               : "中等") +
         "。",
       hasChoice ? "5) 干扰项构建规范（逐题自查）：\n" + HALADYNA_RULES : "",
-      opt.locator?.quote ? "6) 资料严格锚定规则（DeepTutor 零幻觉准则）：题目与解析的所有事实依据必须严格来自所提供的材料与核心引文，禁止捏造材料之外的推论。" : "",
+      "6) 零盲题与自洽规则：严禁出依赖外部插图或表格的题目（禁止出现「如图/见下图/如上表/下表所示」等未提供图表的指代），所有解题条件必须文字自洽；填空题（fill）题干必须包含与答案数量一致的 ____ 占位符，多空答案用 ;; 分隔；单选与判断必须保证解析最终推论与 answer 字段完全一致。",
+      opt.locator?.quote ? "7) 资料严格锚定规则（DeepTutor 零幻觉准则）：题目与解析的所有事实依据必须严格来自所提供的材料与核心引文，禁止捏造材料之外的推论。" : "",
     ]
       .filter(Boolean)
       .join("\n") + customHint;
@@ -432,7 +435,11 @@ function toQuestion(o: Record<string, unknown>, opt: GenOptions, batch: string):
   };
   const bad = validate(q);
   if (bad) return { reason: bad };
-  return { q };
+  const { question: repaired, report } = repairQuestionWithGate(q, { allowDraftMissingAnswer: false, minStemChars: 2 });
+  if (report.blocks.length > 0) {
+    return { reason: report.blocks[0].message };
+  }
+  return { q: repaired };
 }
 
 /** Question → 可重试的完整 JSON（repairIssues 的修复输入；不截断） */
@@ -486,7 +493,7 @@ export async function reviewQuestions(
     {
       role: "system",
       content:
-        '你是苛刻的审题人。对照材料逐题核查：答案是否唯一正确、解析是否因果成立、干扰项是否合理。只输出 JSON 数组：[{"id":题目id,"confidence":0到1,"pass":布尔,"reason":一句否决理由（pass 时省略）}]。',
+        '你是苛刻的审题人。对照材料逐题核查：1) 自己独立重新推导答案写入 verified_answer（单选=字母，多选=字母连写，判断=对/错，填空/简答=核心答案）；2) 核对原 answer 与解析推论是否完全一致（answer_matches_analysis: 布尔）；3) 核查答案是否唯一正确、无盲图指代且干扰项合理。只输出 JSON 数组：[{"id":题目id,"verified_answer":"...","answer_matches_analysis":true,"confidence":0到1,"pass":布尔,"reason":一句否决理由（pass 时省略）}]。',
     },
     { role: "user", content: `【材料】\n${boundedSource}\n\n【待核题目】\n${JSON.stringify(compact)}` },
   ];
@@ -497,13 +504,31 @@ export async function reviewQuestions(
     for (const q of questions) out.set(q.id, { confidence: 0, pass: false, reason: "核验响应不可解析" });
     return out;
   }
+  const byId = new Map(questions.map((q) => [q.id, q]));
   for (const item of arr) {
     const o = item as Record<string, unknown>;
     if (typeof o?.id === "string" && typeof o?.confidence === "number") {
-      out.set(String(o.id), {
+      const id = String(o.id);
+      const q = byId.get(id);
+      let pass = o.pass !== false;
+      let reason = typeof o.reason === "string" ? o.reason : undefined;
+      if (o.answer_matches_analysis === false) {
+        pass = false;
+        reason = reason || "审题核验：解析推论与标准答案自相矛盾";
+      } else if (q && typeof o.verified_answer === "string" && o.verified_answer.trim()) {
+        if (q.type === "single" || q.type === "multiple" || q.type === "judge") {
+          const verifiedNorm = normalizeAnswer(q.type, o.verified_answer);
+          const origNorm = normalizeAnswer(q.type, q.answer) || q.answer;
+          if (verifiedNorm && origNorm && verifiedNorm !== origNorm) {
+            pass = false;
+            reason = reason || `审题独立重算答案（${verifiedNorm}）与原答案（${origNorm}）不一致`;
+          }
+        }
+      }
+      out.set(id, {
         confidence: Math.max(0, Math.min(1, o.confidence)),
-        pass: o.pass !== false,
-        reason: typeof o.reason === "string" ? o.reason : undefined,
+        pass,
+        reason,
       });
     }
   }
@@ -555,19 +580,19 @@ export async function generate(channel: AiChannel, sourceText: string, opt: GenO
     if (isGenAborted(opt)) break;
     const arr = extractJsonArray(raw);
     if (!arr) {
-      rejected.push({ index: ++idx, reason: "响应不是有效 JSON 数组", raw: raw.slice(0, 120) });
+      rejected.push({ index: ++idx, reason: "响应不是有效 JSON 数组", raw: raw.slice(0, 120), chunkIndex: ci });
       continue;
     }
     const candidates: Question[] = [];
     for (const item of arr) {
       idx++;
       if (!(item && typeof item === "object")) {
-        rejected.push({ index: idx, reason: "非对象", raw: JSON.stringify(item).slice(0, 80) });
+        rejected.push({ index: idx, reason: "非对象", raw: JSON.stringify(item).slice(0, 80), chunkIndex: ci });
         continue;
       }
       const r = toQuestion(item as Record<string, unknown>, opt, batch);
       if (r.reason || !r.q) {
-        rejected.push({ index: idx, reason: r.reason ?? "未知", raw: JSON.stringify(item).slice(0, 80) });
+        rejected.push({ index: idx, reason: r.reason ?? "未知", raw: JSON.stringify(item).slice(0, 80), chunkIndex: ci });
         continue;
       }
       if (dedupe && seenHash.has(r.q.hash)) {
@@ -597,6 +622,7 @@ export async function generate(channel: AiChannel, sourceText: string, opt: GenO
             index: localIdx,
             reason: `二遍核验淘汰：置信 ${v.confidence.toFixed(2)}${v.reason ? " · " + v.reason : ""}`,
             raw: rawOf(q),
+            chunkIndex: ci,
           });
           continue;
         }
@@ -611,6 +637,19 @@ export async function generate(channel: AiChannel, sourceText: string, opt: GenO
       }
     } else {
       for (const q of candidates) {
+        // 经济档同样强制走 QuestionQualityGate 质检评分与警告标注（不跳过 lint）
+        const gate = evaluateQuestionQuality(q, { allowDraftMissingAnswer: false, minStemChars: 2 });
+        if (gate.blocks.length > 0) {
+          rejected.push({
+            index: candidates.indexOf(q) + 1,
+            reason: `质检拦截：${gate.blocks[0].message}`,
+            raw: rawOf(q),
+            chunkIndex: ci,
+          });
+          continue;
+        }
+        q.confidence = Math.round(gate.score) / 100;
+        q.lintIssues = gate.warnings.map((w) => w.message);
         if (seenHash.has(q.hash)) {
           duplicates++;
           continue;
@@ -645,20 +684,34 @@ export async function repairIssues(
   const fixable = issues.filter((i) => i.raw.trim().startsWith("{"));
   if (!fixable.length) return { pending: [], rejected: issues, duplicates: 0, batch };
 
-  const chunks: string[] = [];
-  for (let i = 0; i < fixable.length; i += 5) {
-    chunks.push(
-      fixable
-        .slice(i, i + 5)
-        .map((f) => `【否决原因】${f.reason}\n【原题 JSON】${f.raw}`)
-        .join("\n\n"),
-    );
+  const sourceChunks = sliceText(sourceText);
+  const fallbackSource = truncateAtNaturalBoundary(sourceText, AI_CHUNK_MAX_CHARS).text;
+
+  // 按 chunkIndex 分组（每组最多 5 题），保证第 2+ 分片被否决的题修复时拿到真实对应分片原文而非前 3000 字截断
+  const byChunk = new Map<number, GenIssue[]>();
+  for (const item of fixable) {
+    const ci = item.chunkIndex != null && sourceChunks[item.chunkIndex] ? item.chunkIndex : 0;
+    const list = byChunk.get(ci) ?? [];
+    list.push(item);
+    byChunk.set(ci, list);
   }
+
+  const repairGroups: Array<{ group: GenIssue[]; chunkText: string; promptBody: string; chunkIdx: number }> = [];
+  for (const [chunkIdx, items] of byChunk) {
+    const chunkText = sourceChunks[chunkIdx] ?? fallbackSource;
+    for (let i = 0; i < items.length; i += 5) {
+      const group = items.slice(i, i + 5);
+      const promptBody = group
+        .map((f) => `【否决原因】${f.reason}\n【原题 JSON】${f.raw}`)
+        .join("\n\n");
+      repairGroups.push({ group, chunkText, promptBody, chunkIdx });
+    }
+  }
+
   let completedFixable = 0;
-  const repairSource = truncateAtNaturalBoundary(sourceText, AI_CHUNK_MAX_CHARS).text;
-  for (let ci = 0; ci < chunks.length; ci++) {
+  for (let gi = 0; gi < repairGroups.length; gi++) {
     if (isGenAborted(opt)) break;
-    const group = fixable.slice(ci * 5, ci * 5 + 5);
+    const { group, chunkText: repairSource, promptBody, chunkIdx } = repairGroups[gi];
     // Commit each group only after its response and optional review finish.
     // Cancelling an in-flight group retains its original issues for retry.
     const groupRejected: GenIssue[] = [];
@@ -667,9 +720,9 @@ export async function repairIssues(
       {
         role: "system",
         content:
-          '你是严谨的命题修订人。针对每道被否决的题，按否决原因修复（改干扰项/补解析/修答案），保持题型与考点不变。只输出修复后的 JSON 数组，元素结构：{"type":"single|multiple|judge|fill|short","stem":"...","options":[...],"answer":"...","analysis":"...","kp":"..."}。',
+          '你是严谨的命题修订人。针对每道被否决的题，按否决原因修复（改干扰项/补解析/修答案/消除盲图指代），保持题型与考点不变。只输出修复后的 JSON 数组，元素结构：{"type":"single|multiple|judge|fill|short","stem":"...","options":[...],"answer":"...","analysis":"...","kp":"..."}。',
       },
-      { role: "user", content: `【材料】\n${repairSource}\n\n【待修复题目】\n${chunks[ci]}` },
+      { role: "user", content: `【材料】\n${repairSource}\n\n【待修复题目】\n${promptBody}` },
     ];
     let raw: string;
     try {
@@ -681,7 +734,7 @@ export async function repairIssues(
     if (isGenAborted(opt)) break;
     const arr = extractJsonArray(raw);
     if (!arr) {
-      group.forEach((f) => rejected.push({ index: f.index, reason: f.reason + "（修复响应不可解析）", raw: f.raw }));
+      group.forEach((f) => rejected.push({ index: f.index, reason: f.reason + "（修复响应不可解析）", raw: f.raw, chunkIndex: chunkIdx }));
       completedFixable += group.length;
       continue;
     }
@@ -690,7 +743,7 @@ export async function repairIssues(
       if (!(item && typeof item === "object")) continue;
       const r = toQuestion(item as Record<string, unknown>, opt, batch);
       if (r.reason || !r.q) {
-        groupRejected.push({ index: 0, reason: r.reason ?? "未知", raw: JSON.stringify(item).slice(0, 120) });
+        groupRejected.push({ index: 0, reason: r.reason ?? "未知", raw: JSON.stringify(item).slice(0, 120), chunkIndex: chunkIdx });
         continue;
       }
       if (seenHash.has(r.q.hash)) {
@@ -716,6 +769,7 @@ export async function repairIssues(
             index: 0,
             reason: `修复后核验仍淘汰：置信 ${v.confidence.toFixed(2)}${v.reason ? " · " + v.reason : ""}`,
             raw: rawOf(q),
+            chunkIndex: chunkIdx,
           });
           continue;
         }
@@ -729,6 +783,18 @@ export async function repairIssues(
       }
     } else {
       for (const q of candidates) {
+        const gate = evaluateQuestionQuality(q, { allowDraftMissingAnswer: false, minStemChars: 2 });
+        if (gate.blocks.length > 0) {
+          groupRejected.push({
+            index: 0,
+            reason: `修复后质检拦截：${gate.blocks[0].message}`,
+            raw: rawOf(q),
+            chunkIndex: chunkIdx,
+          });
+          continue;
+        }
+        q.confidence = Math.round(gate.score) / 100;
+        q.lintIssues = gate.warnings.map((w) => w.message);
         if (seenHash.has(q.hash)) {
           groupDuplicates++;
           continue;
@@ -741,8 +807,7 @@ export async function repairIssues(
     duplicates += groupDuplicates;
     completedFixable += group.length;
   }
-  // Cancelled/current and later groups remain retryable; unparseable input
-  // issues are also retained because they never participated in this run.
-  rejected.push(...fixable.slice(completedFixable), ...unfixable);
+  const orderedFixable = repairGroups.flatMap((g) => g.group);
+  rejected.push(...orderedFixable.slice(completedFixable), ...unfixable);
   return { pending, rejected, duplicates, batch };
 }

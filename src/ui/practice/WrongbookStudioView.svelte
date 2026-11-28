@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "../shared/Icon.svelte";
+  import { SvelteMap } from "svelte/reactivity";
   import type { Question } from "../../core/types";
   import type { CbmSignal } from "../../core/cbm";
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
@@ -15,6 +16,7 @@
     createDefaultWrongbookFilterState,
     hasActiveWrongbookFilters,
   } from "./services/wrongbookDispositionService";
+  import { bucketWrongbookByEbbinghaus } from "../../core/wrongState";
 
   interface Props {
     wrongList: any[];
@@ -81,6 +83,7 @@
     onchangeWbSortMode: (val: string) => void;
     onstartCbmDrill?: (kind: "highrisk" | "fragile") => void;
     onstartCustomDrill?: (qids: string[]) => void;
+    onstartBlindFlashDrill?: (qids: string[]) => void;
     onopenInSiYuan?: (rootId: string, blockId?: string, opt?: any) => void;
     ontracebackBlock?: (blockId: string, rootId?: string) => void;
     ondiagnosePrereqs?: (q: Question) => void;
@@ -151,6 +154,7 @@
     onchangeWbSortMode,
     onstartCbmDrill,
     onstartCustomDrill,
+    onstartBlindFlashDrill,
     onopenInSiYuan,
     ontracebackBlock,
     ondiagnosePrereqs,
@@ -237,26 +241,24 @@
     }
   }
 
-  const now = Date.now();
-  const ebbinghausBuckets = $derived.by(() => {
-    const b1: any[] = [];
-    const b3: any[] = [];
-    const b7: any[] = [];
-    const b15: any[] = [];
-    for (const w of wrongQueue) {
-      const days = Math.max(0, (now - (w.lastWrongAt || now)) / 86400000);
-      if (days <= 1) b1.push(w);
-      else if (days <= 3) b3.push(w);
-      else if (days <= 7) b7.push(w);
-      else b15.push(w);
+  let ebbinghausOnlyDue = $state(false);
+  const lastAttemptAtByQid = $derived.by(() => {
+    void wrongQueue;
+    const map = new SvelteMap<string, number>();
+    const allAttempts = app?.attempts?.all?.() ?? [];
+    for (const ev of allAttempts) {
+      if (!ev || ev.verdict === "not_attempted") continue;
+      const prev = map.get(ev.qid) ?? 0;
+      if ((ev.ts ?? 0) > prev) map.set(ev.qid, ev.ts);
     }
-    return [
-      { id: "1d", title: "急救挽回 (≤1天)", subtitle: "艾宾浩斯黄金抢救期", items: b1, tone: "red" },
-      { id: "3d", title: "临界拐点 (2-3天)", subtitle: "记忆断层衰减临界点", items: b3, tone: "amber" },
-      { id: "7d", title: "深层巩固 (4-7天)", subtitle: "中期记忆强化转折期", items: b7, tone: "accent" },
-      { id: "15d", title: "抗遗忘固化 (>7天)", subtitle: "长期记忆固化回炉期", items: b15, tone: "data" },
-    ];
+    return map;
   });
+  const ebbinghausBuckets = $derived.by(() => {
+    void wbTab;
+    const nowTs = Date.now();
+    return bucketWrongbookByEbbinghaus(wrongQueue, lastAttemptAtByQid, nowTs);
+  });
+  const dueNowCount = $derived(ebbinghausBuckets[0]?.items.length ?? 0);
 
   let wrongPrintFormat = $state<"retest" | "question" | "answer" | "interactive" | "cheat">("retest");
   let presentationOpen = $state(false);
@@ -855,8 +857,21 @@
               {/each}
             </div>
           {:else if wbTab === "ebbinghaus"}
-            <div class="lv-kanban-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:12px;margin-top:12px">
-              {#each ebbinghausBuckets as b (b.id)}
+            <div class="lv-row" style="justify-content:space-between;align-items:center;margin:10px 0 4px;flex-wrap:wrap;gap:8px">
+              <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
+                <span class="lv-chip sm num" class:lv-chip--red={dueNowCount > 0}>🔥 今日到期急需巩固 {dueNowCount} 题</span>
+                <button type="button" class="lv-chip sm" class:acc={ebbinghausOnlyDue} onclick={() => (ebbinghausOnlyDue = !ebbinghausOnlyDue)}>
+                  {ebbinghausOnlyDue ? "✓ 仅看今日到期桶" : "查看全部 4 周期桶"}
+                </button>
+              </div>
+              {#if dueNowCount > 0}
+                <button class="lv-btn sm" style="border-color:var(--lv-red);color:var(--lv-red);font-weight:600" onclick={() => onstartBlindFlashDrill ? onstartBlindFlashDrill(ebbinghausBuckets[0].items.map((it) => it.item.qid)) : onstartCustomDrill?.(ebbinghausBuckets[0].items.map((it) => it.item.qid))} title="全键盘极速翻面消错：空格翻看答案，1记住晋级 / 2仍错重置">
+                  ⚡ 今日到期极速盲练 ({dueNowCount})
+                </button>
+              {/if}
+            </div>
+            <div class="lv-kanban-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:12px;margin-top:8px">
+              {#each (ebbinghausOnlyDue ? ebbinghausBuckets.slice(0, 1) : ebbinghausBuckets) as b (b.id)}
                 <div class="lv-card" style="padding:12px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 10px);border:1px solid var(--lv-border-subtle);display:flex;flex-direction:column;gap:8px">
                   <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0">
                     <div>
@@ -868,21 +883,24 @@
                     </div>
                     <span class="lv-chip sm num" class:lv-chip--red={b.tone === "red" && b.items.length > 0} class:lv-chip--amb={b.tone === "amber" && b.items.length > 0}>{b.items.length}</span>
                   </div>
-                  <button class="lv-btn sm lv-btn--primary" style="width:100%;margin-top:2px" disabled={!b.items.length} onclick={() => onstartCustomDrill?.(b.items.map(it => it.qid))}>
+                  <button class="lv-btn sm lv-btn--primary" style="width:100%;margin-top:2px" disabled={!b.items.length} onclick={() => onstartCustomDrill?.(b.items.map((it) => it.item.qid))}>
                     <Icon name="play" size={12} /> 本桶特训 ({b.items.length})
                   </button>
-                  {#if b.id === "1d" && b.items.length > 0}
-                    <button class="lv-btn sm" style="width:100%;font-size:11px;border-color:var(--lv-red);color:var(--lv-red)" onclick={() => onstartCustomDrill?.(b.items.map(it => it.qid))} title="全键盘极速翻面消错：空格翻看答案，1消灭/2重试">
+                  {#if b.id === "due_now" && b.items.length > 0}
+                    <button class="lv-btn sm" style="width:100%;font-size:11px;border-color:var(--lv-red);color:var(--lv-red)" onclick={() => onstartBlindFlashDrill ? onstartBlindFlashDrill(b.items.map((it) => it.item.qid)) : onstartCustomDrill?.(b.items.map((it) => it.item.qid))} title="全键盘极速翻面消错：空格翻看答案，1消灭/2重试">
                       ⚡ 极速消错盲练 ({b.items.length})
                     </button>
                   {/if}
                   <div style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:4px">
-                    {#each b.items as it (it.qid)}
+                    {#each b.items as sched (sched.item.qid)}
+                      {@const it = sched.item}
                       {@const q = qOf(it.qid)}
                       <div class="lv-card" style="padding:8px 10px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 6px);font-size:12px">
                         <div style="font-weight:600;line-height:1.4" title={q?.stem ?? it.qid}>{q?.stem.slice(0, 50) ?? it.qid}</div>
                         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0 0">
-                          <span class="lv-muted" style="font-size:10px">{it.wrongCount} 次错 · {Math.round(Math.max(0, (now - (it.lastWrongAt || now)) / 86400000))} 天前</span>
+                          <span class="lv-muted" style="font-size:10px">
+                            {it.wrongCount}次错 · 连对 {it.streakCorrect}/{effectiveEliminateStreak} · {sched.isDue ? (sched.overdueDays > 0 ? `已逾期 ${sched.overdueDays} 天` : "今日到期") : `${sched.daysUntilDue} 天后复练`}
+                          </span>
                           <button class="lv-btn sm" style="padding:1px 6px;font-size:11px" onclick={() => onstartWrongFor(it.qid)} title="重练本题"><Icon name="play" size={10} /></button>
                         </div>
                       </div>

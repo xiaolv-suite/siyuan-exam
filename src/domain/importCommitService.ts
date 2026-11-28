@@ -108,7 +108,7 @@ export class ImportCommitDomainService {
       for (let i = 0; i < 6; i++) {
         if (i) await new Promise((r) => setTimeout(r, 700));
         try {
-          const indexed = new Set((await this.app.listQuestions(bankId)).map((q) => q.id));
+          const indexed = new Set((await this.app.listQuestions(bankId, { bypassCache: true })).map((q) => q.id));
           indexedReadSucceeded = true;
           for (const id of indexed) {
             knownIds.add(id);
@@ -125,7 +125,7 @@ export class ImportCommitDomainService {
     if (this.app.kernelOnline) {
       let verified = false;
       try {
-        for (const q of await this.app.listQuestions(bankId)) confirmedIds.add(q.id);
+        for (const q of await this.app.listQuestions(bankId, { bypassCache: true })) confirmedIds.add(q.id);
         verified = true;
       } catch { /* 继续核对目标文档原文 */ }
       let documentsVerified = docIds.length > 0;
@@ -227,6 +227,7 @@ export class ImportCommitDomainService {
       }
       opts?.onProgress?.(i + 1, updates.length);
     }
+    this.app.invalidate();
     return { ok, failed, missing };
   }
 }

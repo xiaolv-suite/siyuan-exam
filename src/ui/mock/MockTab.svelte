@@ -1734,7 +1734,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       session
         ? session.state.qids
             .map((id) => questionMap.get(id))
-            .filter((q): q is Question => q?.type === "short")
+            .filter((q): q is Question => q != null && (q.type === "short" || q.type === "fill"))
         : []
     );
 
@@ -1963,7 +1963,15 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     // 45-08 收口：成绩单分段/历史数据表 + CSV（与雷达/折线同一数据快照）
     let mockTableOpen = $state(false);
     let showWrongDetail = $state(false);
-    let mockReviewFilter = $state<"wrong" | "flagged" | "all">("wrong");
+    let mockReviewFilter = $state<"wrong" | "unfull" | "flagged" | "all">("wrong");
+    const unfullCount = $derived(
+      session && score
+        ? session.state.qids.filter((qid) => {
+            const ans = session.answers.get(qid);
+            return !ans || ans.verdict !== "correct" || ans.factor < 1;
+          }).length
+        : 0,
+    );
     const displayedReviewList = $derived.by(() => {
       if (!session || !score) return [];
       const qids = session.state.qids;
@@ -1973,10 +1981,12 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
           const q = questionMap.get(qid);
           const verdict = ans?.verdict ?? (answeredMap[qid] ? "wrong" : "not_attempted");
           const isFlagged = session.flags.has(qid);
+          const factor = ans?.factor ?? (verdict === "correct" ? 1 : 0);
           return {
             qid,
             idx,
             verdict,
+            factor,
             isFlagged,
             changes: ans?.changes ?? 0,
             stem: (q?.stem ?? qid).slice(0, 50),
@@ -1984,6 +1994,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         })
         .filter((item) => {
           if (mockReviewFilter === "wrong") return item.verdict === "wrong";
+          if (mockReviewFilter === "unfull") return item.verdict !== "correct" || item.factor < 1;
           if (mockReviewFilter === "flagged") return item.isFlagged;
           return true;
         });
@@ -3476,6 +3487,9 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
           <div class="lv-session-dock" role="tablist" style="margin:0">
             <button type="button" role="tab" class="lv-chip sm" class:acc={mockReviewFilter === "wrong"} onclick={() => { mockReviewFilter = "wrong"; showWrongDetail = true; }}>
               错题复盘 ({wrongList.length})
+            </button>
+            <button type="button" role="tab" class="lv-chip sm" class:acc={mockReviewFilter === "unfull"} onclick={() => { mockReviewFilter = "unfull"; showWrongDetail = true; }}>
+              未满分 ({unfullCount})
             </button>
             <button type="button" role="tab" class="lv-chip sm" class:acc={mockReviewFilter === "flagged"} onclick={() => { mockReviewFilter = "flagged"; showWrongDetail = true; }}>
               标旗存疑 ({score.flagsUsed})

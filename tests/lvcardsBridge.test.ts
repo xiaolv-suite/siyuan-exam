@@ -44,8 +44,8 @@ describe("小驴考试与小驴闪卡跨插件桥接器 (lvcardsBridge)", () => 
     expect(card.tags).toContain("考研数学");
     expect(card.tags).toContain("高中数学");
     expect(card.fsrsParams?.difficulty).toBe(6); // 3 * 2
-    expect(card.markdown).toContain("## 题目");
-    expect(card.markdown).toContain("## 答案");
+    expect(card.markdown.startsWith("{{{row\n")).toBe(true);
+    expect(card.markdown.endsWith("\n}}}")).toBe(true);
     expect(card.markdown).toContain("思路拓展与秒杀技巧");
   });
 

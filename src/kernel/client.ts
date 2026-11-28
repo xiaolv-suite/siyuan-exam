@@ -712,6 +712,7 @@ export class KernelApiClient implements IHostBridge {
       byBlock.set(row.blockId, e);
     }
     const outById = new Map<string, Question & { blockId: string; rootId: string; hpath: string }>();
+    const needKramdown: Array<{ blockId: string; e: { attrs: Record<string, string>; content: string; markdown: string; rootId: string; hpath: string } }> = [];
     for (const [blockId, e] of byBlock) {
       const relPath = cleanRoot && e.hpath.startsWith(cleanRoot) ? e.hpath.slice(cleanRoot.length) : e.hpath;
       if (
@@ -725,19 +726,37 @@ export class KernelApiClient implements IHostBridge {
         continue;
       }
       // content 是搜索摘要，会把超级块的题干、列表、解析压成一行。
-      // 优先使用完整 markdown；旧索引缺失时读取 kramdown，不能把摘要当题面。
-      let text = e.markdown || e.content;
-      let q = questionFromBlock({ attrs: e.attrs, text });
+      // 优先使用完整 markdown；旧索引缺失时收集后按并发度 6 批量回读 kramdown，不能把摘要当题面。
+      const text = e.markdown || e.content;
+      const q = questionFromBlock({ attrs: e.attrs, text });
       if (!q) continue;
-      if (!e.markdown && (!e.content.includes("\n") || (q && (q.type === "single" || q.type === "multiple") && !q.options.length))) {
-        text = await this.getBlockKramdown(blockId);
-        if (!text) throw new KernelError("fatal", "block/getBlockKramdown", "未读取到完整题目内容，请重新读取题库。");
-        q = questionFromBlock({ attrs: e.attrs, text });
+      if (!e.markdown && (!e.content.includes("\n") || ((q.type === "single" || q.type === "multiple") && !q.options.length))) {
+        needKramdown.push({ blockId, e });
+        continue;
       }
-      if (q) {
-        const prev = outById.get(q.id);
-        if (!prev || (!prev.answer && q.answer)) {
-          outById.set(q.id, { ...q, blockId, rootId: e.rootId, hpath: e.hpath });
+      const prev = outById.get(q.id);
+      if (!prev || (!prev.answer && q.answer)) {
+        outById.set(q.id, { ...q, blockId, rootId: e.rootId, hpath: e.hpath });
+      }
+    }
+    // 有界并发（concurrency = 6）批量回读缺失 markdown 的旧块 kramdown
+    const CONCURRENCY = 6;
+    for (let i = 0; i < needKramdown.length; i += CONCURRENCY) {
+      const batch = needKramdown.slice(i, i + CONCURRENCY);
+      const results = await Promise.all(
+        batch.map(async ({ blockId, e }) => {
+          const text = await this.getBlockKramdown(blockId);
+          if (!text) throw new KernelError("fatal", "block/getBlockKramdown", "未读取到完整题目内容，请重新读取题库。");
+          const q = questionFromBlock({ attrs: e.attrs, text });
+          return { blockId, e, q };
+        }),
+      );
+      for (const { blockId, e, q } of results) {
+        if (q) {
+          const prev = outById.get(q.id);
+          if (!prev || (!prev.answer && q.answer)) {
+            outById.set(q.id, { ...q, blockId, rootId: e.rootId, hpath: e.hpath });
+          }
         }
       }
     }

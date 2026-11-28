@@ -288,10 +288,11 @@ export class QuestionDomainService {
         throw Object.assign(new Error(`修订记录保存失败，已恢复编辑前内容：${error instanceof Error ? error.message : String(error)}`), { cause: error });
       }
     }
-    // 69-04：题干若有改动，使旧题干渲染缓存立即失效
+    // 69-04：题干若有改动，使旧题干渲染缓存与题库查询缓存立即失效
     if (draft.stem.trim() !== q.stem.trim()) {
       this.app.invalidateRenderCache(q.id);
     }
+    this.app.invalidate();
     return next;
   }
 
@@ -382,7 +383,7 @@ export class QuestionDomainService {
       for (let i = 0; i < 5; i++) {
         await new Promise((r) => setTimeout(r, 700));
         try {
-          if (await this.app.listQuestions(bankId).then((qs) => qs.some((x) => x.id === q.id))) break;
+          if (await this.app.listQuestions(bankId, { bypassCache: true }).then((qs) => qs.some((x) => x.id === q.id))) break;
         } catch {
           /* 等待 */
         }
@@ -438,6 +439,7 @@ export class QuestionDomainService {
         failed++;
       }
     }
+    this.app.invalidate();
     return { ok, failed };
   }
 

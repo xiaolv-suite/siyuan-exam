@@ -62,6 +62,17 @@ export class BankDomainService {
   readonly ensuredDocIds = new Map<string, string>();
   private readonly ensuringDocPromises = new Map<string, Promise<string>>();
   private readonly questionBlockMap: Map<string, string>;
+  private static readonly QUESTION_CACHE_TTL_MS = 30_000;
+  private readonly questionCache = new Map<string, { questions: (Question & { blockId: string; rootId: string; hpath: string })[]; fetchedAt: number }>();
+  private readonly inFlightList = new Map<string, Promise<(Question & { blockId: string; rootId: string; hpath: string })[]>>();
+
+  invalidateQuestionCache(bankId?: string): void {
+    if (bankId) {
+      this.questionCache.delete(bankId);
+    } else {
+      this.questionCache.clear();
+    }
+  }
 
   constructor(private readonly deps: BankDomainDeps) {
     this.questionBlockMap = deps.questionBlockMap ?? new Map<string, string>();
@@ -478,46 +489,76 @@ export class BankDomainService {
       if (qidsToClean && qidsToClean.size > 0) {
         onRemovedQids?.(qidsToClean);
       }
+      this.invalidateQuestionCache(id);
       return true;
     }
     return false;
   }
 
-  async listQuestions(bankId: string): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> {
-    const { notebookId, rootHPath } = this.resolveBankScope(bankId);
-    const queryQuestions = () =>
-      rootHPath
-        ? this.deps.bridge.listQuestions(notebookId, rootHPath)
-        : this.deps.bridge.listQuestions(notebookId);
-    let qs = await queryQuestions();
-    if (
-      qs.length === 0 &&
-      this.deps.isKernelOnline() &&
-      this.banks.some((b) => b.id === bankId) &&
-      typeof this.deps.bridge.listAllNotebooks === "function" &&
-      typeof this.deps.bridge.openNotebook === "function"
-    ) {
-      try {
-        const nbs = await this.deps.bridge.listAllNotebooks();
-        const nb = Array.isArray(nbs) ? nbs.find((n: { id: string; closed?: boolean }) => n.id === notebookId) : undefined;
-        if (nb?.closed) {
-          await this.deps.bridge.openNotebook(notebookId);
-          for (let i = 0; i < 6; i++) {
-            await new Promise((r) => setTimeout(r, 350));
-            qs = await queryQuestions();
-            if (qs.length > 0) break;
+  async listQuestions(
+    bankId: string,
+    options?: { bypassCache?: boolean },
+  ): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> {
+    const nowTs = this.deps.now?.() ?? Date.now();
+    if (!options?.bypassCache) {
+      const cached = this.questionCache.get(bankId);
+      if (cached && nowTs - cached.fetchedAt < BankDomainService.QUESTION_CACHE_TTL_MS) {
+        return cached.questions;
+      }
+      const existingPromise = this.inFlightList.get(bankId);
+      if (existingPromise) return existingPromise;
+    }
+
+    const fetchPromise = (async () => {
+      const { notebookId, rootHPath } = this.resolveBankScope(bankId);
+      const queryQuestions = () =>
+        rootHPath
+          ? this.deps.bridge.listQuestions(notebookId, rootHPath)
+          : this.deps.bridge.listQuestions(notebookId);
+      let qs = await queryQuestions();
+      if (
+        qs.length === 0 &&
+        this.deps.isKernelOnline() &&
+        this.banks.some((b) => b.id === bankId) &&
+        typeof this.deps.bridge.listAllNotebooks === "function" &&
+        typeof this.deps.bridge.openNotebook === "function"
+      ) {
+        try {
+          const nbs = await this.deps.bridge.listAllNotebooks();
+          const nb = Array.isArray(nbs) ? nbs.find((n: { id: string; closed?: boolean }) => n.id === notebookId) : undefined;
+          if (nb?.closed) {
+            await this.deps.bridge.openNotebook(notebookId);
+            for (let i = 0; i < 6; i++) {
+              await new Promise((r) => setTimeout(r, 350));
+              qs = await queryQuestions();
+              if (qs.length > 0) break;
+            }
           }
+        } catch {
+          /* 打开已关闭题库失败时回退空结果 */
         }
-      } catch {
-        /* 打开已关闭题库失败时回退空结果 */
+      }
+      for (const q of qs) {
+        if (q.id && q.blockId) {
+          this.questionBlockMap.set(q.id, q.blockId);
+        }
+      }
+      if (qs.length > 0 || !this.deps.isKernelOnline()) {
+        this.questionCache.set(bankId, { questions: qs, fetchedAt: this.deps.now?.() ?? Date.now() });
+      }
+      return qs;
+    })();
+
+    if (!options?.bypassCache) {
+      this.inFlightList.set(bankId, fetchPromise);
+    }
+    try {
+      return await fetchPromise;
+    } finally {
+      if (this.inFlightList.get(bankId) === fetchPromise) {
+        this.inFlightList.delete(bankId);
       }
     }
-    for (const q of qs) {
-      if (q.id && q.blockId) {
-        this.questionBlockMap.set(q.id, q.blockId);
-      }
-    }
-    return qs;
   }
 
   async exportBankSyZip(bankId: string): Promise<{ zipPath: string; filename: string }> {

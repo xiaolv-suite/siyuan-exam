@@ -31,6 +31,8 @@ export interface SheetParseOptions {
   dupeStrategy: "skip" | "update" | "coexist";
   existingHashes: Set<string>;
   t: (k: string) => string;
+  cellImages?: Map<string, string[]>;
+  resolveImageRef?: (ref: string) => string | undefined;
 }
 
 export interface SheetParseResult {
@@ -64,14 +66,19 @@ export function isColumnMapOutOfBounds(map: ExcelColumnMap, width: number): bool
  * 优先级：手动指定映射 > 保存的命名映射 > 自动映射（缺失必填列时回退手动指派）
  */
 export function parseSheetRowsWithStrategy(opt: SheetParseOptions): SheetParseResult {
-  const { rows, manualMap, savedMap, dupeStrategy, existingHashes, t } = opt;
+  const { rows, manualMap, savedMap, dupeStrategy, existingHashes, t, cellImages, resolveImageRef } = opt;
   if (!rows?.length) {
     return { error: t("import.emptyFile") };
   }
 
   const width = rows[0].length;
   const dataRows = rows.slice(1);
-  const importOpt = { existingHashes, duplicateStrategy: dupeStrategy as any };
+  const importOpt = {
+    existingHashes,
+    duplicateStrategy: dupeStrategy as any,
+    cellImages,
+    resolveImageRef,
+  };
 
   // 1. 手动映射优先
   if (manualMap) {
@@ -151,27 +158,56 @@ export function validateAndBuildManualMap(
 }
 
 /**
- * 读取二进制文件并解析为各工作表数据结构
+ * 读取二进制文件并解析为各工作表数据结构（同时提取 .xlsx 浮动图与 WPS DISPIMG 单元格图）
  */
 export async function readAndParseWorkbookFile(
-  file: File,
+  file: File | { arrayBuffer: () => Promise<ArrayBuffer>; name: string },
   t: (k: string) => string,
   showMessage: (msg: string, time?: number, type?: string) => void,
 ): Promise<{
   sheetNames: string[];
   sheets: Map<string, string[][]>;
   activeSheet: string;
+  cellImagesBySheet?: Map<string, Map<string, Array<{ name: string; path: string; mime: string; bytes: Uint8Array }>>>;
+  totalImages?: number;
 }> {
-  const { loadChunk } = await import("@/libs/chunk-loader");
+  const { loadChunk, loadSheetJsMedia } = await import("@/libs/chunk-loader");
   const XLSX = await loadChunk("sheetjs");
   const { parseWorkbookFile } = await import("@/importer/workbookFile");
   const buf = await file.arrayBuffer();
   const parsed = await parseWorkbookFile(XLSX, buf, file.name);
   if (parsed.garbled) showMessage(t("import.garbledWarning"), 5200, "info");
+
+  let cellImagesBySheet: Map<string, Map<string, Array<{ name: string; path: string; mime: string; bytes: Uint8Array }>>> | undefined;
+  let totalImages = 0;
+  if (/\.xlsx$/i.test(file.name)) {
+    try {
+      const mediaHelper = await loadSheetJsMedia();
+      const imgRes = await mediaHelper.extractXlsxImagesFromBytes(new Uint8Array(buf));
+      if (imgRes.totalImages > 0) {
+        cellImagesBySheet = imgRes.bySheet;
+        totalImages = imgRes.totalImages;
+      }
+    } catch {
+      /* 提图失败不阻断表格数据读取 */
+    }
+  }
+
   return {
     sheetNames: parsed.sheetNames,
     sheets: parsed.sheets,
     activeSheet: parsed.sheetNames[0] || "",
+    cellImagesBySheet,
+    totalImages,
   };
+}
+
+/**
+ * 解析通用 .zip 压缩包（识别原生 .sy.zip vs Excel/CSV/MD + images/ 图文包）
+ */
+export async function readAndParseZipQuestionBundle(bytes: Uint8Array) {
+  const { loadSheetJsMedia } = await import("@/libs/chunk-loader");
+  const mediaHelper = await loadSheetJsMedia();
+  return mediaHelper.extractZipQuestionBundleFromBytes(bytes);
 }
 

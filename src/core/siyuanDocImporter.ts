@@ -14,6 +14,7 @@ import type { Question, QuestionType } from "./types";
 import { makeQuestion, parseIal, questionFromBlock, stripInlineKramdownIal } from "./blockTemplate";
 import { OPTION_LETTERS, questionHash } from "./answer";
 import { lintQuestion, autoFixQuestion, hasBlankPlaceholder, stripQuestionNumberPrefix, isBoldSectionHeadingLine } from "./questionLinter";
+import { countEffectiveStemChars, evaluateQuestionQuality } from "./questionQualityGate";
 import { safeDocTitleFromHPath } from "../libs/lv-notice-kit";
 
 export type DocImportProfile = "all" | "paper" | "notes" | "cloze" | "table";
@@ -465,12 +466,25 @@ export function parseInlineJudgeQuestions(rawText: string, docMeta: SiyuanDocMet
   const lines = masked.split(/\r?\n/);
   const questions: Question[] = [];
   for (const line of lines) {
-    const trimmed = line.trim().replace(/^[-*+]\s+/, "").replace(/^\d+[.、]\s*/, "");
-    const m = trimmed.match(/^(.*?)[（(]\s*([√×对错vVxX正确错误TFN]+)\s*[)）]\s*$/);
+    const rawTrimmed = line.trim().replace(/^[-*+]\s+/, "");
+    const hadNum = /^\d+[.、]\s*/.test(rawTrimmed);
+    const trimmed = rawTrimmed.replace(/^\d+[.、]\s*/, "");
+    const m = trimmed.match(/^(.*?)[（(]\s*(√|×|对|错|正确|错误|true|false|[vVxXTF])\s*[)）]\s*$/i);
     if (m && m[1].trim().length >= 4) {
-      const stem = restore(m[1].trim());
-      const rawAns = m[2].trim().toUpperCase();
-      const answer = /[√对vVT正确]/.test(rawAns) ? "对" : "错";
+      const beforeBracket = m[1];
+      const marker = m[2].trim();
+      const isSingleAscii = /^[vVxXTF]$/.test(marker);
+      if (isSingleAscii) {
+        // 排除 f(x)、g(x)、v1(v) 等变量/函数调用，以及“测试版本(v)”类非句末版本号后缀
+        if (/[a-zA-Z0-9_]$/.test(beforeBracket)) continue;
+        const trimmedStem = beforeBracket.trimEnd();
+        const endsWithSentencePunct = /[。？！.?!]$/.test(trimmedStem);
+        if (/^[vVxX]$/.test(marker) && !hadNum && !endsWithSentencePunct) continue;
+        if (/^[TF]$/.test(marker) && !hadNum && !endsWithSentencePunct && !/\s$/.test(beforeBracket)) continue;
+      }
+      const stem = restore(beforeBracket.trim());
+      const rawAns = marker.toUpperCase();
+      const answer = /^(?:√|对|V|T|正确|TRUE)$/.test(rawAns) ? "对" : "错";
       const q = makeQuestion({
         type: "judge",
         stem,
@@ -541,7 +555,9 @@ export function parseBulletDefinitions(rawText: string, docMeta: SiyuanDocMeta):
     const term = m[1].trim();
     const def = m[2].trim();
 
-    if (/^(注意|提示|总结|比如|例如|时间|地点|人物|作者|日期|来源|备注|参考|链接)$/i.test(term)) continue;
+    if (/^(?:注意|提示|总结|比如|例如|时间|地点|人物|作者|日期|来源|备注|参考|链接|方案|待办|计划|步骤|进度|版本|配置|命令|环境|地址|密码|账号|TODO|FIXME)$/i.test(term)) continue;
+    if (/^\d+(?:\.\d+)*$|^\[[ xX]?\]/.test(term)) continue;
+    if (def.length < 10 && /(?:明天|今天|下周|待确认|待处理|已完成|进行中)/.test(def)) continue;
     if (term.length >= 2 && def.length >= 6) {
       const q = makeQuestion({
         type: "short",
@@ -943,13 +959,17 @@ export async function parseQuestionsFromSiyuanDoc(
     }
   }
 
-  // 7. 无序列表与有序列表概念定义卡（如 - 临界区：访问临界资源的代码段）
-  if (shouldRunNotes && cleanedText) {
+  const isFormalExamDoc =
+    /(?:^|\n)\s*(?:第[一二三四五六七八九十]+部分|[一二三四五六七八九十]+[、.\s]+).*(?:单选|多选|选择|填空|判断|解答|综合|计算)/m.test(cleanedText) &&
+    (/(?:【(?:参考)?答案】|^(?:参考)?答案\s*[:：]|^ANSWER\s*[:：]|【解析】)/mi.test(cleanedText) || allCandidates.length >= 3);
+
+  // 7. 无序列表与有序列表概念定义卡（如 - 临界区：访问临界资源的代码段；正式试卷模式下禁用防解析误抽）
+  if (shouldRunNotes && cleanedText && !(profile === "all" && isFormalExamDoc && allCandidates.length > 0)) {
     allCandidates.push(...parseBulletDefinitions(cleanedText, docMeta));
   }
 
-  // 8. 正文粗体概念定义句（如 **虚拟内存**是指利用外存空间扩展物理内存的技术）
-  if (shouldRunNotes && cleanedText) {
+  // 8. 正文粗体概念定义句（如 **虚拟内存**是指利用外存空间扩展物理内存的技术；正式试卷模式下禁用）
+  if (shouldRunNotes && cleanedText && !(profile === "all" && isFormalExamDoc && allCandidates.length > 0)) {
     if (cleanedText.includes("**")) {
       allCandidates.push(...parseBoldSentenceDefinitions(cleanedText, docMeta));
     }
@@ -962,7 +982,10 @@ export async function parseQuestionsFromSiyuanDoc(
         const { parseClozeText, clozeItemsToQuestions } = await import("./cloze");
         const clozeItems = parseClozeText(cleanedText, { modes: ["highlight", "curly"] });
         if (clozeItems.length > 0) {
-          allCandidates.push(...clozeItemsToQuestions(clozeItems));
+          const validClozes = clozeItemsToQuestions(clozeItems).filter(
+            (cq) => countEffectiveStemChars(cq.stem) >= 4,
+          );
+          allCandidates.push(...validClozes);
         }
       } catch {
         // 容错降级
@@ -1003,7 +1026,12 @@ export async function parseQuestionsFromSiyuanDoc(
     const imgs = (q.stem.match(/!\[[^\]]*\]\([^)]+\)/g) || []).length;
     const tbls = (q.stem.match(/\|[^\n]+\|/g) || []).length;
     const typeScore = q.type === "single" || q.type === "multiple" || q.type === "judge" ? 30 : q.type === "fill" ? 20 : 10;
-    return typeScore + q.options.length * 10 + imgs * 20 + tbls * 2 + (q.answer ? 5 : 0);
+    const opts = Array.isArray(q.options) ? q.options : [];
+    const uniqueOpts = new Set(opts.map((o) => o.trim().toLowerCase())).size;
+    const dupPenalty = opts.length > 1 && uniqueOpts < opts.length ? -25 : 0;
+    const fillPenalty = q.type === "fill" && !hasBlankPlaceholder(q.stem) ? -12 : 0;
+    const analysisBonus = q.analysis?.trim() ? 4 : 0;
+    return typeScore + opts.length * 10 + imgs * 20 + tbls * 2 + (q.answer ? 5 : 0) + analysisBonus + dupPenalty + fillPenalty;
   };
 
   const deduplicated: Question[] = [];
@@ -1040,17 +1068,22 @@ export async function parseQuestionsFromSiyuanDoc(
     };
   }
 
-  // 为所有成功提取的题目运行自愈纠偏、质量巡检并计算置信度评分
+  // 为所有成功提取的题目运行自愈纠偏、统一质检门禁并计算置信度评分
   const enrichedQuestions = deduplicated.map((q) => {
     const { question: fixedQ } = autoFixQuestion(q);
     const lint = lintQuestion(fixedQ);
-    const confidence = Math.round(lint.score) / 100;
-    const lintIssues = lint.issues.map((i) => i.message);
+    const gate = evaluateQuestionQuality(fixedQ, { allowDraftMissingAnswer: fixedQ.status === "draft" });
+    const confidence = Math.round(Math.min(lint.score, gate.score)) / 100;
+    const mergedIssues = new Set<string>([
+      ...gate.blocks.map((b) => b.message),
+      ...gate.warnings.map((w) => w.message),
+      ...lint.issues.filter((i) => i.severity !== "info").map((i) => i.message),
+    ]);
 
     return {
       ...fixedQ,
       confidence,
-      lintIssues,
+      lintIssues: [...mergedIssues],
       source: fixedQ.source && fixedQ.source !== "Markdown文档导入" ? fixedQ.source : docMeta.title,
       sourceKind: "real" as const,
       ...(docMeta.docId ? { sourceBlockId: docMeta.docId } : {}),

@@ -241,26 +241,41 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       const detail = custom?.detail;
       if (!detail || !detail.blockID || typeof detail.rating !== "number" || !plugin.examApp) return;
 
-      if (detail.rating >= 3) {
-        const blockID = String(detail.blockID).trim();
-        const banks = plugin.examApp.listBanks();
-        for (const bank of banks) {
-          const questions = await plugin.examApp.listQuestions(bank.id);
-          const matched = questions.find((q) => q.blockId === blockID || q.id === blockID);
-          if (matched) {
-            const wrongItems = plugin.examApp.wrongItems();
-            const wrong = wrongItems.find((w) => w.qid === matched.id);
-            if (wrong && wrong.status === "active") {
-              await plugin.examApp.setWrongStatus(matched.id, "mastered");
-              const stemPreview = (matched.stem || "").replace(/<[^>]*>/g, "").trim().slice(0, 16);
-              showMessage(
-                `[小驴考试] 错题「${stemPreview || "试题"}…」已在小驴闪卡复习掌握（Good/Easy），已自动从错题本攻克归档！`,
-                4200,
-                "info",
-              );
-              break;
-            }
-          }
+      const blockID = String(detail.blockID).trim();
+      const qid = await plugin.examApp.cardBridge.resolveQidForCardBlock(blockID);
+      if (!qid) return;
+
+      const wrongBefore = plugin.examApp.wrongItems().find((w) => w.qid === qid);
+      if (!wrongBefore || wrongBefore.status !== "active") return;
+
+      const isGoodOrEasy = detail.rating >= 3;
+      plugin.examApp.recordAttempt({
+        qid,
+        kind: "card",
+        mode: "flashcard",
+        verdict: isGoodOrEasy ? "correct" : "wrong",
+        myAnswer: null,
+        selfRating: detail.rating,
+        sessionId: `lv-cards-${detail.deckID || "sync"}`,
+        queue: "wrong",
+      });
+      const wrongAfter = plugin.examApp.wrongItems().find((w) => w.qid === qid);
+      const eliminated = !wrongAfter || wrongAfter.status === "eliminated";
+      emitExamEvent("wrongbook-changed", { qid, status: eliminated ? "eliminated" : "active" });
+
+      if (isGoodOrEasy) {
+        if (eliminated) {
+          showMessage(
+            `[小驴考试] 错题已在小驴闪卡连续复习达标（Good/Easy），已自动从错题本出库！`,
+            4200,
+            "info",
+          );
+        } else {
+          showMessage(
+            `[小驴考试] 错题已在小驴闪卡复练推进 1 阶（当前连对 ${wrongAfter.streakCorrect} 次，再答对 1 次即可出库）！`,
+            3800,
+            "info",
+          );
         }
       }
     } catch (err) {

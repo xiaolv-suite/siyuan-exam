@@ -1,5 +1,7 @@
-import { openTab, showMessage } from "siyuan";
+import * as siyuanNamespace from "siyuan";
+const { openTab, showMessage } = siyuanNamespace;
 import { mount, unmount, type Component } from "svelte";
+import { loadChunk } from "@/libs/chunk-loader";
 import { watchSiYuanTheme } from "@/libs/lv-theme";
 import {
   createExamTabDescriptor,
@@ -10,13 +12,22 @@ import {
 } from "../core/pluginTab";
 import type { PluginHost } from "./pluginContext";
 
+if (typeof window !== "undefined") {
+  (window as any).__lvSiyuan = siyuanNamespace;
+  (globalThis as any).__lvSiyuan = siyuanNamespace;
+}
+
 export const TAB_PRACTICE = "exam-practice";
 export const TAB_MOCK = "exam-mock";
 export const TAB_REPORT = "exam-report";
 
 export type ExamTabComponent = Component<any>;
 
-/** 轨道 A 业务页签惰性工厂：按需动态加载组件，削减冷启动 AST 内存占用 */
+export interface MountedTabHandle {
+  destroy(): void;
+}
+
+/** 轨道 A 业务页签惰性工厂：开发/测试直连加载，生产环境从独立 IIFE chunk 挂载 */
 export const loadTabComponent = async (type: string): Promise<ExamTabComponent> => {
   switch (type) {
     case TAB_MOCK:
@@ -27,6 +38,27 @@ export const loadTabComponent = async (type: string): Promise<ExamTabComponent> 
     default:
       return (await import("@/ui/practice/PracticeTab.svelte")).default as unknown as ExamTabComponent;
   }
+};
+
+export const loadTabMount = async (
+  type: string,
+): Promise<(target: HTMLElement, props: Record<string, unknown>) => MountedTabHandle> => {
+  if (process.env.DEV_MODE || process.env.NODE_ENV === "test") {
+    const component = await loadTabComponent(type);
+    return (target: HTMLElement, props: Record<string, unknown>) => {
+      const instance = mount(component, { target, props });
+      return {
+        destroy: () => {
+          void unmount(instance);
+        },
+      };
+    };
+  }
+  const chunkName = type === TAB_MOCK ? "mock" : type === TAB_REPORT ? "report" : "practice";
+  const mod = await loadChunk<{
+    mount: (target: HTMLElement, props: Record<string, unknown>) => MountedTabHandle;
+  }>(chunkName);
+  return mod.mount;
 };
 
 /** 上次打开的页签（SiYuan 重启/刷新后布局恢复不带回插件自定义页签——真机走查两次复现，
@@ -58,8 +90,8 @@ export function registerTabs(plugin: PluginHost): void {
       themeWatchers.get(custom)?.();
       themeWatchers.delete(custom);
       if (plugin.tabApps.has(custom)) {
-        void plugin.tabApps.destroy(custom, (instance) => {
-          try { unmount(instance); } catch {}
+        void plugin.tabApps.destroy(custom, (handle: any) => {
+          try { handle?.destroy?.(); } catch {}
         });
       }
       if (custom.element instanceof HTMLElement) {
@@ -74,16 +106,13 @@ export function registerTabs(plugin: PluginHost): void {
       custom.element.appendChild(el);
       const unwatchTheme = watchSiYuanTheme(el);
       themeWatchers.set(custom, unwatchTheme);
-      const component = await loadTabComponent(type);
+      const mountTabFn = await loadTabMount(type);
       if (plugin.isUnloaded) {
         unwatchTheme();
         themeWatchers.delete(custom);
         return;
       }
-      const instance = mount(component, {
-        target: el,
-        props: { plugin, examApp: plugin.examApp },
-      });
+      const instance = mountTabFn(el, { plugin, examApp: plugin.examApp });
       plugin.tabApps.set(custom, instance);
     };
 
@@ -95,7 +124,7 @@ export function registerTabs(plugin: PluginHost): void {
       destroy() {
         themeWatchers.get(this)?.();
         themeWatchers.delete(this);
-        void plugin.tabApps.destroy(this, (instance) => unmount(instance)).catch((error) => {
+        void plugin.tabApps.destroy(this, (handle: any) => handle?.destroy?.()).catch((error) => {
           console.error(`[LvExam] failed to unmount tab: ${type}`, error);
         });
       },

@@ -25,14 +25,24 @@
   import { lvSurfaceStack } from "@/libs/lv-notice-kit";
   import { createFocusTrap, type FocusTrapInstance } from "@/libs/lv-focus-trap";
 
+  interface CropQueueItem {
+    id: string;
+    pageNum: number;
+    blob: Blob;
+    previewUrl: string;
+    attachImage: boolean;
+    sizeLabel: string;
+  }
+
   interface Props {
     open: boolean;
     file: File | Blob | null;
     fileName?: string;
     onclose: () => void;
     onInsertImageToManual?: (blob: Blob, dataUrl: string, pageNum: number) => void | Promise<void>;
-    onOcrCropToManual?: (blob: Blob, pageNum: number) => void | Promise<void>;
-    onOcrCropToImport?: (blob: Blob, pageNum: number) => void | Promise<void>;
+    onOcrCropToManual?: (blob: Blob, pageNum: number, attachCropImage?: boolean) => void | Promise<void>;
+    onOcrCropToImport?: (blob: Blob, pageNum: number, attachCropImage?: boolean) => void | Promise<void>;
+    onBatchOcrToImport?: (items: Array<{ blob: Blob; pageNum: number; attachImage: boolean }>) => void | Promise<void>;
     showMessage?: (msg: string, timeout?: number, type?: "info" | "error") => void;
   }
 
@@ -44,6 +54,7 @@
     onInsertImageToManual,
     onOcrCropToManual,
     onOcrCropToImport,
+    onBatchOcrToImport,
     showMessage,
   }: Props = $props();
 
@@ -71,6 +82,47 @@
   let croppedPreviewUrl = $state("");
   let croppedBlob = $state<Blob | null>(null);
   let croppedPixelSize = $state<{ width: number; height: number } | null>(null);
+  let attachCropImage = $state(true);
+  let cropQueue = $state<CropQueueItem[]>([]);
+
+  function addCurrentCropToQueue() {
+    if (!croppedBlob || !croppedPreviewUrl) return;
+    if (cropQueue.length >= 10) {
+      showMessage?.("待识别框选篮最多连续添加 10 个区域，请先批量送审校", 3000, "info");
+      return;
+    }
+    cropQueue = [
+      ...cropQueue,
+      {
+        id: `crop-${Date.now().toString(36)}-${cropQueue.length + 1}`,
+        pageNum: currentPage,
+        blob: croppedBlob,
+        previewUrl: croppedPreviewUrl,
+        attachImage: attachCropImage,
+        sizeLabel: croppedPixelSize ? `${croppedPixelSize.width}×${croppedPixelSize.height}` : "",
+      },
+    ];
+    clearSelection();
+    showMessage?.(`已加入第 ${cropQueue.length} 个待识别区域（可继续翻页框选）`, 2200, "info");
+  }
+
+  function removeCropQueueItem(id: string) {
+    cropQueue = cropQueue.filter((it) => it.id !== id);
+  }
+
+  async function submitBatchCropQueue() {
+    if (!cropQueue.length || actionBusy || !onBatchOcrToImport) return;
+    actionBusy = true;
+    try {
+      const payload = cropQueue.map((it) => ({ blob: it.blob, pageNum: it.pageNum, attachImage: it.attachImage }));
+      await onBatchOcrToImport(payload);
+      cropQueue = [];
+    } catch (e) {
+      showMessage?.(`批量识别失败：${String(e instanceof Error ? e.message : e)}`, 3600, "error");
+    } finally {
+      actionBusy = false;
+    }
+  }
 
   let managedPdf: ManagedPdfHandle | null = null;
   let activeRenderTask: PdfRenderTaskLike | null = null;
@@ -301,9 +353,9 @@
       if (kind === "image" && onInsertImageToManual) {
         await onInsertImageToManual(croppedBlob, croppedPreviewUrl, currentPage);
       } else if (kind === "manual-ocr" && onOcrCropToManual) {
-        await onOcrCropToManual(croppedBlob, currentPage);
+        await onOcrCropToManual(croppedBlob, currentPage, attachCropImage);
       } else if (kind === "import-ocr" && onOcrCropToImport) {
-        await onOcrCropToImport(croppedBlob, currentPage);
+        await onOcrCropToImport(croppedBlob, currentPage, attachCropImage);
       }
     } catch (e) {
       showMessage?.(`框选处理失败：${String(e instanceof Error ? e.message : e)}`, 3600, "error");
@@ -462,30 +514,65 @@
           </div>
         </div>
 
-        {#if croppedPreviewUrl}
+        {#if croppedPreviewUrl || cropQueue.length > 0}
           <aside class="lv-crop-sidebar">
-            <b style="font-size:13px">裁剪区域预览</b>
-            <img src={croppedPreviewUrl} alt="已框选 PDF 区域预览" class="lv-crop-preview-img" />
-            <div style="display:grid;gap:8px;margin-top:8px">
-              {#if onInsertImageToManual}
-                <button type="button" class="lv-btn lv-btn--primary sm" disabled={actionBusy} onclick={() => void runCropAction("image")}>
-                  📸 插入为题干配图
+            {#if croppedPreviewUrl}
+              <b style="font-size:13px">当前裁剪区域预览</b>
+              <img src={croppedPreviewUrl} alt="已框选 PDF 区域预览" class="lv-crop-preview-img" />
+              <label class="lv-row" style="margin:2px 0;gap:6px;font-size:11.5px;align-items:center;cursor:pointer">
+                <input type="checkbox" bind:checked={attachCropImage} />
+                <span>OCR 识别时同时附带框选配图</span>
+              </label>
+              <div style="display:grid;gap:6px;margin-top:4px">
+                {#if onBatchOcrToImport}
+                  <button type="button" class="lv-btn lv-btn--primary sm" disabled={actionBusy || cropQueue.length >= 10} onclick={addCurrentCropToQueue}>
+                    ➕ 加入待识别框选篮 ({cropQueue.length}/10)
+                  </button>
+                {/if}
+                {#if onInsertImageToManual}
+                  <button type="button" class="lv-btn sm" disabled={actionBusy} onclick={() => void runCropAction("image")}>
+                    📸 插入为题干配图
+                  </button>
+                {/if}
+                {#if onOcrCropToManual}
+                  <button type="button" class="lv-btn sm" disabled={actionBusy} onclick={() => void runCropAction("manual-ocr")}>
+                    🔍 裁剪区识图录题
+                  </button>
+                {/if}
+                {#if onOcrCropToImport}
+                  <button type="button" class="lv-btn sm" disabled={actionBusy} onclick={() => void runCropAction("import-ocr")}>
+                    📄 单区识别送审校
+                  </button>
+                {/if}
+                <button type="button" class="lv-btn sm lv-btn--ghost" disabled={actionBusy} onclick={clearSelection}>
+                  重选区域 (Esc)
                 </button>
-              {/if}
-              {#if onOcrCropToManual}
-                <button type="button" class="lv-btn sm" disabled={actionBusy} onclick={() => void runCropAction("manual-ocr")}>
-                  🔍 裁剪区识图录题
-                </button>
-              {/if}
-              {#if onOcrCropToImport}
-                <button type="button" class="lv-btn sm" disabled={actionBusy} onclick={() => void runCropAction("import-ocr")}>
-                  📄 识别后送审校队列
-                </button>
-              {/if}
-              <button type="button" class="lv-btn sm lv-btn--ghost" disabled={actionBusy} onclick={clearSelection}>
-                重选区域 (Esc)
-              </button>
-            </div>
+              </div>
+            {/if}
+
+            {#if cropQueue.length > 0}
+              <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--lv-border-subtle);display:flex;flex-direction:column;gap:6px">
+                <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0">
+                  <b style="font-size:12.5px">🧺 待识别框选篮 ({cropQueue.length})</b>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" style="font-size:11px;padding:1px 6px" disabled={actionBusy} onclick={() => { cropQueue = []; }}>清空</button>
+                </div>
+                <div style="display:grid;gap:6px;max-height:180px;overflow-y:auto">
+                  {#each cropQueue as item, idx (item.id)}
+                    <div class="lv-row" style="margin:0;padding:4px 6px;border:1px solid var(--lv-border-subtle);border-radius:4px;background:var(--lv-surface-2);align-items:center;gap:6px">
+                      <span class="lv-chip sm lv-chip--acc num" style="font-weight:700">{idx + 1}</span>
+                      <img src={item.previewUrl} alt={`框选 ${idx + 1}`} style="width:40px;height:28px;object-fit:cover;border-radius:2px;flex-shrink:0" />
+                      <span class="lv-muted num" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">P.{item.pageNum} {item.sizeLabel}</span>
+                      <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 4px" disabled={actionBusy} onclick={() => removeCropQueueItem(item.id)} aria-label="移出框选篮"><Icon name="close" size={11} /></button>
+                    </div>
+                  {/each}
+                </div>
+                {#if onBatchOcrToImport}
+                  <button type="button" class="lv-btn lv-btn--primary sm" style="min-height:40px" disabled={actionBusy} onclick={() => void submitBatchCropQueue()}>
+                    {actionBusy ? "批量识别中…" : `🚀 批量 OCR 送审校 (${cropQueue.length} 题)`}
+                  </button>
+                {/if}
+              </div>
+            {/if}
           </aside>
         {/if}
       </div>

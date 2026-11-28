@@ -153,7 +153,8 @@ export class ExamApp {
   get ensuredDocIds(): Map<string, string> { return this.bankService.ensuredDocIds; }
   async ensureDoc(bankId: string, hpath: string, markdown?: string): Promise<string> { return this.bankService.ensureDoc(bankId, hpath, markdown); }
   async upsertDocWithMd(bankId: string, hpath: string, markdown: string): Promise<string> { return this.bankService.upsertDocWithMd(bankId, hpath, markdown); }
-  async listQuestions(bankId: string): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> { return this.bankService.listQuestions(bankId); }
+  async listQuestions(bankId: string, options?: { bypassCache?: boolean }): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> { return this.bankService.listQuestions(bankId, options); }
+  invalidateQuestionCache(bankId?: string): void { this.bankService.invalidateQuestionCache(bankId); }
 
   syncQuestionStudyStateToBlock(qid: string, explicitBlockId?: string): Promise<void> { return this.questionService.syncQuestionStudyStateToBlock(qid, explicitBlockId); }
   findQuestionByBlock(blockId: string) { return this.questionService.findQuestionByBlock(blockId); }
@@ -182,7 +183,7 @@ export class ExamApp {
   async saveWrongReason(qid: string, reason: "careless" | "unknown" | "trap"): Promise<void> { await this.ensureTier2Loaded(); return this.wrongbook.saveWrongReason(qid, reason); }
   async loadWrongReason(qid: string): Promise<string | undefined> { return this.wrongbook.loadWrongReason(qid); }
   wrongReasonMap(): Map<string, "careless" | "unknown" | "trap"> { return this.wrongbook.wrongReasonMap(); }
-  invalidate() { this.sessionFlow.invalidateReplay(); }
+  invalidate() { this.sessionFlow.invalidateReplay(); this.bankService.invalidateQuestionCache(); }
   async flush(): Promise<void> { await this.mock.flush(); await this.attempts.flush(); await this.storageGateway.flush(); }
 
   loadActions(): Promise<ActionItem[]> { return this.actionService.loadActions(); }

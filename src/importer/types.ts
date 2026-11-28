@@ -13,6 +13,12 @@ export interface ImportOptions {
   existingHashes?: Set<string>;
   /** 内部：材料组自动分组的进行中组 ID（parseExcelRows 维护） */
   _pendingGroup?: string;
+  /** 内部：显式材料组题号前缀（如 "M1" / "4"） */
+  _pendingGroupPrefix?: string;
+  /** Excel 单元格内嵌图片映射（`${row0based}:${col0based}` -> 预览/资产 URL 列表） */
+  cellImages?: Map<string, string[]>;
+  /** 相对图片文件名解析器（用于 ZIP 图文包 / 题干配图列） */
+  resolveImageRef?: (ref: string) => string | undefined;
 }
 
 export interface ImportError {
@@ -66,15 +72,22 @@ export function buildImportCheckpoint(params: {
   };
 }
 
-/** Excel 列契约映射：题号(忽略)|题型|题干|选项A-F|答案|解析|难度|知识点|分值|来源 */
+/** Excel 列契约映射（v2 兼容 v1：支持 A-J 选项、单列选项、同义答案、解题思路、配图与标签） */
 export interface ExcelColumnMap {
+  qNum?: number;
   type: number;
   stem: number;
   answer: number;
-  options: number[]; // 2-6 个列下标
+  options: number[]; // 2-10 个列下标（A-J）
+  singleOptionsCol?: number; // 单列「选项」（换行或 | 分隔）
+  alt?: number; // 同义答案 / 可接受别名
   analysis?: number;
+  expansion?: number; // 解题思路 / 拓展
+  stemImages?: number; // 题干配图文件名列
+  analysisImages?: number; // 解析配图文件名列
   difficulty?: number;
   kp?: number;
   score?: number;
   source?: number;
+  tags?: number; // 标签
 }

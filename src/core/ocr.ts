@@ -10,7 +10,8 @@
 import type { Question, QuestionType } from "./types";
 import { makeQuestion } from "./blockTemplate";
 import { normalizeLatexFormula } from "./math";
-import { hasBlankPlaceholder, stripQuestionNumberPrefix } from "./questionLinter";
+import { autoHealExamText, hasBlankPlaceholder, stripQuestionNumberPrefix } from "./questionLinter";
+import { evaluateQuestionQuality } from "./questionQualityGate";
 
 export interface OcrParseOptions {
   /** 默认题型回退（缺省时根据选项与答案自动推断） */
@@ -91,7 +92,7 @@ export function parseOcrQuestionText(
   const shouldNormalize = options.normalizeFormulas !== false;
 
   // 1. 先保护代码块、公式与 Markdown 图片/链接，再去除水印与噪音字符
-  const { masked, restore } = maskOcrProtectedSpans(rawText.replace(/\r\n/g, "\n"));
+  const { masked, restore } = maskOcrProtectedSpans(autoHealExamText(rawText.replace(/\r\n/g, "\n")));
   let cleaned = masked;
   for (const pat of SCAN_NOISE_PATTERNS) {
     cleaned = cleaned.replace(pat, "");
@@ -102,6 +103,13 @@ export function parseOcrQuestionText(
     .split("\n")
     .map((l) => l.trim().replace(/^【\s*】/, "").trim())
     .filter((l) => Boolean(l) && !/^[【】()（）\s·.-]+$/.test(l));
+
+  // 预扫是否存在选项 B 行（若存在选项 B，则行首 A:/A： 必定是选项 A，绝不当作 Answer）
+  const hasOptionBLine = rawLines.some((l) => {
+    const cl = l.replace(/^[-*+•]\s+/, "");
+    return /^(?:B[.、:：）\s]|[(（[【]B[)）\]】])/i.test(cl) || /(?:\s{2,}|\t)(?:B[.、:：）\s]|[(（[【]B[)）\]】])/i.test(cl);
+  });
+  const hasExplicitQPrefix = rawLines.some((l) => /^(?:Q|问)\s*[:：]/i.test(l));
 
   let detectedType: QuestionType | null = null;
   let extractedAnswer = "";
@@ -126,8 +134,12 @@ export function parseOcrQuestionText(
       else if (tag.includes("简答") || tag.includes("论述") || tag.includes("主观")) detectedType = "short";
     }
 
-    // 检查答案标签：支持 【答案】、答案：、ANSWER:、答：、【答】、A: 等
-    const ansMatch = line.match(/(?:【(?:参考)?答案】|^(?:参考)?答案\s*[:：]|^ANSWER\s*[:：]|^答\s*[:：]|【答】|^A\s*[:：])\s*(.*)$/i);
+    // 检查答案标签：支持 【答案】、答案：、ANSWER:、答：、【答】；仅在无 B 选项且满足 Q/A 语境或位于选项之后时才识别 ^A:
+    const explicitAnsMatch = line.match(/(?:【(?:参考)?答案】|^(?:参考)?答案\s*[:：]|^ANSWER\s*[:：]|^答\s*[:：]|【答】)\s*(.*)$/i);
+    const shortAKeyMatch = !explicitAnsMatch && !hasOptionBLine && (hasExplicitQPrefix || optionLines.length >= 2)
+      ? line.match(/^A\s*[:：]\s*(.*)$/)
+      : null;
+    const ansMatch = explicitAnsMatch || shortAKeyMatch;
     if (ansMatch) {
       extractedAnswer = ansMatch[1].trim();
       currentSection = "answer";
@@ -309,17 +321,23 @@ export function ocrResultToQuestion(
   parsed: ParsedOcrQuestion,
   defaults: { id?: string; source?: string } = {},
 ): Question {
+  const stem = (parsed.stem ?? "").trim();
+  const answer = (parsed.answer ?? "").trim();
   const q = makeQuestion({
     type: parsed.type,
-    stem: parsed.stem || "【识别题目】未提取到题干内容",
+    stem,
     options: parsed.options,
-    answer: parsed.answer,
+    answer,
     analysis: parsed.analysis || undefined,
     kp: parsed.kp || undefined,
     source: defaults.source ?? "OCR图片导入",
     difficulty: parsed.difficulty ?? (parsed.type === "multiple" ? 4 : parsed.type === "short" ? 4 : 3),
+    ...(!stem || !answer ? { status: "draft" as const } : {}),
   });
   q.id = defaults.id ?? `ocr-${Date.now().toString(36)}-${Math.floor(Math.random() * 1000).toString(36)}`;
+  const gate = evaluateQuestionQuality(q, { allowDraftMissingAnswer: q.status === "draft" });
+  q.confidence = Math.round(gate.score) / 100;
+  q.lintIssues = [...gate.blocks, ...gate.warnings].map((i) => i.message);
   return q;
 }
 

@@ -64,10 +64,14 @@ export function diagnoseQuestionRootCauses(
     }
   }
 
-  // 2. 统计各考点历史作答情况
+  // 2. 统计各考点历史作答情况（O(Questions + Attempts) 索引化，消除 O(N*M) 查找卡顿）
+  const questionById = new Map<string, Question>();
+  for (const item of allBankQuestions) {
+    questionById.set(item.id, item);
+  }
   const kpStats = new Map<string, { total: number; correct: number }>();
   for (const att of attempts) {
-    const q = allBankQuestions.find((item) => item.id === att.questionId);
+    const q = questionById.get(att.questionId);
     const kp = att.kp || q?.kp;
     if (!kp) continue;
     const cur = kpStats.get(kp) || { total: 0, correct: 0 };

@@ -12,7 +12,9 @@ import { useLiveReload } from "./scripts/siyuan_live_reload.js";
 const env = process.env;
 const isSrcmap = env.VITE_SOURCEMAP === "inline";
 const isDev = env.NODE_ENV === "development";
-const chunkTarget = env.VITE_CHUNK === "sheetjs" ? "sheetjs" : env.VITE_CHUNK === "pdfjs" ? "pdfjs" : "";
+const ALLOWED_CHUNKS = ["sheetjs", "pdfjs", "practice", "mock", "report"];
+const chunkTarget = ALLOWED_CHUNKS.includes(env.VITE_CHUNK ?? "") ? env.VITE_CHUNK! : "";
+const isUiChunk = ["practice", "mock", "report"].includes(chunkTarget);
 // 本插件无 kernel.js（docs/03 决策 #9）：仅 app target；kernel 死分支已于 26.3 移除
 
 const outputDir = isDev ? "dev" : "dist";
@@ -28,9 +30,17 @@ console.log("isDev=>", isDev);
 console.log("outputDir=>", outputDir);
 
 export default defineConfig(chunkTarget ? {
+    resolve: isUiChunk ? {
+        alias: {
+            "@": resolve(import.meta.dirname, "src"),
+        },
+    } : undefined,
+    plugins: isUiChunk ? [svelte()] : [],
     define: {
         "process.env.DEV_MODE": JSON.stringify(isDev),
         "process.env.NODE_ENV": JSON.stringify(env.NODE_ENV),
+        "__LV_EXAM_DEV__": JSON.stringify(isDev),
+        "__LV_VERSION__": JSON.stringify(pluginManifest.version),
     },
     build: {
         outDir: outputDir,
@@ -42,10 +52,23 @@ export default defineConfig(chunkTarget ? {
             name: `lvChunk_${chunkTarget}`,
             fileName: () => `chunks/${chunkTarget}.js`,
             formats: ["iife"],
+            ...(isUiChunk ? { cssFileName: chunkTarget } : {}),
         },
         rollupOptions: {
+            external: isUiChunk ? [
+                "siyuan",
+                "process",
+                "xlsx",
+                "pdfjs-dist",
+                "pdfjs-dist/legacy/build/pdf.mjs",
+                "pdfjs-dist/legacy/build/pdf.worker.mjs",
+            ] : [],
             output: {
                 entryFileNames: `chunks/${chunkTarget}.js`,
+                ...(isUiChunk ? {
+                    assetFileNames: (assetInfo) => assetInfo.name?.endsWith(".css") ? `chunks/${chunkTarget}[extname]` : (assetInfo.name ?? "asset"),
+                    globals: { siyuan: "__lvSiyuan", process: "process" },
+                } : {}),
             },
         },
     },
@@ -84,7 +107,8 @@ export default defineConfig(chunkTarget ? {
         "process.env.DEV_MODE": JSON.stringify(isDev),
         "process.env.NODE_ENV": JSON.stringify(env.NODE_ENV),
         // 日志门禁：生产构建 info/debug 折叠清除（对齐 core/logger.ts 头部契约）
-        "__LV_EXAM_DEV__": JSON.stringify(isDev)
+        "__LV_EXAM_DEV__": JSON.stringify(isDev),
+        "__LV_VERSION__": JSON.stringify(pluginManifest.version),
     },
 
     build: {

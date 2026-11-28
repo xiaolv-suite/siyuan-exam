@@ -1,9 +1,11 @@
 <script lang="ts">
   import Icon from "../shared/Icon.svelte";
+  import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import type { BankInfo } from "../../app";
   import type { ImportReport } from "../../importer/pipeline";
   import { hasBlankPlaceholder } from "@/core/questionLinter";
   import { classifyReviewQueue, batchConfirmNonWarning, type ReviewQueueState } from "@/core/reviewQueue";
+  import { repairQuestionWithGate } from "@/core/questionQualityGate";
 
   interface Props {
     banks: BankInfo[];
@@ -101,8 +103,33 @@
     ]),
   );
 
+  const materialByGroup = $derived.by(() => {
+    const map = new SvelteMap<string, string>();
+    for (const q of importReport?.ok ?? []) {
+      if (q.type === "material" && q.group && q.stem) {
+        map.set(q.group, q.stem);
+      }
+    }
+    return map;
+  });
+
+  const pendingMediaQidSet = $derived.by(() => {
+    const set = new SvelteSet<string>();
+    for (const q of importReport?.ok ?? []) {
+      const hasMediaInAny = /!\[[^\]]*\]\((?:blob:|data:|assets\/|@@)/.test(
+        [q.stem ?? "", q.analysis ?? "", ...(q.options ?? [])].join("\n"),
+      );
+      if (hasMediaInAny && q.id) set.add(q.id);
+    }
+    return set;
+  });
+
   const reviewQueueSummary = $derived(
-    classifyReviewQueue(importReport?.ok ?? [], { confirmedIds: confirmedImportIdSet }),
+    classifyReviewQueue(importReport?.ok ?? [], {
+      confirmedIds: confirmedImportIdSet,
+      materialByGroup,
+      pendingMediaQids: pendingMediaQidSet,
+    }),
   );
 
   const reviewItemByQid = $derived(
@@ -110,10 +137,30 @@
   );
 
   const selectedImportQuestions = $derived(
-    importReport?.ok?.filter((q, qi) => selectedImportQids[q.id || String(qi)] !== false) ?? [],
+    importReport?.ok?.filter((q, qi) => {
+      const key = q.id || String(qi);
+      const item = reviewItemByQid.get(key);
+      if (item?.blocked) return false;
+      return selectedImportQids[key] !== false;
+    }) ?? [],
   );
 
   const selectedImportCount = $derived(selectedImportQuestions.length);
+
+  const committableTotalCount = $derived(reviewQueueSummary.committableCount);
+  const blockedTotalCount = $derived(reviewQueueSummary.blockedCount);
+
+  function jumpToNextFixItem() {
+    const firstIssue = reviewQueueSummary.items.find((it) => it.blocked || it.state === "warning");
+    if (!firstIssue) return;
+    reviewStateFilter = "warning";
+    confidenceFilter = "all";
+    const key = firstIssue.question.id || String(firstIssue.index);
+    setTimeout(() => {
+      const el = document.getElementById(`lv-review-q-${key}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 30);
+  }
 
   const remainingSelectedImportCount = $derived(
     selectedImportQuestions.filter((q) => !trialConfirmed.includes(q.id)).length,
@@ -218,20 +265,23 @@
     const next: Record<string, boolean> = {};
     for (let i = 0; i < importReport.ok.length; i++) {
       const q = importReport.ok[i];
-      const isHigh = (q.confidence ?? 1) >= 0.85 && (!q.lintIssues || q.lintIssues.length === 0);
-      next[q.id || String(i)] = isHigh;
+      const key = q.id || String(i);
+      const item = reviewItemByQid.get(key);
+      const isHigh = !item?.blocked && (q.confidence ?? 1) >= 0.85 && (!q.lintIssues || q.lintIssues.length === 0);
+      next[key] = isHigh;
     }
     selectedImportQids = next;
   }
 
   async function autoFixImportQuestions() {
     if (!importReport?.ok) return;
-    const { autoFixQuestion, lintQuestion } = await import("@/core/questionLinter");
     importReport.ok = importReport.ok.map((q) => {
-      const { question: fixedQ } = autoFixQuestion(q);
-      const lint = lintQuestion(fixedQ);
-      fixedQ.confidence = Math.round(lint.score) / 100;
-      fixedQ.lintIssues = lint.issues.map((i) => i.message);
+      const matCtx = q.group ? materialByGroup.get(q.group) : undefined;
+      const { question: fixedQ } = repairQuestionWithGate(q, {
+        allowDraftMissingAnswer: q.status === "draft",
+        materialContextText: matCtx,
+        hasPendingMedia: q.id ? pendingMediaQidSet.has(q.id) : false,
+      });
       return fixedQ;
     });
   }
@@ -303,11 +353,13 @@
 
   function toggleSelectAllImportQuestions() {
     if (!importReport?.ok) return;
-    const allSelected = selectedImportCount === importReport.ok.length;
+    const allCommittableSelected = selectedImportCount === committableTotalCount && committableTotalCount > 0;
     const next: Record<string, boolean> = {};
     for (let i = 0; i < importReport.ok.length; i++) {
       const q = importReport.ok[i];
-      next[q.id || String(i)] = !allSelected;
+      const key = q.id || String(i);
+      const item = reviewItemByQid.get(key);
+      next[key] = item?.blocked ? false : !allCommittableSelected;
     }
     selectedImportQids = next;
   }
@@ -358,8 +410,13 @@
               <Icon name="file" size={12} /> 待入库试题校对与微调清单
             </span>
             <b style="font-size:13.5px;color:var(--lv-text)">
-              已识别 {importReport.ok.length} 题 · 已勾选 {selectedImportCount} 题
+              可入库 {committableTotalCount} 题 / 待修复 {blockedTotalCount} 题 · 已勾选 {selectedImportCount} 题
             </b>
+            {#if blockedTotalCount > 0 || reviewQueueSummary.counts.warning > 0}
+              <button type="button" class="lv-btn sm lv-btn--ghost" style="color:var(--lv-red);font-weight:600" onclick={jumpToNextFixItem} title="跳转到第一道待修复或有警告的题目">
+                🎯 定位待修复题 ({blockedTotalCount || reviewQueueSummary.counts.warning})
+              </button>
+            {/if}
             <div class="lv-row" style="margin:0;gap:4px;flex-wrap:wrap" role="group" aria-label="审核队列三态筛选">
               <button type="button" class="lv-chip sm" class:acc={reviewStateFilter === "all"} onclick={() => reviewStateFilter = "all"}>
                 队列全部 ({reviewQueueSummary.counts.all})
@@ -431,21 +488,26 @@
 
         <div class="stack-sm" style="display:grid;gap:10px;max-height:480px;overflow-y:auto;padding-right:4px">
           {#each visibleImportQuestions as { q, qi } (q.id || qi)}
-            {@const isChecked = selectedImportQids[q.id || String(qi)] !== false}
+            {@const itemKey = q.id || String(qi)}
+            {@const reviewItem = reviewItemByQid.get(itemKey)}
+            {@const isBlocked = reviewItem?.blocked === true}
+            {@const isChecked = !isBlocked && selectedImportQids[itemKey] !== false}
             {@const imgCount = (q.stem.match(/!\[[^\]]*\]\([^)]+\)/g) || []).length}
-            {@const reviewItem = reviewItemByQid.get(q.id || String(qi))}
-            <div class="lv-card" style="padding:12px 14px;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid {isChecked ? 'var(--lv-border)' : 'var(--lv-border-subtle)'};border-left:3.5px solid {reviewItem?.state === 'confirmed' ? 'var(--lv-green)' : reviewItem?.state === 'warning' ? 'var(--lv-red)' : 'var(--lv-amber)'};opacity:{isChecked ? 1 : 0.6};transition: transform var(--lv-dur-micro) ease, background var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, opacity var(--lv-dur-micro) ease;box-shadow:var(--lv-sh-1)">
+            <div id={`lv-review-q-${itemKey}`} class="lv-card" style="padding:12px 14px;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid {isChecked ? 'var(--lv-border)' : 'var(--lv-border-subtle)'};border-left:3.5px solid {isBlocked ? 'var(--lv-red)' : reviewItem?.state === 'confirmed' ? 'var(--lv-green)' : reviewItem?.state === 'warning' ? 'var(--lv-amber)' : 'var(--lv-amber)'};opacity:{isChecked ? 1 : 0.72};transition: transform var(--lv-dur-micro) ease, background var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, opacity var(--lv-dur-micro) ease;box-shadow:var(--lv-sh-1)">
               <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px;gap:8px">
                 <div class="lv-row" style="margin:0;gap:8px;align-items:center;flex:1;min-width:0;flex-wrap:wrap">
-                  <input type="checkbox" checked={isChecked} onchange={(e) => {
+                  <input type="checkbox" checked={isChecked} disabled={isBlocked} onchange={(e) => {
+                    if (isBlocked) return;
                     const checked = (e.target as HTMLInputElement).checked;
-                    selectedImportQids[q.id || String(qi)] = checked;
-                  }} aria-label={`选择第 ${qi + 1} 题`} style="cursor:pointer" />
+                    selectedImportQids[itemKey] = checked;
+                  }} aria-label={`选择第 ${qi + 1} 题`} title={isBlocked ? "存在 L1 硬拦截缺陷，修复后方可勾选入库" : ""} style="cursor:{isBlocked ? 'not-allowed' : 'pointer'}" />
                   <span class="num" style="font-weight:700;color:var(--lv-accent);font-size:13px">#{qi + 1}</span>
-                  {#if reviewItem?.state === "confirmed"}
+                  {#if isBlocked}
+                    <span class="lv-chip lv-chip--red sm" style="font-size:10.5px;padding:1px 6px;font-weight:700">⛔ L1 阻断（待修复）</span>
+                  {:else if reviewItem?.state === "confirmed"}
                     <span class="lv-chip lv-chip--grn sm" style="font-size:10.5px;padding:1px 6px">✅ 已确认</span>
                   {:else if reviewItem?.state === "warning"}
-                    <span class="lv-chip lv-chip--red sm" style="font-size:10.5px;padding:1px 6px">⚠️ 有警告</span>
+                    <span class="lv-chip lv-chip--amb sm" style="font-size:10.5px;padding:1px 6px">⚠️ 待审校</span>
                   {:else}
                     <span class="lv-chip lv-chip--amb sm" style="font-size:10.5px;padding:1px 6px">🟡 待校对</span>
                   {/if}
@@ -575,7 +637,7 @@
                       {/if}
                     </div>
                   {/each}
-                  {#if q.options.length < 6}
+                  {#if q.options.length < 10}
                     <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q.options = [...q.options, ""]; }} style="justify-content:flex-start;font-size:11px;color:var(--lv-brand)">
                       <Icon name="plus" size={11} /> 增加选项
                     </button>

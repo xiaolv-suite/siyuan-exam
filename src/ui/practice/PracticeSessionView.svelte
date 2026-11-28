@@ -203,6 +203,10 @@
     oncancelMisdiagnosis?: () => void;
     explainMode?: "socratic" | "explain" | "hint" | "dual-loop" | "storm";
     trails?: Map<string, any>;
+    blindFlashMode?: boolean;
+    blindFlashRevealed?: boolean;
+    onrevealBlindFlash?: () => void;
+    onrateBlindFlash?: (remembered: boolean) => void;
   }
 
   let {
@@ -370,6 +374,10 @@
     oncancelMisdiagnosis,
     explainMode = "socratic",
     trails,
+    blindFlashMode = false,
+    blindFlashRevealed = false,
+    onrevealBlindFlash,
+    onrateBlindFlash,
   }: Props = $props();
 
   let mobileToolsOpen = $state(false);
@@ -707,9 +715,63 @@
               <span>注音 / 粤拼：{q.studyMeta.phonetic}</span>
             </div>
           {/if}
-          <p class="lv-muted lv-qtype-guide" style="margin:8px 0 14px" role="note">{t("session.guide." + q.type)}</p>
+          <p class="lv-muted lv-qtype-guide" style="margin:8px 0 14px" role="note">{blindFlashMode ? "⚡ 极速消错盲练：空格翻看答案与解析，按 1 记住推进 / 按 2 仍需巩固" : t("session.guide." + q.type)}</p>
           {#key session.id + ":" + q.id + ":" + session.state.cursor}
-          {#if isChoiceQuestion(q)}
+          {#if blindFlashMode}
+            {#if !blindFlashRevealed}
+              <div class="lv-card" style="padding:16px;background:var(--lv-surface-2);border:1px dashed var(--lv-border);border-radius:var(--lv-r-2);margin:8px 0;text-align:center">
+                <p class="lv-muted" style="margin:0 0 12px;font-size:13px">已隐藏选项与答案干扰，先在脑中主动回忆解题思路与结论</p>
+                <button
+                  type="button"
+                  class="lv-btn lv-btn--primary"
+                  style="min-height:44px;min-width:220px;font-size:14px"
+                  onclick={() => onrevealBlindFlash?.()}
+                >
+                  ⚡ 翻看答案与解析（空格）
+                </button>
+              </div>
+            {:else}
+              <div class="lv-card" style="padding:14px 16px;background:var(--lv-surface-2);border-left:3.5px solid var(--lv-brand);border-radius:var(--lv-r-2);margin:8px 0">
+                {#if q.options?.length}
+                  <div style="display:grid;gap:6px;margin-bottom:10px">
+                    {#each q.options as opt, oi (oi)}
+                      {@const letter = String.fromCharCode(65 + oi)}
+                      {@const isRight = q.answer?.toUpperCase().includes(letter)}
+                      <div style="padding:6px 10px;border-radius:6px;font-size:13px;background:{isRight ? 'color-mix(in srgb, var(--lv-green) 14%, var(--lv-surface))' : 'var(--lv-surface)'};border:1px solid {isRight ? 'var(--lv-green)' : 'var(--lv-border-subtle)'}">
+                        <b style="margin-right:6px">{letter}.</b>{@html renderInlineText(opt)}
+                      </div>
+                    {/each}
+                  </div>
+                {/if}
+                <div style="margin-bottom:8px">
+                  <span class="lv-chip lv-chip--grn num" style="font-weight:700">标准答案：{formatDisplayAnswer(q.answer) || "见解析"}</span>
+                </div>
+                {#if q.analysis}
+                  <div class="lv-muted" style="font-size:13px;line-height:1.6;white-space:pre-wrap">
+                    <b>解析：</b>{@html renderInlineText(q.analysis)}
+                  </div>
+                {/if}
+                <div class="lv-row" style="margin:14px 0 0;gap:10px;flex-wrap:wrap">
+                  <button
+                    type="button"
+                    class="lv-btn lv-btn--primary"
+                    style="flex:1;min-width:140px;min-height:44px;font-size:14px"
+                    onclick={() => onrateBlindFlash?.(true)}
+                  >
+                    ✓ [1] 记住 · 推进消错
+                  </button>
+                  <button
+                    type="button"
+                    class="lv-btn"
+                    style="flex:1;min-width:140px;min-height:44px;font-size:14px;border-color:var(--lv-red);color:var(--lv-red)"
+                    onclick={() => onrateBlindFlash?.(false)}
+                  >
+                    ✕ [2] 仍需巩固 · 重置
+                  </button>
+                </div>
+              </div>
+            {/if}
+          {:else if isChoiceQuestion(q)}
             {@const choices = displayedAnswerChoices(q, shuffleOptions)}
             {#if !choices.length}
               <div class="lv-error" role="alert">{t("session.missingOptions")}</div>
@@ -1196,7 +1258,7 @@
                 </button>
               </div>
             {/if}
-            {#if !feedback && !reciteToggle}
+            {#if !feedback && !reciteToggle && !blindFlashMode}
               <button class="lv-btn lv-btn--primary" onclick={() => { lvLaunchpad.haptic(10); onsubmitAnswer(); }} disabled={!canSubmitAnswer}>
                 {q.type === "multiple" && selected.length > 0 ? t("session.submitSelected").replace("{n}", String(selected.length)) : t("session.submit")}
               </button>

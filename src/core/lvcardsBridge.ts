@@ -12,6 +12,7 @@ import type { Question, QuestionType } from "./types";
 import type { MarketplaceItem } from "./marketplace";
 import { makeQuestion } from "./blockTemplate";
 import { normalizeJudge } from "./answer";
+import { evaluateQuestionQuality } from "./questionQualityGate";
 import { PLUGIN_VERSION } from "../libs/const";
 
 export type LvCardKind = "qa" | "cloze" | "code" | "list";
@@ -116,11 +117,35 @@ export function questionToLvPackageCard(q: Question): LvPackageCard {
   // 构建便签/思路拓展
   const memo = q.expansion?.trim() || q.analysis?.trim() || undefined;
 
-  // 拼接完整的 Markdown 正文
-  let markdown = `## 题目\n${questionPart}\n\n---\n\n## 答案\n${answerPart}`;
+  // 折叠题面与答案内部多余空行（保护代码围栏），确保整个卡片在思源中恒为单块超级块 {{{row ... }}}，
+  // 从而 100% 通过小驴闪卡 validateCardEntry 与 pairLvCardsBlocks 单块指纹对齐门禁
+  const collapseBlankLines = (text: string): string => {
+    const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
+    const out: string[] = [];
+    let inFence = false;
+    for (const line of lines) {
+      if (line.trim().startsWith("```") || line.trim().startsWith("$$")) {
+        inFence = !inFence;
+        out.push(line);
+        continue;
+      }
+      if (!inFence && line.trim() === "") continue;
+      out.push(line);
+    }
+    return out.join("\n").trim();
+  };
+
+  const singleBlockQuestion = collapseBlankLines(questionPart);
+  let singleBlockAnswer = collapseBlankLines(answerPart);
   if (q.expansion && q.expansion.trim()) {
-    markdown += `\n\n> 💡 **思路拓展与秒杀技巧**：\n> ${q.expansion.trim()}`;
+    const expLines = collapseBlankLines(q.expansion.trim())
+      .split("\n")
+      .map((l) => `> ${l}`)
+      .join("\n");
+    singleBlockAnswer += `\n> 💡 **思路拓展与秒杀技巧**：\n${expLines}`;
   }
+
+  const markdown = `{{{row\n${singleBlockQuestion}\n\n${singleBlockAnswer}\n}}}`;
 
   // 汇聚标签
   const tagSet = new Set<string>();
@@ -314,21 +339,33 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
   let expansion: string | undefined;
   const options: string[] = [];
 
-  // 如果没有单独的 question 字段，尝试从 markdown 解析
-  if (!stem && card.markdown) {
-    const qMatch = card.markdown.match(/## 题目\s*([\s\S]*?)(?:\n\s*---\s*\n|## 答案|$)/i);
+  // 如果没有单独的 question 字段，尝试从 markdown 解析（兼容新单超级块 {{{row ... }}} 与旧版 ## 题目 格式）
+  let rawMarkdownBody = card.markdown || "";
+  const superBlockMatch = rawMarkdownBody.trim().match(/^\{\{\{(?:row|col)\b[^\n]*\n([\s\S]*?)\n\}\}\}(?:\s*\{:[^}\n]*\})?$/);
+  if (superBlockMatch) {
+    rawMarkdownBody = superBlockMatch[1].trim();
+  }
+
+  if (!stem && rawMarkdownBody) {
+    const qMatch = rawMarkdownBody.match(/## 题目\s*([\s\S]*?)(?:\n\s*---\s*\n|## 答案|$)/i);
     if (qMatch) {
       stem = qMatch[1].trim();
+    } else if (superBlockMatch) {
+      const sepIdx = rawMarkdownBody.indexOf("\n\n");
+      stem = sepIdx >= 0 ? rawMarkdownBody.slice(0, sepIdx).trim() : rawMarkdownBody.trim();
     } else {
-      stem = card.markdown.trim();
+      stem = rawMarkdownBody.trim();
     }
   }
 
   // 尝试从 markdown 提取答案与解析（如果 card.answer 未显式给出或需进一步拆分）
-  if (card.markdown) {
-    const ansMatch = card.markdown.match(/## 答案\s*([\s\S]*?)(?:\n\s*> 💡|$)/i);
-    if (ansMatch) {
-      const ansSection = ansMatch[1].trim();
+  if (rawMarkdownBody) {
+    const ansMatch = rawMarkdownBody.match(/## 答案\s*([\s\S]*?)(?:\n\s*> 💡|$)/i);
+    const superAnsSection = superBlockMatch && rawMarkdownBody.includes("\n\n")
+      ? rawMarkdownBody.slice(rawMarkdownBody.indexOf("\n\n") + 2).replace(/\n>\s*💡[\s\S]*$/, "").trim()
+      : "";
+    const ansSection = ansMatch ? ansMatch[1].trim() : superAnsSection;
+    if (ansSection) {
       const directAnsMatch = ansSection.match(/\*\*(?:正确答案|参考答案|判断结果)\*\*\s*[:：]\s*([^\n\r]+)/);
       if (directAnsMatch) {
         answer = directAnsMatch[1].trim();
@@ -338,7 +375,7 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
         analysis = anaMatch[1].trim();
       }
     }
-    const expMatch = card.markdown.match(/> 💡\s*\*\*思路拓展与秒杀技巧\*\*\s*[:：]\s*([\s\S]*?)(?:\n\n|$)/);
+    const expMatch = rawMarkdownBody.match(/> 💡\s*\*\*思路拓展与秒杀技巧\*\*\s*[:：]\s*([\s\S]*?)(?:\n\n|$)/);
     if (expMatch) {
       expansion = expMatch[1].replace(/^>\s*/gm, "").trim();
     }
@@ -406,21 +443,29 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
     type = "fill";
   }
 
+  // 彻底铲除静默伪造假题逻辑：缺失题干或答案时保持空值并打 draft，交由 QuestionQualityGate L1 拦截待补全
+  const cleanStem = stem.trim();
+  const cleanAnswer = answer.trim();
   const q = makeQuestion({
     type,
-    stem: stem || "题目内容待补充",
+    stem: cleanStem,
     options,
-    answer: answer || (type === "single" ? "A" : type === "judge" ? "对" : "参考答案见解析"),
+    answer: cleanAnswer,
     analysis,
     expansion,
     kp: card.tags?.[0] || defaultDeckName || "导入卡片",
     difficulty: card.fsrsParams?.difficulty ? Math.min(5, Math.max(1, Math.round(card.fsrsParams.difficulty / 2))) : 3,
+    ...(!cleanStem || !cleanAnswer ? { status: "draft" as const } : {}),
   });
 
   if (card.id) q.id = card.id;
   if (Array.isArray(card.tags)) q.tags = card.tags;
   q.origin = "imported";
   q.sourceKind = "real";
+
+  const gate = evaluateQuestionQuality(q, { allowDraftMissingAnswer: q.status === "draft" });
+  q.confidence = Math.round(gate.score) / 100;
+  q.lintIssues = [...gate.blocks, ...gate.warnings].map((i) => i.message);
 
   return q;
 }

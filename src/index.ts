@@ -1,11 +1,15 @@
-import { Plugin, getFrontend } from "siyuan";
+import * as siyuanNamespace from "siyuan";
+const { Plugin, getFrontend } = siyuanNamespace;
+if (typeof window !== "undefined") {
+  (window as any).__lvSiyuan = siyuanNamespace;
+  (globalThis as any).__lvSiyuan = siyuanNamespace;
+}
 import { showMessage } from "./libs/notice";
 import "./index.scss";
 
 import { SettingUtils } from "./libs/setting-utils";
 import { clearRuntimeAiSecret, migrateLegacyAiKey } from "./ai/secrets";
 import manifest from "../plugin.json";
-import { unmount } from "svelte";
 import { createExamApp } from "./app-runtime";
 import type { ExamApp } from "./app";
 import type { HostBridge } from "./bridge/hostBridge";
@@ -152,7 +156,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
       this.examApp = null;
     });
     this.disposer.add(async () => { await this.examApp?.flush(); });
-    this.disposer.add(async () => { await this.tabApps.clear((instance) => unmount(instance)); });
+    this.disposer.add(async () => { await this.tabApps.clear((handle: any) => handle?.destroy?.()); });
     this.disposer.add(() => this.settingUtils?.disposeThemeWatch?.());
     this.disposer.add(() => this.mobileController.forceDestroyMobileDialog());
     this.disposer.add(() => this.cancelTier2Schedule());

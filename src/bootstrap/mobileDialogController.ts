@@ -1,10 +1,9 @@
 import { Dialog } from "siyuan";
-import { mount, unmount } from "svelte";
 import manifest from "../../plugin.json";
 import { lvLaunchpad, lvSurfaceStack } from "@/libs/lv-notice-kit";
 import { watchSiYuanTheme } from "@/libs/lv-theme";
 import { isExamHistoryArmed, requestExitExamWithConfirm, disarmExamHistory } from "@/core/examHistoryGuard";
-import { loadTabComponent, rememberOpenTab } from "./tabRegistrars";
+import { loadTabMount, rememberOpenTab } from "./tabRegistrars";
 import type { PluginHost } from "./pluginContext";
 
 interface MobileDialogSession {
@@ -69,7 +68,7 @@ export class MobileDialogController {
       const comp = session.component;
       session.component = null;
       try {
-        unmount(comp);
+        comp?.destroy?.();
       } catch (err) {
         console.error("[LvExam] failed to unmount mobile dialog component:", err);
       }
@@ -170,8 +169,8 @@ export class MobileDialogController {
       hostEl.appendChild(el);
 
       const expectedSeq = session.mountSeq;
-      void loadTabComponent(type)
-        .then((ComponentClass) => {
+      void loadTabMount(type)
+        .then((mountTabFn) => {
           if (
             session.disposed ||
             this.activeSession !== session ||
@@ -181,10 +180,7 @@ export class MobileDialogController {
           ) {
             return;
           }
-          session.component = mount(ComponentClass, {
-            target: el,
-            props: { plugin: this.plugin, examApp: this.plugin.examApp },
-          });
+          session.component = mountTabFn(el, { plugin: this.plugin, examApp: this.plugin.examApp });
           if (mobileContainer && el.querySelector(".lv-mobile-close-btn")) {
             mobileContainer.classList.add("lv-has-mobile-close-btn");
           }
@@ -288,7 +284,7 @@ export class MobileDialogController {
       const comp = session.component;
       session.component = null;
       try {
-        unmount(comp);
+        comp?.destroy?.();
       } catch (err) {
         console.error("[LvExam] failed to unmount previous mobile component:", err);
       }
@@ -321,8 +317,8 @@ export class MobileDialogController {
       mobileContainer.classList.remove("lv-has-mobile-close-btn");
     }
 
-    void loadTabComponent(type)
-      .then((ComponentClass) => {
+    void loadTabMount(type)
+      .then((mountTabFn) => {
         if (
           session.disposed ||
           this.activeSession !== session ||
@@ -332,10 +328,7 @@ export class MobileDialogController {
         ) {
           return;
         }
-        session.component = mount(ComponentClass, {
-          target: el,
-          props: { plugin: this.plugin, examApp: this.plugin.examApp },
-        });
+        session.component = mountTabFn(el, { plugin: this.plugin, examApp: this.plugin.examApp });
         if (mobileContainer && el.querySelector(".lv-mobile-close-btn")) {
           mobileContainer.classList.add("lv-has-mobile-close-btn");
         }

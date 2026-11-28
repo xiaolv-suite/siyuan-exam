@@ -1,5 +1,6 @@
 import type { Question } from "../core/types";
 import { foldText, OPTION_LETTERS } from "../core/answer";
+import { evaluateQuestionQuality } from "../core/questionQualityGate";
 
 export { OPTION_LETTERS };
 
@@ -42,5 +43,14 @@ export function validate(q: Question): string | null {
   }
   if (q.type === "judge" && !allowMissingDraftAnswer && q.answer !== "对" && q.answer !== "错") return "判断题答案必须为 对/错";
   if (q.type === "fill" && !allowMissingDraftAnswer && !q.answer) return "填空题答案为空";
+
+  // 统一接入 QuestionQualityGate L1 硬拦截（盲图指代/禁用选项/AI 自相矛盾/占位废题干）
+  const gate = evaluateQuestionQuality(q, {
+    allowDraftMissingAnswer: true,
+    minStemChars: 1,
+  });
+  if (gate.blocks.length > 0) {
+    return gate.blocks[0].message;
+  }
   return null;
 }

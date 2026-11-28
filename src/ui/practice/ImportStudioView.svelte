@@ -591,7 +591,7 @@
         </div>
         <div class="lv-row" style="flex-wrap:wrap;gap:8px;align-items:center">
           <button type="button" class="lv-btn" disabled={importBusy || paperOcrBusy} onclick={() => { if (importFileInput) importFileInput.click(); else onPickExcel(); }}><Icon name="folder" size={15} /> {t("import.pickExcel")}</button>
-          <input type="file" bind:this={importFileInput} accept=".xlsx,.xls,.csv,.tsv,.txt,.gift,.docx,.md,.json,.qcard,.lvcards,.pdf" hidden onchange={onExcelFile} disabled={importBusy || paperOcrBusy} />
+          <input type="file" bind:this={importFileInput} accept=".xlsx,.xls,.csv,.tsv,.txt,.gift,.docx,.md,.json,.qcard,.lvcards,.pdf,.zip" hidden onchange={onExcelFile} disabled={importBusy || paperOcrBusy} />
           <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => paperOcrModalOpen = !paperOcrModalOpen} title="上传 PDF 试卷或整张纸质试卷照片，一键整卷切题并反向缝合参考答案">
             <Icon name="camera" size={13} /> 📄 PDF / 纸质试卷导入
           </button>

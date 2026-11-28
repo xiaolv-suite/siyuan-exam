@@ -338,7 +338,13 @@ export function inferAnswerSpec(
       .map((x) => x.trim())
       .filter(Boolean);
     if (segs.length >= 2) {
-      return { v: 1, kind: "multiBlank", blanks: segs.map((x) => ({ answers: [x] })) };
+      return {
+        v: 1,
+        kind: "multiBlank",
+        blanks: segs.map((x) => ({
+          answers: x.includes("|") ? x.split("|").map((a) => a.trim()).filter(Boolean) : [x],
+        })),
+      };
     }
   }
   const m = text.match(/^([-+]?[\d.,]+)\s*(\S+)?$/);

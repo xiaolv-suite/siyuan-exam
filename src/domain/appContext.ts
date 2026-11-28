@@ -43,7 +43,7 @@ export interface AppHost {
   listBanks(): BankInfo[];
   ensureDoc(bankId: string, hpath: string, markdown?: string): Promise<string>;
   upsertDocWithMd(bankId: string, hpath: string, markdown: string): Promise<string>;
-  listQuestions(bankId: string): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]>;
+  listQuestions(bankId: string, options?: { bypassCache?: boolean }): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]>;
   derived(options?: { eliminateStreak?: number; reopenAt?: ReadonlyMap<string, number> }): ReplayResult;
   invalidate(): void;
   syncQuestionStudyStateToBlock(qid: string, explicitBlockId?: string): Promise<void>;

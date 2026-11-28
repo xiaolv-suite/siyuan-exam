@@ -13,7 +13,10 @@
 import type { Question, QuestionType } from "@/core/types";
 import { questionHash } from "@/core/answer";
 import { newQuestionId } from "@/core/ids";
-import { lintQuestion, autoFixQuestion, hasBlankPlaceholder, isBoldSectionHeadingLine } from "@/core/questionLinter";
+import { autoHealExamText, lintQuestion, autoFixQuestion, hasBlankPlaceholder, isBoldSectionHeadingLine } from "@/core/questionLinter";
+import { evaluateQuestionQuality } from "@/core/questionQualityGate";
+
+export { autoHealExamText };
 
 export interface SegmentedExamResult {
   questions: Question[];
@@ -25,19 +28,6 @@ export interface SegmentOptions {
   source?: string;
   defaultBankName?: string;
   defaultKp?: string;
-}
-
-/**
- * OCR 与试卷文本自愈清洗（容错全角字符与常见OCR误识别）
- */
-export function autoHealExamText(raw: string): string {
-  if (!raw) return "";
-  let s = raw;
-  // 1. 题号全角句点与顿号统一归一为半角点
-  s = s.replace(/^([0-9]+)[．、]/gm, "$1. ");
-  // 2. OCR 常见数字首位误判为英文字母 l 或 I 的容错（行首 l. 或 I. 纠偏为 1.）
-  s = s.replace(/^[lI][.、]\s*/gm, "1. ");
-  return s;
 }
 
 /**
@@ -530,11 +520,17 @@ export function segmentExamPaper(
       hash: questionHash(cleanStem, d.options),
     };
 
-    // 运行试题质检与自愈修正
+    // 运行试题质检门禁与自愈修正
     const { question: fixedQ } = autoFixQuestion(q);
     const lintReport = lintQuestion(fixedQ);
-    fixedQ.confidence = Math.round(lintReport.score) / 100;
-    fixedQ.lintIssues = lintReport.issues.map((i) => i.message);
+    const gate = evaluateQuestionQuality(fixedQ, { allowDraftMissingAnswer: fixedQ.status === "draft" });
+    fixedQ.confidence = Math.round(Math.min(lintReport.score, gate.score)) / 100;
+    const mergedIssues = new Set<string>([
+      ...gate.blocks.map((b) => b.message),
+      ...gate.warnings.map((w) => w.message),
+      ...lintReport.issues.filter((i) => i.severity !== "info").map((i) => i.message),
+    ]);
+    fixedQ.lintIssues = [...mergedIssues];
 
     finalQuestions.push(fixedQ);
   }

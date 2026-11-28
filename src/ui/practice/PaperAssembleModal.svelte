@@ -25,7 +25,7 @@
     type ColumnLayout,
     type SecretLevel,
   } from "@/core/printPro";
-  import { openOrDownloadHtml, type MessageReporter } from "./services/printPaperService";
+  import { openOrDownloadHtml, loadPrintLayoutPrefs, savePrintLayoutPrefs, type MessageReporter } from "./services/printPaperService";
   import { localDateKeyOf } from "@/core/checkinBridge";
 
   type PaperFormat = "exam" | "card" | "lecture" | "homework" | "answer" | "interactive";
@@ -59,12 +59,13 @@
   let mainTitle = $state("");
   let subtitle = $state("");
   let paperNo = $state("");
-  let columns = $state<ColumnLayout>("single");
-  let paperSize = $state<PaperSize>("A4");
-  let fontSizeMode = $state<"standard" | "compact" | "large">("standard");
+  const initialPrefs = loadPrintLayoutPrefs();
+  let columns = $state<ColumnLayout>(initialPrefs.columns);
+  let paperSize = $state<PaperSize>(initialPrefs.paperSize);
+  let fontSizeMode = $state<"standard" | "compact" | "large">(initialPrefs.fontSizeMode);
 
   let autoGroupSections = $state(true);
-  let showSealLine = $state(true);
+  let showSealLine = $state(initialPrefs.showSealLine);
   let showStudentInfoBar = $state(false);
   let showScoreGrid = $state(true);
   let showPerQuestionScoreBox = $state(true);
@@ -163,6 +164,17 @@
       surfaceCleanup = null;
       focusTrap?.release();
       focusTrap = null;
+    }
+  });
+
+  $effect(() => {
+    if (open) {
+      savePrintLayoutPrefs({
+        columns,
+        paperSize,
+        fontSizeMode,
+        showSealLine,
+      });
     }
   });
 
@@ -453,7 +465,7 @@ ${extractedStyle}
       a.download = `${mainTitle || "试卷"}.doc`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 0);
-      showMessage("已成功导出 Word 兼容排版文档 (.doc) ✓", 2800, "info");
+      showMessage("已导出兼容 Word 版 (.doc)；含复杂公式时建议用「直接打印 → 另存为 PDF」保真度 100% ✓", 4200, "info");
     } catch (e) {
       showMessage(`导出 Word 失败：${String(e instanceof Error ? e.message : e)}`, 3000, "error");
     }

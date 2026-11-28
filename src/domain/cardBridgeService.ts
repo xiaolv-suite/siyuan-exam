@@ -22,14 +22,78 @@ import { filterEligibleQuestions } from "../core/dispute";
 import { seededPickN } from "../core/random";
 import { pickRandom } from "../core/session";
 import { PENDING_RATING_KEY } from "../constants";
+import { createCardSafely, getBridgeSafely } from "../libs/ecosystem-bridge-kit";
 
 export class CardBridgeService {
   private deckNameCache = new Map<string, { id: string; ts: number }>();
   private dueCardsCache = new Map<string, { due: Set<string>; ts: number }>();
   private static readonly MAX_RENDER_CACHE = 1000;
   private renderCache = new Map<string, string>();
+  private readonly cardBlockQidMap = new Map<string, string>();
+  private readonly qidCardBlockMap = new Map<string, string>();
 
   constructor(private app: AppHost) {}
+
+  registerCardBlockMapping(qid: string, cardBlockId: string): void {
+    if (!qid || !cardBlockId) return;
+    this.cardBlockQidMap.set(cardBlockId, qid);
+    this.qidCardBlockMap.set(qid, cardBlockId);
+  }
+
+  async resolveQidForCardBlock(blockId: string): Promise<string | null> {
+    const cleanId = String(blockId ?? "").trim();
+    if (!cleanId) return null;
+    const direct = this.cardBlockQidMap.get(cleanId);
+    if (direct) return direct;
+
+    // 反向查题库自身块 ID 缓存（O(N) 内存查找，不扫描 SQL）
+    for (const [qid, qBlockId] of this.app.questionBlockMap.entries()) {
+      if (qBlockId === cleanId) {
+        this.registerCardBlockMapping(qid, cleanId);
+        return qid;
+      }
+    }
+
+    // 单块轻量属性查询（仅查 1 行，替代全库 listQuestions）
+    if (this.app.kernelOnline && typeof this.app.bridge.sql === "function") {
+      try {
+        const escaped = cleanId.replace(/'/g, "''");
+        const rows = await this.app.bridge.sql<{ ial?: string }>(
+          `SELECT ial FROM blocks WHERE id='${escaped}' LIMIT 1`,
+        );
+        const ial = String(rows?.[0]?.ial ?? "");
+        const m = ial.match(/custom-exam-(?:card-q)?id="([^"]+)"/);
+        if (m?.[1]) {
+          this.registerCardBlockMapping(m[1], cleanId);
+          return m[1];
+        }
+      } catch {
+        /* 忽略 SQL 探测异常 */
+      }
+    }
+    return null;
+  }
+
+  private async findExistingCardBlockId(qid: string): Promise<string | null> {
+    const cached = this.qidCardBlockMap.get(qid);
+    if (cached) return cached;
+    if (this.app.kernelOnline && typeof this.app.bridge.sql === "function") {
+      try {
+        const safeQid = qid.replace(/'/g, "''").replace(/\\/g, "\\\\");
+        const rows = await this.app.bridge.sql<{ id?: string }>(
+          `SELECT id FROM blocks WHERE ial LIKE '%custom-exam-card-qid="${safeQid}"%' LIMIT 1`,
+        );
+        const id = String(rows?.[0]?.id ?? "").trim();
+        if (id) {
+          this.registerCardBlockMapping(qid, id);
+          return id;
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+    return null;
+  }
 
   async ensureDeck(bankName: string): Promise<string> {
     const full = deckNameForBank(bankName);
@@ -52,6 +116,58 @@ export class CardBridgeService {
     questions: (Question & { blockId?: string })[],
   ): Promise<number> {
     if (!questions.length) return 0;
+    const deckName = deckNameForBank(bankName);
+
+    // 1. 幂等过滤：按 qid 检查是否已推过闪卡（先查内存缓存与单行 SQL，避免重复建块）
+    const pendingQuestions: (Question & { blockId?: string })[] = [];
+    let reusedCount = 0;
+    for (const q of questions) {
+      const existingId = await this.findExistingCardBlockId(q.id);
+      if (existingId) {
+        reusedCount++;
+        continue;
+      }
+      pendingQuestions.push(q);
+    }
+    if (pendingQuestions.length === 0) {
+      return reusedCount;
+    }
+
+    // 2. 优先走小驴闪卡官方网关 window.xiaolvCards.createCard（幂等键 + 原生 V2 兼容）
+    const cardsBridge = getBridgeSafely("cards");
+    if (cardsBridge && typeof (cardsBridge as { createCard?: unknown }).createCard === "function") {
+      let gatewayCount = 0;
+      for (const q of pendingQuestions) {
+        const optsText = q.options?.length
+          ? "\n" + q.options.map((o, idx) => `${String.fromCharCode(65 + idx)}. ${o}`).join("\n")
+          : "";
+        const backText = [q.answer, q.analysis].filter(Boolean).join("\n\n");
+        const res = await createCardSafely({
+          requestId: `exam-wrong:${q.id}`,
+          sourceBlockId: q.blockId,
+          deckName,
+          front: `${q.stem}${optsText}`.trim(),
+          back: backText || "参考解析见题库",
+          tags: q.kp ? [q.kp] : [bankName],
+          sourceDocId: q.rootId,
+        });
+        if (res.ok) {
+          gatewayCount++;
+          const blockID = res.createdBlockID || q.blockId;
+          if (blockID) {
+            this.registerCardBlockMapping(q.id, blockID);
+            if (this.app.kernelOnline && typeof this.app.bridge.setExamAttrs === "function") {
+              await this.app.bridge.setExamAttrs(blockID, { "custom-exam-card-qid": q.id }).catch(() => undefined);
+            }
+          }
+        }
+      }
+      if (gatewayCount > 0) {
+        return reusedCount + gatewayCount;
+      }
+    }
+
+    // 3. 兜底：无小驴闪卡运行时走经典 Riff 卡包写入（同样绑定 custom-exam-card-qid 幂等）
     const deckId = await this.ensureDeck(bankName);
 
     if (this.app.kernelOnline && bankId) {
@@ -78,12 +194,16 @@ export class CardBridgeService {
       }
 
       if (docId) {
-        const markdown = questions.map((q) => questionToFlashCardMarkdown(q)).join("\n\n");
+        const markdown = pendingQuestions.map((q) => questionToFlashCardMarkdown(q)).join("\n\n");
         try {
           const newBlockIds = await this.app.bridge.appendBlock(docId, markdown);
           if (newBlockIds.length) {
             await this.app.bridge.addRiffCards(deckId, newBlockIds);
-            return questions.length;
+            newBlockIds.forEach((blkId, idx) => {
+              const q = pendingQuestions[idx];
+              if (q && blkId) this.registerCardBlockMapping(q.id, blkId);
+            });
+            return reusedCount + pendingQuestions.length;
           }
         } catch (e) {
           pushDiagError({ source: "小驴考试", message: `追加闪卡块失败，回退原块转卡：${e instanceof Error ? e.message : String(e)}` });
@@ -91,10 +211,13 @@ export class CardBridgeService {
       }
     }
 
-    const blockIds = questions.map((q) => q.blockId).filter((s): s is string => !!s);
-    if (!blockIds.length) return 0;
+    const blockIds = pendingQuestions.map((q) => q.blockId).filter((s): s is string => !!s);
+    if (!blockIds.length) return reusedCount;
     await this.app.bridge.addRiffCards(deckId, blockIds);
-    return blockIds.length;
+    pendingQuestions.forEach((q) => {
+      if (q.blockId) this.registerCardBlockMapping(q.id, q.blockId);
+    });
+    return reusedCount + blockIds.length;
   }
 
   async createFlashCards(

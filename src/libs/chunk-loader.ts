@@ -4,11 +4,13 @@
  */
 const BASE = "/plugins/siyuan-exam";
 
-export type ChunkName = "sheetjs" | "pdfjs";
+export type ChunkName = "sheetjs" | "pdfjs" | "practice" | "mock" | "report";
+const UI_CSS_CHUNKS = new Set<ChunkName>(["practice", "mock", "report"]);
 
 declare global {
   interface Window {
     __lvChunks?: Record<string, any>;
+    __lvSiyuan?: unknown;
   }
 }
 
@@ -18,10 +20,33 @@ export function invalidateChunk(name: ChunkName): void {
   delete pending[name];
   if (typeof document !== "undefined" && typeof document.getElementById === "function") {
     document.getElementById(`lv-chunk-js-${name}`)?.remove();
+    document.getElementById(`lv-chunk-css-${name}`)?.remove();
   }
   if (typeof window !== "undefined" && window.__lvChunks) {
     delete window.__lvChunks[name];
   }
+}
+
+function injectCss(name: ChunkName, version: string): void {
+  if (!UI_CSS_CHUNKS.has(name)) return;
+  if (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head) {
+    return;
+  }
+  const id = `lv-chunk-css-${name}`;
+  const href = `${BASE}/chunks/${name}.css?v=${version}`;
+  const existing = document.getElementById(id) as HTMLLinkElement | null;
+  if (existing) {
+    const currentHref = existing.getAttribute("href");
+    if (!currentHref || new URL(currentHref, document.baseURI).href === new URL(href, document.baseURI).href) {
+      return;
+    }
+    existing.remove();
+  }
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = href;
+  document.head.appendChild(link);
 }
 
 function injectScript(name: ChunkName, version: string): Promise<void> {
@@ -65,6 +90,24 @@ function injectScript(name: ChunkName, version: string): Promise<void> {
   });
 }
 
+export type SheetJsMediaHelper = typeof import("../chunks/sheetjs")["mediaHelpers"];
+
+export async function loadSheetJsMedia(): Promise<SheetJsMediaHelper> {
+  if (typeof window !== "undefined" && window.__lvChunks?.["sheetjsMedia"]) {
+    return window.__lvChunks["sheetjsMedia"] as SheetJsMediaHelper;
+  }
+  if (process.env.NODE_ENV === "test") {
+    const mod = await import("../chunks/zipMediaHelper");
+    return mod as unknown as SheetJsMediaHelper;
+  }
+  await loadChunk("sheetjs");
+  const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;
+  if (!reg?.["sheetjsMedia"]) {
+    throw new Error("lv chunk missing export: sheetjsMedia");
+  }
+  return reg["sheetjsMedia"] as SheetJsMediaHelper;
+}
+
 /**
  * 动态加载独立 IIFE chunk
  */
@@ -86,8 +129,9 @@ export async function loadChunk<T = any>(name: ChunkName): Promise<T> {
     throw new Error(`unsupported chunk in headless environment: ${name}`);
   }
   return (pending[name] ??= (async () => {
-    const version = "0.15.9";
+    const version = typeof __LV_VERSION__ !== "undefined" ? __LV_VERSION__ : "0.15.9";
     await injectScript(name, version);
+    injectCss(name, version);
     const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;
     const mod = reg?.[name];
     if (!mod) {
@@ -100,3 +144,5 @@ export async function loadChunk<T = any>(name: ChunkName): Promise<T> {
     throw e;
   }));
 }
+
+declare const __LV_VERSION__: string;

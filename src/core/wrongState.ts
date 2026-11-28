@@ -288,3 +288,114 @@ export function selectWeightedMistakesForPractice(
 
   return result;
 }
+
+export type EbbinghausBucketId = "due_now" | "1d_3d" | "4d_7d" | "7d_plus";
+
+export interface WrongEbbinghausSchedule {
+  item: WrongItem;
+  lastPracticedAt: number;
+  intervalDays: number;
+  nextDueAt: number;
+  isDue: boolean;
+  overdueDays: number;
+  daysUntilDue: number;
+  bucketId: EbbinghausBucketId;
+}
+
+export interface WrongEbbinghausBucket {
+  id: EbbinghausBucketId;
+  title: string;
+  subtitle: string;
+  tone: "red" | "amber" | "accent" | "data";
+  items: WrongEbbinghausSchedule[];
+}
+
+/**
+ * 计算错题的真实艾宾浩斯巩固排期：
+ * - streakCorrect === 0：基础间隔 1 天（顽疾 wrongCount >= 3 提前至 0.5 天）
+ * - streakCorrect === 1：已独立答对 1 次，强化间隔 3 天
+ * - streakCorrect >= 2：长效固化间隔 7 天+
+ * 结合上次真实练习时间（lastAttemptAt || lastWrongAt）计算 nextDueAt 与今日到期状态。
+ */
+export function computeWrongEbbinghausSchedule(
+  item: WrongItem,
+  lastAttemptAtMap?: ReadonlyMap<string, number>,
+  now: number = Date.now(),
+): WrongEbbinghausSchedule {
+  const lastPracticedAt = Math.max(
+    item.lastWrongAt || 0,
+    lastAttemptAtMap?.get(item.qid) || 0,
+  ) || now;
+  const streak = Math.max(0, item.streakCorrect || 0);
+  const wrongCount = Math.max(1, item.wrongCount || 1);
+
+  let intervalDays: number;
+  if (streak === 0) {
+    intervalDays = wrongCount >= 3 ? 0.5 : 1;
+  } else if (streak === 1) {
+    intervalDays = 3;
+  } else {
+    intervalDays = 7;
+  }
+
+  const nextDueAt = lastPracticedAt + intervalDays * 86_400_000;
+  const diffDays = (nextDueAt - now) / 86_400_000;
+  const isDue = now >= nextDueAt || (streak === 0 && now - lastPracticedAt >= 12 * 3600_000 && wrongCount >= 2);
+  const overdueDays = Math.max(0, -diffDays);
+  const daysUntilDue = Math.max(0, diffDays);
+
+  let bucketId: EbbinghausBucketId;
+  if (isDue) {
+    bucketId = "due_now";
+  } else if (daysUntilDue <= 3) {
+    bucketId = "1d_3d";
+  } else if (daysUntilDue <= 7) {
+    bucketId = "4d_7d";
+  } else {
+    bucketId = "7d_plus";
+  }
+
+  return {
+    item,
+    lastPracticedAt,
+    intervalDays,
+    nextDueAt,
+    isDue,
+    overdueDays: Math.round(overdueDays * 10) / 10,
+    daysUntilDue: Math.round(daysUntilDue * 10) / 10,
+    bucketId,
+  };
+}
+
+/**
+ * 将错题列表按真实艾宾浩斯遗忘到期时间分入 4 个调度桶（严格按到期紧迫度排序）
+ */
+export function bucketWrongbookByEbbinghaus(
+  items: readonly WrongItem[],
+  lastAttemptAtMap?: ReadonlyMap<string, number>,
+  now: number = Date.now(),
+): WrongEbbinghausBucket[] {
+  const buckets: Record<EbbinghausBucketId, WrongEbbinghausSchedule[]> = {
+    due_now: [],
+    "1d_3d": [],
+    "4d_7d": [],
+    "7d_plus": [],
+  };
+
+  for (const w of items) {
+    const sched = computeWrongEbbinghausSchedule(w, lastAttemptAtMap, now);
+    buckets[sched.bucketId].push(sched);
+  }
+
+  buckets.due_now.sort((a, b) => b.overdueDays - a.overdueDays || (a.item.streakCorrect - b.item.streakCorrect) || b.item.wrongCount - a.item.wrongCount);
+  buckets["1d_3d"].sort((a, b) => a.daysUntilDue - b.daysUntilDue || b.item.wrongCount - a.item.wrongCount);
+  buckets["4d_7d"].sort((a, b) => a.daysUntilDue - b.daysUntilDue || b.item.wrongCount - a.item.wrongCount);
+  buckets["7d_plus"].sort((a, b) => a.daysUntilDue - b.daysUntilDue);
+
+  return [
+    { id: "due_now", title: "今日急需抢救 (已到期)", subtitle: "遗忘临界点已到，优先巩固或盲练", tone: "red", items: buckets.due_now },
+    { id: "1d_3d", title: "近期临界 (1-3天到期)", subtitle: "临近艾宾浩斯 1-3 天复盘窗口", tone: "amber", items: buckets["1d_3d"] },
+    { id: "4d_7d", title: "中期巩固 (4-7天到期)", subtitle: "连续答对晋升后进入中期巩固", tone: "accent", items: buckets["4d_7d"] },
+    { id: "7d_plus", title: "长效抗遗忘 (>7天)", subtitle: "记忆稳定度较高，到期自动回流", tone: "data", items: buckets["7d_plus"] },
+  ];
+}
