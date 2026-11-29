@@ -294,9 +294,47 @@ export async function runWithVerifiedBrowserContext(opts, fn) {
   }
 }
 
+
+function createExternalSandboxRun({ shared, workspacePath, runId, port }) {
+    if (!workspacePath || !path.isAbsolute(workspacePath) || !fs.existsSync(workspacePath)) {
+        throw new Error("[SANDBOX-INJECTION-FAIL-CLOSED] External workspace must be an existing absolute directory");
+    }
+    const canonical = fs.realpathSync(workspacePath);
+    if (canonical.toLowerCase() !== path.resolve(workspacePath).toLowerCase()) {
+        throw new Error("[SANDBOX-INJECTION-FAIL-CLOSED] External workspace resolves through a reparse point");
+    }
+    const markerPath = path.join(canonical, ".xiaolv-sandbox.json");
+    if (!fs.existsSync(markerPath) || fs.lstatSync(markerPath).isSymbolicLink()) {
+        throw new Error("[SANDBOX-INJECTION-FAIL-CLOSED] Missing shared sandbox marker");
+    }
+    const marker = JSON.parse(fs.readFileSync(markerPath, "utf8"));
+    if (marker.marker !== "xiaolv-wave0-sandbox" || marker.runId !== runId || Number(marker.port) !== Number(port) ||
+        String(marker.canonicalRealpath).toLowerCase() !== canonical.toLowerCase()) {
+        throw new Error("[SANDBOX-INJECTION-FAIL-CLOSED] Shared sandbox marker mismatch");
+    }
+    shared.assertValidPort(Number(port));
+    const homeDir = path.join(canonical, ".xiaolv-e2e-home");
+    const tmpDir = path.join(canonical, ".xiaolv-e2e-tmp");
+    const browserProfileDir = path.join(canonical, ".xiaolv-e2e-browser-profile");
+    for (const dir of [homeDir, tmpDir, browserProfileDir]) fs.mkdirSync(dir, { recursive: true });
+    return {
+        runId,
+        port: Number(port),
+        runDir: canonical,
+        canonicalRealpath: canonical,
+        wsDir: canonical,
+        homeDir,
+        tmpDir,
+        browserProfileDir,
+        baseURL: `http://127.0.0.1:${port}`,
+        external: true,
+    };
+}
+
 export async function runInVerifiedHermeticSandbox(
   {
     port,
+    workspacePath = "",
     runId = `lvexam-${Date.now()}-${process.pid}`,
     runsRoot,
     extraArgs = ["--mode", "prod"],
@@ -314,11 +352,13 @@ export async function runInVerifiedHermeticSandbox(
   shared.assertValidPort(chosenPort);
 
   const hostBefore = shared.captureHostConfigHashes();
-  const run = shared.createSandboxRun({
-    ...(runsRoot ? { runsRoot } : {}),
-    runId,
-    port: chosenPort,
-  });
+  const run = workspacePath
+    ? createExternalSandboxRun({ shared, workspacePath, runId, port: chosenPort })
+    : shared.createSandboxRun({
+      ...(runsRoot ? { runsRoot } : {}),
+      runId,
+      port: chosenPort,
+    });
 
   let spawned = null;
   let kernel = null;
@@ -579,7 +619,12 @@ export async function runInVerifiedHermeticSandbox(
     // 否则严格保留沙箱目录与 .xiaolv-sandbox.json 供 doctor 安全排查恢复！
     if (browsersCleared && kernelCleared) {
       try {
-        dirDeleted = shared.safeDeleteSandboxRun(run);
+        if (run.external) {
+            // The shared orchestrator owns this directory and performs the final marker-verified delete.
+            dirDeleted = true;
+        } else {
+            dirDeleted = shared.safeDeleteSandboxRun(run);
+        }
       } catch (e) {
         dirDeleted = false;
         cleanupErrors.push(e);
