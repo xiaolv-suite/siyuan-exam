@@ -24,6 +24,7 @@
   "disabledInPublish": true,
   "publish": {
     "resources": [
+      "widget.html",
       "chunks/sheetjs.js",
       "chunks/pdfjs.js",
       "chunks/practice.js",
@@ -31,7 +32,13 @@
       "chunks/mock.js",
       "chunks/mock.css",
       "chunks/report.js",
-      "chunks/report.css"
+      "chunks/report.css",
+      "lv-kit-ai-hub.js",
+      "lv-kit-ba-store.js",
+      "lv-kit-compass.js",
+      "lv-kit-reconcile.js",
+      "lv-kit-vault.js",
+      "lv-sponsor-card.png"
     ]
   },
   "displayName": {

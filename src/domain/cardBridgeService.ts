@@ -157,7 +157,7 @@ export class CardBridgeService {
           if (blockID) {
             this.registerCardBlockMapping(q.id, blockID);
             if (this.app.kernelOnline && typeof this.app.bridge.setExamAttrs === "function") {
-              await this.app.bridge.setExamAttrs(blockID, { "custom-exam-card-qid": q.id }).catch(() => undefined);
+              await this.app.bridge.setExamAttrs(blockID, { "exam-card-qid": q.id }).catch(() => undefined);
             }
           }
         }
@@ -199,10 +199,17 @@ export class CardBridgeService {
           const newBlockIds = await this.app.bridge.appendBlock(docId, markdown);
           if (newBlockIds.length) {
             await this.app.bridge.addRiffCards(deckId, newBlockIds);
-            newBlockIds.forEach((blkId, idx) => {
-              const q = pendingQuestions[idx];
-              if (q && blkId) this.registerCardBlockMapping(q.id, blkId);
-            });
+            await Promise.all(
+              newBlockIds.map(async (blkId, idx) => {
+                const q = pendingQuestions[idx];
+                if (q && blkId) {
+                  this.registerCardBlockMapping(q.id, blkId);
+                  if (typeof this.app.bridge.setExamAttrs === "function") {
+                    await this.app.bridge.setExamAttrs(blkId, { "exam-card-qid": q.id }).catch(() => undefined);
+                  }
+                }
+              }),
+            );
             return reusedCount + pendingQuestions.length;
           }
         } catch (e) {
@@ -214,9 +221,16 @@ export class CardBridgeService {
     const blockIds = pendingQuestions.map((q) => q.blockId).filter((s): s is string => !!s);
     if (!blockIds.length) return reusedCount;
     await this.app.bridge.addRiffCards(deckId, blockIds);
-    pendingQuestions.forEach((q) => {
-      if (q.blockId) this.registerCardBlockMapping(q.id, q.blockId);
-    });
+    await Promise.all(
+      pendingQuestions.map(async (q) => {
+        if (q.blockId) {
+          this.registerCardBlockMapping(q.id, q.blockId);
+          if (this.app.kernelOnline && typeof this.app.bridge.setExamAttrs === "function") {
+            await this.app.bridge.setExamAttrs(q.blockId, { "exam-card-qid": q.id }).catch(() => undefined);
+          }
+        }
+      }),
+    );
     return reusedCount + blockIds.length;
   }
 

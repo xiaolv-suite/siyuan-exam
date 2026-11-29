@@ -1899,6 +1899,19 @@ import { confirmDialogSync } from "@/libs/dialog";
           if (!tabRoot?.isConnected) return;
           applyQuizDraft(env.payload as any);
         }),
+        onExamEvent("quiz-draft-queued", () => {
+          if (!tabRoot?.isConnected) return;
+          const pool = Array.isArray((plugin as any)?.pendingExternalQuizPool)
+            ? (plugin as any).pendingExternalQuizPool
+            : [];
+          if (view === "manual" && !mStem.trim() && pool.length > 0) {
+            const nextDraft = pool.shift();
+            if (nextDraft) {
+              void app?.saveAux?.("external/quiz-draft-pool", pool).catch(() => undefined);
+              applyQuizDraft(nextDraft);
+            }
+          }
+        }),
         onExamEvent("open-question", onOpenQ),
         onExamEvent("open-practice-questions", onOpenPracticeQuestions),
         onExamEvent("open-in-browse", onBrowseQ),
@@ -1979,6 +1992,18 @@ import { confirmDialogSync } from "@/libs/dialog";
           loading = false;
         }
         switchView(initialView as View);
+        if (initialView === "manual" && !mStem.trim()) {
+          const pool = Array.isArray((plugin as any)?.pendingExternalQuizPool)
+            ? (plugin as any).pendingExternalQuizPool
+            : [];
+          if (pool.length > 0) {
+            const nextDraft = pool.shift();
+            if (nextDraft) {
+              void app?.saveAux?.("external/quiz-draft-pool", pool).catch(() => undefined);
+              applyQuizDraft(nextDraft);
+            }
+          }
+        }
         if (initialView === "materials" && app) loadMaterials();
         if (typeof pendingView?.search === "string") {
           clearBrowseFilters();

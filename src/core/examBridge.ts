@@ -32,6 +32,19 @@ export interface ExtractToQuizOptions {
   sourceTitle?: string;
   type?: "cloze" | "single" | "qa";
   bankId?: string;
+  silent?: boolean;
+  draftOnly?: boolean;
+  mode?: "draft" | "interactive" | string;
+  openPractice?: boolean;
+}
+
+export function isSilentQuizDraftOptions(options: Pick<ExtractToQuizOptions, "silent" | "draftOnly" | "mode" | "openPractice">): boolean {
+  return Boolean(
+    options.silent === true ||
+    options.draftOnly === true ||
+    options.mode === "draft" ||
+    options.openPractice === false,
+  );
 }
 
 /**
@@ -217,22 +230,34 @@ export function buildLvExamBridge(host: ExamBridgeHost): LvExamBridgeApi {
       return Promise.resolve(true);
     },
     hasCapability(name: string) {
-      return (capabilities as readonly string[]).includes(name);
+      return (capabilities as readonly string[]).includes(name) || name === "quickGenerateQuestion";
     },
     async extractToQuiz(options: ExtractToQuizOptions) {
       if (!options?.text?.trim()) return false;
-      host.openPractice();
+      const silent = isSilentQuizDraftOptions(options);
+      if (!silent) {
+        host.openPractice();
+      }
       if (typeof host.extractToQuiz === "function") {
         await host.extractToQuiz(options);
       }
       try {
-        emitExamEvent("open-creator", {
-          text: options.text.trim(),
-          sourceBlockId: options.sourceBlockId,
-          sourceTitle: options.sourceTitle,
-          type: options.type || "qa",
-          bankId: options.bankId,
-        });
+        if (silent) {
+          emitExamEvent("quiz-draft-queued", {
+            sourceBlockId: options.sourceBlockId,
+            sourceTitle: options.sourceTitle,
+            type: options.type || "qa",
+            bankId: options.bankId,
+          });
+        } else {
+          emitExamEvent("open-creator", {
+            text: options.text.trim(),
+            sourceBlockId: options.sourceBlockId,
+            sourceTitle: options.sourceTitle,
+            type: options.type || "qa",
+            bankId: options.bankId,
+          });
+        }
       } catch {
         // 忽略异常保证调用安全
       }
@@ -245,6 +270,10 @@ export function buildLvExamBridge(host: ExamBridgeHost): LvExamBridgeApi {
         sourceTitle: options?.title || options?.sourceTitle,
         type: options?.type || "qa",
         bankId: options?.bankId,
+        silent: options?.silent,
+        draftOnly: options?.draftOnly,
+        mode: options?.mode,
+        openPractice: options?.openPractice,
       };
       return this.extractToQuiz(opts);
     },

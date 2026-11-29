@@ -345,8 +345,47 @@ export interface IHostBridge {
 
 export class KernelApiClient implements IHostBridge {
   private readonly pendingReads = new Map<string, { signature: string; controller: AbortController; promise: Promise<{ code: number; msg: string; data: unknown }> }>();
+  private v2EndpointMissing404 = false;
+  private v2StateCache: "Legacy" | "Preparing" | "Active" | "LegacyDiverged" | "Unknown" | null = null;
+  private readonly v2CardRevisionByCardId = new Map<string, string>();
 
   constructor(private readonly t: KernelTransport) {}
+
+  private makeV2OpId(): string {
+    try {
+      if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+      }
+    } catch { /* fallback */ }
+    return `lv-exam-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  private isV2NotFoundError(err: unknown): boolean {
+    if (!err || typeof err !== "object") return false;
+    const ke = err as { category?: string; code?: number; message?: string };
+    return ke.category === "not-found" || ke.code === 404 || /\b404\b|not found/i.test(String(ke.message ?? ""));
+  }
+
+  async detectFlashcardV2State(force = false): Promise<"Legacy" | "Preparing" | "Active" | "LegacyDiverged" | "Unknown" | null> {
+    if (!force && this.v2EndpointMissing404) return null;
+    if (!force && this.v2StateCache !== null) return this.v2StateCache;
+    try {
+      const r = await this.readPost("/api/flashcard/getMigrationStatus", {}, { retries: 0, timeoutMs: 3000 });
+      this.v2EndpointMissing404 = false;
+      const state = String((r.data as { state?: unknown } | null)?.state ?? "");
+      if (state === "Legacy" || state === "Preparing" || state === "Active" || state === "LegacyDiverged") {
+        this.v2StateCache = state;
+      } else {
+        this.v2StateCache = "Unknown";
+      }
+      return this.v2StateCache;
+    } catch (err) {
+      if (this.isV2NotFoundError(err)) {
+        this.v2EndpointMissing404 = true;
+      }
+      return null;
+    }
+  }
 
   /** All reads go through one request policy: identical in-flight reads coalesce,
    * and callers can assign a resource key so newer parameters supersede older work. */
@@ -827,10 +866,15 @@ export class KernelApiClient implements IHostBridge {
     await this.writePost("/api/attr/setBlockAttrs", { id: blockId, attrs: { "custom-exam-fav": on ? "1" : "" } });
   }
 
-  /** 批量编辑写属性（43-06）：exam-* 裸名 → custom-exam-* 全名；空值写 ""（内核语义=清除） */
+  /** 批量编辑写属性（43-06）：exam-* 裸名 → custom-exam-* 全名；已带 custom-exam- 前缀时避免重复叠加；空值写 ""（内核语义=清除） */
   async setExamAttrs(blockId: string, attrs: Record<string, string>): Promise<void> {
     const full: Record<string, string> = {};
-    for (const [k, v] of Object.entries(attrs)) full[`custom-${k.startsWith("exam-") ? k : `exam-${k}`}`] = v;
+    for (const [k, v] of Object.entries(attrs)) {
+      const normalized = k.startsWith("custom-exam-")
+        ? k
+        : `custom-${k.startsWith("exam-") ? k : `exam-${k}`}`;
+      full[normalized] = v;
+    }
     await this.writePost("/api/attr/setBlockAttrs", { id: blockId, attrs: full });
   }
 
@@ -850,37 +894,181 @@ export class KernelApiClient implements IHostBridge {
   }
 
   async getDueCards(deckId: string): Promise<unknown[]> {
-    // 3.8.5 实测：data 为 { cards: [...], unreviewedCount } 包裹对象
-    const r = await this.readPost("/api/riff/getRiffDueCards", { deckID: deckId, reviewedCards: [] }, { requestKey: `riff-due:${deckId}` });
-    const cards = (r.data as { cards?: unknown[] } | null)?.cards;
-    return Array.isArray(cards) ? cards : [];
+    if (this.v2StateCache === "Active") {
+      return this.getV2DueCards(deckId);
+    }
+    try {
+      // 3.8.5 实测：data 为 { cards: [...], unreviewedCount } 包裹对象
+      const r = await this.readPost("/api/riff/getRiffDueCards", { deckID: deckId, reviewedCards: [] }, { requestKey: `riff-due:${deckId}` });
+      const cards = (r.data as { cards?: unknown[] } | null)?.cards;
+      return Array.isArray(cards) ? cards : [];
+    } catch (err) {
+      if ((await this.detectFlashcardV2State()) === "Active") {
+        return this.getV2DueCards(deckId);
+      }
+      throw err;
+    }
+  }
+
+  private async getV2DueCards(deckId: string): Promise<{ cardID: string; blockID: string }[]> {
+    const now = Date.now();
+    const payload: Record<string, unknown> = {
+      options: {
+        now,
+        includeInactive: false,
+        includeSuspended: false,
+        includeBuried: false,
+        includePaused: false,
+        groupBySource: true,
+        limit: 500,
+        offset: 0,
+        sortBy: "due",
+      },
+    };
+    if (deckId) {
+      payload.query = {
+        version: 1,
+        root: { operator: "predicate", field: "reviewSetID", comparator: "equal", value: deckId },
+      };
+    }
+    const r = await this.readPost("/api/flashcard/queryCards", payload, { requestKey: `v2-due:${deckId}` });
+    const rawItems = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
+      ? ((r.data as { cards: any[] }).cards)
+      : [];
+    const out: { cardID: string; blockID: string }[] = [];
+    for (const item of rawItems) {
+      const card = item?.card ?? item;
+      const rs = item?.reviewState;
+      if (rs?.suspended) continue;
+      if (typeof rs?.buriedUntil === "number" && rs.buriedUntil > now) continue;
+      const dueMs = typeof rs?.due === "number" ? rs.due : Number(rs?.due);
+      const isDue = String(rs?.state ?? "").toLowerCase() === "new" || !Number.isFinite(dueMs) || dueMs <= now;
+      if (!isDue) continue;
+      const cardID = String(card?.id ?? "");
+      const blockID = String(item?.sourceBlockID ?? card?.sourceID ?? cardID);
+      if (cardID && blockID) {
+        if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
+          this.v2CardRevisionByCardId.set(cardID, rs.stateRevisionID);
+        }
+        out.push({ cardID, blockID });
+      }
+    }
+    return out;
   }
 
   async createRiffDeck(name: string): Promise<string> {
-    // 3.8.5 实测：data 为 { id, name, size, ... } 对象（旧版为裸 id 字符串，双形态兼容）
-    const r = await this.writePost("/api/riff/createRiffDeck", { name });
-    const d = r.data as unknown;
-    return typeof d === "string" ? d : String((d as { id?: string } | null)?.id ?? "");
+    if (this.v2StateCache === "Active") {
+      return this.createV2ReviewSet(name);
+    }
+    try {
+      // 3.8.5 实测：data 为 { id, name, size, ... } 对象（旧版为裸 id 字符串，双形态兼容）
+      const r = await this.writePost("/api/riff/createRiffDeck", { name });
+      const d = r.data as unknown;
+      return typeof d === "string" ? d : String((d as { id?: string } | null)?.id ?? "");
+    } catch (err) {
+      if ((await this.detectFlashcardV2State()) === "Active") {
+        return this.createV2ReviewSet(name);
+      }
+      throw err;
+    }
+  }
+
+  private async createV2ReviewSet(name: string): Promise<string> {
+    const r = await this.writePost("/api/flashcard/saveEntity", {
+      operationID: this.makeV2OpId(),
+      entityType: "reviewSet",
+      payload: { name },
+    });
+    const d = r.data as { entity?: { entityID?: string }; entityID?: string; id?: string } | null;
+    return String(d?.entity?.entityID ?? d?.entityID ?? d?.id ?? "");
   }
 
   async addRiffCards(deckId: string, blockIds: string[]): Promise<void> {
     if (!blockIds.length) return;
-    await this.writePost("/api/riff/addRiffCards", { deckID: deckId, blockIDs: blockIds });
+    if (this.v2StateCache === "Active") {
+      await this.addV2Cards(deckId, blockIds);
+      return;
+    }
+    try {
+      await this.writePost("/api/riff/addRiffCards", { deckID: deckId, blockIDs: blockIds });
+    } catch (err) {
+      if ((await this.detectFlashcardV2State()) === "Active") {
+        await this.addV2Cards(deckId, blockIds);
+        return;
+      }
+      throw err;
+    }
+  }
+
+  private async addV2Cards(deckId: string, blockIds: string[]): Promise<void> {
+    const createRes = await this.writePost("/api/flashcard/createQuickSources", {
+      operationID: this.makeV2OpId(),
+      blockIDs: blockIds,
+      ...(deckId ? { reviewSetIDs: [deckId] } : {}),
+    });
+    const sources = (createRes.data as { sources?: Array<{ id?: string; sourceID?: string }> } | null)?.sources;
+    const sourceIDs = Array.isArray(sources)
+      ? sources.map((s) => String(s?.id ?? s?.sourceID ?? "")).filter(Boolean)
+      : [];
+    if (deckId && sourceIDs.length > 0) {
+      await this.writePost("/api/flashcard/setReviewSetMemberships", {
+        operationID: this.makeV2OpId(),
+        reviewSetID: deckId,
+        sourceIDs,
+        action: "add",
+        changedAt: Date.now(),
+      }).catch(() => undefined);
+    }
   }
 
   async getRiffDecks(): Promise<{ id: string; name: string }[]> {
-    const r = await this.readPost("/api/riff/getRiffDecks", {}, { requestKey: "riff-decks" });
-    const arr = Array.isArray(r.data) ? (r.data as { id: string; name: string }[]) : [];
-    return arr.map((d) => ({ id: d.id, name: d.name }));
+    if (this.v2StateCache === "Active") {
+      return this.getV2ReviewSets();
+    }
+    try {
+      const r = await this.readPost("/api/riff/getRiffDecks", {}, { requestKey: "riff-decks" });
+      const arr = Array.isArray(r.data) ? (r.data as { id: string; name: string }[]) : [];
+      if (arr.length > 0) return arr.map((d) => ({ id: d.id, name: d.name }));
+      if ((await this.detectFlashcardV2State()) === "Active") {
+        const v2Sets = await this.getV2ReviewSets();
+        if (v2Sets.length > 0) return v2Sets;
+      }
+      return [];
+    } catch (err) {
+      if ((await this.detectFlashcardV2State()) === "Active") {
+        return this.getV2ReviewSets();
+      }
+      throw err;
+    }
+  }
+
+  private async getV2ReviewSets(): Promise<{ id: string; name: string }[]> {
+    const r = await this.readPost("/api/flashcard/listEntities", {
+      entityType: "reviewSet",
+      options: { limit: 500, offset: 0 },
+    }, { requestKey: "v2-review-sets" });
+    const entities = (r.data as { entities?: Array<{ entityID?: string; deleted?: boolean; payload?: { id?: string; name?: string } }> } | null)?.entities ?? [];
+    return entities
+      .filter((e) => !e?.deleted)
+      .map((e) => {
+        const id = String(e.entityID || e.payload?.id || "");
+        const name = String(e.payload?.name ?? id);
+        return { id, name };
+      })
+      .filter((d) => Boolean(d.id));
   }
 
   /** 块 → 卡 ID 映射（转卡后的评级入口）
    *  3.8.5 实测：getRiffCardsByBlockIDs 返回 data.blocks[]（riffCardID 字段，索引可能滞后为空）；
-   *  回退源 getRiffDueCards(deckID) → data.cards[]（{cardID, blockID}，新卡必在） */
+   *  回退源 getRiffDueCards(deckID) → data.cards[]（{cardID, blockID}，新卡必在）；3.9+ 自动回退 V2 queryCards */
   async getCardIDsByBlockIDs(blockIds: string[], deckId?: string): Promise<Map<string, string>> {
     const map = new Map<string, string>();
     if (!blockIds.length) return map;
+    if (this.v2StateCache === "Active") {
+      return this.getV2CardIDsByBlockIDs(blockIds, deckId);
+    }
     const want = new Set(blockIds);
+    let riffFailed = false;
     try {
       const r = await this.readPost("/api/riff/getRiffCardsByBlockIDs", { blockIDs: blockIds });
       const blocks = (r.data as { blocks?: { id?: string; riffCardID?: string }[] } | null)?.blocks ?? [];
@@ -888,21 +1076,117 @@ export class KernelApiClient implements IHostBridge {
         if (b.id && b.riffCardID && want.has(b.id)) map.set(b.id, b.riffCardID);
       }
     } catch {
-      /* 回退 due 卡 */
+      riffFailed = true;
+      /* 回退 due 卡或 V2 */
     }
     if (map.size < blockIds.length && deckId) {
-      const r = await this.readPost("/api/riff/getRiffDueCards", { deckID: deckId, reviewedCards: [] }, { requestKey: `riff-due:${deckId}` });
-      for (const c of (r.data as { cards?: { cardID?: string; blockID?: string }[] } | null)?.cards ?? []) {
-        if (c.cardID && c.blockID && want.has(c.blockID) && !map.has(c.blockID)) map.set(c.blockID, c.cardID);
+      try {
+        const r = await this.readPost("/api/riff/getRiffDueCards", { deckID: deckId, reviewedCards: [] }, { requestKey: `riff-due:${deckId}` });
+        for (const c of (r.data as { cards?: { cardID?: string; blockID?: string }[] } | null)?.cards ?? []) {
+          if (c.cardID && c.blockID && want.has(c.blockID) && !map.has(c.blockID)) map.set(c.blockID, c.cardID);
+        }
+      } catch {
+        riffFailed = true;
+      }
+    }
+    if (map.size < blockIds.length && (riffFailed || map.size === 0)) {
+      if ((await this.detectFlashcardV2State()) === "Active") {
+        const v2Map = await this.getV2CardIDsByBlockIDs(blockIds, deckId);
+        for (const [k, v] of v2Map) {
+          if (!map.has(k)) map.set(k, v);
+        }
+      }
+    }
+    return map;
+  }
+
+  private async getV2CardIDsByBlockIDs(blockIds: string[], deckId?: string): Promise<Map<string, string>> {
+    const map = new Map<string, string>();
+    const want = new Set(blockIds);
+    const payload: Record<string, unknown> = {
+      options: {
+        now: Date.now(),
+        includeInactive: false,
+        includeSuspended: true,
+        includeBuried: true,
+        includePaused: true,
+        groupBySource: true,
+        limit: 500,
+        offset: 0,
+      },
+    };
+    if (deckId) {
+      payload.query = {
+        version: 1,
+        root: { operator: "predicate", field: "reviewSetID", comparator: "equal", value: deckId },
+      };
+    }
+    const r = await this.readPost("/api/flashcard/queryCards", payload);
+    const items = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
+      ? ((r.data as { cards: any[] }).cards)
+      : [];
+    for (const item of items) {
+      const card = item?.card ?? item;
+      const rs = item?.reviewState;
+      const cardID = String(card?.id ?? "");
+      const blockID = String(item?.sourceBlockID ?? card?.sourceID ?? "");
+      if (cardID && blockID && want.has(blockID) && !map.has(blockID)) {
+        if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
+          this.v2CardRevisionByCardId.set(cardID, rs.stateRevisionID);
+        }
+        map.set(blockID, cardID);
       }
     }
     return map;
   }
 
   /** 39-01：rating 取值与 github.com/siyuan-note/riff 的 Rating 常量对齐（Again=1…Easy=4）。
-   *  收窄为 1|2|3|4，使越界值在类型层即被拒绝，而不是发到内核再以不存在的键索引调度表。 */
+   *  3.9+ V2 自动回退 /api/flashcard/reviewCard。 */
   async reviewRiffCard(cardId: string, deckId: string, rating: 1 | 2 | 3 | 4): Promise<void> {
-    await this.writePost("/api/riff/reviewRiffCard", { cardID: cardId, deckID: deckId, rating, reviewedCards: [] });
+    if (this.v2StateCache === "Active") {
+      await this.reviewV2Card(cardId, deckId, rating);
+      return;
+    }
+    try {
+      await this.writePost("/api/riff/reviewRiffCard", { cardID: cardId, deckID: deckId, rating, reviewedCards: [] });
+    } catch (err) {
+      if ((await this.detectFlashcardV2State()) === "Active") {
+        await this.reviewV2Card(cardId, deckId, rating);
+        return;
+      }
+      throw err;
+    }
+  }
+
+  private async reviewV2Card(cardId: string, deckId: string, rating: 1 | 2 | 3 | 4): Promise<void> {
+    const ratingNames: Record<1 | 2 | 3 | 4, "again" | "hard" | "good" | "easy"> = {
+      1: "again",
+      2: "hard",
+      3: "good",
+      4: "easy",
+    };
+    const now = Date.now();
+    const startOfDay = new Date(now);
+    startOfDay.setHours(0, 0, 0, 0);
+    const reviewDayStart = startOfDay.getTime();
+    const reviewDayEnd = reviewDayStart + 86_400_000;
+    const res = await this.writePost("/api/flashcard/reviewCard", {
+      operationID: this.makeV2OpId(),
+      cardID: cardId,
+      stateRevisionID: this.v2CardRevisionByCardId.get(cardId) ?? "",
+      rating: ratingNames[rating],
+      reviewedAt: now,
+      reviewDayStart,
+      reviewDayEnd,
+      buryUntil: reviewDayEnd,
+      reviewSetID: deckId || undefined,
+      reviewMode: "normal",
+    });
+    const nextRev = String((res.data as { reviewState?: { stateRevisionID?: string }; stateRevisionID?: string } | null)?.reviewState?.stateRevisionID
+      ?? (res.data as { stateRevisionID?: string } | null)?.stateRevisionID ?? "");
+    if (nextRev) {
+      this.v2CardRevisionByCardId.set(cardId, nextRev);
+    }
   }
 
   /** 思源原生图片 OCR（/api/asset/ocr） */

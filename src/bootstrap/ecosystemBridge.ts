@@ -8,7 +8,7 @@ import {
   SAFE_PREFERENCE_KEYS,
   VAULT_TRIGGER_STORAGE_KEYS,
 } from "../domain/snapshotVaultAdapter";
-import { mountLvExamBridge } from "../core/examBridge";
+import { isSilentQuizDraftOptions, mountLvExamBridge } from "../core/examBridge";
 import { registerExamDailySummary } from "../ecosystem/speedSwitch";
 import { startReviewReminderScheduler } from "@/core/reviewReminder";
 import { emitExamEvent } from "../core/bus";
@@ -152,6 +152,31 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     openMock: () => plugin.openMock(),
     openReport: () => plugin.openReport(),
     extractToQuiz: (opts) => {
+      if (isSilentQuizDraftOptions(opts)) {
+        const pool: Array<Record<string, unknown>> = Array.isArray((plugin as any).pendingExternalQuizPool)
+          ? (plugin as any).pendingExternalQuizPool
+          : [];
+        const cleanText = opts.text.trim();
+        const dup = pool.some(
+          (item) => item.text === cleanText && (item.sourceBlockId ?? "") === (opts.sourceBlockId ?? ""),
+        );
+        if (!dup) {
+          const nextPool = [
+            {
+              text: cleanText,
+              sourceBlockId: opts.sourceBlockId,
+              sourceTitle: opts.sourceTitle,
+              type: opts.type || "qa",
+              bankId: opts.bankId,
+              queuedAt: Date.now(),
+            },
+            ...pool,
+          ].slice(0, 50);
+          (plugin as any).pendingExternalQuizPool = nextPool;
+          void plugin.examApp?.saveAux?.("external/quiz-draft-pool", nextPool).catch(() => undefined);
+        }
+        return true;
+      }
       (plugin as any).pendingExternalQuiz = opts;
       plugin.openPractice();
       return true;
@@ -218,7 +243,8 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       if (!plugin.examApp) return null;
       const m = await import("@/core/publicStats");
       const d = plugin.examApp.derived();
-      return m.buildPublicStats(d, plugin.examApp.attempts.all(), streak(d));
+      const totalQuestions = Math.max(plugin.examApp.questionBlockMap?.size ?? 0, d.byQuestion.size);
+      return m.buildPublicStats(d, plugin.examApp.attempts.all(), streak(d), Date.now(), { totalQuestions });
     },
     onBridgeDisposed: () => {
       plugin.disposeLvExamBridge = undefined;
@@ -283,6 +309,53 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     }
   };
   plugin.disposer.addEvent(window, "lv-cards:reviewed", plugin.cardsReviewedHandler);
+
+  // SiYuan 3.9+ Flashcard V2 原生复习完成事件同步回流错题本
+  const v2SourceByCard = new Map<string, string>();
+  const onV2CardShown = (evt: CustomEvent<any>) => {
+    const d = evt?.detail;
+    const cardID = String(d?.cardID ?? d?.card?.id ?? "").trim();
+    const sourceID = String(d?.sourceID ?? d?.card?.sourceID ?? "").trim();
+    if (cardID && sourceID) {
+      v2SourceByCard.set(cardID, sourceID);
+      if (v2SourceByCard.size > 1000) {
+        const first = v2SourceByCard.keys().next().value;
+        if (first) v2SourceByCard.delete(first);
+      }
+    }
+  };
+  const onV2RatingCompleted = (evt: CustomEvent<any>) => {
+    const d = evt?.detail;
+    if (!d || d.reviewMode === "reinforcement") return;
+    const cardID = String(d.cardID ?? d.card?.id ?? "").trim();
+    const blockID = String(d.sourceID ?? d.blockID ?? d.card?.sourceID ?? v2SourceByCard.get(cardID) ?? cardID).trim();
+    const rawRating = d.rating;
+    const ratingMap: Record<string, number> = { again: 1, hard: 2, good: 3, easy: 4 };
+    const rating = typeof rawRating === "number"
+      ? rawRating
+      : ratingMap[String(rawRating ?? "").toLowerCase()];
+    if (!blockID || !rating) return;
+    void plugin.cardsReviewedHandler?.(
+      new CustomEvent("lv-cards:reviewed", {
+        detail: {
+          cardID,
+          blockID,
+          deckID: String(d.reviewSetID ?? d.deckID ?? ""),
+          rating,
+        },
+      }),
+    );
+  };
+  if (typeof plugin.eventBus?.on === "function") {
+    const eb = plugin.eventBus as unknown as {
+      on: (type: string, fn: (evt: CustomEvent<any>) => void) => void;
+      off: (type: string, fn: (evt: CustomEvent<any>) => void) => void;
+    };
+    eb.on("flashcard-review-card-shown", onV2CardShown);
+    plugin.disposer.add(() => eb.off("flashcard-review-card-shown", onV2CardShown));
+    eb.on("flashcard-review-rating-completed", onV2RatingCompleted);
+    plugin.disposer.add(() => eb.off("flashcard-review-rating-completed", onV2RatingCompleted));
+  }
 
   const K = "lv-exam-last-version";
   try {

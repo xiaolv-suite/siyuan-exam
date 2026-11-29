@@ -28,6 +28,7 @@ export type BusEventType =
   | "session-ended" // {sessionId, mode, total, correct, wrong, weakKnowledgePoints?} 会话结算（仅计数，无题干）
   | "weakness-alert" // {sessionId, weakKnowledgePoints} 薄弱考点反哺生态（供拾遗/闪卡提升权重）
   | "open-creator" // {text, sourceBlockId, sourceTitle, type?} 外部一键提取出题制卡
+  | "quiz-draft-queued" // {count, sourceBlockId, sourceTitle} 外部静默入待出题草稿池（不强切页面）
   | "wrongbook-changed" // {qid, status} 错题处置/暂缓/再错（生态消费者按需重读）
   | "open-view" // {view, requestId?} 稳定入口深链，requestId 用于挂载/广播去重
   | "bank-changed" // {bank} 题库创建或切换完成，其他已打开页签重新读取当前库
