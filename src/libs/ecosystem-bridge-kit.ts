@@ -158,6 +158,46 @@ export interface ContactsInteractionResult {
     }>;
 }
 
+export interface ContactsExchangeInput {
+    personDocId: string;
+    personName?: string;
+    kind?: "money" | "item" | "favor";
+    direction?: "in" | "out" | "receivable" | "payable";
+    description?: string;
+    amount?: number;
+    currency?: string;
+    category?: string;
+    date?: string;
+    occurredOn?: string;
+    dueOn?: string;
+    status?: "open" | "settled" | "cancelled";
+    settledOn?: string;
+    note?: string;
+    externalRef: string;
+}
+
+export interface ContactsExchangeResult {
+    ok?: boolean;
+    id?: string;
+    duplicated?: boolean;
+    recorded?: boolean;
+    record?: {
+        id: string;
+        personDocId: string;
+        kind?: "money" | "item" | "favor";
+        direction?: "receivable" | "payable";
+        description?: string;
+        amount?: number;
+        currency?: string;
+        occurredOn?: string;
+        dueOn?: string;
+        status?: "open" | "settled" | "cancelled";
+        settledOn?: string;
+        note?: string;
+        externalRef?: string;
+    };
+}
+
 export interface ContactsBridgeApi {
     readonly protocol: 2;
     whenReady?(): Promise<boolean>;
@@ -167,6 +207,7 @@ export interface ContactsBridgeApi {
     getPerson(docId: string): Promise<ContactsPerson | null>;
     ensurePerson(name: string, options?: { ref?: string; docId?: string }): Promise<ContactsPerson & { created: boolean }>;
     recordInteraction(docIds: readonly string[], meta?: { ref?: string; date?: string; place?: string; note?: string }): Promise<ContactsInteractionResult>;
+    recordExchange?(input: ContactsExchangeInput): Promise<ContactsExchangeResult>;
     appendFact?(personDocId: string, input: { text: string; category?: string; sourceRef?: string }): Promise<unknown>;
     getFacts?(personDocId: string): Promise<unknown[]>;
 }
