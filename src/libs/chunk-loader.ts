@@ -129,7 +129,7 @@ export async function loadChunk<T = any>(name: ChunkName): Promise<T> {
     throw new Error(`unsupported chunk in headless environment: ${name}`);
   }
   return (pending[name] ??= (async () => {
-    const version = typeof __LV_VERSION__ !== "undefined" ? __LV_VERSION__ : "0.15.9";
+    const version = typeof __LV_VERSION__ !== "undefined" ? __LV_VERSION__ : "0.15.10";
     await injectScript(name, version);
     injectCss(name, version);
     const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;

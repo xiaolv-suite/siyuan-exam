@@ -7,7 +7,7 @@
  * @Description  :
  */
 
-export const PLUGIN_VERSION = "0.15.9";
+export const PLUGIN_VERSION = "0.15.10";
 
 export const BlockType2NodeType: { [key in BlockType]: string } = {
   d: "NodeDocument",

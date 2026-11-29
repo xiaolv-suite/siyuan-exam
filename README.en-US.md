@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v0.15.9-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v0.15.10-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,14 +22,16 @@
 
 ---
 
-## 🚀 What's New in v0.15.9 (2026-11-28 V2 Release)
+## 🚀 What's New in v0.15.10 (2026-11-29 V3 Release)
 
-- **Shared `lv-kit` v200 Slimming & Litheness Compass Icon**: Adopted deterministic 5-chunk on-demand loading, unified Block Assistant governance (off by default, native menu integration), and restored SiYuan 3.8+ `litheness` 24×24 outline compass icon with `fill:none!important` guards across all inline outline SVGs;
-- **Stage 2 Creation Studio, Cross-Device Vault & AI Privacy Gate**: Strengthened Wave 1 Stage 2 authoring flows, integrated `lvSnapshotVault` disaster recovery with fail-closed pointer checks, and enforced `lvAiGate` privacy confirmation across AI features;
+- **V3 Quality Gate, Multimodal Templates v2 & Ebbinghaus Wrongbook**: Added automated question quality gate, multimodal/image import template v2, Ebbinghaus wrongbook loop, and chunk-split optimizations;
+- **Shared `lv-kit` v210 & R3 UI/Block-Assistant Fixes**: Synced `lv-kit` v210 (native `block_skill` semantics, Block Assistant zero-occlusion/trigger-button anchor/`.protyle-wysiwyg`-only scope, unified Esc stack), fixed selection/AI popover clamping, mobile bar clearance, IME/double-click guards, readonly block menu check, and modal `pointerdown` scrim safety;
 - **Release & Performance Gates**: Passes bundle, package, and release gates with zero `:has()` and zero heavy blur.
 
 <details>
-<summary>View Historical Release Highlights (v0.15.8 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.15.9 and earlier)</summary>
+
+- **v0.15.9 (2026-11-28 V2 Release)**: Shared `lv-kit` v200 slimming, restored SiYuan `litheness` compass icon, Stage 2 authoring polish, `lvSnapshotVault` disaster recovery, and `lvAiGate` privacy checks.
 
 - **v0.15.8 (2026-11-27 Maintenance Release)**: Full-page bank manager, 13-to-6 navigation slimming, `390×844` mobile mock exam fix, and `lv-kit` zero-Protyle-DOM-residue alignment.
 

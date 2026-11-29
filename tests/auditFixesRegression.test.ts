@@ -100,7 +100,7 @@ describe("独立审计 P0/P1 修复回归护栏", { timeout: 20000 }, () => {
 
   it("3. onunload 先卸载页签触发 Svelte onDestroy 补存并排空写链，最后才置 isUnloaded=true", async () => {
     const { default: LvExamPlugin } = await import("../src/index");
-    const plugin = new LvExamPlugin({ app: {}, manifest: { name: "siyuan-exam", version: "0.15.9" } } as any);
+    const plugin = new LvExamPlugin({ app: {}, manifest: { name: "siyuan-exam", version: "0.15.10" } } as any);
     await plugin.onload();
 
     const events: string[] = [];
