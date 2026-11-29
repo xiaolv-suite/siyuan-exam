@@ -34,7 +34,34 @@ export class SiyuanAiChannel implements AiChannel {
     // 思源 chatGPT 端点为单轮 msg 语义：拼接为一条消息（系统提示前缀）
     // 透传 signal 至 kernel.aiChat（非阻塞 fetch 层支持真中止 HTTP 请求）
     const msg = messages.map((m) => (m.role === "system" ? `[指令]\n${m.content}` : m.content)).join("\n\n");
-    const data = await this.kernel.aiChat(msg, signal);
+    let data: unknown;
+    try {
+      data = await this.kernel.aiChat(msg, signal);
+    } catch (err) {
+      if (signal?.aborted || (err instanceof Error && err.name === "AbortError")) {
+        throw err;
+      }
+      // 思源 /api/ai/chatGPT 不可用时，尝试通过统一 lv-ai-router 调度备用模型；仍不可用则抛出友好中文提示
+      try {
+        const { getSharedAiRouter } = await import("@/libs/lv-ai-router");
+        const routed = await getSharedAiRouter().chat({
+          messages: messages.map((m) => ({ role: m.role, content: m.content })),
+          taskType: "chat",
+          source: "考试",
+          signal,
+        });
+        if (routed.ok && !routed.isFallback && routed.content.trim()) {
+          return routed.content.trim();
+        }
+      } catch {
+        /* 保持原有友好错误分类 */
+      }
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      if (/\/api\/ai\/chatGPT|当前不可用|\(fatal\)/i.test(rawMsg)) {
+        throw new Error("当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试");
+      }
+      throw err;
+    }
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
     }
@@ -81,52 +108,79 @@ export class OpenAiChannel implements AiChannel {
     const onAbort = () => ctrl.abort();
     signal?.addEventListener("abort", onAbort, { once: true });
     const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
-    try {
-      const res = await this.fetchImpl(this.cfg.endpoint, {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${this.cfg.apiKey}`,
-        },
-        body: JSON.stringify({ model: this.cfg.model, messages, temperature: 0.7 }),
-      });
-      const text = await res.text();
-      if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
-      const body = JSON.parse(text);
-      const content = body?.choices?.[0]?.message?.content;
-      if (typeof content !== "string") throw new Error("响应缺少 choices[0].message.content");
-      return content;
-    } finally {
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-    }
+      try {
+        const res = await this.fetchImpl(this.cfg.endpoint, {
+          method: "POST",
+          signal: ctrl.signal,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${this.cfg.apiKey}`,
+          },
+          body: JSON.stringify({ model: this.cfg.model, messages, temperature: 0.7 }),
+        });
+        const text = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
+        const body = JSON.parse(text);
+        const content = body?.choices?.[0]?.message?.content;
+        if (typeof content !== "string") throw new Error("响应缺少 choices[0].message.content");
+        return content;
+      } finally {
+        clearTimeout(timer);
+        signal?.removeEventListener("abort", onAbort);
+      }
   }
 }
 
 /** 通道 C：小驴全生态统一 AI 网关 (lvAi)，支持免填 Key 继承与并发限流 */
 export class LvGatewayAiChannel implements AiChannel {
   readonly id = "lv-ai" as const;
-  constructor(private readonly source = "考试") {}
+  constructor(
+    private readonly source = "考试",
+    private readonly taskType: "chat" | "question_gen" | "socratic" | "summary" = "chat",
+  ) {}
 
   async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
+    if (signal?.aborted) {
+      throw new DOMException("Aborted", "AbortError");
+    }
     const { lvAi } = await import("@/libs/lv-notice-kit");
-    const cfg = lvAi.getConfig?.() as { endpoint?: string; provider?: string } | undefined;
+    const cfg = lvAi.getConfig?.() as { endpoint?: string; provider?: string; apiKey?: string; hasSecret?: boolean } | undefined;
     const ep = String(cfg?.endpoint ?? "").trim();
     const ch = String(cfg?.provider ?? "").trim() || (ep ? "user_custom" : "siyuan");
-    assertLvAiChannelAllowed({
-      pluginId: "siyuan-exam",
+    const hasLvAiSecret = Boolean(
+      cfg?.apiKey ||
+      cfg?.hasSecret ||
+      (typeof window !== "undefined" && (window as { hasTier2SecretConfigured?: () => boolean }).hasTier2SecretConfigured?.()),
+    );
+    if (hasLvAiSecret) {
+      assertLvAiChannelAllowed({
+        pluginId: "siyuan-exam",
+        source: this.source,
+        channel: ch,
+        endpoint: ep,
+        usesSharedKey: true,
+      });
+      const res = await lvAi.chat({
+        source: this.source,
+        messages,
+        signal,
+        priority: "high",
+      });
+      return res.content;
+    }
+
+    // 统一路由调度通道（lv-ai-router）：覆盖思源 AI / 共享自定义 Key / Ollama / 公用池
+    const { getSharedAiRouter } = await import("@/libs/lv-ai-router");
+    const router = getSharedAiRouter();
+    const routed = await router.chat({
+      messages: messages.map((m) => ({ role: m.role, content: m.content })),
+      taskType: this.taskType,
       source: this.source,
-      channel: ch,
-      endpoint: ep,
-      usesSharedKey: true,
-    });
-    const res = await lvAi.chat({
-      source: this.source,
-      messages,
       signal,
-      priority: "high",
     });
-    return res.content;
+    if (routed.ok && !routed.isFallback && routed.content.trim()) {
+      return routed.content.trim();
+    }
+    throw new Error("当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试");
   }
 }

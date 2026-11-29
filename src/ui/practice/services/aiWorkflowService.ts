@@ -43,7 +43,7 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
     return new OpenAiChannel({ endpoint, apiKey, model: model || "gpt-4o-mini" }, (u, i) => fetch(u, i));
   }
 
-  // 2. 统一 AI 网关 (lvAi)：若全生态已存在共享 Key，校验共享 Key 授权与 aiSiyuanOnly 隐私策略
+  // 2. 统一 AI 网关 / 多级路由 (lvAi / lv-ai-router)：若全生态或路由中枢已配置可用模型，走统一通道
   const shared = lvAi.getConfig();
   const hasSharedSecret = Boolean(
     shared?.apiKey ||
@@ -63,6 +63,25 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
     return new LvGatewayAiChannel(source);
   }
 
+  let hasRouterTier = false;
+  try {
+    const ls = typeof window !== "undefined" && window.localStorage
+      ? window.localStorage
+      : (typeof globalThis !== "undefined" ? (globalThis as { localStorage?: Storage }).localStorage : undefined);
+    const rawRouter = ls?.getItem("lv_ai_router_config_v1");
+    if (rawRouter) {
+      const parsed = JSON.parse(rawRouter) as Record<string, any>;
+      hasRouterTier = Boolean(
+        (parsed?.userCustom?.enabled && parsed?.userCustom?.baseUrl) ||
+        parsed?.ollama?.enabled ||
+        parsed?.publicFree?.enabled,
+      );
+    }
+  } catch { /* ignore */ }
+  if (hasRouterTier) {
+    return new LvGatewayAiChannel(source);
+  }
+
   // 3. 回退思源内置 AI 代理通道（经过闸门登记，允许 aiSiyuanOnly=true 模式通行）
   assertLvAiChannelAllowed({
     pluginId: "siyuan-exam",
@@ -73,18 +92,48 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
 }
 
 /**
+ * 清洗 AI 错误文本：剥离 [/api/...] 内部路由路径与 (fatal)/(retryable) 等开发术语，
+ * 当检测到未配置/不可用信号时给出友好中文配置提示。
+ */
+export function sanitizeAiErrorMessage(raw: string): string {
+  const original = String(raw ?? "").trim();
+  if (!original) return "";
+  const cleaned = original
+    .replace(/\[\/api\/[^\]]*\]\s*/gi, "")
+    .replace(/\/api\/[^\s\])]+/gi, "")
+    .replace(/\((?:fatal|retryable|unknown|not-found)\)\s*$/i, "")
+    .replace(/\((?:fatal|retryable)\)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[:：\s-]+|[:：\s-]+$/g, "")
+    .trim();
+
+  if (
+    /当前不可用|not configured|no available|未启用.*模型|未配置.*模型|模型不可用/i.test(original) &&
+    !/429|限流|timeout|超时/i.test(original)
+  ) {
+    if (/当前不可用/i.test(cleaned) || !cleaned || cleaned === "当前不可用") {
+      return "当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试";
+    }
+  }
+  return cleaned || "当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试";
+}
+
+/**
  * AI 任务失败后的解决方案指引（真机反馈：只报错不给路径，用户无从下手）。
- * 识别超时/网络/鉴权类错误并附上可操作的排查与替代通道建议。
+ * 识别超时/网络/鉴权/未配置类错误并附上可操作的排查与替代通道建议。
  */
 export function appendAiFailureGuidance(message: string): string {
-  const m = message || "";
+  const m = sanitizeAiErrorMessage(message || "");
+  if (m === "当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试") {
+    return m;
+  }
   const timeout = /timeout|超时/i.test(m);
   const network = /ECONN|network|fetch failed|failed to fetch|connection reset|socket/i.test(m);
   if (timeout || network) {
     return m +
-      "\n\n【解决方案】思源 AI 通道响应异常：" +
-      "\n① 打开思源 设置 →【AI 服务】，确认已启用并配置可用的模型与 API Key；" +
-      "\n② 或在 小驴考试 → 设置 → AI 配置 填写专属端点 + API Key（直连更快更稳，绕开思源代理）；" +
+      "\n\n【解决方案】AI 通道响应异常：" +
+      "\n① 打开小驴罗盘 → AI 设置，或思源 设置 →【AI 服务】，确认已启用并配置可用模型；" +
+      "\n② 或在 小驴考试 → 设置 → AI 配置 填写专属端点 + API Key（直连更快更稳）；" +
       "\n③ 使用全生态统一 AI 网关时，确认网关 Key 有效且有余额；" +
       "\n④ 网络波动导致的超时，可直接重新点击该按钮再试一次（现已支持 120 秒长超时与自动重试）。";
   }
@@ -103,9 +152,13 @@ export function formatEnvStatusLine(
   env: { status: string; summary: string; error?: string },
   t: (k: string) => string,
 ): string {
+  const cleanErr = env.error ? sanitizeAiErrorMessage(env.error) : "";
+  if (cleanErr === "当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试") {
+    return cleanErr;
+  }
   const line =
     env.status === "ok" ? t("ai.emptyResponse") : env.status === "unsupported" ? t("ai.taskUnsupported") : t("ai.taskFailed");
-  return appendAiFailureGuidance(line + (env.error ? ": " + env.error : ""));
+  return appendAiFailureGuidance(line + (cleanErr ? ": " + cleanErr : ""));
 }
 
 /**

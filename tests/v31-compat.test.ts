@@ -6,6 +6,9 @@ import { buildPublicStats } from "../src/core/publicStats";
 import { KernelApiClient, KernelError } from "../src/kernel/client";
 import { CardBridgeService } from "../src/domain/cardBridgeService";
 import { setupLayoutReadyEcosystem } from "../src/bootstrap/ecosystemBridge";
+import { formatQuestionTypeLabel, splitShortcutHintLabel } from "../src/core/questionTypeLabel";
+import { createAiChannel, formatEnvStatusLine, sanitizeAiErrorMessage } from "../src/ui/practice/services/aiWorkflowService";
+import { SiyuanAiChannel } from "../src/ai/client";
 import type { AttemptEvent, Question, ReplayResult } from "../src/core/types";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -335,5 +338,60 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
       "lv-kit-vault.js",
     ]));
     expect(fs.statSync(path.join(root, "icon.png")).size).toBeLessThanOrEqual(20 * 1024);
+  });
+
+  it("6. 安卓真机 Bug 修复：填空题型标签、390px 底栏防裁切与 AI 报错路径清洗", async () => {
+    // 6a. 填空题标签不再误标为主观题
+    expect(formatQuestionTypeLabel("fill")).toBe("填空题");
+    expect(formatQuestionTypeLabel("short")).toBe("主观题");
+    expect(formatQuestionTypeLabel("single")).toBe("单选题");
+    expect(formatQuestionTypeLabel("multiple")).toBe("多选题");
+    expect(formatQuestionTypeLabel("judge")).toBe("判断题");
+    const socraticSrc = fs.readFileSync(path.join(root, "src/ui/practice/SocraticGuidanceModal.svelte"), "utf8");
+    expect(socraticSrc).toContain("formatQuestionTypeLabel(q.type)");
+
+    // 6b. 移动端底栏按钮去掉 (Enter) 并支持换行防裁切
+    expect(splitShortcutHintLabel("下一题 (Enter)")).toEqual({ label: "下一题", kbd: " (Enter)" });
+    expect(splitShortcutHintLabel("已掌握，下一题 (Space / →)")).toEqual({ label: "已掌握，下一题", kbd: " (Space / →)" });
+    const sessionSrc = fs.readFileSync(path.join(root, "src/ui/practice/PracticeSessionView.svelte"), "utf8");
+    expect(sessionSrc).toContain(".lv-next-kbd-hint");
+    expect(sessionSrc).toContain("flex-wrap: wrap;");
+
+    // 6c. AI 错误文本清洗：绝不裸露 /api/ai/chatGPT 与 (fatal)
+    const dirtyErr = "[/api/ai/chatGPT] 当前不可用 (fatal)";
+    const cleaned = sanitizeAiErrorMessage(dirtyErr);
+    expect(cleaned).not.toContain("/api/");
+    expect(cleaned).not.toContain("fatal");
+    expect(cleaned).toContain("当前未配置可用 AI 模型");
+
+    const envText = formatEnvStatusLine(
+      { status: "failed", summary: "任务执行失败", error: dirtyErr },
+      (k) => k,
+    );
+    expect(envText).not.toContain("/api/");
+    expect(envText).not.toContain("fatal");
+    expect(envText).toContain("当前未配置可用 AI 模型");
+
+    // SiyuanAiChannel 遇到 [/api/ai/chatGPT] 当前不可用 (fatal) 时不裸露内部路径
+    const badKernel = {
+      aiChat: vi.fn().mockRejectedValue(new Error(dirtyErr)),
+    } as any;
+    await expect(new SiyuanAiChannel(badKernel).chat([{ role: "user", content: "hi" }])).rejects.toThrow(
+      /当前未配置可用 AI 模型/,
+    );
+
+    // 路由配置启用 Ollama 时 createAiChannel 自动路由到统一网关/路由器
+    const store = new Map<string, string>();
+    const prevLs = (globalThis as any).window.localStorage;
+    (globalThis as any).window.localStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => { store.set(k, String(v)); },
+      removeItem: (k: string) => { store.delete(k); },
+      clear: () => { store.clear(); },
+    };
+    (globalThis as any).window.localStorage.setItem("lv_ai_router_config_v1", JSON.stringify({ ollama: { enabled: true, model: "qwen2.5:7b" } }));
+    const ch = await createAiChannel({} as any, {}, "考试");
+    expect(ch.id).toBe("lv-ai");
+    (globalThis as any).window.localStorage = prevLs;
   });
 });

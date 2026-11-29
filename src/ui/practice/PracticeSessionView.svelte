@@ -8,6 +8,7 @@
   import MaterialGroupContextCard from "./MaterialGroupContextCard.svelte";
   import SpeechEvalCapsule from "./SpeechEvalCapsule.svelte";
   import type { Question } from "@/core/types";
+  import { splitShortcutHintLabel } from "@/core/questionTypeLabel";
   import { formatDisplayAnswer } from "@/core/answer";
   import type { PracticeSession } from "@/core/session";
   import type { SpeechEvalResult } from "@/core/speechEval";
@@ -1331,8 +1332,9 @@
                 <button class="lv-btn lv-btn--ghost" onclick={() => { lvLaunchpad.haptic(10); onsubmitAnswer(); }}>{t("session.skip")}</button>
               {/if}
             {:else}
-              <button class="lv-btn lv-btn--primary" onclick={() => { aiMenuOpen = false; lvLaunchpad.haptic(10); onnextQuestion(); }} style="display:inline-flex;align-items:center;gap:4px">
-                <span>{reciteToggle ? "已掌握，下一题 (Space / →)" : t("session.next")}</span>
+              {@const nextBtnParts = splitShortcutHintLabel(reciteToggle ? "已掌握，下一题 (Space / →)" : t("session.next"))}
+              <button class="lv-btn lv-btn--primary lv-btn--next-action" onclick={() => { aiMenuOpen = false; lvLaunchpad.haptic(10); onnextQuestion(); }}>
+                <span>{nextBtnParts.label}</span>{#if nextBtnParts.kbd}<span class="lv-next-kbd-hint">{nextBtnParts.kbd}</span>{/if}
                 <Icon name="chev-right" size={13} />
               </button>
               {#if feedback?.verdict === "wrong"}
@@ -1560,22 +1562,28 @@
       align-items: center;
       margin-top: 10px;
       padding: 8px 10px;
-      gap: 6px !important;
-      flex-wrap: nowrap;
+      gap: 8px !important;
+      flex-wrap: wrap;
     }
     .lv-answer-actions > .lv-btn,
     .lv-answer-actions > .lv-ai-menu-wrap > .lv-btn {
       flex: 1 1 auto;
-      min-width: 0;
+      min-width: max-content;
       min-height: 40px;
       height: 40px;
-      padding: 0 10px;
+      padding: 0 12px;
       font-size: 13px;
     }
     .lv-answer-actions > .lv-btn.lv-btn--primary {
       min-height: 44px;
       height: 44px;
       font-weight: var(--lv-font-weight-semibold, 600);
+    }
+    .lv-answer-actions .lv-ai-menu-wrap {
+      flex: 1 1 auto;
+    }
+    .lv-answer-actions .lv-ai-menu-wrap > .lv-btn {
+      width: 100%;
     }
     .lv-opt {
       min-height: 48px;
@@ -1699,6 +1707,20 @@
     justify-content: flex-start;
     width: 100%;
     text-align: left;
+  }
+  .lv-btn--next-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  @media (max-width: 640px) {
+    .lv-next-kbd-hint {
+      display: none !important;
+    }
+    .lv-answer-actions > .lv-btn.lv-btn--next-action {
+      flex: 1 1 100%;
+    }
   }
   .lv-answer-actions > .lv-btn,
   .lv-answer-actions > .lv-ai-menu-wrap > .lv-btn,

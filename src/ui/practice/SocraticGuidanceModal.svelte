@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Question } from "@/core/types";
+  import { formatQuestionTypeLabel } from "@/core/questionTypeLabel";
   import { lvSurfaceStack } from "@/libs/lv-notice-kit";
   import Icon from "../shared/Icon.svelte";
   import AiThinkingCard from "../shared/AiThinkingCard.svelte";
@@ -198,7 +199,7 @@
     {#if q}
       <div class="lv-socratic-context">
         <div class="lv-socratic-stem">
-          <span class="lv-chip sm">{q.type === "single" ? "单选题" : q.type === "multiple" ? "多选题" : q.type === "judge" ? "判断题" : "主观题"}</span>
+          <span class="lv-chip sm">{formatQuestionTypeLabel(q.type)}</span>
           <span>{q.stem}</span>
         </div>
         {#if q.kp}
