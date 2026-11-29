@@ -26,6 +26,30 @@ function markExamDialogHost(dialogElement: HTMLElement | null | undefined, extra
   host.classList.add("lv-exam-dialog-host", ...extraHostClasses);
 }
 
+function bindScrimDismiss(dialogEl: HTMLElement, onDismiss: () => void): void {
+  const isScrim = (target: EventTarget | null) =>
+    target === dialogEl || Boolean((target as HTMLElement | null)?.classList?.contains("b3-dialog__scrim"));
+  let downOnScrim: boolean | null = null;
+  dialogEl.addEventListener("pointerdown", (e) => {
+    downOnScrim = isScrim(e.target);
+  });
+  dialogEl.addEventListener("pointerup", () => {
+    setTimeout(() => {
+      downOnScrim = null;
+    }, 0);
+  });
+  dialogEl.addEventListener("pointercancel", () => {
+    downOnScrim = null;
+  });
+  dialogEl.addEventListener("click", (e) => {
+    const allowed = downOnScrim === null || downOnScrim === true;
+    downOnScrim = null;
+    if (allowed && isScrim(e.target)) {
+      onDismiss();
+    }
+  });
+}
+
 export const inputDialog = (args: {
   title: string;
   placeholder?: string;
@@ -66,11 +90,7 @@ export const inputDialog = (args: {
   const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
   container?.classList.add("lv-exam-dialog");
   unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
-  dialog.element.addEventListener("click", (e) => {
-    if (e.target === dialog.element || (e.target as HTMLElement).classList?.contains("b3-dialog__scrim")) {
-      dialog.destroy();
-    }
-  });
+  bindScrimDismiss(dialog.element, () => dialog.destroy());
   const target: HTMLTextAreaElement = dialog.element.querySelector(".b3-dialog__content>div.ft__breakword>textarea");
   const btnsElement = dialog.element.querySelectorAll(".b3-button");
   btnsElement[0].addEventListener("click", () => {
@@ -160,11 +180,7 @@ export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () 
     container?.classList.add(dialogClass);
   }
   unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
-  dialog.element.addEventListener("click", (e) => {
-    if (e.target === dialog.element || (e.target as HTMLElement).classList?.contains("b3-dialog__scrim")) {
-      dialog.destroy();
-    }
-  });
+  bindScrimDismiss(dialog.element, () => dialog.destroy());
 
   const target: HTMLElement = dialog.element.querySelector(".b3-dialog__content>div.ft__breakword");
   if (typeof content === "string") {
@@ -259,13 +275,11 @@ export const simpleDialog = (args: {
   const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
   container?.classList.add("lv-exam-dialog");
   unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
-  dialog.element.addEventListener("click", (e) => {
-    if (e.target === dialog.element || (e.target as HTMLElement).classList?.contains("b3-dialog__scrim")) {
-      if (!closed) {
-        closed = true;
-        popSurface();
-        dialog.destroy();
-      }
+  bindScrimDismiss(dialog.element, () => {
+    if (!closed) {
+      closed = true;
+      popSurface();
+      dialog.destroy();
     }
   });
   dialog.element.querySelector(".dialog-content").appendChild(args.ele);

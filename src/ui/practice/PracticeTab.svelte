@@ -3811,20 +3811,27 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
+    let reciteDiscardBusy = $state(false);
     async function discardRecite() {
-      disarmExamHistory();
-      await clearReciteSnapshot(app).catch(() => undefined);
-      await app?.flush().catch(() => undefined);
-      reciteQueue = [];
-      reciteCursor = 0;
-      reciteRevealed = false;
-      reciteDone = false;
-      reciteHint = 0;
-      reciteRatings = [];
-      reciteSessionId = "";
-      reciteCardStart = 0;
-      reciteGuard.clear();
-      reciteOutcome = null;
+      if (reciteDiscardBusy) return;
+      reciteDiscardBusy = true;
+      try {
+        disarmExamHistory();
+        await clearReciteSnapshot(app).catch(() => undefined);
+        await app?.flush().catch(() => undefined);
+        reciteQueue = [];
+        reciteCursor = 0;
+        reciteRevealed = false;
+        reciteDone = false;
+        reciteHint = 0;
+        reciteRatings = [];
+        reciteSessionId = "";
+        reciteCardStart = 0;
+        reciteGuard.clear();
+        reciteOutcome = null;
+      } finally {
+        reciteDiscardBusy = false;
+      }
     }
 
     let resumeBusy = $state(false);
@@ -6728,7 +6735,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     async function doImportTagQuestions(tag: string) {
-      if (!app) return;
+      if (!app || tagSearchBusy) return;
       tagSearchBusy = true;
       try {
         const report = await app.importFromTaggedBlocks(tag);
@@ -6798,7 +6805,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     async function runDocExtract(extractFn: () => Promise<import("./services/docImportClozeService").DocExtractResult>, failPrefix: string, toastTime = 4000) {
-      if (!app) return;
+      if (!app || siyuanDocBusy) return;
       siyuanDocBusy = true;
       try {
         const res = await extractFn();
@@ -6826,7 +6833,8 @@ import { confirmDialogSync } from "@/libs/dialog";
     };
 
     async function aiExtractSiyuanDoc(docId: string, title: string) {
-      if (!app || !docId) return;
+      if (!app || !docId || siyuanDocBusy) return;
+      siyuanDocBusy = true;
       try {
         const docRes = await app.bridge.exportDocMarkdown(docId);
         const mdText = docRes.content || "";
@@ -6841,6 +6849,8 @@ import { confirmDialogSync } from "@/libs/dialog";
         showMessage(`已将笔记《${title}》载入 AI 智能出题（原笔记未受任何修改）✓`, 3400, "info");
       } catch (err) {
         showMessage(`读取笔记失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
+      } finally {
+        siyuanDocBusy = false;
       }
     }
 
@@ -7341,6 +7351,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {reciteQueue}
       {reciteCursor}
       {reciteDone}
+      {reciteDiscardBusy}
       onResumeRecite={() => resumeRecite()}
       ondiscardRecite={() => void discardRecite()}
       onstartDrill={(mode) => void startDrill(mode)}
@@ -8556,6 +8567,20 @@ import { confirmDialogSync } from "@/libs/dialog";
 
 <style>
   .lv-pad { padding: var(--lv-space-4) 22px var(--lv-space-9); overflow: auto; }
+  @media (max-width: 759px) {
+    .lv-session-floating-sheet {
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+      right: 12px !important;
+      max-width: calc(100vw - 24px);
+    }
+  }
+  @container lv-exam (max-width: 759px) {
+    .lv-session-floating-sheet {
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+      right: 12px !important;
+      max-width: calc(100vw - 24px);
+    }
+  }
   @container lv-exam (max-width: 680px) {
     .lv-session-floating-sheet {
       display: none !important;

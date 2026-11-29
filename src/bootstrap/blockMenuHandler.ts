@@ -6,9 +6,29 @@ import { openPracticeView } from "../core/pluginTab";
 import { emitExamEvent } from "../core/bus";
 import type { PluginHost } from "./pluginContext";
 
+export function isBlockContextReadOnly(
+  el?: HTMLElement | null,
+  protyle?: { disabled?: boolean } | null,
+): boolean {
+  if (protyle?.disabled) return true;
+  if (!el) return false;
+  if (el.getAttribute?.("data-readonly") === "true") return true;
+  if (el.getAttribute?.("contenteditable") === "false") return true;
+  const protyleEl = el.closest?.(".protyle");
+  if (protyleEl?.getAttribute?.("data-readonly") === "true") return true;
+  const wysiwyg = el.closest?.(".protyle-wysiwyg");
+  if (
+    wysiwyg?.getAttribute?.("data-readonly") === "true" ||
+    wysiwyg?.getAttribute?.("contenteditable") === "false"
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export async function handleBlockIconClick(
   plugin: PluginHost,
-  detail?: { menu?: Menu; blockElements?: HTMLElement[] },
+  detail?: { menu?: Menu; blockElements?: HTMLElement[]; protyle?: { disabled?: boolean } },
 ): Promise<void> {
   if (!detail?.menu) {
     return;
@@ -62,6 +82,9 @@ export async function handleBlockIconClick(
   // 块菜单直通（TODO 2.2 真实化）：题目块 → 加入练习集 / 转卡 / 标记考点 / 编辑 / 在练习台打开
   const blockId = el?.getAttribute?.("data-node-id") || el?.dataset?.nodeId || "";
   if (blockId && plugin.examApp) {
+    if (isBlockContextReadOnly(el, detail?.protyle)) {
+      return;
+    }
     const exam = plugin.examApp;
     const blockTitle = (el?.getAttribute?.("aria-label") || el?.getAttribute?.("data-type") || "当前块").trim();
     detail.menu.addItem({

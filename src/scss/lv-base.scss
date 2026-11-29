@@ -581,8 +581,8 @@ button.lv-chip {
   }
 }
 
-/* —— 原生折叠元素 details / summary 体验收敛 —— */
-details summary {
+/* —— 原生折叠元素 details / summary 体验收敛（严格限定在插件作用域内） —— */
+:where(.lv-exam-tab, .lv-exam-root, .lv-exam-dialog, .lv-exam-mobile-dialog, .lv-exam-dialog-host) details summary {
   list-style: none;
   cursor: pointer;
   user-select: none;
@@ -1108,15 +1108,13 @@ details summary {
   min-height: var(--lv-control-height-md);
 }
 
-/* —— 原生控件强调色（原型：checkbox/radio/range accent-color） —— */
-input[type="checkbox"],
-input[type="radio"],
-input[type="range"] {
+/* —— 原生控件强调色（严格限定在插件作用域内） —— */
+:where(.lv-exam-tab, .lv-exam-root, .lv-exam-dialog, .lv-exam-mobile-dialog, .lv-exam-dialog-host) :is(input[type="checkbox"], input[type="radio"], input[type="range"]) {
   accent-color: var(--lv-accent);
 }
 
-/* —— 选区主题化（细节质感：拖蓝跟随主色，明暗自适应） —— */
-::selection {
+/* —— 选区主题化（严格限定在插件作用域内） —— */
+:where(.lv-exam-tab, .lv-exam-root, .lv-exam-dialog, .lv-exam-mobile-dialog, .lv-exam-dialog-host) ::selection {
   background: color-mix(in srgb, var(--lv-accent) 22%, transparent);
 }
 

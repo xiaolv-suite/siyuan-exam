@@ -554,6 +554,7 @@
         aria-label={t("browse.searchPlaceholder")}
         bind:value={searchText}
         onkeydown={(e) => {
+          if (e.isComposing || e.keyCode === 229) return;
           if (e.key === "Escape" && searchText) {
             e.stopPropagation();
             searchText = "";

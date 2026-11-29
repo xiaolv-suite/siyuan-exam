@@ -314,7 +314,7 @@
     left: 50%;
     transform: translate(-50%, -50%);
     width: min(580px, 94vw);
-    max-height: min(640px, 86vh);
+    max-height: min(640px, 86dvh);
     display: flex;
     flex-direction: column;
     border-radius: var(--lv-r-card, 16px);
@@ -341,6 +341,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-shrink: 0;
     padding: 14px 18px 12px;
     border-bottom: 1px solid var(--lv-border, rgba(0, 0, 0, 0.08));
     background: color-mix(in srgb, var(--lv-brand, #3b82f6) 4%, var(--lv-surface, #ffffff));
@@ -370,8 +371,10 @@
 
   .lv-socratic-close {
     border-radius: 8px;
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
     padding: 0;
     display: grid;
     place-items: center;
@@ -410,11 +413,11 @@
   }
 
   .lv-socratic-body {
-    flex: 1;
+    flex: 1 1 auto;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 16px;
-    min-height: 180px;
-    max-height: 400px;
+    min-height: 0;
   }
 
   .lv-socratic-cancel-btn {
@@ -478,10 +481,17 @@
   .lv-socratic-foot {
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
     gap: 8px;
-    padding: 12px 16px;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--lv-border, rgba(0, 0, 0, 0.08));
     background: var(--lv-surface-subtle, #f8fafc);
+  }
+
+  @media (max-width: 759px) {
+    .lv-socratic-modal {
+      max-height: min(90dvh, calc(100dvh - 16px));
+    }
   }
 
   .lv-socratic-input-row {

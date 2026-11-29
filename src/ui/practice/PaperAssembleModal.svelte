@@ -480,6 +480,7 @@ ${extractedStyle}
       showMessage("复制失败，请尝试直接下载 HTML 文件", 2500, "error");
     }
   }
+  let maskPointerDownTarget: EventTarget | null = null;
 </script>
 
 <svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
@@ -492,7 +493,14 @@ ${extractedStyle}
     aria-modal="true"
     aria-labelledby="paper-assemble-title"
     tabindex="-1"
-    onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}
+    onpointerdown={(e) => { maskPointerDownTarget = e.target; }}
+    onpointerup={() => { setTimeout(() => { maskPointerDownTarget = null; }, 0); }}
+    onpointercancel={() => { maskPointerDownTarget = null; }}
+    onclick={(e) => {
+      const target = maskPointerDownTarget;
+      maskPointerDownTarget = null;
+      if (e.target === e.currentTarget && (target === null || target === e.currentTarget)) onclose();
+    }}
     onkeydown={(e) => { if (!e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }}
   >
     <div

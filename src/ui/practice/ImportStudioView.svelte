@@ -505,8 +505,8 @@
             {:else}
               <div class="lv-row" style="justify-content:space-between;align-items:center;padding:8px 12px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px solid var(--lv-border-subtle);flex-wrap:wrap;gap:6px">
                 <span class="lv-muted" style="font-size:12px">检索到 <b>{taggedBlocks.length}</b> 个包含 <code>{selectedTag}</code> 的内容块</span>
-                <button class="lv-btn sm lv-btn--primary" onclick={() => onImportTagQuestions(selectedTag)}>
-                  <Icon name="import" size={12} /> 一键全部转换为试题并入库 ({taggedBlocks.length})
+                <button class="lv-btn sm lv-btn--primary" disabled={tagSearchBusy} aria-busy={tagSearchBusy} onclick={() => onImportTagQuestions(selectedTag)}>
+                  <Icon name="import" size={12} /> {tagSearchBusy ? "提取中…" : `一键全部转换为试题并入库 (${taggedBlocks.length})`}
                 </button>
               </div>
               {#each taggedBlocks as b (b.id)}
@@ -546,8 +546,8 @@
               <div class="lv-row" style="margin:0;gap:6px">
                 <button class="lv-btn sm lv-btn--ghost" onclick={ontoggleSelectAllGlean}>全选/反选</button>
                 {#if selectedGleanCount > 0}
-                  <button class="lv-btn sm lv-btn--primary" onclick={onextractSelectedGlean}>
-                    <Icon name="import" size={12} /> 批量提炼已选 ({selectedGleanCount})
+                  <button class="lv-btn sm lv-btn--primary" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={onextractSelectedGlean}>
+                    <Icon name="import" size={12} /> {siyuanDocBusy ? "提炼中…" : `批量提炼已选 (${selectedGleanCount})`}
                   </button>
                 {/if}
               </div>
@@ -570,10 +570,10 @@
                     </div>
                   </div>
                   <div class="lv-row" style="margin:0;gap:6px;flex-shrink:0">
-                    <button class="lv-btn sm lv-btn--primary" onclick={() => onPickGleanClip(c)} title="直接提取文中文法题（选择题/高亮挖空/加粗术语定义）">
+                    <button class="lv-btn sm lv-btn--primary" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={() => onPickGleanClip(c)} title="直接提取文中文法题（选择题/高亮挖空/加粗术语定义）">
                       <Icon name="import" size={12} /> 直接提取
                     </button>
-                    <button class="lv-btn sm lv-btn--ghost" onclick={() => onAiExtractGleanClip(c)} title="由 AI 自动阅读此篇剪藏正文提炼试题">
+                    <button class="lv-btn sm lv-btn--ghost" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={() => onAiExtractGleanClip(c)} title="由 AI 自动阅读此篇剪藏正文提炼试题">
                       <Icon name="sparkles" size={12} /> AI 提炼
                     </button>
                   </div>

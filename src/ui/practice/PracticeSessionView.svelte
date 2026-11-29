@@ -523,6 +523,7 @@
   }
 
   function handleBlankInputKeydown(e: KeyboardEvent, index: number) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter") {
       e.preventDefault();
       const blanks = (e.target as HTMLElement)?.closest(".lv-question")?.querySelectorAll<HTMLInputElement>(".lv-answer-blank");
@@ -534,18 +535,62 @@
       }
     }
   }
+  let aiMenuFixedStyle = $state("");
+
+  function toggleAiMenu(ev: MouseEvent) {
+    ev.stopPropagation();
+    if (aiMenuOpen) {
+      aiMenuOpen = false;
+      aiMenuFixedStyle = "";
+      return;
+    }
+    const trigger = ev.currentTarget as HTMLElement | null;
+    if (trigger && typeof window !== "undefined") {
+      const rect = trigger.getBoundingClientRect();
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 720;
+      const menuWidth = Math.min(264, Math.max(200, vw - 16));
+      const estMenuHeight = 240;
+      const spaceAbove = rect.top - 12;
+      const spaceBelow = vh - rect.bottom - 12;
+      const openUp = spaceAbove >= estMenuHeight || spaceAbove >= spaceBelow;
+      const left = Math.max(8, Math.min(rect.right - menuWidth, vw - menuWidth - 8));
+      const verticalPos = openUp
+        ? `bottom:${Math.max(8, Math.round(vh - rect.top + 8))}px;top:auto;`
+        : `top:${Math.min(Math.round(rect.bottom + 8), Math.max(8, vh - 120))}px;bottom:auto;`;
+      aiMenuFixedStyle = `position:fixed;left:${Math.round(left)}px;right:auto;${verticalPos}min-width:${menuWidth}px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow-y:auto;z-index:1200;`;
+    } else {
+      aiMenuFixedStyle = "";
+    }
+    aiMenuOpen = true;
+  }
 </script>
 
 <svelte:window
   onclick={(e) => {
     if (aiMenuOpen && aiMenuWrapEl && !aiMenuWrapEl.contains(e.target as Node)) {
       aiMenuOpen = false;
+      aiMenuFixedStyle = "";
     }
   }}
   onkeydown={(e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if (aiMenuOpen && e.key === "Escape") {
       e.stopPropagation();
       aiMenuOpen = false;
+      aiMenuFixedStyle = "";
+    }
+  }}
+  onresize={() => {
+    if (aiMenuOpen) {
+      aiMenuOpen = false;
+      aiMenuFixedStyle = "";
+    }
+  }}
+  onscroll={() => {
+    if (aiMenuOpen) {
+      aiMenuOpen = false;
+      aiMenuFixedStyle = "";
     }
   }}
 />
@@ -1204,11 +1249,12 @@
                     aria-label={t("explain.followUp")}
                     bind:value={explainFollowUp}
                     onkeydown={(e) => {
+                      if (e.isComposing || e.keyCode === 229) return;
                       if (e.key === "Escape") {
                         e.stopPropagation();
                         e.preventDefault();
                         oncloseExplain ? oncloseExplain() : (explainCollapsed = true);
-                      } else if (!e.isComposing && e.keyCode !== 229 && e.key === "Enter") {
+                      } else if (e.key === "Enter") {
                         onsendFollowUp();
                       }
                     }} />
@@ -1269,12 +1315,12 @@
                   class="lv-btn lv-btn--ghost"
                   aria-haspopup="menu"
                   aria-expanded={aiMenuOpen}
-                  onclick={() => (aiMenuOpen = !aiMenuOpen)}
+                  onclick={(ev) => toggleAiMenu(ev)}
                 >
                   <Icon name="sparkles" size={14} /> AI 助学 ▾
                 </button>
                 {#if aiMenuOpen}
-                  <div class="lv-ai-menu-popover" role="menu" aria-label="AI 助学菜单">
+                  <div class="lv-ai-menu-popover" role="menu" aria-label="AI 助学菜单" style={aiMenuFixedStyle}>
                     <button type="button" role="menuitem" class="lv-btn lv-btn--ghost sm" onclick={() => { aiMenuOpen = false; onexplainCurrent("socratic"); }} disabled={explainBusy} aria-busy={explainBusy} title="苏格拉底启发引导：围绕当前思路提问，助你自主推导出答案">
                       <Icon name="message" size={14} /> {t("explain.socratic")}
                     </button>
@@ -1300,12 +1346,12 @@
                     class="lv-btn"
                     aria-haspopup="menu"
                     aria-expanded={aiMenuOpen}
-                    onclick={() => (aiMenuOpen = !aiMenuOpen)}
+                    onclick={(ev) => toggleAiMenu(ev)}
                   >
                     <Icon name="sparkles" size={15} /> AI 助学 ▾
                   </button>
                   {#if aiMenuOpen}
-                    <div class="lv-ai-menu-popover" role="menu" aria-label="AI 助学菜单">
+                    <div class="lv-ai-menu-popover" role="menu" aria-label="AI 助学菜单" style={aiMenuFixedStyle}>
                       {#if feedback?.verdict === "wrong"}
                         <button type="button" role="menuitem" class="lv-btn lv-btn--ghost sm" onclick={() => { aiMenuOpen = false; ondrillVariant(); }} title={t("session.drillVariantTip")}>
                           <Icon name="layers" size={14} /> {t("session.drillVariant")}
@@ -1634,11 +1680,11 @@
     flex-shrink: 0;
   }
   .lv-ai-menu-popover {
-    position: absolute;
-    bottom: calc(100% + 8px);
-    right: 0;
-    min-width: 248px;
-    max-width: min(340px, calc(100vw - 32px));
+    position: fixed;
+    min-width: min(248px, calc(100vw - 16px));
+    max-width: min(340px, calc(100vw - 16px));
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
     padding: 8px;
     border-radius: var(--lv-r-3, 12px);
     background: var(--lv-surface);
@@ -1647,7 +1693,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    z-index: 20;
+    z-index: 1200;
   }
   .lv-ai-menu-popover > button[role="menuitem"] {
     justify-content: flex-start;

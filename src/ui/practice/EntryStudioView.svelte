@@ -60,6 +60,7 @@
     reciteQueue?: Question[];
     reciteCursor?: number;
     reciteDone?: boolean;
+    reciteDiscardBusy?: boolean;
     onResumeRecite?: () => void;
     ondiscardRecite?: () => void;
     onstartDrill: (mode: any) => void;
@@ -146,6 +147,7 @@
     reciteQueue = [],
     reciteCursor = 0,
     reciteDone = false,
+    reciteDiscardBusy = false,
     onResumeRecite,
     ondiscardRecite,
     onstartDrill,
@@ -246,8 +248,8 @@
             <Icon name="play" size={12} /> 继续背诵
           </button>
           {#if ondiscardRecite}
-            <button class="lv-btn lv-btn--ghost sm" onclick={ondiscardRecite} title="清空未完成背诵并重新开始" style="color:var(--lv-accent-seal)">
-              <Icon name="trash" size={12} /> 放弃该次背诵
+            <button class="lv-btn lv-btn--ghost sm" disabled={reciteDiscardBusy} aria-busy={reciteDiscardBusy} onclick={ondiscardRecite} title="清空未完成背诵并重新开始" style="color:var(--lv-accent-seal)">
+              <Icon name="trash" size={12} /> {reciteDiscardBusy ? "…" : "放弃该次背诵"}
             </button>
           {/if}
         </div>

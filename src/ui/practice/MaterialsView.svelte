@@ -118,10 +118,17 @@
       try {
         const range = sel!.getRangeAt(0);
         const rect = range.getBoundingClientRect();
-        // 右缘钳位预留整条工具栏宽度（四键约 300px），避免贴右边时溢出视口
+        const vw = window.innerWidth || 390;
+        const vh = window.innerHeight || 844;
+        const estW = Math.min(320, vw - 20);
+        const estH = 44;
+        const x = Math.max(10, Math.min(vw - estW - 10, rect.left + rect.width / 2 - estW / 2));
+        const y = rect.top >= estH + 14
+          ? rect.top - estH - 4
+          : Math.min(vh - estH - 10, rect.bottom + 8);
         selectionToolbar = {
-          x: Math.max(10, Math.min(window.innerWidth - 320, rect.left + rect.width / 2 - 120)),
-          y: Math.max(10, rect.top - 44),
+          x,
+          y,
           text: txt,
         };
       } catch {
@@ -172,9 +179,21 @@
       handleAction(4);
     }
   }
+  $effect(() => {
+    if (!selectionToolbar || typeof document === "undefined") return;
+    const hideOnScroll = () => {
+      selectionToolbar = null;
+    };
+    document.addEventListener("scroll", hideOnScroll, true);
+    window.addEventListener("resize", hideOnScroll);
+    return () => {
+      document.removeEventListener("scroll", hideOnScroll, true);
+      window.removeEventListener("resize", hideOnScroll);
+    };
+  });
 </script>
 
-<svelte:window onmouseup={handleSelectionCheck} ontouchend={handleSelectionCheck} onkeydown={handleWindowKeyDown} />
+<svelte:window onmouseup={handleSelectionCheck} ontouchend={handleSelectionCheck} onkeydown={handleWindowKeyDown} onscroll={() => { if (selectionToolbar) selectionToolbar = null; }} onresize={() => { if (selectionToolbar) selectionToolbar = null; }} />
 
 <div class="lv-pad">
   <div class="lv-screen-head">
@@ -237,6 +256,9 @@
     <div class="lv-empty">
       <div class="lv-empty-icon"><Icon name="search" size={24} /></div>
       <p style="margin:8px 0 0">{t("materials.noMatch")}</p>
+      {#if materialsSearch}
+        <button type="button" class="lv-btn sm" style="margin-top:10px" onclick={() => { materialsSearch = ""; }}>清空筛选</button>
+      {/if}
     </div>
   {:else}
     <div class="lv-materials-workspace">
@@ -330,9 +352,9 @@
       class="lv-selection-toolbar"
       role="toolbar"
       aria-label="划词快捷操作栏"
-      style="position:fixed;left:{selectionToolbar.x}px;top:{selectionToolbar.y}px;z-index:99;animation:lv-appear 0.15s var(--lv-ease-out)"
+      style="position:fixed;left:{selectionToolbar.x}px;top:{selectionToolbar.y}px;max-width:calc(100vw - 20px);z-index:99;animation:lv-appear 0.15s var(--lv-ease-out)"
     >
-      <div class="lv-card" style="box-shadow:var(--lv-sh-pop);padding:3px 8px;display:flex;align-items:center;gap:3px;border-radius:var(--lv-radius-pill);border:1px solid var(--lv-border-subtle);background:var(--lv-surface)">
+      <div class="lv-card" style="box-shadow:var(--lv-sh-pop);padding:3px 8px;display:flex;align-items:center;flex-wrap:wrap;gap:3px;max-width:calc(100vw - 20px);box-sizing:border-box;border-radius:var(--lv-radius-pill);border:1px solid var(--lv-border-subtle);background:var(--lv-surface)">
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(1)} title="[1] 将所选词带入手工录题" aria-label="1 学习：录题">
           <span class="num" style="opacity:0.6;font-size:10px;margin-right:2px">1</span> <Icon name="edit" size={12} /> 学习
         </button>

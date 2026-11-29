@@ -418,6 +418,8 @@
     }
   });
 
+  let maskPointerDownTarget: EventTarget | null = null;
+
   onDestroy(() => {
     surfaceCleanup?.();
     focusTrap?.release();
@@ -435,7 +437,14 @@
     aria-modal="true"
     aria-labelledby="lv-pdf-crop-title"
     tabindex="-1"
-    onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}
+    onpointerdown={(e) => { maskPointerDownTarget = e.target; }}
+    onpointerup={() => { setTimeout(() => { maskPointerDownTarget = null; }, 0); }}
+    onpointercancel={() => { maskPointerDownTarget = null; }}
+    onclick={(e) => {
+      const target = maskPointerDownTarget;
+      maskPointerDownTarget = null;
+      if (e.target === e.currentTarget && (target === null || target === e.currentTarget)) onclose();
+    }}
     onkeydown={handleKeydown}
   >
     <div class="lv-crop-card">
@@ -729,6 +738,7 @@
       max-height: 36vh;
       border-left: none;
       border-top: 1px solid var(--lv-border);
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
     }
   }
 </style>

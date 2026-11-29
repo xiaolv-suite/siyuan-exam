@@ -187,6 +187,8 @@
     }
   });
 
+  let maskPointerDownTarget: EventTarget | null = null;
+
   onDestroy(() => {
     surfaceCleanup?.();
     focusTrap?.release();
@@ -203,7 +205,14 @@
     aria-modal="true"
     aria-label={alt}
     tabindex="-1"
-    onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}
+    onpointerdown={(e) => { maskPointerDownTarget = e.target; }}
+    onpointerup={() => { setTimeout(() => { maskPointerDownTarget = null; }, 0); }}
+    onpointercancel={() => { maskPointerDownTarget = null; }}
+    onclick={(e) => {
+      const target = maskPointerDownTarget;
+      maskPointerDownTarget = null;
+      if (e.target === e.currentTarget && (target === null || target === e.currentTarget)) onclose();
+    }}
     onkeydown={handleKeydown}
   >
     <div class="lv-lightbox-toolbar">

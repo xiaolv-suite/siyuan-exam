@@ -155,6 +155,7 @@
     // 输入框维持 combobox 的虚拟焦点；Tab 进入列表后，方向键同步真实焦点。
     if (document.activeElement !== inputEl) button?.focus();
   }
+  let maskPointerDownTarget: EventTarget | null = null;
 </script>
 
 <span bind:this={ownerEl} hidden aria-hidden="true"></span>
@@ -163,7 +164,14 @@
   <div
     class="lv-palette-overlay"
     role="presentation"
-    onclick={(e) => { if (e.target === e.currentTarget) open = false; }}
+    onpointerdown={(e) => { maskPointerDownTarget = e.target; }}
+    onpointerup={() => { setTimeout(() => { maskPointerDownTarget = null; }, 0); }}
+    onpointercancel={() => { maskPointerDownTarget = null; }}
+    onclick={(e) => {
+      const target = maskPointerDownTarget;
+      maskPointerDownTarget = null;
+      if (e.target === e.currentTarget && (target === null || target === e.currentTarget)) open = false;
+    }}
   >
     <div bind:this={panelEl} class="lv-palette" role="dialog" aria-modal="true" aria-label={t("palette.title", "命令面板")}>
       <div class="lv-palette-input">
@@ -181,7 +189,7 @@
           aria-activedescendant={shown[sel] ? `lv-palette-opt-${uid}-${sel}` : undefined}
         />
         {#if q}
-          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q = ""; sel = 0; inputEl?.focus(); }} title="清空输入" aria-label="清空输入" style="min-width:28px;min-height:28px;padding:2px 6px"><Icon name="close" size={12} /></button>
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q = ""; sel = 0; inputEl?.focus(); }} title="清空输入" aria-label="清空输入" style="min-width:36px;min-height:36px;padding:4px 8px"><Icon name="close" size={12} /></button>
         {/if}
         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { open = false; }} title="关闭命令面板" aria-label="关闭命令面板" style="display:inline-flex;align-items:center;gap:3px;padding:2px 6px;margin-left:4px;touch-action:manipulation">
           <Icon name="close" size={13} />

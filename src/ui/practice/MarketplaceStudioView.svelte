@@ -1092,6 +1092,13 @@
   .lv-cart-drawer {
     animation: lv-slide-up var(--lv-dur-fast, 180ms) cubic-bezier(0.16, 1, 0.3, 1);
   }
+  @media (max-width: 759px) {
+    .lv-cart-dock {
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+      right: 12px !important;
+      max-width: calc(100vw - 24px);
+    }
+  }
   @container lv-exam (max-width: 759px) {
     .lv-marketplace-studio {
       padding: 10px 12px 96px !important;
@@ -1100,7 +1107,7 @@
       box-sizing: border-box;
     }
     .lv-cart-dock {
-      bottom: calc(var(--lv-tasknav-height, 68px) + 10px) !important;
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
       right: 12px !important;
       max-width: calc(100vw - 24px);
     }

@@ -258,6 +258,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     let starting = $state(false);
     let resumeBusy = $state(false);
     let discardBusy = $state(false);
+    let saveMockDocBusy = $state(false);
+    let saveWrongsDocBusy = $state(false);
     // 考试/成绩页保留原题库上下文；配置页再消费题库变化，读取中的后续变化合并重试。
     let bankDataDirty = false;
     let mockDataLoading = false;
@@ -944,7 +946,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     };
 
     async function saveMockExamAsDoc() {
-      if (!activeBankId || !app || !questions.length) return;
+      if (saveMockDocBusy || !activeBankId || !app || !questions.length) return;
+      saveMockDocBusy = true;
       try {
         const title = `${bp.name || "全真模拟试卷"}-${new Date().toISOString().slice(0, 10)}`;
         const res = await app.saveQuestionsToSiyuanDoc(title, questions, {
@@ -957,6 +960,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         showMessage(`全套考卷已存为思源笔记文档：《${res.title}》✓`, 3500, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+      } finally {
+        saveMockDocBusy = false;
       }
     }
 
@@ -1118,7 +1123,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     }
 
     async function saveMockWrongsAsDoc() {
-      if (!activeBankId || !app || !wrongList.length) return;
+      if (saveWrongsDocBusy || !activeBankId || !app || !wrongList.length) return;
+      saveWrongsDocBusy = true;
       try {
         const wrongIds = wrongList.map((w) => w.qid);
         const wrongQuestions = questions.filter((q) => wrongIds.includes(q.id));
@@ -1142,6 +1148,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
         showMessage(t("mock2.wrongDocSaved", "已在思源中生成错题集文档：《{title}》✓", {title: res.title}), 3500, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+      } finally {
+        saveWrongsDocBusy = false;
       }
     }
 
@@ -2348,7 +2356,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
           <Icon name="printer" size={13} /> 组卷排版工坊
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => void printMockByFormat(mockPrintFormat)} disabled={printBusy || !questions.length} aria-busy={printBusy} title="按所选版式导出 A4 双栏试卷 / 答案册 / 授课讲义 / 作业单"><Icon name="file" size={13} /> {printBusy ? "…" : t("mock.printCompact")}</button>
-        <button class="lv-btn sm lv-btn--ghost" onclick={saveMockExamAsDoc} disabled={!questions.length} title="将当前模考试卷整套排版存为思源笔记原生文档，折叠答案与解析，即使卸载插件考卷与作答永久保留"><Icon name="folder" size={13} /> {t("mock.saveAsSiyuanDoc")}</button>
+        <button class="lv-btn sm lv-btn--ghost" onclick={saveMockExamAsDoc} disabled={saveMockDocBusy || !questions.length} aria-busy={saveMockDocBusy} title="将当前模考试卷整套排版存为思源笔记原生文档，折叠答案与解析，即使卸载插件考卷与作答永久保留"><Icon name="folder" size={13} /> {saveMockDocBusy ? "…" : t("mock.saveAsSiyuanDoc")}</button>
         <button class="lv-btn sm lv-btn--ghost" onclick={generateABMockPapers} disabled={abBusy || !questions.length} aria-busy={abBusy} title="一键生成同考点但单选/多选选项智能洗牌防作弊的 A 卷与 B 卷"><Icon name="shuffle" size={13} /> {abBusy ? "…" : t("mock.generateAB")}</button>
         <button class="lv-btn sm lv-btn--ghost" onclick={exportPaperAuditReport} disabled={!questions.length} title="基于全题库实测P值预测整卷难度系数，检出大纲空白考点与偏科考点"><Icon name="chart" size={13} /> {t("mock.paperAudit")}</button>
         <button class="lv-btn sm lv-btn--ghost" onclick={saveBlueprint} disabled={blueprintBusy || starting || resumeBusy || discardBusy} aria-busy={blueprintBusy} title={t("mock2.bpSaveTip", "保存当前组卷蓝图")}><Icon name="save" size={13} /> {blueprintBusy ? "…" : t("mock.bpSave")}</button>
@@ -3024,8 +3032,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     {#if mockSweepOpen && session}
       <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭冲刺速排" onclick={() => (mockSweepOpen = false)}></button>
       <div class="lv-hotkeys-wrap">
-        <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="考前高危遗漏速排" style="width:min(580px, 94vw);max-height:min(85vh, 85dvh);overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
-          <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 12px">
+        <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="考前高危遗漏速排" style="width:min(580px, 94vw);max-height:min(85vh, 85dvh);display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
+          <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 12px;flex-shrink:0">
             <div class="lv-dialog-title-wrap">
               <span class="lv-dialog-title-icon"><Icon name="target" size={14} /></span>
               <span>考前高危遗漏与标旗速排</span>
@@ -3034,10 +3042,10 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
             </div>
             <button class="lv-btn sm" onclick={() => (mockSweepOpen = false)} aria-label="关闭"><Icon name="close" size={13} /></button>
           </div>
-          <p class="lv-muted" style="font-size:12px;margin:0 0 10px">
+          <p class="lv-muted" style="font-size:12px;margin:0 0 10px;flex-shrink:0">
             快速扫清所有漏填题目与存疑蒙猜标记，点击选项即刻秒填并自动前进：
           </p>
-          <div class="stack-sm" style="max-height:min(50vh, 50dvh);overflow-y:auto;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch" data-prevent-swipe="true">
+          <div class="stack-sm" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch" data-prevent-swipe="true">
             {#each sweepIndices as idx (idx)}
               {@const qid = session.state.qids[idx]}
               {@const q = questions.find((item) => item.id === qid)}
@@ -3090,8 +3098,8 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     {#if mockMiniSheetOpen && session}
       <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭答题卡" onclick={() => (mockMiniSheetOpen = false)}></button>
       <div class="lv-hotkeys-wrap">
-        <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="考场快捷答题卡" style="width:min(520px, 92vw);max-height:80vh;overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
-          <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px">
+        <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="考场快捷答题卡" style="width:min(520px, 92vw);max-height:min(80vh, 80dvh);display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
+          <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px;flex-shrink:0">
             <div class="lv-dialog-title-wrap">
               <span class="lv-dialog-title-icon"><Icon name="edit" size={13} /></span>
               <span>考场快捷答题卡</span>
@@ -3099,12 +3107,12 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
             </div>
             <button class="lv-btn sm lv-btn--ghost" onclick={() => (mockMiniSheetOpen = false)} aria-label="关闭"><Icon name="close" size={13} /></button>
           </div>
-          <div class="lv-row" style="margin-bottom:8px;font-size:11px;color:var(--lv-text-3);gap:8px">
+          <div class="lv-row" style="margin-bottom:8px;font-size:11px;color:var(--lv-text-3);gap:8px;flex-shrink:0">
             <span>已答 {session.state.qids.length - unansweredIndices.length}</span>
             <span>未答 {unansweredIndices.length}</span>
             <span>标记 {flaggedIndices.length}</span>
           </div>
-          <div class="lv-sheet" style="max-height:50vh;overflow-y:auto">
+          <div class="lv-sheet" style="flex:1;min-height:0;overflow-y:auto">
             {#if sheetSectionGroups.length > 1}
               {#each sheetSectionGroups as grp (grp.name)}
                 <div style="width:100%;margin:6px 0 2px;font-size:11px;font-weight:600;color:var(--lv-text-2);display:flex;justify-content:space-between">
@@ -3570,7 +3578,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       {#if wrongList.length}
         <button class="lv-btn sm lv-btn--primary" onclick={createMockTargetDrill} disabled={targetDrillBusy} title={t("mock2.targetDrillTip", "为本次所有做错的试题打上专场靶向标签，并一键开启二刷靶向攻坚")}><Icon name="target" size={13} /> {targetDrillBusy ? "…" : "🎯 生成本场专属攻坚卷"}</button>
         <button class="lv-btn sm lv-btn--primary" onclick={printMockWrongSheet} disabled={printBusy} title={t("mock2.wrongSheetTip", "将本次模考全部错题排版生成 A4 双栏精练卷")}><Icon name="file" size={13} /> {t("mock.printWrongSheet", "打印本次错题精练卷")}</button>
-        <button class="lv-btn sm lv-btn--ghost" onclick={saveMockWrongsAsDoc} title={t("mock2.wrongDocTip", "将本次模考错题存为思源原生笔记文档")}><Icon name="book" size={13} /> {t("mock.saveWrongsToDoc", "存为错题集笔记")}</button>
+        <button class="lv-btn sm lv-btn--ghost" onclick={saveMockWrongsAsDoc} disabled={saveWrongsDocBusy} aria-busy={saveWrongsDocBusy} title={t("mock2.wrongDocTip", "将本次模考错题存为思源原生笔记文档")}><Icon name="book" size={13} /> {saveWrongsDocBusy ? "…" : t("mock.saveWrongsToDoc", "存为错题集笔记")}</button>
       {/if}
       <button class="lv-btn sm" onclick={insertScoreToDailyNote} disabled={insertDailyBusy} title={t("mock2.dailyBtnTip", "将本次模考得分率、耗时与及格判定以引用块格式追加写入思源今日日记文档")}><Icon name="calendar" size={13} /> {insertDailyBusy ? "…" : "插入今日日记"}</button>
       <button class="lv-btn lv-btn--ghost sm" onclick={exportScoreMd} disabled={scoreExportBusy}><Icon name="table" size={13} /> {scoreExportBusy ? "…" : t("mock.exportScore")}</button>
@@ -3697,6 +3705,21 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
   .progress { height: 6px; border-radius: var(--lv-radius-pill); background: var(--lv-surface-2); overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--lv-accent); border-radius: var(--lv-radius-pill); }
   @media (prefers-reduced-motion: reduce) { .lv-skeleton { animation: none; } .lv-opt, .lv-btn { transition: none; } }
+  @media (max-width: 759px) {
+    .lv-mock-floating-pills {
+      right: 12px !important;
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+      left: 12px !important;
+      max-width: calc(100vw - 24px);
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .lv-mock-floating-pills > button {
+      pointer-events: auto;
+      max-width: 100%;
+    }
+  }
   @container lv-exam (max-width: 680px) {
     .lv-bp-table {
       overflow-x: hidden;
@@ -3767,9 +3790,10 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       display: none !important;
     }
     .lv-mock-floating-pills {
-      right: 10px !important;
-      bottom: 10px !important;
-      left: 10px !important;
+      right: 12px !important;
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+      left: 12px !important;
+      max-width: calc(100vw - 24px);
       justify-content: flex-end;
       flex-wrap: wrap;
       pointer-events: none;
