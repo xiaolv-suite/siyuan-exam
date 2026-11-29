@@ -137,7 +137,10 @@ export class SettingUtils {
       if (!(label instanceof HTMLElement) || label.dataset.examGroupDecorated) return;
       label.dataset.examGroupDecorated = "true";
       label.dataset.examGroup = match[1];
-      const textHost = label.querySelector<HTMLElement>(".b3-label__text");
+      const textHost =
+        label.querySelector<HTMLElement>(".config-name") ??
+        label.querySelector<HTMLElement>(".b3-label__text") ??
+        label;
       if (textHost) {
         const walker = document.createTreeWalker(textHost, NodeFilter.SHOW_TEXT);
         let node = walker.nextNode();

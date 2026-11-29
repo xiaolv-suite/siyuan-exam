@@ -129,18 +129,38 @@ export function sanitizeRichHtml(html: string): string {
  */
 export function renderInlineText(text: string): string {
   if (!text) return "";
+  const hasImage = /!\[[^\]]*\]\(\s*[^)\s]+\s*\)/.test(text);
   const hasFormula = /\$|\\\(|\\\[/.test(text);
-  if (!hasFormula && !/[*`~^<>]/.test(text) && !/_[0-9a-zA-Z]/.test(text)) return escapeHtml(text);
-  let s = hasFormula ? renderMathInText(text) : escapeHtml(text);
+  if (!hasImage && !hasFormula && !/[*`~^<>]/.test(text) && !/_[0-9a-zA-Z]/.test(text)) return escapeHtml(text);
+
+  const imgTokens: string[] = [];
+  let prepped = text;
+  if (hasImage) {
+    prepped = prepped.replace(/!\[([^\]]*)\]\(\s*([^)\s]+)\s*\)/g, (_m, alt: string, rawSrc: string) => {
+      const src = rawSrc.trim();
+      const idx = imgTokens.length;
+      if (!src || /^(?:javascript|vbscript):/i.test(src) || /^data:text\/html/i.test(src)) {
+        imgTokens.push("");
+      } else {
+        imgTokens.push(`<img class="lv-inline-img" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" />`);
+      }
+      return `\uE000IMG${idx}\uE001`;
+    });
+  }
+
+  let s = hasFormula ? renderMathInText(prepped) : escapeHtml(prepped);
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
   s = s.replace(/`([^`]+)`/g, '<code class="lv-inline-code">$1</code>');
   s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-  // 上标支持：x^2^ 或 x^2 / m^3
+  // 上标支持：x^2^ 或 x^2 / m^3（跳过 data-latex 属性值）
   s = s.replace(/\^([0-9a-zA-Z+-]+)\^/g, "<sup>$1</sup>");
   s = s.replace(/(?<=[a-zA-Z0-9\u4e00-\u9fa5])\^([0-9a-zA-Z+-]+)(?!\^)/g, "<sup>$1</sup>");
   // 下标支持：H~2~O 或 a_1 / x_i
   s = s.replace(/~([0-9a-zA-Z+-]+)~/g, "<sub>$1</sub>");
   s = s.replace(/(?<=[a-zA-Z0-9\u4e00-\u9fa5])_([0-9a-zA-Z+-]+)(?!_)/g, "<sub>$1</sub>");
+  if (imgTokens.length > 0) {
+    s = s.replace(/\uE000IMG(\d+)\uE001/g, (_m, i: string) => imgTokens[Number(i)] ?? "");
+  }
   return sanitizeRichHtml(s);
 }

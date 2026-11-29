@@ -747,8 +747,8 @@
                   <span class="lv-chip lv-chip--grn num" style="font-weight:700">标准答案：{formatDisplayAnswer(q.answer) || "见解析"}</span>
                 </div>
                 {#if q.analysis}
-                  <div class="lv-muted" style="font-size:13px;line-height:1.6;white-space:pre-wrap">
-                    <b>解析：</b>{@html renderInlineText(q.analysis)}
+                  <div class="lv-muted lv-rich b3-typography" style="font-size:13px;line-height:1.6">
+                    <b>解析：</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
                   </div>
                 {/if}
                 <div class="lv-row" style="margin:14px 0 0;gap:10px;flex-wrap:wrap">

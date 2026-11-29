@@ -575,7 +575,7 @@ export async function executeSaveAndContinueManual(options: {
   resetForm: () => void | Promise<void>;
   focusStem: () => void;
 }): Promise<boolean> {
-  let ok = false;
+  let ok: boolean;
   try {
     ok = (await options.save()) === true;
   } catch {

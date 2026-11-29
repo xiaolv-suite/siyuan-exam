@@ -728,7 +728,7 @@ export class KernelApiClient implements IHostBridge {
       // content 是搜索摘要，会把超级块的题干、列表、解析压成一行。
       // 优先使用完整 markdown；旧索引缺失时收集后按并发度 6 批量回读 kramdown，不能把摘要当题面。
       const text = e.markdown || e.content;
-      const q = questionFromBlock({ attrs: e.attrs, text });
+      const q = questionFromBlock({ attrs: e.attrs, text, unescapeTextAttrs: true });
       if (!q) continue;
       if (!e.markdown && (!e.content.includes("\n") || ((q.type === "single" || q.type === "multiple") && !q.options.length))) {
         needKramdown.push({ blockId, e });
@@ -747,7 +747,7 @@ export class KernelApiClient implements IHostBridge {
         batch.map(async ({ blockId, e }) => {
           const text = await this.getBlockKramdown(blockId);
           if (!text) throw new KernelError("fatal", "block/getBlockKramdown", "未读取到完整题目内容，请重新读取题库。");
-          const q = questionFromBlock({ attrs: e.attrs, text });
+          const q = questionFromBlock({ attrs: e.attrs, text, unescapeTextAttrs: true });
           return { blockId, e, q };
         }),
       );

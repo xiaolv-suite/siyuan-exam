@@ -11,11 +11,15 @@ export default tseslint.config(
   {
     ignores: [
       "dist/",
+      "dev/",
       "node_modules/",
       "output/",
       "coverage/",
       "tmp/",
       "*.d.ts",
+      "public/lv-kit-*.js",
+      "src/libs/lv-*.ts",
+      "src/libs/ui/",
       "design/prototype/prototype.js",
       "scripts/visual-harness/",
     ],

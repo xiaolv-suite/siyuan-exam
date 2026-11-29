@@ -91,7 +91,11 @@ export function registerTabs(plugin: PluginHost): void {
       themeWatchers.delete(custom);
       if (plugin.tabApps.has(custom)) {
         void plugin.tabApps.destroy(custom, (handle: any) => {
-          try { handle?.destroy?.(); } catch {}
+          try {
+            handle?.destroy?.();
+          } catch (err) {
+            console.warn(`[LvExam] failed to destroy previous tab instance: ${type}`, err);
+          }
         });
       }
       if (custom.element instanceof HTMLElement) {
@@ -119,7 +123,15 @@ export function registerTabs(plugin: PluginHost): void {
     plugin.addTab({
       type,
       init(custom) {
-        mountTabDom(custom || this);
+        void mountTabDom(custom || this).catch((err) => {
+          console.error(`[LvExam] failed to init tab ${type}:`, err);
+          showMessage(
+            (plugin.i18n?.["state.openTabFailed"] ?? "页签加载失败，请重试。") +
+              ` ${err instanceof Error ? err.message : String(err)}`,
+            5000,
+            "error",
+          );
+        });
       },
       destroy() {
         themeWatchers.get(this)?.();
@@ -129,7 +141,15 @@ export function registerTabs(plugin: PluginHost): void {
         });
       },
       update() {
-        mountTabDom(this);
+        void mountTabDom(this).catch((err) => {
+          console.error(`[LvExam] failed to update tab ${type}:`, err);
+          showMessage(
+            (plugin.i18n?.["state.openTabFailed"] ?? "页签刷新失败，请重试。") +
+              ` ${err instanceof Error ? err.message : String(err)}`,
+            5000,
+            "error",
+          );
+        });
       },
     });
   }

@@ -152,7 +152,7 @@ export class AppSyncExportService {
         }
         const rawMsg = String(err instanceof Error ? err.message : err);
         if (/ocr provider is unavailable|tesseract|fatal/i.test(rawMsg)) {
-          throw new Error("思源内置 OCR 引擎不可用，请在「思源设置 → OCR」开启内置识图，或直接粘贴配图后使用文本/AI 识别。");
+          throw Object.assign(new Error("思源内置 OCR 引擎不可用，请在「思源设置 → OCR」开启内置识图，或直接粘贴配图后使用文本/AI 识别。"), { cause: err });
         }
         throw err;
       }

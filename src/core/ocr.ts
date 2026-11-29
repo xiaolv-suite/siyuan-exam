@@ -46,7 +46,7 @@ const SCAN_NOISE_PATTERNS = [
   /关注公众号.*?(获取|下载|查看)/g,
   /微信(?:小程序|扫一扫|搜索).*?(?:答案|解析)/g,
   // 仅清理裸文本水印 URL，保护 Markdown 图片 ![](https://...) 与链接 [](https://...)
-  /(?<![(\[])http[s]?:\/\/[^\s)]+/gi,
+  /(?<![([\]])http[s]?:\/\/[^\s)]+/gi,
 ];
 
 function maskOcrProtectedSpans(text: string): { masked: string; restore: (s: string) => string } {

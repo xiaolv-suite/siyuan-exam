@@ -304,7 +304,7 @@
             <div class="seed-stem">{seed.stem}</div>
             {#if seed.options && seed.options.length}
               <div class="seed-options">
-                {#each seed.options as opt, i}
+                {#each seed.options as opt, i (i)}
                   <div class="seed-opt-item">
                     <span class="seed-opt-tag">{String.fromCharCode(65 + i)}</span>
                     <span>{opt}</span>
@@ -399,7 +399,7 @@
           <!-- 选项区 -->
           {#if generatedQuestion.type === "single" && generatedQuestion.options}
             <div class="variant-options-list">
-              {#each generatedQuestion.options as opt, idx}
+              {#each generatedQuestion.options as opt, idx (idx)}
                 {@const letter = String.fromCharCode(65 + idx)}
                 <button
                   type="button"
@@ -417,7 +417,7 @@
             </div>
           {:else if generatedQuestion.type === "multiple" && generatedQuestion.options}
             <div class="variant-options-list">
-              {#each generatedQuestion.options as opt, idx}
+              {#each generatedQuestion.options as opt, idx (idx)}
                 {@const letter = String.fromCharCode(65 + idx)}
                 <button
                   type="button"
@@ -640,7 +640,7 @@
     border-radius: 10px;
     padding: 8px 12px;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
       border-color: var(--lv-brand);
@@ -738,7 +738,7 @@
     cursor: pointer;
     font-size: 13px;
     line-height: 1.45;
-    transition: all 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 
     &:hover:not(:disabled) {
       border-color: var(--lv-brand, #0d9488);

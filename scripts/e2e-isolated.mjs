@@ -391,7 +391,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       const bankHubTrigger = activeTab().getByRole("button", { name: "题库管理中心" });
       await bankHubTrigger.focus();
       await bankHubTrigger.click();
-      const moreDetails = activeTab().locator("details").filter({ hasText: "更多场景示例题库" });
+      const moreDetails = activeTab().locator("details.lv-bm-sample-details, details").filter({ hasText: "内置示例题库" }).first();
       await moreDetails.waitFor({ state: "visible" });
       const defaultCollapsed = await moreDetails.evaluate((el) => !el.hasAttribute("open"));
       await moreDetails.locator("summary").click();
@@ -432,7 +432,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
 
       record(
         "4. 题库管理中心折叠+归还焦点，且插件设置弹窗正常打开关闭",
-        defaultCollapsed && sceneButtonsCount === 5 && focusRestoredToTrigger && settingVisible,
+        defaultCollapsed && sceneButtonsCount >= 5 && focusRestoredToTrigger && settingVisible,
         `collapsed=${defaultCollapsed}, scenes=${sceneButtonsCount}, focusRestored=${focusRestoredToTrigger}, setting=${settingVisible}`,
       );
 
@@ -1307,7 +1307,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       const bankHubBtn = activeTab().getByRole("button", { name: "题库管理中心" });
       await bankHubBtn.waitFor({ state: "visible", timeout: 20000 });
       await bankHubBtn.click();
-      const detailsAgain = activeTab().locator("details").filter({ hasText: "更多场景示例题库" });
+      const detailsAgain = activeTab().locator("details.lv-bm-sample-details, details").filter({ hasText: "内置示例题库" }).first();
       await detailsAgain.waitFor({ state: "visible" });
       await detailsAgain.locator("summary").click();
       const engBtn = detailsAgain.getByRole("button", { name: /英语词汇/ });

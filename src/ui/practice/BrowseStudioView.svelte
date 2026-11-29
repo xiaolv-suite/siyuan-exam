@@ -7,6 +7,8 @@
   import PaperPresentationModal from "../shared/PaperPresentationModal.svelte";
   import MarketplacePublishModal from "./MarketplacePublishModal.svelte";
   import PaperAssembleModal from "./PaperAssembleModal.svelte";
+  import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
+  import { sanitizeRichHtml } from "@/libs/sanitize";
 
   type QuestionWithBlock = Question & { blockId: string };
 
@@ -896,11 +898,11 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          class="lv-qrow-stem"
+          class="lv-qrow-stem lv-rich b3-typography"
           id={`lv-qrow-stem-${q.id}`}
           onclick={(e) => { e.stopPropagation(); ontoggleBrowseQuestion(q.id); }}
         >
-          {q.stem}
+          {@html sanitizeRichHtml(renderMathAndDiagramsInText(q.stem))}
         </div>
       </div>
     {/each}
@@ -1056,6 +1058,13 @@
   }
   .lv-browse-filter-drawer {
     display: contents;
+  }
+  .lv-qrow-stem :global(img) {
+    max-height: 88px;
+    max-width: 100%;
+    border-radius: 4px;
+    display: inline-block;
+    vertical-align: middle;
   }
 
   @container lv-exam (max-width: 680px) {

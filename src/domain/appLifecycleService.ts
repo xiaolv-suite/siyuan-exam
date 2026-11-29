@@ -177,16 +177,11 @@ export class AppLifecycleService {
     if (this.tier2Ready) return Promise.resolve();
     if (this.tier2LoadingPromise) return this.tier2LoadingPromise;
     this.cancelTier2Schedule();
-    let flight: Promise<void> | undefined;
-    flight = (async () => {
-      try {
-        await this.loadTier2Storage();
-      } finally {
-        if (flight && this.tier2LoadingPromise === flight) {
-          this.tier2LoadingPromise = undefined;
-        }
+    const flight = this.loadTier2Storage().finally(() => {
+      if (this.tier2LoadingPromise === flight) {
+        this.tier2LoadingPromise = undefined;
       }
-    })();
+    });
     this.tier2LoadingPromise = flight;
     return flight;
   }

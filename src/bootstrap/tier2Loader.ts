@@ -56,8 +56,7 @@ export function ensureTier2Loaded(plugin: PluginHost): Promise<void> {
   if (plugin.tier2Ready) return Promise.resolve();
   if (plugin.tier2LoadingPromise) return plugin.tier2LoadingPromise;
   cancelTier2Schedule(plugin);
-  let flight: Promise<void> | undefined;
-  flight = (async () => {
+  const run = async () => {
     try {
       if (!plugin.examApp && !plugin.isUnloaded) {
         await plugin.onLayoutReady();
@@ -70,12 +69,13 @@ export function ensureTier2Loaded(plugin: PluginHost): Promise<void> {
     } catch (err) {
       plugin.tier2Ready = false;
       throw err;
-    } finally {
-      if (flight && plugin.tier2LoadingPromise === flight) {
-        plugin.tier2LoadingPromise = undefined;
-      }
     }
-  })();
+  };
+  const flight = run().finally(() => {
+    if (plugin.tier2LoadingPromise === flight) {
+      plugin.tier2LoadingPromise = undefined;
+    }
+  });
   plugin.tier2LoadingPromise = flight;
   return flight;
 }

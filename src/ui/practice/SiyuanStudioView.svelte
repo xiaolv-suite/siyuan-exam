@@ -769,7 +769,7 @@
       color: var(--lv-text-2, var(--lv-text-2));
       background: transparent;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
       white-space: nowrap;
 
       &:hover {
@@ -889,7 +889,7 @@
       border: 1px solid var(--lv-border-subtle);
       background: var(--lv-surface);
       color: var(--lv-text-2);
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
 
       &:hover {
         border-color: var(--lv-brand);

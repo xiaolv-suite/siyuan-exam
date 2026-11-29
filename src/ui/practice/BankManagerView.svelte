@@ -75,6 +75,7 @@
   let recentMap = $state<Record<string, number>>({});
   let prefsLoaded = false;
   let lastRecordedActiveId = "";
+  let sampleDetailsOpen = $state(false);
 
   // 就地新建空题库状态
   let createOpen = $state(false);
@@ -923,10 +924,10 @@
   {/if}
 
   <!-- 底部默认折叠的内置示例题库 -->
-  <details class="lv-bm-sample-details">
+  <details class="lv-bm-sample-details" ontoggle={(e) => { sampleDetailsOpen = (e.currentTarget as HTMLDetailsElement).open; }}>
     <summary class="lv-bm-sample-summary">
       <span>内置示例题库（新手体验用，不占用上方主列表）</span>
-      <span class="lv-bm-sample-hint">展开 ▾</span>
+      <span class="lv-bm-sample-hint">{sampleDetailsOpen ? "收起 ▴" : "展开 ▾"}</span>
     </summary>
     <div class="lv-bm-sample-row">
       <button type="button" class="lv-btn sm" disabled={creating || offline} onclick={() => oncreateSampleBank("general")}>

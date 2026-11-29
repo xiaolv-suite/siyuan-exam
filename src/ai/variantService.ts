@@ -145,7 +145,7 @@ export async function generateVariantQuestion(
         latencyMs: Date.now() - start,
       };
     }
-    throw new Error(`变式题生成失败: ${err?.message || err}`);
+    throw Object.assign(new Error(`变式题生成失败: ${err?.message || err}`), { cause: err });
   }
 }
 

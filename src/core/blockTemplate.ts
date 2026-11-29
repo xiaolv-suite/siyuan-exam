@@ -95,6 +95,35 @@ export interface FromBlockInput {
   attrs: Record<string, string>;
   /** 超级块内文本行（题干 + "- X. 选项" 列表） */
   text: string;
+  /** 当 attrs 来自 SiYuan SQL attributes 表（未经过 parseIal 反转义）时置为 true，对文本属性执行完整 unescapeAttr */
+  unescapeTextAttrs?: boolean;
+}
+
+const TEXT_ATTR_KEYS = new Set([
+  "exam-analysis",
+  "exam-expansion",
+  "exam-source",
+  "exam-kp",
+  "exam-answer",
+  "exam-alt",
+  "exam-tags",
+  "exam-secondary-kps",
+  "exam-prereqs",
+]);
+
+const LATEX_N_CMD_RE = /\\n(?:eq|e\b|u\b|abla|atural|ot\b|ewline|leq|geq|less|gtr|prec|succ|mid|parallel|sim|cong|subset|supset|subseteq|supseteq|vdash|models|i\b|triangleleft|triangleright)/;
+
+function unescapeAttrSafeFallback(v: string): string {
+  if (!v) return v;
+  let out = v.replace(/&quot;/g, '"');
+  if (out.includes("\\n")) {
+    out = out.replace(/\\n(?=[!！\u4e00-\u9fa5\u3000-\u303f\uff00-\uffef\d>#*\-+`\s]|[\u{1f300}-\u{1faff}]|$)/gu, "\n");
+    out = out.replace(/\\n(?=[A-Z])/g, (m, offset: number, full: string) => {
+      const slice = full.slice(offset);
+      return LATEX_N_CMD_RE.test(slice) ? m : "\n";
+    });
+  }
+  return out;
 }
 
 const stripCustom = (k: string) => (k.startsWith("custom-") ? k.slice(7) : k);
@@ -128,7 +157,15 @@ export function stripInlineKramdownIal(text: string): string {
 /** 块属性+文本 → Question（读取路径；hash 重算） */
 export function questionFromBlock(input: FromBlockInput): Question | null {
   const attrs: Record<string, string> = {};
-  for (const [k, v] of Object.entries(input.attrs)) attrs[stripCustom(k)] = v;
+  for (const [k, v] of Object.entries(input.attrs)) {
+    const shortKey = stripCustom(k);
+    const rawVal = String(v ?? "");
+    if (TEXT_ATTR_KEYS.has(shortKey)) {
+      attrs[shortKey] = input.unescapeTextAttrs ? unescapeAttr(rawVal) : unescapeAttrSafeFallback(rawVal);
+    } else {
+      attrs[shortKey] = rawVal;
+    }
+  }
   const id = attrs["exam-id"];
   const type = attrs["exam-type"] as QuestionType;
   if (!id || !QUESTION_TYPES.includes(type)) return null;

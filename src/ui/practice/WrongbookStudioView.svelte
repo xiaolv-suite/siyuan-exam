@@ -886,7 +886,7 @@
                   <button class="lv-btn sm lv-btn--primary" style="width:100%;margin-top:2px" disabled={!b.items.length} onclick={() => onstartCustomDrill?.(b.items.map((it) => it.item.qid))}>
                     <Icon name="play" size={12} /> 本桶特训 ({b.items.length})
                   </button>
-                  {#if b.id === "due_now" && b.items.length > 0}
+                  {#if b.items.length > 0}
                     <button class="lv-btn sm" style="width:100%;font-size:11px;border-color:var(--lv-red);color:var(--lv-red)" onclick={() => onstartBlindFlashDrill ? onstartBlindFlashDrill(b.items.map((it) => it.item.qid)) : onstartCustomDrill?.(b.items.map((it) => it.item.qid))} title="全键盘极速翻面消错：空格翻看答案，1消灭/2重试">
                       ⚡ 极速消错盲练 ({b.items.length})
                     </button>

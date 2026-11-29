@@ -128,7 +128,14 @@ export class MobileDialogController {
     }
 
     const sessionId = ++this.nextSessionId;
-    let session!: MobileDialogSession;
+    const session: MobileDialogSession = {
+      id: sessionId,
+      type,
+      mountSeq: 0,
+      dialog: null as unknown as Dialog,
+      component: null,
+      disposed: false,
+    };
     const dialog = new Dialog({
       title: title || manifest.displayName["zh-CN"] || "小驴考试",
       content: `<div class="lv-exam-mobile-dialog-host" style="width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain;"></div>`,
@@ -141,14 +148,8 @@ export class MobileDialogController {
       },
     });
 
-    session = {
-      id: sessionId,
-      type,
-      mountSeq: 1,
-      dialog,
-      component: null,
-      disposed: false,
-    };
+    session.mountSeq = 1;
+    session.dialog = dialog;
     this.activeSession = session;
 
     dialog.element.classList.add("lv-exam-mobile-dialog", "lv-exam-dialog-host");

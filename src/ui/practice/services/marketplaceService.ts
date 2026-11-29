@@ -126,7 +126,7 @@ export async function installMarketplaceItem(
         resp = await fetch(item.downloadUrl, { signal: controller?.signal });
       } catch (e) {
         if (timer) clearTimeout(timer);
-        throw new Error(`下载失败：${e instanceof Error && e.name === "AbortError" ? "请求超时（30s）" : String(e instanceof Error ? e.message : e)}`);
+        throw Object.assign(new Error(`下载失败：${e instanceof Error && e.name === "AbortError" ? "请求超时（30s）" : String(e instanceof Error ? e.message : e)}`), { cause: e });
       }
       if (timer) clearTimeout(timer);
       if (!resp.ok) throw new Error(`下载失败 HTTP ${resp.status}`);

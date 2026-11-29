@@ -158,7 +158,7 @@ export function extractAndParseVariantJson(rawText: string): RawVariantResponse 
     }
     return parsed;
   } catch (err: any) {
-    throw new Error(`变式题 JSON 解析失败: ${err?.message || err}\n原始返回:\n${rawText.slice(0, 300)}`);
+    throw Object.assign(new Error(`变式题 JSON 解析失败: ${err?.message || err}\n原始返回:\n${rawText.slice(0, 300)}`), { cause: err });
   }
 }
 

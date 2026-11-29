@@ -2875,39 +2875,48 @@ import { confirmDialogSync } from "@/libs/dialog";
       });
     }
 
+    let blindFlashBusy = false;
     function rateBlindFlash(remembered: boolean) {
-      if (!session || !blindFlashMode) return;
+      if (!session || !blindFlashMode || blindFlashBusy) return;
       const q = session.current;
       if (!q) return;
-      const timeMs = Date.now() - answerStart;
-      const r = session.submit(remembered ? "盲练记住" : "盲练仍错", timeMs, {
-        overrideVerdict: remembered ? "correct" : "wrong",
-      });
-      if (!r) {
+      blindFlashBusy = true;
+      try {
+        const timeMs = Date.now() - answerStart;
+        const r = session.submit(remembered ? "盲练记住" : "盲练仍错", timeMs, {
+          overrideVerdict: remembered ? "correct" : "wrong",
+        });
+        if (!r) {
+          blindFlashRevealed = false;
+          lastNextAt = 0;
+          nextQuestion();
+          return;
+        }
+        if (q.analysis) addExposure(q.id, "analysis", false);
+        const qExposures = session.getExposures(q.id);
+        recordSessionAttempt({
+          app,
+          session,
+          q,
+          submitResult: r,
+          timeMs,
+          confidenceSel,
+          helpMode: session.helpModeOf(q.id),
+          isRecalled: true,
+          exposures: qExposures.length ? qExposures : undefined,
+          trail: trails.get(q.id),
+        });
+        void app.saveSession().catch(() => undefined);
+        scheduleDebouncedDraftSave();
+        dataRev++;
+        if (remembered && soundEnabled) playSuccessChime();
         blindFlashRevealed = false;
+        // 直接清零节流时间戳推进下一题，杜绝连击 80ms 内停留在原地重复计分
+        lastNextAt = 0;
         nextQuestion();
-        return;
+      } finally {
+        blindFlashBusy = false;
       }
-      if (q.analysis) addExposure(q.id, "analysis", false);
-      const qExposures = session.getExposures(q.id);
-      recordSessionAttempt({
-        app,
-        session,
-        q,
-        submitResult: r,
-        timeMs,
-        confidenceSel,
-        helpMode: session.helpModeOf(q.id),
-        isRecalled: true,
-        exposures: qExposures.length ? qExposures : undefined,
-        trail: trails.get(q.id),
-      });
-      void app.saveSession().catch(() => undefined);
-      scheduleDebouncedDraftSave();
-      dataRev++;
-      if (remembered && soundEnabled) playSuccessChime();
-      blindFlashRevealed = false;
-      nextQuestion();
     }
 
     let wrongBusyId = $state("");
@@ -6571,6 +6580,13 @@ import { confirmDialogSync } from "@/libs/dialog";
             pendingImportMedia,
             (blob, fname) => app.bridge.uploadAsset(blob, fname),
           );
+          if (mediaRes.failedCount > 0) {
+            const msg = `有 ${mediaRes.failedCount} 张配图上传思源失败，已取消试导入以防止写入失效链接，请重试。`;
+            if (scope === "siyuan") siyuanImportError = msg;
+            else importError = msg;
+            showMessage(msg, 4200, "error");
+            return;
+          }
           trialSlice = mediaRes.questions;
         }
         const res = await executeTrialImport(app, activeBankId, trialSlice, report.batch, t);
@@ -6909,6 +6925,13 @@ import { confirmDialogSync } from "@/libs/dialog";
             pendingImportMedia,
             (blob, fname) => app.bridge.uploadAsset(blob, fname),
           );
+          if (mediaRes.failedCount > 0) {
+            const msg = `有 ${mediaRes.failedCount} 张配图上传思源失败，已拦截入库防止写入失效图片链接，请检查连接后重试。`;
+            if (scope === "siyuan") siyuanImportError = msg;
+            else importError = msg;
+            showMessage(msg, 4200, "error");
+            return false;
+          }
           effectiveReport = { ...report, ok: mediaRes.questions };
         }
         const commitRes = await executeCommitImport(app, targetBankId, effectiveReport, confirmedLen, {

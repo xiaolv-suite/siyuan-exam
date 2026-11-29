@@ -338,7 +338,7 @@
   "cloze.modeCurly": "Curly braces {{...}}",
   "cloze.modeBracket": "(Bracket)",
   "import.parse": "Parse & preview",
-  "import.excelNote": "Excel columns auto-mapped by template names: Type | Stem | Option A-F | Answer | Analysis | Difficulty | Topic",
+  "import.excelNote": "Supports Excel (Options A-J, Synonyms, Expansion, floating/DISPIMG images), Word (.docx) media & .zip image bundles",
   "import.noInput": "Paste question text first",
   "import.emptyFile": "File is empty or unreadable",
   "import.missingColumns": "Missing required columns: ",

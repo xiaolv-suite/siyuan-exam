@@ -7,6 +7,8 @@
   import type { ExamApp } from "../../app";
   import { renderOcclusionSvg } from "@/core/imageOcclusion";
   import { computeTextDiff } from "@/core/textDiff";
+  import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
+  import { sanitizeRichHtml, renderInlineText } from "@/libs/sanitize";
 
   type QuestionWithBlock = Question & { blockId: string };
 
@@ -200,7 +202,7 @@
     ontoggleRevisions,
     onloadRevisions,
     onrestoreRevision,
-    ondrillSingle,
+    ondrillSingle: _ondrillSingle,
     onopenEditForm,
     oncloneToManualStudio,
     ontoggleDisputeForm,
@@ -388,7 +390,7 @@
     </div>
   </header>
   <div class="lv-peek-body">
-    <div class="lv-peek-stem">{q.stem}</div>
+    <div class="lv-peek-stem lv-rich b3-typography">{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.stem))}</div>
 
     <!-- 快捷考点与难度就地即时点改 -->
     <div class="lv-row" style="margin:6px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
@@ -484,32 +486,40 @@
       </div>
     {/if}
 
-    <!-- 只读模式下的标准答案与解析卡片（置顶在题干与选项上方） -->
+    <!-- 只读模式下的标准答案与解析卡片（置顶在题干与选项上方；材料母题不展示自测答案卡） -->
     {#if editingId !== q.id}
-      <div class="lv-peek-answer-card" style="margin:10px 0 12px;padding:12px 16px;background:color-mix(in srgb, var(--lv-brand-soft) 35%, var(--lv-surface));border-left:4px solid var(--lv-brand);border-radius:var(--lv-r-2);box-shadow:var(--lv-sh-1)">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="lv-achievement-pill lv-achievement-pill--seal" style="font-size:11px;padding:2px 8px;font-weight:700">
-              <Icon name="check" size={12} /> 参考答案
-            </span>
-            <strong class="num" style="font-size:16px;color:var(--lv-brand);letter-spacing:0.5px">
-              {#if !peekHideAnswer}
-                {q.answer || "未设答案"}
-              {:else}
-                ••••（已遮挡自测）
-              {/if}
-            </strong>
+      {#if q.type !== "material"}
+        <div class="lv-peek-answer-card" style="margin:10px 0 12px;padding:12px 16px;background:color-mix(in srgb, var(--lv-brand-soft) 35%, var(--lv-surface));border-left:4px solid var(--lv-brand);border-radius:var(--lv-r-2);box-shadow:var(--lv-sh-1)">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="lv-achievement-pill lv-achievement-pill--seal" style="font-size:11px;padding:2px 8px;font-weight:700">
+                <Icon name="check" size={12} /> 参考答案
+              </span>
+              <strong class="num" style="font-size:16px;color:var(--lv-brand);letter-spacing:0.5px">
+                {#if !peekHideAnswer}
+                  {q.answer || "未设答案"}
+                {:else}
+                  ••••（已遮挡自测）
+                {/if}
+              </strong>
+            </div>
+            <button type="button" class="lv-btn sm lv-btn--ghost" onclick={ontoggleHideAnswer} title="切换答案显隐（自测翻看）" style="font-size:11px">
+              <Icon name={peekHideAnswer ? "eye" : "eyeoff"} size={12} /> {peekHideAnswer ? "揭晓答案" : "遮挡自测"}
+            </button>
           </div>
-          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={ontoggleHideAnswer} title="切换答案显隐（自测翻看）" style="font-size:11px">
-            <Icon name={peekHideAnswer ? "eye" : "eyeoff"} size={12} /> {peekHideAnswer ? "揭晓答案" : "遮挡自测"}
-          </button>
+          {#if !peekHideAnswer && q.analysis}
+            <div class="lv-rich b3-typography" style="font-size:12.5px;line-height:1.6;color:var(--lv-text-2);margin-top:6px;padding-top:6px;border-top:1px solid var(--lv-border-subtle)">
+              <b>💡 试题解析：</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
+            </div>
+          {/if}
         </div>
-        {#if !peekHideAnswer && q.analysis}
-          <div style="font-size:12.5px;line-height:1.6;color:var(--lv-text-2);margin-top:6px;padding-top:6px;border-top:1px solid var(--lv-border-subtle)">
-            <b>💡 试题解析：</b>{q.analysis}
+      {:else if q.analysis}
+        <div class="lv-peek-answer-card" style="margin:10px 0 12px;padding:12px 16px;background:var(--lv-surface-2);border-left:4px solid var(--lv-accent);border-radius:var(--lv-r-2)">
+          <div class="lv-rich b3-typography" style="font-size:12.5px;line-height:1.6;color:var(--lv-text-2)">
+            <b>💡 材料解析：</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
           </div>
-        {/if}
-      </div>
+        </div>
+      {/if}
 
       <!-- 选择题选项列表完整呈现（A/B/C/D 逐行渲染并高亮正确项） -->
       {#if q.options && q.options.length > 0}
@@ -521,7 +531,7 @@
               <span class="lv-opt-letter" style="display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:{isCorrect && !peekHideAnswer ? 'var(--lv-brand)' : 'var(--lv-surface-2)'};color:{isCorrect && !peekHideAnswer ? 'var(--lv-on-brand, #fff)' : 'var(--lv-text-2)'};font-weight:700;font-size:12px;flex-shrink:0;transition: background var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, opacity var(--lv-dur-micro) ease">
                 {letter}
               </span>
-              <span style="font-size:13.5px;line-height:1.55;color:var(--lv-text);flex:1">{opt}</span>
+              <span style="font-size:13.5px;line-height:1.55;color:var(--lv-text);flex:1">{@html renderInlineText(opt)}</span>
               {#if isCorrect && !peekHideAnswer}
                 <span class="lv-chip lv-chip--grn num sm" style="font-size:10px;padding:1px 6px">正确项</span>
               {/if}
@@ -754,9 +764,9 @@
           {/if}
         {/if}
         <div class="lv-row" style="flex-wrap:wrap;gap:var(--lv-space-1)">
-          <button class="lv-btn sm lv-btn--primary" onclick={() => ondrillSingle(q)} title={t("browse.drillSingleTip")}><Icon name="play" size={13} /> {t("browse.drillSingle")}</button>
-          <button class="lv-btn sm" onclick={() => onopenEditForm(q)} style="display:inline-flex;align-items:center;gap:4px"><Icon name="edit" size={13} /> {t("edit.open")}</button>
-          <button class="lv-btn sm lv-btn--ghost" onclick={() => oncloneToManualStudio(q)} title="基于此题克隆为变式题并进入手工录题台"><Icon name="layers" size={13} /> 衍生变式题</button>
+          {#if q.type !== "material"}
+            <button class="lv-btn sm lv-btn--ghost" onclick={() => oncloneToManualStudio(q)} title="基于此题克隆为变式题并进入手工录题台"><Icon name="layers" size={13} /> 衍生变式题</button>
+          {/if}
           <button class="lv-btn sm lv-btn--ghost" class:acc-btn={isQuestionDisputed(q)} aria-expanded={disputeFormOpenFor === q.id} onclick={() => ontoggleDisputeForm(q)}>
             <Icon name="alert-triangle" size={13} /> {isQuestionDisputed(q) ? t("dispute.resolveAction") : t("dispute.flagAction")}
           </button>
@@ -990,9 +1000,11 @@
     </div>
   </div>
   <footer class="lv-peek-footer">
-    <button class="lv-btn lv-btn--primary sm" onclick={() => onstartSingleById(q.id)} style="display:inline-flex;align-items:center;gap:4px">
-      <Icon name="play" size={13} /> {t("browse.practiceOne", "只练这道题")}
-    </button>
+    {#if q.type !== "material"}
+      <button class="lv-btn lv-btn--primary sm" onclick={() => onstartSingleById(q.id)} style="display:inline-flex;align-items:center;gap:4px">
+        <Icon name="play" size={13} /> {t("browse.practiceOne", "只练这道题")}
+      </button>
+    {/if}
     {#if editingId !== q.id}
       <button class="lv-btn sm" onclick={() => onopenEditForm(q)} style="display:inline-flex;align-items:center;gap:4px">
         <Icon name="edit" size={13} /> {t("edit.open", "编辑题目")}
@@ -1005,6 +1017,13 @@
 </div>
 
 <style>
+  .lv-peek-stem :global(img),
+  .lv-peek-answer-card :global(img),
+  .lv-peek-options :global(img) {
+    max-width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
   @container lv-exam (max-width: 680px) {
     .lv-peek-edit-meta,
     .lv-peek-spec-row {

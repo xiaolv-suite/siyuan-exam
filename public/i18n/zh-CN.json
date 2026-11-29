@@ -338,7 +338,7 @@
   "cloze.modeCurly": "双花括号 {{...}}",
   "cloze.modeBracket": "（括号）",
   "import.parse": "解析预览",
-  "import.excelNote": "Excel 按官方模板列名自动映射：题型｜题干｜选项A-F｜答案｜解析｜难度｜知识点",
+  "import.excelNote": "支持 Excel（选项A-J、同义答案、解题思路、浮动/DISPIMG内嵌图）、Word(.docx)图文与 .zip 图文包自动解析映射",
   "import.noInput": "请先粘贴题目文本",
   "import.emptyFile": "文件为空或无法读取",
   "import.missingColumns": "缺少必需列：",

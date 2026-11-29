@@ -577,7 +577,7 @@ export class DataTransferDomainService {
           return;
         }
       }
-      let newBlockId = "";
+      let newBlockId: string;
       if (useDiaryZone) {
         const res = await this.app.saves.run(`daily-report/${ymd}`, () =>
           writeInsideXiaolvDiaryZone({
