@@ -90,15 +90,20 @@ function makeTransport(onConnectionChange?: (ok: boolean, error?: KernelError) =
     function abort() { clearTimeout(timer); signal?.removeEventListener("abort", abort); reject(new DOMException("Aborted", "AbortError")); }
     signal?.addEventListener("abort", abort, { once: true });
   });
+  const SYNC_LOCK_MSG_RE = /正在应用同步改动|处理或取消恢复结束后可继续编辑|applying\s*sync|sync\s*(?:lock|in\s*progress)/i;
   const run = async (endpoint: string, payload: unknown, options: RequestOptions): Promise<{ code: number; msg: string; data: unknown }> => {
     const retries = options.retryable === false ? 0 : Math.min(3, Math.max(0, options.retries ?? 1));
     let last: unknown;
+    let syncLockAttempts = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
       if (options.signal?.aborted) throw new KernelError("retryable", endpoint, "请求已取消", options.signal.reason);
       try {
         const res = await postWithTimeout(endpoint, payload, options);
         if (res.code !== 0) {
           if (res.code === 429) throw new KernelError("retryable", endpoint, "HTTP 429 限流，稍后重试", undefined, res.code);
+          if (res.code === -1 && SYNC_LOCK_MSG_RE.test(res.msg || "")) {
+            throw new KernelError("retryable", endpoint, res.msg || "正在应用同步改动", undefined, res.code);
+          }
           throw new KernelError("fatal", endpoint, res.msg || `code ${res.code}`, undefined, res.code);
         }
         // A kernel-level error envelope may be returned with HTTP 200; the
@@ -108,7 +113,14 @@ function makeTransport(onConnectionChange?: (ok: boolean, error?: KernelError) =
         return res;
       } catch (e) {
         last = e;
+        const isSyncLockErr = e instanceof KernelError && e.code === -1 && SYNC_LOCK_MSG_RE.test(e.message);
         const kind = e instanceof KernelError ? e.kind : /timeout|abort|network|fail/i.test(String(e)) ? "retryable" : "fatal";
+        if (isSyncLockErr && syncLockAttempts < 2 && !options.signal?.aborted) {
+          syncLockAttempts += 1;
+          await wait(syncLockAttempts === 1 ? 600 : 1400, options.signal);
+          attempt -= 1;
+          continue;
+        }
         if (options.signal?.aborted || kind === "fatal" || attempt === retries) {
           const error = e instanceof KernelError ? e : new KernelError(kind, endpoint, String(e), e);
           if (kind === "fatal") {

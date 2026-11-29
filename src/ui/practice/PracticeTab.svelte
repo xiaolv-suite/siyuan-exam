@@ -5028,7 +5028,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
           showMessage(t("ai.cancelled"), 3000, "info");
         } else {
-          aiError = String(e instanceof Error ? e.message : e);
+          aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
         }
       } finally {
         aiCancel.aborted = false;
@@ -5123,7 +5123,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
           showMessage(t("ai.cancelled"), 3000, "info");
         } else {
-          aiError = String(e instanceof Error ? e.message : e);
+          aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
         }
       } finally {
         aiCancel.aborted = false;
@@ -5257,7 +5257,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
           showMessage(t("ai.cancelled"), 3000, "info");
         } else {
-          aiError = String(e instanceof Error ? e.message : e);
+          aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
         }
       } finally {
         aiCancel.aborted = false;

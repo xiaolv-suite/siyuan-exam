@@ -1722,6 +1722,18 @@
       flex: 1 1 100%;
     }
   }
+  @container lv-exam (max-width: 640px) {
+    .lv-next-kbd-hint {
+      display: none !important;
+    }
+    .lv-answer-actions > .lv-btn.lv-btn--next-action {
+      flex: 1 1 100%;
+    }
+  }
+  :global(.lv-exam-tab.lv-keyboard-open) .lv-answer-actions,
+  :global(.lv-exam-mobile-dialog.lv-keyboard-open) .lv-answer-actions {
+    position: static;
+  }
   .lv-answer-actions > .lv-btn,
   .lv-answer-actions > .lv-ai-menu-wrap > .lv-btn,
   .lv-answer-actions .lv-explain-group > .lv-btn,

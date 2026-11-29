@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { buildLvExamBridge } from "../src/core/examBridge";
 import { buildPublicStats } from "../src/core/publicStats";
-import { KernelApiClient, KernelError } from "../src/kernel/client";
+import { HttpTransport, KernelApiClient, KernelError } from "../src/kernel/client";
 import { CardBridgeService } from "../src/domain/cardBridgeService";
 import { setupLayoutReadyEcosystem } from "../src/bootstrap/ecosystemBridge";
 import { formatQuestionTypeLabel, splitShortcutHintLabel } from "../src/core/questionTypeLabel";
@@ -393,5 +393,63 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
     const ch = await createAiChannel({} as any, {}, "考试");
     expect(ch.id).toBe("lv-ai");
     (globalThis as any).window.localStorage = prevLs;
+  });
+
+  it("7. [msg#6464/6484] 同步锁退避重试、报告/练习台AI脱敏、模考fill归类填空及窄分栏@container镜像", async () => {
+    // 7a. HttpTransport 遇同步锁 code=-1（含 retryable:false 写请求）自动退避重试；普通 code=-1 仍立即失败
+    let syncCalls = 0;
+    const syncFetch = vi.fn().mockImplementation(async () => {
+      syncCalls += 1;
+      if (syncCalls < 3) {
+        return new Response(JSON.stringify({ code: -1, msg: "正在应用同步改动，处理或取消恢复结束后可继续编辑", data: null }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      return new Response(JSON.stringify({ code: 0, msg: "", data: { ok: true } }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    const transport = new HttpTransport("", "", syncFetch as any, 5000, 0);
+    const okRes = await transport.post("/api/attr/setBlockAttrs", { id: "b1", attrs: {} }, { retryable: false, retries: 0 });
+    expect(okRes.data).toEqual({ ok: true });
+    expect(syncCalls).toBe(3);
+
+    let normalCalls = 0;
+    const normalFetch = vi.fn().mockImplementation(async () => {
+      normalCalls += 1;
+      return new Response(JSON.stringify({ code: -1, msg: "block not found", data: null }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+    await expect(
+      new HttpTransport("", "", normalFetch as any, 5000, 0).post("/api/attr/setBlockAttrs", {}, { retryable: false, retries: 0 }),
+    ).rejects.toThrow(/block not found/);
+    expect(normalCalls).toBe(1);
+
+    // 7b. ReportTab / PracticeTab AI 错误走 formatEnvStatusLine / appendAiFailureGuidance
+    const reportSrc = fs.readFileSync(path.join(root, "src/ui/report/ReportTab.svelte"), "utf8");
+    expect(reportSrc).toContain("formatEnvStatusLine(env, t)");
+    expect(reportSrc).toContain("appendAiFailureGuidance(");
+    const practiceTabSrc = fs.readFileSync(path.join(root, "src/ui/practice/PracticeTab.svelte"), "utf8");
+    expect(practiceTabSrc).toContain("aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e))");
+
+    // 7c. MockTab 答题卡 fill -> "填空" 且 subjectiveQuestions 仅保留 short；窄分栏 @container lv-exam 镜像
+    const mockSrc = fs.readFileSync(path.join(root, "src/ui/mock/MockTab.svelte"), "utf8");
+    expect(mockSrc).toContain('q.type === "fill" ? "填空" : "主观"');
+    expect(mockSrc).toContain('.filter((q): q is Question => q != null && q.type === "short")');
+    expect(mockSrc).toContain("@container lv-exam (max-width: 759px)");
+
+    // 7d. 浮条不透明 + 键盘隐藏 + 窄分栏按钮不挤压
+    const batchBarSrc = fs.readFileSync(path.join(root, "src/ui/practice/BrowseBatchActionBar.svelte"), "utf8");
+    expect(batchBarSrc).not.toContain("color-mix(in srgb, var(--lv-surface) 92%, transparent)");
+    expect(batchBarSrc).toContain(".lv-keyboard-open) .lv-batch-action-bar");
+    const sessionSrc = fs.readFileSync(path.join(root, "src/ui/practice/PracticeSessionView.svelte"), "utf8");
+    expect(sessionSrc).toContain("@container lv-exam (max-width: 640px)");
+    expect(sessionSrc).toContain(".lv-keyboard-open) .lv-answer-actions");
+    const marketSrc = fs.readFileSync(path.join(root, "src/ui/practice/MarketplaceStudioView.svelte"), "utf8");
+    expect(marketSrc).toContain(".lv-keyboard-open) .lv-cart-dock");
   });
 });

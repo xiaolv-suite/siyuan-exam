@@ -62,7 +62,8 @@ export class KernelError extends Error {
   }
 }
 
-const RETRIABLE_HOST = /ECONN|ETIMEDOUT|timeout|abort|network|fetch failed|failed to fetch|connection reset|socket|metadata is not ready|not ready|database.*locked|is busy|busy|indexing/i;
+export const SYNC_LOCK_PATTERN = /正在应用同步改动|处理或取消恢复结束后可继续编辑|applying\s*sync|sync\s*(?:lock|in\s*progress)/i;
+const RETRIABLE_HOST = /ECONN|ETIMEDOUT|timeout|abort|network|fetch failed|failed to fetch|connection reset|socket|metadata is not ready|not ready|database.*locked|is busy|busy|indexing|正在应用同步改动|处理或取消恢复结束后可继续编辑|applying\s*sync|sync\s*(?:lock|in\s*progress)/i;
 
 function classify(e: unknown): ErrKind {
   const msg = e instanceof Error ? e.message : String(e);
@@ -156,6 +157,7 @@ export class HttpTransport implements KernelTransport {
     let lastErr: unknown;
     const retries = options.retryable === false ? 0 : Math.min(3, Math.max(0, options.retries ?? this.retries));
     const timeoutMs = Math.max(1, options.timeoutMs ?? this.timeoutMs);
+    let syncLockAttempts = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
       if (options.signal?.aborted) throw new KernelError("retryable", endpoint, "请求已取消", options.signal.reason);
       const ctrl = new AbortController();
@@ -192,6 +194,13 @@ export class HttpTransport implements KernelTransport {
           throw new KernelError("fatal", endpoint, "非 JSON 响应");
         }
         if (body.code !== 0) {
+          const isSyncLock = body.code === -1 && SYNC_LOCK_PATTERN.test(body.msg || "");
+          if (isSyncLock && syncLockAttempts < 2 && !options.signal?.aborted) {
+            syncLockAttempts += 1;
+            retryDelay = syncLockAttempts === 1 ? 600 : 1400;
+            attempt -= 1;
+            throw new KernelError("retryable", endpoint, body.msg || "正在应用同步改动", undefined, body.code);
+          }
           const isRetryableMsg = RETRIABLE_HOST.test(body.msg || "");
           const kind = isRetryableMsg ? "retryable" : "fatal";
           throw new KernelError(kind, endpoint, body.msg || `code ${body.code}`, undefined, body.code);
@@ -207,12 +216,14 @@ export class HttpTransport implements KernelTransport {
           // kernel as offline to UI consumers.
         }
         // 外层请求被取消时，禁止重试；这也是 latest-wins 丢弃旧请求的终止路径。
-        if (options.signal?.aborted || kind === "fatal" || attempt === retries) {
+        if (options.signal?.aborted || kind === "fatal" || (attempt === retries && retryDelay === undefined)) {
           throw e instanceof KernelError
             ? e
             : new KernelError(kind, endpoint, e instanceof Error ? e.message : String(e), e);
         }
-        retryDelay = computeRetryDelayMs(attempt, { status: failureStatus, headerMs: failureHeaderMs });
+        if (retryDelay === undefined) {
+          retryDelay = computeRetryDelayMs(attempt, { status: failureStatus, headerMs: failureHeaderMs });
+        }
       } finally {
         clearTimeout(timer);
         options.signal?.removeEventListener("abort", onAbort);
@@ -235,6 +246,7 @@ export class HttpTransport implements KernelTransport {
     let lastErr: unknown;
     const retries = options.retryable === false ? 0 : Math.min(3, Math.max(0, options.retries ?? this.retries));
     const timeoutMs = Math.max(1, options.timeoutMs ?? this.timeoutMs);
+    let syncLockAttempts = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
       if (options.signal?.aborted) throw new KernelError("retryable", endpoint, "请求已取消", options.signal.reason);
       const ctrl = new AbortController();
@@ -267,6 +279,13 @@ export class HttpTransport implements KernelTransport {
           throw new KernelError("fatal", endpoint, "非 JSON 响应");
         }
         if (body.code !== 0) {
+          const isSyncLock = body.code === -1 && SYNC_LOCK_PATTERN.test(body.msg || "");
+          if (isSyncLock && syncLockAttempts < 2 && !options.signal?.aborted) {
+            syncLockAttempts += 1;
+            retryDelay = syncLockAttempts === 1 ? 600 : 1400;
+            attempt -= 1;
+            throw new KernelError("retryable", endpoint, body.msg || "正在应用同步改动", undefined, body.code);
+          }
           const isRetryableMsg = RETRIABLE_HOST.test(body.msg || "");
           const kind = isRetryableMsg ? "retryable" : "fatal";
           throw new KernelError(kind, endpoint, body.msg || `code ${body.code}`, undefined, body.code);
@@ -275,12 +294,14 @@ export class HttpTransport implements KernelTransport {
       } catch (e) {
         lastErr = e;
         const kind = e instanceof KernelError ? e.kind : classify(e);
-        if (options.signal?.aborted || kind === "fatal" || attempt === retries) {
+        if (options.signal?.aborted || kind === "fatal" || (attempt === retries && retryDelay === undefined)) {
           throw e instanceof KernelError
             ? e
             : new KernelError(kind, endpoint, e instanceof Error ? e.message : String(e), e);
         }
-        retryDelay = computeRetryDelayMs(attempt, { status: failureStatus, headerMs: failureHeaderMs });
+        if (retryDelay === undefined) {
+          retryDelay = computeRetryDelayMs(attempt, { status: failureStatus, headerMs: failureHeaderMs });
+        }
       } finally {
         clearTimeout(timer);
         options.signal?.removeEventListener("abort", onAbort);

@@ -1742,7 +1742,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       session
         ? session.state.qids
             .map((id) => questionMap.get(id))
-            .filter((q): q is Question => q != null && (q.type === "short" || q.type === "fill"))
+            .filter((q): q is Question => q != null && q.type === "short")
         : []
     );
 
@@ -2898,7 +2898,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
                       <button type="button" class="lv-chip sm" class:cur={i === cursor} onclick={() => goto(i)} style="cursor:pointer">
                         第 {i + 1} 题
                       </button>
-                      <span class="lv-muted" style="font-size:11px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : "主观") : ""}】</span>
+                      <span class="lv-muted" style="font-size:11px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : q.type === "fill" ? "填空" : "主观") : ""}】</span>
                     </div>
                     {#if isChoice}
                       {@const bubbleOpts = q ? answerChoices(q).map((c) => c.value) : ["A", "B", "C", "D"]}
@@ -2947,7 +2947,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
                 <button type="button" class="lv-chip sm" class:cur={i === cursor} onclick={() => goto(i)} style="cursor:pointer">
                   第 {i + 1} 题
                 </button>
-                <span class="lv-muted" style="font-size:11px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : "主观") : ""}】</span>
+                <span class="lv-muted" style="font-size:11px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : q.type === "fill" ? "填空" : "主观") : ""}】</span>
               </div>
               {#if isChoice}
                 {@const bubbleOpts = q ? answerChoices(q).map((c) => c.value) : ["A", "B", "C", "D"]}
@@ -3706,6 +3706,21 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
   .progress i { display: block; height: 100%; background: var(--lv-accent); border-radius: var(--lv-radius-pill); }
   @media (prefers-reduced-motion: reduce) { .lv-skeleton { animation: none; } .lv-opt, .lv-btn { transition: none; } }
   @media (max-width: 759px) {
+    .lv-mock-floating-pills {
+      right: 12px !important;
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+      left: 12px !important;
+      max-width: calc(100vw - 24px);
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .lv-mock-floating-pills > button {
+      pointer-events: auto;
+      max-width: 100%;
+    }
+  }
+  @container lv-exam (max-width: 759px) {
     .lv-mock-floating-pills {
       right: 12px !important;
       bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;

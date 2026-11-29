@@ -28,7 +28,7 @@
 </script>
 
 <div role="toolbar" aria-label="批量操作快捷栏" class="lv-batch-action-bar">
-  <div class="lv-card lv-batch-action-card" style="box-shadow:var(--lv-sh-pop);padding:10px 18px;border-radius:var(--lv-r-4, 20px);border:1px solid var(--lv-border-subtle, var(--lv-border));background:color-mix(in srgb, var(--lv-surface) 92%, transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)">
+  <div class="lv-card lv-batch-action-card" style="box-shadow:var(--lv-sh-pop);padding:10px 18px;border-radius:var(--lv-r-4, 20px);border:1px solid var(--lv-border-subtle, var(--lv-border));background:var(--lv-surface)">
     <div class="lv-row lv-batch-action-row" style="margin:0;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div class="lv-row lv-batch-action-group" style="margin:0;gap:6px">
         <span class="lv-chip lv-chip--data num">已选 {selectedCount} 题</span>
@@ -72,6 +72,10 @@
     z-index: 95;
     width: min(680px, calc(100vw - 32px));
     animation: lv-appear 0.2s var(--lv-ease-out);
+  }
+  :global(.lv-exam-tab.lv-keyboard-open) .lv-batch-action-bar,
+  :global(.lv-exam-mobile-dialog.lv-keyboard-open) .lv-batch-action-bar {
+    display: none !important;
   }
   @container lv-exam (max-width: 759px) {
     .lv-batch-action-bar {

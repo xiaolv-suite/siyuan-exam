@@ -1092,6 +1092,10 @@
   .lv-cart-drawer {
     animation: lv-slide-up var(--lv-dur-fast, 180ms) cubic-bezier(0.16, 1, 0.3, 1);
   }
+  :global(.lv-exam-tab.lv-keyboard-open) .lv-cart-dock,
+  :global(.lv-exam-mobile-dialog.lv-keyboard-open) .lv-cart-dock {
+    display: none !important;
+  }
   @media (max-width: 759px) {
     .lv-cart-dock {
       bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;

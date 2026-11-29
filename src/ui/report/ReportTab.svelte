@@ -7,6 +7,7 @@
     import { resolveAiKey } from "@/ai/secrets";
     import { lvSnapshotVault } from "@/libs/lv-notice-kit";
     import { ensureAiEndpointConsent } from "../practice/services/aiStudioService";
+    import { appendAiFailureGuidance, formatEnvStatusLine } from "../practice/services/aiWorkflowService";
     import { confirmDialogSync } from "@/libs/dialog";
     import { weeklyAggregates, weekCompare, dailyTrend, weeklyTrend, monthlyTrend } from "@/core/weekly";
     import { quadrantReport, quadrantSignals, type QuadrantReport } from "@/core/quadrant";
@@ -549,11 +550,11 @@
         if (env.status === "ok" && env.data.text) {
           explainText = env.data.text;
         } else {
-          explainError = `${env.summary}${env.error ? "：" + env.error : ""}`;
+          explainError = formatEnvStatusLine(env, t);
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;
-        if (requestedVersion === reportContextVersion) explainError = String(e instanceof Error ? e.message : e);
+        if (requestedVersion === reportContextVersion) explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
       } finally {
         if (explainAbortCtrl === ctrl) explainAbortCtrl = null;
         explainBusy = false;
@@ -640,11 +641,11 @@
         if (env.status === "ok" && env.data.text) {
           nextActionText = env.data.text;
         } else {
-          nextActionError = `${env.summary}${env.error ? "：" + env.error : ""}`;
+          nextActionError = formatEnvStatusLine(env, t);
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;
-        if (requestedVersion === reportContextVersion) nextActionError = String(e instanceof Error ? e.message : e);
+        if (requestedVersion === reportContextVersion) nextActionError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
       } finally {
         if (nextActionAbortCtrl === ctrl) nextActionAbortCtrl = null;
         nextActionBusy = false;
