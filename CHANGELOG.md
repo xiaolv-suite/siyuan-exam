@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.13 - 2026-11-30
+
+### 发版说明
+- **v4.0.1 底座开关思源磁盘持久化（防动态端口重启复位）**：同步最新 `lv-kit`，块助手与生态开关持久化落盘至 `/data/storage/petal/lv-kit-prefs.json`（配 `explicitWriteEpoch` 竞态防线与离线静默降级），彻底防止动态端口重启清空 `localStorage` 后开关复位；
+- **块助手资产库上架「超级块制卡」**：同步 `make-superblock-card` 动作目录（含默认启用与 `exam` 预设、只读拦截与批量支持）；重新生成构建与 `package.zip.sha256` sidecar 校验锁，保持 `disabledInPublish: true` 与 0 `:has(`。
+
 ## 0.15.12 - 2026-11-30
 
 ### 发版说明

@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v0.15.12-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v0.15.13-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,14 +22,15 @@
 
 ---
 
-## 🚀 What's New in v0.15.12 (2026-11-30 v4.0 Release)
+## 🚀 What's New in v0.15.13 (2026-11-30 v4.0.1 Release)
 
-- **Secondary Deterministic IIFE Chunking (`practice.js` -588 KB)**: Extracted Import/AI/Marketplace/Materials studios, A4 printPro, and PDF/Paper modals into `0-require` deterministic IIFE chunks with explicit error & retry UI;
-- **SQL Payload & Full-Scan Elimination**: Upgraded `listQuestions` to two-phase SQL (eliminating 6× content redundancy) and added SQL-pushdown `queryQuestionsTargeted`;
-- **v4.0 Shared `lv-kit` Upgrade**: Synced slimmed `lv-kit` (`172.73 KiB` entry, `14.65 KB` `ui/lv-ui.ts`, Task Horizon 3-item compatibility, Block Assistant 8px right-slot hover corridor) with `disabledInPublish: true` and zero `:has()`.
+- **Shared `lv-kit` Disk Persistence for Ecosystem & Block Assistant Toggles**: Persists toggle states to `/data/storage/petal/lv-kit-prefs.json` (with `explicitWriteEpoch` race guard), preventing resets after dynamic-port restarts wipe `localStorage`;
+- **Block Assistant `make-superblock-card` Action**: Added `make-superblock-card` to the Block Assistant action catalog (including `exam` preset, readonly guard & batch support), keeping `disabledInPublish: true` and zero `:has()`.
 
 <details>
-<summary>View Historical Release Highlights (v0.15.11 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.15.12 and earlier)</summary>
+
+- **v0.15.12 (2026-11-30 v4.0 Release)**: Secondary deterministic IIFE chunking (`practice.js` -588 KB), SQL payload & full-scan elimination, and slimmed `lv-kit` upgrade.
 
 - **v0.15.11 (2026-11-30 v3.1 Release)**: 3.9+ V2 interop, cross-plugin closure, `<=20KB` icon compliance, `lv-kit` Plan B Block Assistant, and Android/desktop-mirror fixes.
 
