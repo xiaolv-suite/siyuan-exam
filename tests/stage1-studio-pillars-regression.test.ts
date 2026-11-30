@@ -357,6 +357,8 @@ describe("Stage 1 · AI / 手工 / PDF / DOCX / 学习资料 / 思源工作台�
     expect(siyuanViewSrc).toContain("<ImportReviewPanel");
 
     const practiceSrc = readFileSync(join(root, "src/ui/practice/PracticeTab.svelte"), "utf8");
-    expect(practiceSrc).toContain('if (view !== "siyuan")');
+    expect(practiceSrc).toContain("siyuanImportReport = res.report");
+    const importHostSrc = readFileSync(join(root, "src/chunks/StudioImportHost.svelte"), "utf8");
+    expect(importHostSrc).toContain("importReport = res.report");
   });
 });

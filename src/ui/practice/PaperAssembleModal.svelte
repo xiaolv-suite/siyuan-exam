@@ -11,20 +11,14 @@
     computeDoubleTapZoomScale,
     computeFitWidthZoomPercent,
   } from "@/core/pinchZoom";
-  import {
-    buildCompactQuestionSheetPro,
-    buildTeacherLectureSheetPro,
-    buildStudentHomeworkSheetPro,
-    buildCompactAnswerSheetPro,
-    buildInteractiveReviewSheetPro,
-    buildStandardAnswerCardPro,
-    generatePaperVariant,
-    auditPaperBeforePrint,
-    type PrintProOptions,
-    type PaperSize,
-    type ColumnLayout,
-    type SecretLevel,
+  import type {
+    PrintProOptions,
+    PaperSize,
+    ColumnLayout,
+    SecretLevel,
+    PaperPreflightReport,
   } from "@/core/printPro";
+  import { loadPrintPro, type PrintProModule } from "@/libs/chunk-loader";
   import { openOrDownloadHtml, loadPrintLayoutPrefs, savePrintLayoutPrefs, type MessageReporter } from "./services/printPaperService";
   import { localDateKeyOf } from "@/core/checkinBridge";
 
@@ -79,6 +73,22 @@
   let previewContainerEl = $state<HTMLDivElement | null>(null);
   let focusTrap: FocusTrapInstance | null = null;
   let surfaceCleanup: (() => void) | null = null;
+  let printProMod = $state<PrintProModule | null>(null);
+  let printProLoading = $state(false);
+  let printProError = $state("");
+
+  async function ensurePrintProLoaded(): Promise<void> {
+    if (printProMod || printProLoading) return;
+    printProLoading = true;
+    printProError = "";
+    try {
+      printProMod = await loadPrintPro();
+    } catch (err) {
+      printProError = `印卷引擎分包加载失败：${String(err instanceof Error ? err.message : err)}`;
+    } finally {
+      printProLoading = false;
+    }
+  }
 
   let pinchStartDist = 0;
   let pinchStartScale = 1;
@@ -158,6 +168,7 @@
           return true;
         },
       });
+      void ensurePrintProLoaded();
     } else if (!open && wasOpen) {
       wasOpen = false;
       surfaceCleanup?.();
@@ -192,17 +203,22 @@
   });
 
   const effectiveQuestions = $derived.by(() => {
+    if (!printProMod) return activeQuestions;
     if (variantMode === "A") {
-      return generatePaperVariant(activeQuestions, "A");
+      return printProMod.generatePaperVariant(activeQuestions, "A");
     }
     if (variantMode === "B") {
-      return generatePaperVariant(activeQuestions, "B");
+      return printProMod.generatePaperVariant(activeQuestions, "B");
     }
     return activeQuestions;
   });
 
-  const preflightReport = $derived.by(() => {
-    return auditPaperBeforePrint(effectiveQuestions);
+  const preflightReport = $derived.by((): PaperPreflightReport => {
+    if (!printProMod) {
+      const totalScore = effectiveQuestions.reduce((sum, q) => sum + (q.score || 1), 0);
+      return { valid: true, questionCount: effectiveQuestions.length, totalScore, typeDistribution: [], warnings: [], errors: [] };
+    }
+    return printProMod.auditPaperBeforePrint(effectiveQuestions);
   });
 
   const displayTitle = $derived.by(() => {
@@ -343,7 +359,7 @@
   }
 
   const previewHtml = $derived.by(() => {
-    if (!open || !effectiveQuestions.length) return "";
+    if (!open || !effectiveQuestions.length || !printProMod) return "";
     const opts: PrintProOptions = {
       paperSize,
       columns,
@@ -367,18 +383,18 @@
 
     switch (paperFormat) {
       case "card":
-        return buildStandardAnswerCardPro(displayTitle, effectiveQuestions, opts);
+        return printProMod.buildStandardAnswerCardPro(displayTitle, effectiveQuestions, opts);
       case "lecture":
-        return buildTeacherLectureSheetPro(displayTitle, effectiveQuestions, opts);
+        return printProMod.buildTeacherLectureSheetPro(displayTitle, effectiveQuestions, opts);
       case "homework":
-        return buildStudentHomeworkSheetPro(displayTitle, effectiveQuestions, opts);
+        return printProMod.buildStudentHomeworkSheetPro(displayTitle, effectiveQuestions, opts);
       case "answer":
-        return buildCompactAnswerSheetPro(displayTitle, effectiveQuestions, opts);
+        return printProMod.buildCompactAnswerSheetPro(displayTitle, effectiveQuestions, opts);
       case "interactive":
-        return buildInteractiveReviewSheetPro(displayTitle, effectiveQuestions, opts);
+        return printProMod.buildInteractiveReviewSheetPro(displayTitle, effectiveQuestions, opts);
       case "exam":
       default:
-        return buildCompactQuestionSheetPro(displayTitle, effectiveQuestions, opts);
+        return printProMod.buildCompactQuestionSheetPro(displayTitle, effectiveQuestions, opts);
     }
   });
 
@@ -855,7 +871,15 @@ ${extractedStyle}
               class="a4-sheet-container"
               style="width:210mm;min-height:297mm;background:var(--lv-print-paper-bg, #ffffff);box-shadow:var(--lv-sh-pop, 0 8px 30px rgba(0,0,0,0.18));border-radius:2px;overflow:hidden;transform:scale({zoomLevel / 100});transform-origin:top left;transition:transform 0.15s ease"
             >
-              {#if previewHtml}
+              {#if printProError}
+                <div style="padding:36px;text-align:center;color:var(--lv-text)">
+                  <div style="font-weight:700;margin-bottom:8px">印卷排版引擎加载失败</div>
+                  <p class="lv-muted" style="font-size:12.5px;margin-bottom:14px">{printProError}</p>
+                  <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => void ensurePrintProLoaded()}>重试加载</button>
+                </div>
+              {:else if printProLoading}
+                <div style="padding:36px;text-align:center;color:var(--lv-muted)">正在按需加载 A4 印卷排版引擎…</div>
+              {:else if previewHtml}
                 <iframe
                   title="试卷排版实时预览"
                   srcdoc={previewHtml}

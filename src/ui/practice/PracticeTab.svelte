@@ -6,8 +6,9 @@ import {
   notifyPracticeFinishCard,
   showExamNotice,
 } from "@/libs/notice";
-import { lvActivity, lvLaunchpad, resolveLvAiDestinationLabel } from "@/libs/lv-notice-kit";
-import { AI_CHUNK_MAX_CHARS, sliceText } from "@/ai/gen";
+import { lvActivity, lvLaunchpad } from "@/libs/lv-notice-kit";
+import { loadChunk } from "@/libs/chunk-loader";
+import ChunkHostMount from "../shared/ChunkHostMount.svelte";
 import { watchSiYuanTheme } from "@/libs/lv-theme";
 import { armExamHistory, disarmExamHistory } from "@/core/examHistoryGuard";
 const showMessage = (msg: string, timeout = 3000, type: "info" | "error" = "info") => {
@@ -25,9 +26,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     import { ttsSpeak, ttsStop, ttsSupported } from "@/core/tts";
     import type { ExamApp } from "../../app";
     import type { Question } from "../../core/types";
-    import { parseText, extractTextRowAt, type ImportReport } from "../../importer/pipeline";
-    import { columnLabel, emptyAssignment, type MapAssignment } from "../../importer/mapping";
-    import { locatorLabel, needsRelocate } from "@/core/materialNotes";
+    import type { ImportReport } from "../../importer/pipeline";
     import { groupAdjacent } from "../../core/session";
     import { specOf, splitBlanks, joinBlanks } from "../../core/structuredAnswer";
     import {
@@ -51,7 +50,6 @@ import { confirmDialogSync } from "@/libs/dialog";
     import { queueSemantics, writeBackReceipt } from "../../core/queueIdentity";
     import { RatingGuard, type RatingOutcomeView } from "../../core/ratingOutcome";
     import { kpAudit } from "@/core/kpGovernance";
-    import { probeGlean, type GleanClip } from "@/core/gleanBridge";
     import { resolveLink } from "@/core/externalLinks";
     import { redactUrlForDisplay } from "@/core/urlRedaction";
     import { onExamEvent, emitExamEvent } from "@/core/bus";
@@ -61,17 +59,14 @@ import { confirmDialogSync } from "@/libs/dialog";
     import AdaptiveDiagnosisModal from "./AdaptiveDiagnosisModal.svelte";
     import ShortcutsHelpModal from "./ShortcutsHelpModal.svelte";
     import BankManagerView from "./BankManagerView.svelte";
-    import MarketplaceStudioView from "./MarketplaceStudioView.svelte";
     import SessionSheetModal from "./SessionSheetModal.svelte";
     import SocraticGuidanceModal from "./SocraticGuidanceModal.svelte";
     import ReciteStudioView from "./ReciteStudioView.svelte";
     import WrongbookStudioView from "./WrongbookStudioView.svelte";
-    import ImportStudioView from "./ImportStudioView.svelte";
     import SiyuanStudioView from "./SiyuanStudioView.svelte";
     import BrowseBatchActionBar from "./BrowseBatchActionBar.svelte";
     import BrowseStudioView from "./BrowseStudioView.svelte";
     import EntryStudioView from "./EntryStudioView.svelte";
-    import MaterialsView from "./MaterialsView.svelte";
     import {
       printQuestionsByFormat,
       filterSelectedQuestions,
@@ -111,17 +106,14 @@ import { confirmDialogSync } from "@/libs/dialog";
       extractCheckinSettingsFromPlugin,
     } from "./services/checkinBridgeService";
     import {
-      downloadImportTemplate,
       exportImportErrorsCsv,
       exportBankPackageZip,
-      readClipboardImportText,
       makeFileEventProxy,
       filterUnconfirmedQuestions,
       executeTrialImport,
       importBankFromSyZipFile,
-      processImportDrawerDrop,
       resolveGlobalTabDropAction,
-    } from "./services/bankImportService";
+    } from "./services/bankPackageService";
     import {
       recordAiAuditTask,
       loadAiAuditTaskLogs,
@@ -168,9 +160,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       executeLoadQuestionRevisions,
       executeRestoreQuestionRevision,
     } from "./services/questionRevisionService";
-    import PaperAssembleModal from "./PaperAssembleModal.svelte";
     import ImageZoomLightbox from "../shared/ImageZoomLightbox.svelte";
-    import PdfCropModal from "./PdfCropModal.svelte";
     import {
       archiveWrongItem,
       unarchiveWrongItem,
@@ -204,22 +194,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       initQrefFormState,
       buildAllQuestionsMaterialSnapshot,
     } from "./services/questionMaterialLinkService";
-    import {
-      persistReviewQueue,
-      restoreReviewQueue,
-      recordGenerationUsage,
-      executeAiQuestionGeneration,
-      executeAiIssueRepair,
-      approveSingleQuestion,
-      approveBatchQuestions,
-      extractAiSourceFromEditor,
-      validateAndApplyCandidateEdit,
-      verifyQueueBankMatch,
-      ensureAiEndpointConsent,
-      buildGenOptionsSnapshot,
-      createAiCandidateEditDraft,
-      executeRegenSingleCandidate,
-    } from "./services/aiStudioService";
+    import { ensureAiEndpointConsent } from "@/ai/consent";
     import {
       pushWrongsToCards,
       pushSingleWrongToCard,
@@ -303,10 +278,6 @@ import { confirmDialogSync } from "@/libs/dialog";
       resolveFilteredWrongDrillQuestions,
     } from "./services/drillLauncherService";
     import {
-      fetchGleanClips,
-      batchMarkGleanClipsDone,
-    } from "./services/gleanEcosystemService";
-    import {
       loadBankSectionTree,
       resolveSectionNodeLabel,
     } from "./services/sectionTreeService";
@@ -325,33 +296,11 @@ import { confirmDialogSync } from "@/libs/dialog";
       executeNegotiateSessionStart,
     } from "./services/sessionLifecycleService";
     import {
-      getMaterialIconName as matIconName,
-      registerMaterialFile as serviceRegisterMaterialFile,
-      registerMaterialLinkInput as serviceRegisterMaterialLinkInput,
-      removeMaterialWithConfirm as serviceRemoveMaterialWithConfirm,
-      saveMaterialNoteItem as serviceSaveMaterialNoteItem,
-      removeMaterialNoteWithConfirm as serviceRemoveMaterialNoteWithConfirm,
-      resolveMaterialLocatedUrl as serviceResolveMaterialLocatedUrl,
-      bridgeMaterialToManualAsync as serviceBridgeMaterialToManual,
-      bridgeMaterialToAiAsync as serviceBridgeMaterialToAi,
-      createBlankNoteFormState,
-      getNoteDraftSignature,
-      isNoteFormDirty,
-      extractNoteEditValues,
-      filterMaterialsList,
-      extractDocxWithMediaFromBytes,
-      type MaterialExtractMeta,
-    } from "./services/materialManagementService";
-    import { PendingMediaRegistry, resolvePendingMediaForCommit } from "../../core/pendingMedia";
-    import {
-      extractPdfPaperTextWithFallback,
       recognizeImageBlobWithFallback,
     } from "./services/pdfOcrService";
     import {
       loadSmartViewsAux,
       isViewBankMismatched,
-      loadExcelMappingsAux,
-      saveExcelMappingAux,
       cloneQuestionToManualDraft,
       getNeighborQuestionId,
       createEmptyBrowseFilters,
@@ -364,24 +313,13 @@ import { confirmDialogSync } from "@/libs/dialog";
       extractFromBatchSiyuanDocs,
       parseClozeItems,
       assembleClozeImportReport,
-      checkImportCheckpointAux,
-      discardImportCheckpointAux,
-      buildResumeCheckpointReport,
       toggleClozeSupportMode,
       toggleSelectAllDocCandidates,
     } from "./services/docImportClozeService";
     import {
       executeSpotCheckRender,
       prepareRowFixInitialState,
-      executeApplyRowFix,
-    } from "./services/importRepairService";
-    import {
-      parseSheetRowsWithStrategy,
-      prepareMapAssignment,
-      validateAndBuildManualMap,
-      readAndParseWorkbookFile,
-      readAndParseZipQuestionBundle,
-    } from "./services/excelParseWorkflowService";
+    } from "./services/spotCheckService";
     import {
       resolveKeyboardAction,
       shouldBlockGlobalHotkeys,
@@ -415,7 +353,6 @@ import { confirmDialogSync } from "@/libs/dialog";
       type ScratchpadStore,
       type ScratchpadMode,
     } from "./services/scratchpadWorkflowService";
-    import AiStudioView from "./AiStudioView.svelte";
     import ManualStudioView from "./ManualStudioView.svelte";
     import OcclusionEditor from "./OcclusionEditor.svelte";
     import Icon from "../shared/Icon.svelte";
@@ -423,7 +360,7 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     let tabAssembleOpen = $state(false);
     let tabAssembleQuestions = $state<Question[]>([]);
-    import { SvelteMap, SvelteSet } from "svelte/reactivity";
+    import { SvelteMap } from "svelte/reactivity";
     import Rail from "../shared/Rail.svelte";
     import { escapeHtml, renderInlineText } from "../../libs/sanitize";
     import { summarizeLoad } from "@/ai/flashCandidates";
@@ -878,20 +815,39 @@ import { confirmDialogSync } from "@/libs/dialog";
     let bankCreateError = $state("");
     let sampleNotice = $state("");
 
-    // 导入态
-    let importFileInput = $state<HTMLInputElement | null>(null);
+    // 导入态（思源审校隔离 + 二级工坊惰性 Seed）
     let bankFileInput = $state<HTMLInputElement | null>(null);
-    let importText = $state("");
-    let importReport = $state<ImportReport | null>(null);
-    let importError = $state("");
     let committing = $state(false);
-    let importParsing = $state(false);
-    let importPreviewBankId = $state("");
     let trialBusy = $state(false);
-    const importBusy = $derived(committing || trialBusy || importParsing);
-    /** 重复合并策略（2.3/38-03）：skip=跳过（默认）/ coexist=并存（重复行照常入库）/ update=更新已有题答案解析 */
-    let dupeStrategy = $state<import("../../importer/pipeline").DuplicateStrategy>("skip");
-    let importResult = $state<null | { written: number; confirmed: number; missing: number; verified: boolean; cancelled?: boolean; unprocessed?: number; pendingIndex?: number }>(null);
+    const importBusy = $derived(committing || trialBusy);
+    let seedSeqCounter = 0;
+    let importSubTabInitial = $state<"standard" | "cloze" | "siyuan" | "tag" | "glean">("standard");
+    let aiSeedPayload = $state<{
+      seq: number;
+      source?: string;
+      origin?: string;
+      sourceBlockId?: string;
+      sourceMaterial?: import("@/core/materials").MaterialDoc | null;
+      segmentMeta?: any;
+      kp?: string;
+      quote?: string;
+    } | null>(null);
+    let importSeedPayload = $state<{
+      seq: number;
+      subTab?: "standard" | "cloze" | "siyuan" | "tag" | "glean";
+      file?: File;
+      ocrSegment?: {
+        text: string;
+        sourceName: string;
+        mediaItems?: Array<{ placeholder: string; blob: Blob; filename: string }>;
+      };
+    } | null>(null);
+    function pushAiSeed(seed: Omit<NonNullable<typeof aiSeedPayload>, "seq">) {
+      aiSeedPayload = { ...seed, seq: ++seedSeqCounter };
+    }
+    function pushImportSeed(seed: Omit<NonNullable<typeof importSeedPayload>, "seq">) {
+      importSeedPayload = { ...seed, seq: ++seedSeqCounter };
+    }
 
     /** 思源出题与外部导入两页审校状态彻底隔离（doc#36 v4） */
     let siyuanImportReport = $state<ImportReport | null>(null);
@@ -988,7 +944,6 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     onDestroy(() => {
-      pendingImportMedia.clear();
       clearAutoNext();
       disarmExamHistory();
       if (draftSaveTimer) {
@@ -1648,8 +1603,6 @@ import { confirmDialogSync } from "@/libs/dialog";
         errorMsg = "";
         void (async () => {
           try { explainHistory = (await app.loadAux<Record<string, import("@/ai/client").AiMessage[]>>("ai/explain-history")) ?? {}; } catch { /* 忽略 */ }
-          await restoreAiQueue();
-          await loadMappings();
           await loadSmartViews();
           await loadBatchUndo();
           await loadAiTaskLog();
@@ -1810,13 +1763,16 @@ import { confirmDialogSync } from "@/libs/dialog";
       function applyMaterialRequest(request: import("@/core/pluginTab").PracticeViewRequest | undefined) {
         if (!request?.sourceText) return;
         if (request.view === "ai") {
-          aiSource = request.sourceText;
-          aiSourceBlockId = request.sourceBlockId ?? "";
           const sourceLabel = request.sourceKind === "document" ? t("ai.sourceFromDocument") : t("ai.sourceFromBlock");
-          aiSourceOrigin = request.sourceTitle
+          const origin = request.sourceTitle
             ? `${sourceLabel.replace("{title}", request.sourceTitle)}${request.sourceTruncated ? ` · ${t("ai.sourceTruncated").replace("{n}", String(request.sourceText.length))}` : ""}`
             : "";
-          if (!aiKp.trim() && request.sourceTitle) aiKp = request.sourceTitle;
+          pushAiSeed({
+            source: request.sourceText,
+            sourceBlockId: request.sourceBlockId ?? "",
+            origin,
+            kp: request.sourceTitle || undefined,
+          });
         } else if (request.view === "entry" || request.view === "manual") {
           mStem = request.sourceText.trim();
           if (request.sourceBlockId) {
@@ -1845,10 +1801,6 @@ import { confirmDialogSync } from "@/libs/dialog";
         loading = false;
         dataRev++;
         switchView(next as View);
-        // External commands/deep links can open the materials view without
-        // going through the Rail/Palette click handlers. Refresh the
-        // non-reactive material store before rendering that entry.
-        if (next === "materials" && app) loadMaterials();
         const requestedBankId = request?.bankId;
         if (requestedBankId && banks.some((b) => b.id === requestedBankId) && requestedBankId !== activeBankId) {
           activeBankId = requestedBankId;
@@ -1869,10 +1821,6 @@ import { confirmDialogSync } from "@/libs/dialog";
         appOverride = plugin?.examApp ?? null;
         if (appOverride) {
           initAppData();
-          // A pending deep link may have selected materials while the app was
-          // still initializing. The initial branch cannot load its snapshot
-          // until this callback supplies the live app instance.
-          if (view === "materials") loadMaterials();
         }
       };
       function applyQuizDraft(opts: { text?: string; sourceBlockId?: string; sourceTitle?: string; type?: string }) {
@@ -2004,7 +1952,6 @@ import { confirmDialogSync } from "@/libs/dialog";
             }
           }
         }
-        if (initialView === "materials" && app) loadMaterials();
         if (typeof pendingView?.search === "string") {
           clearBrowseFilters();
           setSearch(pendingView.search);
@@ -2163,10 +2110,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       qrefError = "";
       qrefBusyFor = qid;
       try {
-        const res = await saveQuestionMaterialReference(app, qid, qrefMatId, qrefPage, qrefTime, showMessage, t);
+        await saveQuestionMaterialReference(app, qid, qrefMatId, qrefPage, qrefTime, showMessage, t);
         qrefFormFor = ""; refreshQref(qid);
-        if (res.previousMaterialId && res.previousMaterialId !== qrefMatId) refreshMaterialQuestionCount(res.previousMaterialId);
-        refreshMaterialQuestionCount(qrefMatId);
       } catch (e) {
         qrefError = String(e instanceof Error ? e.message : e);
       } finally { qrefBusyFor = ""; }
@@ -2179,7 +2124,6 @@ import { confirmDialogSync } from "@/libs/dialog";
         const previousMatId = await removeQuestionMaterialReference(app, qid, showMessage, t);
         if (previousMatId) {
           refreshQref(qid);
-          refreshMaterialQuestionCount(previousMatId);
         }
       } catch (e) {
         qrefActionError = { ...qrefActionError, [qid]: String(e instanceof Error ? e.message : e) };
@@ -2383,11 +2327,6 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     /** 多库切换（真机走查补齐）：切库后题目/计划随 activeBankId 重载 */
     async function onBankSwitch() {
-      if (importPreviewBankId && importPreviewBankId !== activeBankId && !importBusy) {
-        importReport = null; trialConfirmed = []; trialNote = "";
-        importPreviewBankId = "";
-        importError = t("import.bankChanged");
-      }
       if (siyuanImportPreviewBankId && siyuanImportPreviewBankId !== activeBankId && !importBusy) {
         siyuanImportReport = null; siyuanTrialConfirmed = []; siyuanTrialNote = "";
         siyuanImportPreviewBankId = "";
@@ -2412,7 +2351,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     /** 移出题库管理（app.removeBank）：仅移出注册表，笔记本本体保留可手动删 */
     async function removeActiveBank(bankIdToRemove?: string) {
       const targetId = bankIdToRemove || activeBankId;
-      if (!targetId || !app || importBusy || mSaving || aiMutationBusy) return;
+      if (!targetId || !app || importBusy || mSaving) return;
       const targetBank = banks.find((b) => b.id === targetId);
       const res = await executeRemoveBankWithConfirm({
         app,
@@ -2609,9 +2548,6 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (next === "banks") {
         void refreshBankCounts();
       }
-      if (next === "import") {
-        void checkImportCheckpoint();
-      }
       if (next === "siyuan") {
         if (!siyuanDocCandidates.length) {
           void doSearchDocs("");
@@ -2627,7 +2563,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       t,
       switchView,
       loadQuestions,
-      loadMaterials,
+      loadMaterials: () => {},
       startDrill,
       startRecite,
       syncBankDocs,
@@ -3321,42 +3257,20 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
-    async function pasteClipboardToImport() {
-      if (importBusy) return;
-      const text = await readClipboardImportText(showMessage, t);
-      if (text) importText = text;
-    }
-
-    let importDragOver = $state(false);
-    async function onImportFileDrop(e: DragEvent) {
-      e.preventDefault();
-      e.stopPropagation();
-      importDragOver = false;
-      if (importBusy || !e.dataTransfer?.files?.length) return;
-      const file = e.dataTransfer.files[0];
-      const res = await processImportDrawerDrop(file);
-      if (res.kind === "excel") {
-        await onExcelFile(inputLike(res.file) as unknown as Event);
-      } else if (res.kind === "text") {
-        importText = res.text;
-        showMessage(t("import.fileLoaded"), 2800, "info");
-      } else if (res.kind === "error") {
-        showMessage(t(res.messageKey), 3200, "error");
-      } else {
-        showMessage(t("import.dropUnsupported", t("import.unsupportedDrop")), 3200, "info");
+    /** 官方 Excel 模板下载（按需加载 studio-import 分包） */
+    async function downloadTemplate() {
+      try {
+        const mod = await loadChunk<{ downloadImportTemplate: () => Promise<void> }>("studio-import");
+        await mod.downloadImportTemplate();
+      } catch (err) {
+        showMessage(`模板生成引擎加载失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
       }
     }
-
-    /** 官方 Excel 模板下载（运行时生成，docs/15 规范） */
-    const downloadTemplate = downloadImportTemplate;
-
-    /** 错误清单导出 CSV（Excel 友好，BOM 头） */
-    const downloadErrorsCsv = () => exportImportErrorsCsv(importReport);
 
     // ---------- 题库包分享（.sy.zip 原生格式） ----------
     const exportBank = () => exportBankPackageZip(app, activeBankId, showMessage, offline, t);
 
-    /** 拖拽导入（TODO 18 组）：xlsx/csv → Excel 流程；sy.zip → 题库包导入 */
+    /** 拖拽导入（TODO 18 组）：xlsx/csv → 跳转导入工坊分包；sy.zip → 题库包导入 */
     function onDrop(e: DragEvent) {
       if (!tabRoot?.getClientRects().length || !tabRoot.contains(e.target as Node) || importBusy || creating) return;
       e.preventDefault();
@@ -3366,13 +3280,13 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (route.action === "need_bank" || route.action === "unsupported") {
         errorMsg = t(route.errorKey);
       } else if (route.action === "excel") {
+        pushImportSeed({ file: route.file, subTab: "standard" });
         view = "import";
-        void onExcelFile(inputLike(route.file) as unknown as Event);
       } else if (route.action === "zip") {
-        errorMsg = ""; importError = ""; importResult = null;
+        errorMsg = "";
         if (hasBank && !/\.sy\.zip$/i.test(route.file.name)) {
+          pushImportSeed({ file: route.file, subTab: "standard" });
           view = "import";
-          void onExcelFile(inputLike(route.file) as unknown as Event);
         } else {
           void importBank(inputLike(route.file) as unknown as Event);
         }
@@ -4820,1014 +4734,6 @@ import { confirmDialogSync } from "@/libs/dialog";
       showMessage("已准备好空白录题表单", 2000, "info");
     }
 
-    // ---------- AI 出题（v0.4：双通道 + 待审核队列，Inbox 式永不直接入库） ----------
-    let aiSource = $state("");
-    let aiSourceOrigin = $state("");
-    let aiSourceBlockId = $state("");
-    /** 60-01 lite：拾遗桥可用性（apiVersion===1 才显示入口） */
-    const gleanAvailable = $derived(!!probeGlean(window));
-    let gleanBusy = $state(false);
-    let gleanError = $state("");
-    let gleanErrorAction = $state<"load" | "mark">("load");
-    /** 60-01 写方向：本次出题所用素材（生成成功后可一键标记已读） */
-    let gleanPendingDone = $state<GleanClip[]>([]);
-    let gleanDoneBusy = $state(false);
-    let gleanDoneNote = $state("");
-    async function importGleanClips() {
-      if (gleanBusy) return;
-      gleanBusy = true;
-      gleanError = "";
-      try {
-        const res = await fetchGleanClips(window, 10, showMessage, t);
-        if (res.error) { gleanError = res.error; return; }
-        if (res.sourceBlock) {
-          aiSource = aiSource.trim() ? `${aiSource.trim()}\n\n${res.sourceBlock}` : res.sourceBlock;
-          aiSourceOrigin = "";
-          gleanPendingDone = res.clips;
-        }
-      } catch (e) {
-        gleanErrorAction = "load";
-        gleanError = t("ai.gleanLoadFailed").replace("{message}", String(e instanceof Error ? e.message : e));
-      } finally { gleanBusy = false; }
-    }
-    /** 60-01 写方向：逐篇 setClipStatus(done)；拾遗侧写开关未开/失败如实计数，不伪造成功 */
-    async function markGleanDone() {
-      if (gleanDoneBusy || !gleanPendingDone.length) return;
-      gleanDoneBusy = true;
-      gleanError = "";
-      try {
-        const res = await batchMarkGleanClipsDone(window, gleanPendingDone, showMessage, t);
-        if (res.error) {
-          gleanErrorAction = "mark";
-          gleanError = res.error;
-          return;
-        }
-        gleanDoneNote = res.note;
-        if (res.okCount === gleanPendingDone.length) gleanPendingDone = [];
-      } catch (e) {
-        gleanErrorAction = "mark";
-        gleanError = t("ai.gleanMarkFailed").replace("{message}", String(e instanceof Error ? e.message : e));
-      } finally { gleanDoneBusy = false; }
-    }
-    let aiTypes = $state<Question["type"][]>(["single", "multiple", "judge", "fill", "short"]);
-    let aiCount = $state(5);
-    let aiDifficulty = $state<"easy" | "medium" | "hard" | "mixed">("mixed");
-    let aiKp = $state("");
-    let aiQuote = $state("");
-    const aiCustomEndpointSet = $derived(!!String(plugin.settingUtils?.get?.("aiEndpoint") ?? "").trim() && !!resolveAiKey(plugin));
-    const aiDestinationLabel = $derived(
-      resolveLvAiDestinationLabel({
-        channel: aiCustomEndpointSet ? "user_custom" : "siyuan",
-        endpoint: String(plugin.settingUtils?.get?.("aiEndpoint") ?? ""),
-      }).label,
-    );
-    let aiSourceMaterial = $state<import("../../core/materials").MaterialDoc | null>(null);
-    let aiSegmentMeta = $state<MaterialExtractMeta | null>(null);
-    let aiSegmentBusy = $state(false);
-    let aiRemainingChunks = $state<string[]>([]);
-    let aiBusy = $state(false);
-    let aiCancel = $state<{ aborted: boolean; controller?: AbortController }>({ aborted: false });
-    let aiQuality = $state<"standard" | "economy">("standard");
-    let aiCost = $state("");
-    let aiCustomHint = $state("");
-    let aiError = $state("");
-    let aiPreparing = $state(false);
-    let aiBatchBusy = $state(false);
-    let aiQueueOptions = $state<import("@/ai/gen").GenOptions | null>(null);
-    function snapshotAiOptions(): import("@/ai/gen").GenOptions {
-      return buildGenOptionsSnapshot({
-        types: aiTypes,
-        count: aiCount,
-        difficulty: aiDifficulty,
-        kp: aiKp,
-        sourceTitle: t("ai.pastedMaterial"),
-        preset: aiPreset,
-        quality: aiQuality,
-        pluginCustomHint: String(plugin.settingUtils?.get?.("aiCustomHint") ?? ""),
-        userCustomHint: aiCustomHint,
-        locator: aiQuote.trim() ? { quote: aiQuote.trim() } : undefined,
-      });
-    }
-    let aiPreset = $state<keyof typeof import("@/ai/gen").PROMPT_PRESETS>("default");
-    let aiQueue = $state<Question[]>([]);
-    let aiRejected = $state<{ index: number; reason: string }[]>([]);
-    let aiDuplicates = $state(0);
-    let aiSaved = $state(0);
-    /** 累计 AI 用量（app.aiUsage；本地统计，生成后刷新） */
-    let aiUsageTotal = $state<{ totalTokens: number; totalCalls: number } | null>(null);
-    $effect(() => {
-      const currentApp = app;
-      if (!currentApp) {
-        aiUsageTotal = null;
-        return;
-      }
-      void currentApp.aiUsage()
-        .then((u: { totalTokens: number; totalCalls: number }) => (aiUsageTotal = u))
-        .catch(() => { aiUsageTotal = null; });
-    });
-    /** 待审核队列持久化（TODO 27 组）：切视图/重载不丢生成结果 */
-    async function persistAiQueue() {
-      try {
-        await persistReviewQueue(app, {
-          queue: aiQueue,
-          rejected: aiRejected,
-          duplicates: aiDuplicates,
-          bankId: aiQueueBankId,
-          material: aiQueueMaterial,
-          options: aiQueueOptions,
-        });
-      } catch {
-        aiError = t("ai.queueSaveFailed");
-      }
-    }
-    async function restoreAiQueue() {
-      const v = await restoreReviewQueue(app);
-      if (v) {
-        aiQueue = v.queue ?? [];
-        aiRejected = v.rejected ?? [];
-        aiDuplicates = v.duplicates ?? 0;
-        aiQueueBankId = v.bankId ?? "";
-        aiQueueMaterial = v.material ?? "";
-        aiQueueOptions = v.options ?? null;
-      }
-    }
-
-    async function runAiGenerate(options?: { segmentedFirstOnly?: boolean; appendChunkText?: string }) {
-      if (aiMutationBusy || !activeBankId) return;
-      const baseText = options?.appendChunkText ?? aiSource;
-      if (!baseText.trim()) return;
-      const requestBankId = activeBankId;
-      let requestMaterial = baseText;
-      if (options?.segmentedFirstOnly) {
-        const parts = sliceText(baseText, AI_CHUNK_MAX_CHARS);
-        requestMaterial = parts[0] ?? baseText;
-        aiRemainingChunks = parts.slice(1);
-      } else if (!options?.appendChunkText) {
-        aiRemainingChunks = [];
-      }
-      const isAppending = Boolean(options?.appendChunkText);
-      const requestOptions = snapshotAiOptions();
-      const requestGleanClips = [...gleanPendingDone];
-      aiPreparing = true;
-      try {
-      // 未审旧队列守卫（41-04）：重新生成会替换队列，旧候选需用户显式确认放弃
-      const { confirmDialogSync } = await import("../../libs/dialog");
-      if (!isAppending && aiQueue.length && !(await confirmDialogSync({
-        title: t("ai.regenerate"),
-        content: t("ai.regenerateConfirm").replace("{n}", String(aiQueue.length)),
-      }))) return;
-      // 首次调用数据流确认（26.2 P0）：端点/范围/取消入口（41-06 确认绑定端点）
-      const rawEndpoint = String(plugin.settingUtils?.get?.("aiEndpoint") ?? "");
-      const consented = await ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t, {
-        onBlocked: (msg) => {
-          aiError = msg;
-          showMessage(msg, 4600, "error");
-        },
-      });
-      if (!consented) return;
-      const controller = new AbortController();
-      aiCancel = { aborted: false, controller };
-      aiBusy = true; aiError = "";
-      if (!isAppending) {
-        aiQueue = []; aiRejected = []; aiDuplicates = 0; aiSaved = 0;
-      }
-      aiQueueBankId = requestBankId; aiQueueMaterial = requestMaterial; aiQueueOptions = requestOptions;
-      void persistAiQueue();
-      try {
-        const r = await executeAiQuestionGeneration({
-          client: app.bridge as any,
-          aiConfig: aiSettings(),
-          material: requestMaterial,
-          genOptions: requestOptions,
-          signal: aiCancel,
-        });
-        if (aiCancel.aborted) {
-          showMessage(t("ai.cancelled"), 4200, "info");
-          return;
-        }
-        aiCost = `≈${r.approxTokens} tok · ${r.calls} ${t("ai.usageCalls")}`;
-        const mappedPending = aiSourceBlockId
-          ? r.pending.map((q) => ({ ...q, sourceBlockId: q.sourceBlockId || aiSourceBlockId }))
-          : r.pending;
-        aiQueue = isAppending ? [...aiQueue, ...mappedPending] : mappedPending;
-        aiRejected = isAppending ? [...aiRejected, ...r.rejected] : r.rejected;
-        aiDuplicates = isAppending ? aiDuplicates + r.duplicates : r.duplicates;
-        gleanPendingDone = requestGleanClips;
-        try {
-          aiUsageTotal = await recordGenerationUsage(app, r.channelId, r.approxTokens, r.calls);
-        } catch {
-          showMessage(t("ai.usageSaveFailed"), 4200, "error");
-        }
-        void persistAiQueue();
-        if (r.pending.length && gleanPendingDone.length) {
-          const g = probeGlean(window);
-          gleanDoneNote = g ? "" : t("ai.gleanUnavailable");
-        }
-        if (!r.pending.length && !r.rejected.length && !isAppending) aiError = t("ai.empty");
-      } catch (e) {
-        if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
-          showMessage(t("ai.cancelled"), 3000, "info");
-        } else {
-          aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
-        }
-      } finally {
-        aiCancel.aborted = false;
-        aiBusy = false;
-      }
-      } finally { aiPreparing = false; }
-    }
-
-    async function continueNextAiSegment() {
-      if (aiMutationBusy || !aiRemainingChunks.length) return;
-      const [nextChunk, ...rest] = aiRemainingChunks;
-      aiRemainingChunks = rest;
-      await runAiGenerate({ appendChunkText: nextChunk });
-    }
-
-    async function loadNextMaterialPdfSegment() {
-      if (!app || !aiSourceMaterial || !aiSegmentMeta?.nextStartPage || aiSegmentBusy) return;
-      aiSegmentBusy = true;
-      try {
-        const bridged = await serviceBridgeMaterialToAi(app, aiSourceMaterial, "", {
-          startPage: aiSegmentMeta.nextStartPage,
-        });
-        aiSource = bridged.content;
-        aiSegmentMeta = bridged.meta;
-        aiRemainingChunks = [];
-        showMessage(bridged.toast, 4000, "info");
-      } finally {
-        aiSegmentBusy = false;
-      }
-    }
-
-    function cancelAiGenerate() {
-      aiCancel.aborted = true;
-      aiCancel.controller?.abort();
-      showMessage(t("ai.cancelRequested"), 3000, "info");
-    }
-
-    /** 材料源扩展（v1.x）：从当前打开的文档载入（research/28 citation 载体；块引用随 v1.x 深化） */
-    async function aiSourceFromCurrentDoc() {
-      try {
-        const res = await extractAiSourceFromEditor(plugin, app.bridge as any, t);
-        if (!res) {
-          showMessage(t("ai.noCurrentDoc"), 3600, "error");
-          return;
-        }
-        aiSource = res.content;
-        aiSourceOrigin = res.sourceOrigin;
-        aiSourceBlockId = "";
-        if (!aiKp.trim() && res.suggestedKp) aiKp = res.suggestedKp;
-        showMessage(res.toast, 2600, "info");
-      } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
-      }
-    }
-
-    /** 拒绝项重试（AI Inbox 范式"重试"腿）：带否决原因让 AI 修复 → 复检 → 合入待审核 */
-    async function retryRejected() {
-      if (aiMutationBusy || !aiRejected.length || queueBankMismatch()) return;
-      const source = aiQueueMaterial.trim();
-      if (!source) { aiError = t("ai.regenNoSource"); return; }
-      if (!(await requireAiConsent())) return;
-      const rejected = [...aiRejected];
-      const requestOptions = { ...(aiQueueOptions ?? snapshotAiOptions()), count: rejected.length };
-      const controller = new AbortController();
-      aiCancel = { aborted: false, controller };
-      aiBusy = true; aiError = "";
-      try {
-        const r = await executeAiIssueRepair({
-          client: app.bridge as any,
-          aiConfig: aiSettings(),
-          rejected: rejected as import("@/ai/gen").GenIssue[],
-          source,
-          genOptions: requestOptions,
-          signal: aiCancel,
-        });
-        if (aiCancel.aborted) {
-          showMessage(t("ai.cancelled"), 4200, "info");
-          return;
-        }
-        aiCost = `≈${r.approxTokens} tok · ${r.calls} ${t("ai.usageCalls")}`;
-        aiQueue = [...aiQueue, ...r.pending];
-        aiRejected = r.rejected;
-        aiDuplicates += r.duplicates;
-        try {
-          aiUsageTotal = await recordGenerationUsage(app, r.channelId, r.approxTokens, r.calls);
-        } catch {
-          showMessage(t("ai.usageSaveFailed"), 4200, "error");
-        }
-        void persistAiQueue();
-        if (r.pending.length) showMessage(t("ai.repaired").replace("{n}", String(r.pending.length)), 2600, "info");
-      } catch (e) {
-        if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
-          showMessage(t("ai.cancelled"), 3000, "info");
-        } else {
-          aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
-        }
-      } finally {
-        aiCancel.aborted = false;
-        aiBusy = false;
-      }
-    }
-
-    // 审批防重入（41-04）：写入在途时同一题不再触发；失败退回队列不丢候选
-    const approving = new SvelteSet<string>();
-    /** 队列归属题库（41-04 切库不误写）：生成时记录；旧持久化队列无 bankId 则跳过校验 */
-    let aiQueueBankId = $state("");
-
-    function queueBankMismatch(): boolean {
-      const check = verifyQueueBankMatch(aiQueueBankId, activeBankId, t);
-      if (!check.matched && check.errorMessage) {
-        showMessage(check.errorMessage, 4600, "error");
-        return true;
-      }
-      return false;
-    }
-
-    async function approveAi(q: Question, silent = false) {
-      if (aiBusy || aiPreparing || aiRegenBusy || approving.has(q.id) || queueBankMismatch() || !activeBankId) return;
-      const targetBankId = aiQueueBankId || activeBankId;
-      approving.add(q.id);
-      aiQueue = aiQueue.filter((x) => x.id !== q.id);
-      try {
-        await approveSingleQuestion(app, targetBankId, q);
-        aiSaved++;
-        await refreshQuestionsAfterWrite(questions.length + 1);
-        void persistAiQueue();
-      } catch (e) {
-        aiQueue = [...aiQueue, q];
-        if (!silent) showMessage(offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e), 4200, "error");
-      } finally {
-        approving.delete(q.id);
-      }
-    }
-
-    function dropAi(q: Question) {
-      if (aiMutationBusy) return;
-      aiQueue = aiQueue.filter((x) => x.id !== q.id);
-      void persistAiQueue();
-    }
-
-    async function approveAllAi(subset?: Question[]) {
-      if (aiMutationBusy || queueBankMismatch() || !activeBankId) return;
-      const targets = Array.isArray(subset) && subset.length > 0 ? subset : aiQueue;
-      if (!targets.length) return;
-      aiBatchBusy = true;
-      try {
-        const targetBankId = aiQueueBankId || activeBankId;
-        const total = targets.length;
-        const res = await approveBatchQuestions(app, targetBankId, targets);
-        aiSaved += res.approved.length;
-        const approvedIds = new Set(res.approved.map((q) => q.id));
-        aiQueue = aiQueue.filter((q) => !approvedIds.has(q.id));
-        if (res.approved.length) await refreshQuestionsAfterWrite(questions.length + res.approved.length);
-        void persistAiQueue();
-        const failed = res.failed.length;
-        if (total > 0) {
-          showMessage(
-            failed ? t("ai.batchPartial").replace("{f}", String(failed)).replace("{t}", String(total)) : t("ai.batchAllOk").replace("{n}", String(total)),
-            4600,
-            failed ? "error" : "info",
-          );
-        }
-      } finally { aiBatchBusy = false; }
-    }
-
-    // ---------- 候选编辑 + 单题重生成（41-04 剩余收口） ----------
-    let aiQueueMaterial = $state("");      // 生成时材料快照：单题重生成的输入（随队列持久化）
-    let editingAiId = $state("");
-    let aiEditDraft = $state<{ stem: string; options: string[]; answer: string; analysis: string } | null>(null);
-    let aiEditError = $state("");
-    let aiRegenBusy = $state("");
-    const aiMutationBusy = $derived(aiBusy || aiPreparing || !!aiRegenBusy || approving.size > 0 || aiBatchBusy);
-
-    function startEditAi(q: Question) {
-      if (aiMutationBusy) return;
-      editingAiId = q.id;
-      aiEditError = "";
-      aiEditDraft = createAiCandidateEditDraft(q);
-    }
-
-    function cancelEditAi() {
-      editingAiId = ""; aiEditDraft = null; aiEditError = "";
-    }
-
-    function saveEditAi(q: Question) {
-      if (!aiEditDraft) return;
-      const res = validateAndApplyCandidateEdit(q, aiEditDraft);
-      if (!res.valid || !res.question) {
-        aiEditError = res.error || "";
-        return;
-      }
-      aiQueue = aiQueue.map((x) => (x.id === q.id ? res.question! : x));
-      cancelEditAi();
-      void persistAiQueue();
-    }
-
-    /** 单题重生成：用生成时的材料快照按同题型/考点重出 1 题，替换原候选（41-04） */
-    async function regenOneAi(q: Question) {
-      if (aiMutationBusy || queueBankMismatch()) return;
-      if (!aiQueueMaterial.trim()) { showMessage(t("ai.regenNoSource"), 3600, "info"); return; }
-      if (!(await requireAiConsent())) return;
-      const controller = new AbortController();
-      aiCancel = { aborted: false, controller };
-      aiRegenBusy = q.id; aiError = "";
-      try {
-        const r = await executeRegenSingleCandidate({
-          client: app.bridge as any,
-          aiConfig: aiSettings(),
-          material: aiQueueMaterial,
-          genOptions: aiQueueOptions ?? snapshotAiOptions(),
-          targetQuestion: q,
-          signal: aiCancel,
-        });
-        aiCost = `≈${r.approxTokens} tok · ${r.calls} ${t("ai.usageCalls")}`;
-        aiUsageTotal = await recordGenerationUsage(app, r.channelId, r.approxTokens, r.calls);
-        if (aiCancel.aborted) {
-          showMessage(t("ai.cancelled"), 3000, "info");
-        } else if (r.newQuestion) {
-          aiQueue = aiQueue.map((x) => (x.id === q.id ? r.newQuestion! : x));
-          void persistAiQueue();
-          showMessage(t("ai.regenDone"), 2800, "info");
-        } else {
-          aiError = r.rejectReason ?? t("ai.empty");
-        }
-      } catch (e) {
-        if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
-          showMessage(t("ai.cancelled"), 3000, "info");
-        } else {
-          aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
-        }
-      } finally {
-        aiCancel.aborted = false;
-        aiRegenBusy = "";
-      }
-    }
-
-    // ---------- 导入 ----------
-    function onImportStrategyChange() {
-      if (importBusy) return;
-      if (sheetRowsCache.get(activeSheet)?.length) parseActiveSheet();
-      else { importReport = null; importPreviewBankId = ""; importError = t("import.repreview"); }
-    }
-    async function parseImportTextCore() {
-      importError = ""; importResult = null; retryPool = []; trialConfirmed = []; trialNote = "";
-      if (!importText.trim()) { importError = t("import.noInput"); return; }
-      const targetBankId = activeBankId;
-      importReport = null; updateResult = null;
-      const trimmed = importText.trim();
-      if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-        const { parseQCardsJson } = await import("@/core/qcard");
-        const qres = parseQCardsJson(trimmed);
-        if (qres.valid && qres.questions.length > 0) {
-          importReport = {
-            ok: qres.questions,
-            errors: [],
-            duplicates: 0,
-            batch: `batch_${Date.now()}`,
-          };
-          importPreviewBankId = targetBankId;
-          showMessage(`已识别标准 Agent 题卡（QCard），成功载入 ${qres.count} 道试题 ✓`, 3500, "info");
-          return;
-        }
-
-        // 逆向桥接：支持从小驴闪卡（.lvcards）或集市闪卡包导入试题
-        const { parseLvCardsJsonToQuestions } = await import("@/core/lvcardsBridge");
-        const lvres = parseLvCardsJsonToQuestions(trimmed);
-        if (lvres.valid && lvres.questions.length > 0) {
-          importReport = {
-            ok: lvres.questions,
-            errors: [],
-            duplicates: 0,
-            batch: `batch_${Date.now()}`,
-          };
-          importPreviewBankId = targetBankId;
-          showMessage(`已识别小驴闪卡包（.lvcards - 《${lvres.deckName || "未命名卡包"}》），成功载入 ${lvres.count} 道试题 ✓`, 3500, "info");
-          return;
-        }
-      }
-
-      // parseText 按内容特征分流（廿五批）：GIFT / TSV(Anki) / Aiken；
-      // 并存模式（2.3 重复合并策略 lite）：不回灌已有题 hash → 与题库重复的行照常入库（批内去重仍生效）
-      importReport = await parseText(importText, {
-        existingHashes: dupeStrategy === "coexist" ? new Set<string>() : new Set(questions.map((q) => q.hash)),
-        duplicateStrategy: dupeStrategy,
-      });
-      importPreviewBankId = targetBankId;
-    }
-
-    async function doParseText() {
-      if (importBusy) return;
-      importParsing = true;
-      try {
-        await parseImportTextCore();
-      } catch (e) { importError = String(e); }
-      finally { importParsing = false; }
-    }
-
-    const pendingImportMedia = new PendingMediaRegistry();
-    let sheetCellImagesCache = $state(new Map<string, Map<string, string[]>>());
-    let zipImageRefResolver = $state<((ref: string) => string | undefined) | undefined>(undefined);
-
-    function registerPendingImportMedia(previewUrl: string, blob: Blob, filename: string) {
-      pendingImportMedia.registerExplicitUrl(previewUrl, blob, filename);
-    }
-
-    function registerXlsxCellImagesToStore(
-      cellImagesBySheet?: Map<string, Map<string, Array<{ name: string; path: string; mime: string; bytes: Uint8Array }>>>,
-    ): Map<string, Map<string, string[]>> {
-      const out = new SvelteMap<string, Map<string, string[]>>();
-      if (!cellImagesBySheet) return out;
-      for (const [sheetName, coordMap] of cellImagesBySheet) {
-        const mapped = new SvelteMap<string, string[]>();
-        for (const [coord, list] of coordMap) {
-          const urls = list.map((item) => pendingImportMedia.registerBytes(item.bytes, item.name, item.mime));
-          mapped.set(coord, urls);
-        }
-        out.set(sheetName, mapped);
-      }
-      return out;
-    }
-
-    function buildZipImageRefResolver(
-      imageLookup: Map<string, { name: string; path: string; mime: string; bytes: Uint8Array }>,
-    ): (ref: string) => string | undefined {
-      const urlCache = new SvelteMap<string, string>();
-      return (rawRef: string) => {
-        const clean = rawRef.replace(/\\/g, "/").replace(/^\.\//, "").trim();
-        if (!clean) return undefined;
-        const found =
-          imageLookup.get(clean) ??
-          imageLookup.get(clean.toLowerCase()) ??
-          imageLookup.get(clean.split("/").pop() || "") ??
-          imageLookup.get((clean.split("/").pop() || "").toLowerCase());
-        if (!found) return undefined;
-        if (urlCache.has(found.path)) return urlCache.get(found.path);
-        const url = pendingImportMedia.registerBytes(found.bytes, found.name, found.mime);
-        urlCache.set(found.path, url);
-        return url;
-      };
-    }
-
-    async function onExcelFile(e: Event) {
-      if (importBusy) return;
-      importError = ""; importResult = null; importReport = null; retryPool = []; trialConfirmed = []; trialNote = "";
-      sheetRowsCache = new Map();
-      sheetCellImagesCache = new Map();
-      zipImageRefResolver = undefined;
-      pendingImportMedia.clear();
-      manualMap = null; mapEditorOpen = false; mapErrors = [];
-      const input = e.target as HTMLInputElement;
-      const file = input.files?.[0];
-      if (!file) return;
-
-      const fileName = file.name.toLowerCase();
-      // 0. 如果是 .zip 压缩包：区分 SiYuan 原生 .sy.zip vs 通用图文题库包（Excel/CSV/MD + images/）
-      if (/\.zip$/i.test(fileName)) {
-        input.value = "";
-        importParsing = true;
-        try {
-          const buf = await file.arrayBuffer();
-          const bundle = await readAndParseZipQuestionBundle(new Uint8Array(buf));
-          if (bundle.isSyNativePackage) {
-            importParsing = false;
-            await importBank(inputLike(file) as unknown as Event);
-            return;
-          }
-          if (!bundle.primaryFile) {
-            importError = `压缩包《${file.name}》中未找到支持的试题文件（.xlsx / .csv / .tsv / .md / .txt）`;
-            return;
-          }
-          const resolver = bundle.images.length > 0 ? buildZipImageRefResolver(bundle.imageLookup) : undefined;
-          zipImageRefResolver = resolver;
-          if (bundle.primaryFile.kind === "text") {
-            let text = new TextDecoder().decode(bundle.primaryFile.bytes);
-            if (resolver) {
-              text = text
-                .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (full, alt: string, dest: string) => {
-                  const u = resolver(dest);
-                  return u ? `![${alt || "配图"}](${u})` : full;
-                })
-                .replace(/!\[\[([^\]]+)\]\]/g, (full, target: string) => {
-                  const u = resolver(target.split("|")[0].trim());
-                  return u ? `![配图](${u})` : full;
-                })
-                .replace(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi, (full, src: string) => {
-                  const u = resolver(src);
-                  return u ? `![配图](${u})` : full;
-                });
-            }
-            importText = text;
-            importSubTab = "standard";
-            showMessage(`已解压图文题库包《${file.name}》（含 ${bundle.images.length} 张配图），正在解析预览…`, 3400, "info");
-            await parseImportTextCore();
-            return;
-          }
-          const innerBytes = bundle.primaryFile.bytes;
-          const innerSlice = innerBytes.buffer.slice(innerBytes.byteOffset, innerBytes.byteOffset + innerBytes.byteLength) as ArrayBuffer;
-          const innerFileLike = { name: bundle.primaryFile.name, arrayBuffer: async () => innerSlice };
-          const parsed = await readAndParseWorkbookFile(innerFileLike, t, showMessage);
-          sheetRowsCache = parsed.sheets;
-          sheetCellImagesCache = registerXlsxCellImagesToStore(parsed.cellImagesBySheet);
-          activeSheet = parsed.activeSheet;
-          parseActiveSheet();
-          if (bundle.images.length > 0 || (parsed.totalImages ?? 0) > 0) {
-            showMessage(`已载入图文包《${file.name}》，共匹配图片 ${(parsed.totalImages ?? 0) + bundle.images.length} 张（入库时才上传思源）`, 3600, "info");
-          }
-        } catch (err) {
-          importError = `ZIP 图文包解析失败：${String(err instanceof Error ? err.message : err)}`;
-        } finally {
-          importParsing = false;
-        }
-        return;
-      }
-
-      // 1. 如果是纯文本试题文件（.txt / .gift / .aiken / .md / .json / .qcard / .lvcards）：直接读入文本输入框并自动触发解析预览
-      if (/\.(txt|gift|aiken|md|text|json|qcard|lvcards)$/i.test(fileName)) {
-        input.value = "";
-        importParsing = true;
-        try {
-          const content = await file.text();
-          importText = content;
-          importSubTab = "standard";
-          showMessage(`已成功载入文件《${file.name}》，正在自动解析预览…`, 3000, "info");
-          await parseImportTextCore();
-        } catch (err) {
-          importError = `文本文件读取失败：${String(err instanceof Error ? err.message : err)}`;
-        } finally {
-          importParsing = false;
-        }
-        return;
-      }
-
-      // 2. 如果用户选择了 Word 文档 (.docx)：直接零依赖解压提取正文与 word/media/* 内嵌图并自动解析出题
-      if (/\.docx$/i.test(fileName)) {
-        input.value = "";
-        importParsing = true;
-        try {
-          const buf = await file.arrayBuffer();
-          const { text: docxText, media } = await extractDocxWithMediaFromBytes(
-            new Uint8Array(buf),
-            (name, mediaBytes, mime) => pendingImportMedia.registerBytes(mediaBytes, name, mime),
-          );
-          if (!docxText.trim()) {
-            importError = `Word 文档《${file.name}》中未提取到有效段落正文`;
-          } else {
-            importText = docxText;
-            importSubTab = "standard";
-            const imgNote = media.size > 0 ? `（含 ${media.size} 张内嵌图片，确认入库时自动上传思源）` : "";
-            showMessage(`已成功提取 Word 文档《${file.name}》正文${imgNote}，正在自动解析试题…`, 3400, "info");
-            await parseImportTextCore();
-          }
-        } catch (err) {
-          importError = `Word 文档提取失败：${String(err instanceof Error ? err.message : err)}`;
-        } finally {
-          importParsing = false;
-        }
-        return;
-      }
-
-      // 2.5 如果用户选择了 PDF 文件 (.pdf)：优先通过 pdfjs-dist 提取文字层（L1），扫描页自动走 PNG + 思源 OCR/Umi-OCR（L2）
-      if (/\.pdf$/i.test(fileName) || file.type === "application/pdf") {
-        input.value = "";
-        await handlePdfFileImport(file);
-        return;
-      }
-
-      importParsing = true; updateResult = null;
-      try {
-        const parsed = await readAndParseWorkbookFile(file, t, showMessage);
-        sheetRowsCache = parsed.sheets;
-        sheetCellImagesCache = registerXlsxCellImagesToStore(parsed.cellImagesBySheet);
-        activeSheet = parsed.activeSheet;
-        parseActiveSheet();
-        if ((parsed.totalImages ?? 0) > 0) {
-          showMessage(`已提取表格内嵌图片 ${parsed.totalImages} 张（预览走内存，确认入库才上传思源）`, 3400, "info");
-        }
-      } catch (e) { importError = String(e instanceof Error ? e.message : e); }
-      finally { importParsing = false; input.value = ""; }
-    }
-
-    let paperOcrBusy = $state(false);
-    let paperOcrStatusText = $state("");
-
-    async function doSegmentPaperText(text: string, sourceName = "纸质扫描试卷") {
-      if (!text.trim()) return;
-      importParsing = true;
-      importError = "";
-      try {
-        const { segmentExamPaper } = await import("@/importer/examSegmenter");
-        const { evaluateQuestionQuality } = await import("@/core/questionQualityGate");
-        const { newBatchId } = await import("@/core/ids");
-        const result = segmentExamPaper(text, {
-          source: sourceName,
-          defaultKp: bankName || "纸质试卷",
-        });
-        if (!result.questions.length) {
-          importText = text;
-          importSubTab = "standard";
-          await parseImportTextCore();
-          if (importReport?.ok?.length) return;
-          importError = "未检测到标准题号（如 1. / 2. / **1.** / 一、单选），已将提取文本填入下方文本框，可手动调整后点击「解析并预览」";
-          return;
-        }
-        const seenHash = new SvelteSet(dupeStrategy === "coexist" ? [] : questions.map((q) => q.hash));
-        const ok: import("../../core/types").Question[] = [];
-        const errors: import("../../importer/pipeline").ImportError[] = result.warnings.map((w, wi) => ({ row: wi + 1, reason: w, raw: "" }));
-        let duplicates = 0;
-        for (let i = 0; i < result.questions.length; i++) {
-          const q = result.questions[i]!;
-          if (seenHash.has(q.hash)) {
-            duplicates++;
-            continue;
-          }
-          seenHash.add(q.hash);
-          const gate = evaluateQuestionQuality(q, { allowDraftMissingAnswer: q.status === "draft" });
-          q.confidence = Math.round(gate.score) / 100;
-          q.lintIssues = [...gate.blocks, ...gate.warnings].map((it) => it.message);
-          ok.push(q);
-        }
-        importPreviewBankId = activeBankId;
-        importReport = {
-          batch: newBatchId(),
-          ok,
-          errors,
-          duplicates,
-        };
-        importResult = null;
-        updateResult = null;
-        trialConfirmed = [];
-        trialNote = "";
-        retryPool = [];
-        importText = "";
-        importSubTab = "standard";
-        showMessage(`整卷切题完成！已切出 ${ok.length} 道试题（含质检标记），请在下方审校台核对！`, 4000, "info");
-      } catch (err) {
-        importError = `整卷切题失败：${String(err instanceof Error ? err.message : err)}`;
-      } finally {
-        importParsing = false;
-      }
-    }
-
-    let paperOcrAbortCtrl: AbortController | null = null;
-    function cancelPaperOcr() {
-      paperOcrAbortCtrl?.abort();
-    }
-
-    async function handlePdfFileImport(file: File | Blob) {
-      if (paperOcrBusy) return;
-      const ctrl = new AbortController();
-      paperOcrAbortCtrl = ctrl;
-      paperOcrBusy = true;
-      paperOcrStatusText = "正在加载 PDF 解析引擎…";
-      importError = "";
-      try {
-        const fileName = (file as File).name || "exam.pdf";
-        const buf = new Uint8Array(await file.arrayBuffer());
-        const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
-        const res = await extractPdfPaperTextWithFallback(app, buf, {
-          fileName,
-          umiOcrEndpoint: umiEndpoint,
-          signal: ctrl.signal,
-          onProgress: (p) => {
-            paperOcrStatusText = p.message;
-          },
-        });
-        if (ctrl.signal.aborted) return;
-        if (!res.text.trim()) {
-          importError = res.notice;
-          showMessage(res.notice, 5000, "info");
-          return;
-        }
-        if (res.failedOcrPages.length > 0) {
-          showMessage(res.notice, 5000, "info");
-        } else {
-          showMessage(res.notice, 3500, "info");
-        }
-        await doSegmentPaperText(res.text, fileName.replace(/\.pdf$/i, ""));
-      } catch (err) {
-        if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
-          showMessage("已取消 PDF 解析识别", 2400, "info");
-          return;
-        }
-        const msg = `PDF 解析失败：${String(err instanceof Error ? err.message : err)}`;
-        importError = msg;
-        showMessage(msg, 4200, "error");
-      } finally {
-        if (paperOcrAbortCtrl === ctrl) paperOcrAbortCtrl = null;
-        paperOcrBusy = false;
-        paperOcrStatusText = "";
-      }
-    }
-
-    async function handlePaperImageFile(file: File | Blob) {
-      if (paperOcrBusy) return;
-      const fileName = (file as File).name || "scanned-paper.png";
-      // 严守思源内核事实：/api/asset/ocr 仅支持图片不接受 .pdf；PDF 一律分流到本地 pdfjs-dist 双轨链路
-      if (/\.pdf$/i.test(fileName) || file.type === "application/pdf") {
-        await handlePdfFileImport(file);
-        return;
-      }
-      if (!app) return;
-      const ctrl = new AbortController();
-      paperOcrAbortCtrl = ctrl;
-      paperOcrBusy = true;
-      paperOcrStatusText = "正在上传试卷图片并识别文字…";
-      try {
-        const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
-        const ocrRes = await recognizeImageBlobWithFallback(app, file, {
-          fileName,
-          umiOcrEndpoint: umiEndpoint,
-          signal: ctrl.signal,
-        });
-        if (ctrl.signal.aborted) return;
-        if (!ocrRes.text.trim()) {
-          const msg = ocrRes.warning || "OCR 未在试卷图片中识别到文字内容，请确保图片清晰且无强烈反光";
-          importError = msg;
-          showMessage(msg, 5000, "info");
-          return;
-        }
-        await doSegmentPaperText(ocrRes.text, fileName);
-      } catch (err) {
-        if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
-          showMessage("已取消整卷 OCR 识别", 2400, "info");
-          return;
-        }
-        const msg = `试卷 OCR 识别失败：${String(err instanceof Error ? err.message : err)}`;
-        importError = msg;
-        showMessage(msg, 4200, "error");
-      } finally {
-        if (paperOcrAbortCtrl === ctrl) paperOcrAbortCtrl = null;
-        paperOcrBusy = false;
-        paperOcrStatusText = "";
-      }
-    }
-
-    /** 多 Sheet 支持（TODO 12 组）：读文件时缓存各行，选择工作表重解析 */
-    let activeSheet = $state("");
-    let sheetRowsCache = $state(new Map<string, string[][]>());
-
-    function parseActiveSheet() {
-      if (committing || trialBusy) return;
-      importError = "";
-      importReport = null; importResult = null; updateResult = null;
-      importPreviewBankId = activeBankId;
-      // U07：重解析（切映射/切 Sheet）产生全新 qid → 旧试导确认/重试池全部失效；
-      // 不清会导致 commitImport 的排除过滤永远不命中 → 已试导确认的行被整批重导（双导入）
-      trialConfirmed = []; trialNote = ""; retryPool = [];
-      const rows = sheetRowsCache.get(activeSheet);
-      if (!rows?.length) { importError = t("import.emptyFile"); return; }
-      // 回灌去重（2.3）：与题库已有题比对；并存模式（重合并策略 lite）置空 → 重复行照常入库
-      const existing = dupeStrategy === "coexist" ? new Set<string>() : new Set(questions.map((q) => q.hash));
-      const saved = savedMappings.find((m) => m.name === selectedMapping);
-
-      const res = parseSheetRowsWithStrategy({
-        rows,
-        manualMap,
-        savedMap: saved?.map,
-        dupeStrategy,
-        existingHashes: existing,
-        t,
-        cellImages: sheetCellImagesCache.get(activeSheet),
-        resolveImageRef: zipImageRefResolver,
-      });
-
-      if (res.error) importError = res.error;
-      if (res.mismatchFallback) {
-        if (manualMap) manualMap = null;
-        else if (selectedMapping) selectedMapping = "";
-      }
-      if (res.needManualEdit) {
-        mapAssign = res.initialAssignment ?? emptyAssignment();
-        mapErrors = [];
-        mapEditorOpen = true;
-        return;
-      }
-      if (res.usedMap) lastMap = res.usedMap;
-      if (res.report) importReport = res.report;
-    }
-
-    // ---------- 手动列映射（38-02）：自动失败/异名列/乱序表可手动指派列↔字段 ----------
-    let mapEditorOpen = $state(false);
-    let manualMap = $state<import("../../importer/pipeline").ExcelColumnMap | null>(null);
-    let mapAssign = $state<MapAssignment>(emptyAssignment());
-    let mapErrors = $state<string[]>([]);
-    /** 编辑器字段行（options 槽单独渲染） */
-    const MAP_FIELDS: { key: "type" | "stem" | "answer" | "analysis" | "difficulty" | "kp" | "score" | "source"; i18n: string }[] = [
-      { key: "type", i18n: "import.f.type" },
-      { key: "stem", i18n: "import.f.stem" },
-      { key: "answer", i18n: "import.f.answer" },
-      { key: "analysis", i18n: "import.f.analysis" },
-      { key: "difficulty", i18n: "import.f.difficulty" },
-      { key: "kp", i18n: "import.f.kp" },
-      { key: "score", i18n: "import.f.score" },
-      { key: "source", i18n: "import.f.source" },
-    ];
-
-    function toggleMapEditor() {
-      if (importBusy) return;
-      mapEditorOpen = !mapEditorOpen;
-      if (!mapEditorOpen) return;
-      mapErrors = [];
-      const rows = sheetRowsCache.get(activeSheet);
-      const assign = prepareMapAssignment(rows, manualMap, savedMappings, selectedMapping);
-      if (assign) mapAssign = assign;
-    }
-
-    function applyManualMap() {
-      if (importBusy) return;
-      const rows = sheetRowsCache.get(activeSheet);
-      if (!rows?.length) return;
-      const res = validateAndBuildManualMap(mapAssign, rows[0].length);
-      if (!res.valid || !res.map) {
-        mapErrors = res.errors;
-        return;
-      }
-      manualMap = res.map;
-      selectedMapping = ""; // 手动映射与已保存映射互斥
-      mapEditorOpen = false;
-      parseActiveSheet(); // U07：重解析清 trialConfirmed/retryPool
-    }
-
-    // ---------- 学习资料（120-01/02/06 lite）：登记 / 列表 / 最低查看 ----------
-    let materialsList = $state<import("../../core/materials").MaterialDoc[]>([]);
-    // ExamApp's note store is not Svelte state; keep both visible count badges
-    // in an explicit reactive snapshot alongside the rendered note list.
-    const materialNoteCounts = new SvelteMap<string, number>();
-    // Question↔material links live in ExamApp's non-reactive store too. Keep the
-    // material-side link badge in a reactive snapshot so a link/unlink made from
-    // the Peek drawer is reflected when the user returns to this workspace.
-    const materialQuestionCounts = new SvelteMap<string, number>();
-    let materialsBusy = $state(false);
-    let materialFileInput = $state<HTMLInputElement | null>(null);
-    let materialsNote = $state("");
-    let matSubject = $state("");
-    let matChapter = $state("");
-    let matLink = $state("");
-    let matLinkTitle = $state("");
-    /** 六七批：资料搜索（标题/科目/章节/位置，大小写不敏感） */
-    let materialsSearch = $state("");
-    let selectedMaterialId = $state("");
-    const materialsFiltered = $derived(filterMaterialsList(materialsList, materialsSearch));
-    const selectedMaterial = $derived(materialsFiltered.find((m) => m.id === selectedMaterialId) ?? materialsFiltered[0] ?? null);
-
-    function loadMaterials() {
-      materialsList = app.listMaterials();
-      materialNoteCounts.clear();
-      materialQuestionCounts.clear();
-      for (const material of materialsList) {
-        refreshMaterialNoteCount(material.id);
-        refreshMaterialQuestionCount(material.id);
-      }
-      if (selectedMaterialId && !materialsList.some((m) => m.id === selectedMaterialId)) selectedMaterialId = "";
-      // Keep an already-open notes drawer in sync when returning to the
-      // materials view or after a host-side refresh. A removed material must
-      // not leave its stale notes rendered under the next selection.
-      if (notesOpenId) {
-        if (materialsList.some((m) => m.id === notesOpenId)) {
-          notesCache = refreshMaterialNoteCount(notesOpenId);
-        } else {
-          notesOpenId = "";
-          notesCache = [];
-        }
-      }
-    }
-
-    async function onMaterialFile(e: Event) {
-      const input = e.target as HTMLInputElement;
-      const file = input.files?.[0];
-      input.value = "";
-      if (!file || materialsBusy) return;
-      materialsBusy = true; materialsNote = "";
-      try {
-        const res = await serviceRegisterMaterialFile(app, file, { subject: matSubject, chapter: matChapter }, t);
-        loadMaterials();
-        if (res.material?.id) {
-          selectedMaterialId = res.material.id;
-        }
-        materialsNote = res.message;
-        showMessage(`学习资料《${file.name}》已成功登记入库并选中，可立即带入出题！✓`, 3400, "info");
-      } catch (err) {
-        const msg = String(err instanceof Error ? err.message : err);
-        materialsNote = msg;
-        showMessage(`资料上传失败：${msg}`, 4000, "error");
-      } finally { materialsBusy = false; }
-    }
-
-    async function registerMaterialLink() {
-      if (!matLink.trim() || materialsBusy) return;
-      materialsBusy = true; materialsNote = "";
-      try {
-        const res = await serviceRegisterMaterialLinkInput(app, matLink, matLinkTitle, { subject: matSubject, chapter: matChapter }, t);
-        loadMaterials();
-        matLink = ""; matLinkTitle = "";
-        materialsNote = res.message;
-      } catch (err) {
-        materialsNote = String(err instanceof Error ? err.message : err);
-      } finally { materialsBusy = false; }
-    }
-
     /** 120-06 最低查看：assets → 内核静态 URL（浏览器原生看 PDF/播媒体）；link → 经隐私闸打开 */
     /** 73-02 lite：外链隐私闸——link 类素材打开前显示完整目的地，默认不自动请求；
      *  资产类（本地内核静态文件）不受闸。取消时复制链接，可到外部浏览器打开。 */
@@ -5871,178 +4777,6 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (link.disposition === "internal") return;
       e.preventDefault();
       if (link.disposition === "external") void gatedOpen(link.href);
-    }
-
-    function openMaterial(m: import("../../core/materials").MaterialDoc) {
-      selectedMaterialId = m.id;
-      const url = serviceResolveMaterialLocatedUrl(app, m);
-      if (!url) { materialsNote = t("materials.cannotOpen"); return; }
-      void gatedOpen(url, m);
-    }
-
-    /** R54 原型高级交互：把资料/笔记一键带入手工出题 */
-    async function bridgeMaterialToManual(m: import("../../core/materials").MaterialDoc, noteText = "") {
-      const b = await serviceBridgeMaterialToManual(app, m, noteText);
-      mSource = b.source; if (b.stem) mStem = b.stem;
-      view = "manual";
-      showMessage(b.toast, 2800, "info");
-    }
-
-    /** R54 原型高级交互：把资料/笔记一键带入 AI 材料 */
-    async function bridgeMaterialToAi(m: import("../../core/materials").MaterialDoc, noteText = "") {
-      materialsBusy = true;
-      try {
-        const bridged = await serviceBridgeMaterialToAi(app, m, noteText);
-        aiSource = bridged.content;
-        aiSourceOrigin = `来源学习资料：${m.title}`;
-        aiSourceBlockId = "";
-        aiSourceMaterial = m;
-        aiSegmentMeta = bridged.meta;
-        aiRemainingChunks = [];
-        view = "ai";
-        showMessage(bridged.toast, 4200, "info");
-      } finally {
-        materialsBusy = false;
-      }
-    }
-
-    async function removeMaterialEntry(m: import("../../core/materials").MaterialDoc) {
-      const { confirmDialogSync } = await import("../../libs/dialog");
-      materialsBusy = true; materialsNote = "";
-      try {
-        const res = await serviceRemoveMaterialWithConfirm(app, m, confirmDialogSync, t);
-        if (res.success) {
-          loadMaterials();
-          if (notesOpenId === m.id) { notesOpenId = ""; notesCache = []; }
-          materialsNote = res.message;
-        }
-      } catch (err) {
-        materialsNote = String(err instanceof Error ? err.message : err);
-      } finally { materialsBusy = false; }
-    }
-
-    // ---------- 资料定位与个人笔记（121-02/03 + 122-02/03 lite） ----------
-    let notesOpenId = $state("");
-    let notesCache = $state<import("../../core/materialNotes").MaterialNote[]>([]);
-    let noteEditingId = $state("");
-    let noteText = $state("");
-    let notePage = $state("");
-    let noteTime = $state("");
-    let noteQuote = $state("");
-    let noteTags = $state("");
-    let noteFormError = $state("");
-    let noteBaseline = $state("");
-    const noteDrafts = new SvelteMap<string, { editingId: string; text: string; page: string; time: string; quote: string; tags: string; baseline: string }>();
-    function currentNoteFormValues() {
-      return { editingId: noteEditingId, text: noteText, page: notePage, time: noteTime, quote: noteQuote, tags: noteTags };
-    }
-    const noteDirty = $derived(isNoteFormDirty(currentNoteFormValues(), noteBaseline));
-
-    function toggleNotes(m: import("../../core/materials").MaterialDoc) {
-      if (materialsBusy) return;
-      if (notesOpenId) noteDrafts.set(notesOpenId, { ...currentNoteFormValues(), baseline: noteBaseline });
-      notesOpenId = notesOpenId === m.id ? "" : m.id;
-      if (notesOpenId) {
-        refreshNotes(m); resetNoteForm();
-        const draft = noteDrafts.get(m.id);
-        if (draft) { noteEditingId = draft.editingId; noteText = draft.text; notePage = draft.page; noteTime = draft.time; noteQuote = draft.quote; noteTags = draft.tags; noteBaseline = draft.baseline; }
-      }
-    }
-    function refreshMaterialNoteCount(materialId: string) {
-      const notes = app.listMaterialNotes(materialId);
-      materialNoteCounts.set(materialId, notes.length);
-      return notes;
-    }
-    function refreshMaterialQuestionCount(materialId: string) {
-      const count = app.listQuestionRefs(materialId).length;
-      materialQuestionCounts.set(materialId, count);
-      return count;
-    }
-    function refreshNotes(m: import("../../core/materials").MaterialDoc) {
-      notesCache = refreshMaterialNoteCount(m.id);
-    }
-    function resetNoteForm() {
-      const b = createBlankNoteFormState();
-      noteEditingId = b.editingId; noteText = b.text; notePage = b.page; noteTime = b.time; noteQuote = b.quote; noteTags = b.tags; noteFormError = b.formError;
-      noteBaseline = getNoteDraftSignature(currentNoteFormValues());
-    }
-    async function startEditNote(n: import("../../core/materialNotes").MaterialNote) {
-      if (materialsBusy || noteEditingId === n.id) return;
-      if (noteDirty) {
-        const { confirmDialogSync } = await import("../../libs/dialog");
-        if (!(await confirmDialogSync({ title: t("materials.replaceDraftTitle"), content: t("materials.replaceDraftConfirm") }))) return;
-      }
-      if (materialsBusy) return;
-      const v = extractNoteEditValues(n);
-      noteEditingId = v.editingId; noteText = v.text; notePage = v.page; noteTime = v.time; noteQuote = v.quote; noteTags = v.tags;
-      noteFormError = "";
-      noteBaseline = getNoteDraftSignature(currentNoteFormValues());
-    }
-    async function saveNote(m: import("../../core/materials").MaterialDoc) {
-      if (!noteText.trim() || materialsBusy) return;
-      const signature = getNoteDraftSignature(currentNoteFormValues());
-      noteFormError = ""; materialsBusy = true;
-      try {
-        const res = await serviceSaveMaterialNoteItem(app, m, {
-          editingId: noteEditingId,
-          text: noteText,
-          page: notePage,
-          time: noteTime,
-          quote: noteQuote,
-          tags: noteTags,
-        }, t);
-        const savedNotes = refreshMaterialNoteCount(m.id);
-        if (notesOpenId === m.id) {
-          notesCache = savedNotes;
-          if (signature === getNoteDraftSignature(currentNoteFormValues())) { resetNoteForm(); noteDrafts.delete(m.id); }
-        }
-        materialsNote = res.message;
-      } catch (err) {
-        noteFormError = String(err instanceof Error ? err.message : err);
-      } finally { materialsBusy = false; }
-    }
-    async function removeNoteEntry(m: import("../../core/materials").MaterialDoc, n: import("../../core/materialNotes").MaterialNote) {
-      if (materialsBusy) return;
-      const { confirmDialogSync } = await import("../../libs/dialog");
-      materialsBusy = true;
-      try {
-        const res = await serviceRemoveMaterialNoteWithConfirm(app, n, confirmDialogSync, t);
-        if (res.success) {
-          refreshNotes(m);
-          if (noteEditingId === n.id) noteEditingId = "";
-        }
-      } catch (err) {
-        materialsNote = String(err instanceof Error ? err.message : err);
-      } finally { materialsBusy = false; }
-    }
-    /** 定位打开：PDF → #page、媒体 → #t（浏览器原生 seek）；无定位=普通打开 */
-    function openMaterialAt(m: import("../../core/materials").MaterialDoc, n: import("../../core/materialNotes").MaterialNote) {
-      const url = serviceResolveMaterialLocatedUrl(app, m, n.locator);
-      if (!url) { materialsNote = t("materials.cannotOpen"); return; }
-      void gatedOpen(url, m);
-    }
-
-    // ---------- 映射保存/复用（2.3/38-02） ----------
-    let savedMappings = $state<{ name: string; map: import("../../importer/pipeline").ExcelColumnMap }[]>([]);
-    let selectedMapping = $state("");
-    let lastMap = $state<import("../../importer/pipeline").ExcelColumnMap | null>(null);
-    let mappingBusy = $state(false);
-
-    async function loadMappings() {
-      savedMappings = await loadExcelMappingsAux(app);
-    }
-
-    async function saveMapping() {
-      if (!lastMap || mappingBusy) return;
-      const { inputDialogSync } = await import("../../libs/dialog");
-      const name = (await inputDialogSync({ title: t("import.mappingName"), placeholder: t("import.mappingNameHint") }))?.trim();
-      if (!name) return;
-      mappingBusy = true;
-      try {
-        const res = await saveExcelMappingAux(app, savedMappings, name, lastMap, t);
-        savedMappings = res.next;
-        showMessage(res.message, res.success ? 2400 : 4200, res.success ? "info" : "error");
-      } finally { mappingBusy = false; }
     }
 
     let favOnly = $state(false);
@@ -6527,22 +5261,16 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
-    async function commitImport(selectedQuestions?: import("../../core/types").Question[], scope: "import" | "siyuan" = "import") {
-      const report = scope === "siyuan" ? siyuanImportReport : importReport;
+    async function commitImport(selectedQuestions?: import("../../core/types").Question[], _scope: "import" | "siyuan" = "siyuan") {
+      const report = siyuanImportReport;
       if (!report || importBusy) return;
       const sourceOk = Array.isArray(selectedQuestions) ? selectedQuestions : report.ok;
-      const previewBankId = scope === "siyuan" ? siyuanImportPreviewBankId : importPreviewBankId;
-      if (previewBankId !== activeBankId) {
-        if (scope === "siyuan") {
-          siyuanImportError = t("import.bankChanged");
-          showMessage(siyuanImportError, 3600, "error");
-        } else {
-          importError = t("import.bankChanged");
-          showMessage(importError, 3600, "error");
-        }
+      if (siyuanImportPreviewBankId !== activeBankId) {
+        siyuanImportError = t("import.bankChanged");
+        showMessage(siyuanImportError, 3600, "error");
         return;
       }
-      const confirmedList = scope === "siyuan" ? siyuanTrialConfirmed : trialConfirmed;
+      const confirmedList = siyuanTrialConfirmed;
       const { evaluateQuestionQuality } = await import("@/core/questionQualityGate");
       const matByGroup = new SvelteMap<string, string>();
       for (const item of report.ok) {
@@ -6559,91 +5287,50 @@ import { confirmDialogSync } from "@/libs/dialog";
       });
       if (unblocked.length < sourceOk.length && unblocked.length === 0 && !report.updates?.length) {
         const msg = "所选题目均存在 L1 质检阻断缺陷（空题干/重复选项/缺图等），请先修复后再入库";
-        if (scope === "siyuan") siyuanImportError = msg;
-        else importError = msg;
+        siyuanImportError = msg;
         showMessage(msg, 3600, "error");
         return;
       }
       const remaining = filterUnconfirmedQuestions(unblocked, confirmedList);
       if (!remaining.length && !report.updates?.length) {
-        const doneRes = { written: confirmedList.length, confirmed: confirmedList.length, missing: 0, verified: true };
-        if (scope === "siyuan") {
-          siyuanImportResult = doneRes;
-          siyuanRetryPool = []; siyuanImportReport = null; siyuanTrialConfirmed = []; siyuanTrialNote = "";
-        } else {
-          importResult = doneRes;
-          retryPool = []; importReport = null; importText = ""; trialConfirmed = []; trialNote = "";
-        }
+        siyuanImportResult = { written: confirmedList.length, confirmed: confirmedList.length, missing: 0, verified: true };
+        siyuanRetryPool = [];
+        siyuanImportReport = null;
+        siyuanTrialConfirmed = [];
+        siyuanTrialNote = "";
         return;
       }
-      if (await runCommit({ ...report, ok: remaining }, scope)) {
-        if (scope === "siyuan") { siyuanTrialConfirmed = []; siyuanTrialNote = ""; }
-        else { trialConfirmed = []; trialNote = ""; }
+      if (await runCommit({ ...report, ok: remaining })) {
+        siyuanTrialConfirmed = [];
+        siyuanTrialNote = "";
       }
     }
 
-    // 先导 5 行试导入（TODO 2.3）：试导前 5 题并读回确认；完整入库时排除已确认行
-    let trialConfirmed = $state<string[]>([]);
-    let trialNote = $state("");
-    const remainingImportQuestions = $derived(importReport ? filterUnconfirmedQuestions(importReport.ok, trialConfirmed) : []);
-
-    async function trialImport5(selectedQuestions?: import("../../core/types").Question[], scope: "import" | "siyuan" = "import") {
-      const report = scope === "siyuan" ? siyuanImportReport : importReport;
-      const confirmedList = scope === "siyuan" ? siyuanTrialConfirmed : trialConfirmed;
+    async function trialImport5(selectedQuestions?: import("../../core/types").Question[], _scope: "import" | "siyuan" = "siyuan") {
+      const report = siyuanImportReport;
+      const confirmedList = siyuanTrialConfirmed;
       const sourceOk = Array.isArray(selectedQuestions) ? selectedQuestions : (report?.ok ?? []);
       const targetPool = report ? filterUnconfirmedQuestions(sourceOk, confirmedList) : [];
       if (!report || importBusy || !targetPool.length) return;
-      const previewBankId = scope === "siyuan" ? siyuanImportPreviewBankId : importPreviewBankId;
-      if (previewBankId !== activeBankId) {
+      if (siyuanImportPreviewBankId !== activeBankId) {
         const msg = t("import.bankChanged");
-        if (scope === "siyuan") siyuanImportError = msg;
-        else importError = msg;
+        siyuanImportError = msg;
         showMessage(msg, 3600, "error");
         return;
       }
       trialBusy = true;
-      if (scope === "siyuan") { siyuanImportError = ""; siyuanTrialNote = ""; }
-      else { importError = ""; trialNote = ""; }
+      siyuanImportError = "";
+      siyuanTrialNote = "";
       try {
-        let trialSlice = targetPool.slice(0, 5);
-        if (pendingImportMedia.size > 0 && app?.kernelOnline && typeof app?.bridge?.uploadAsset === "function") {
-          const mediaRes = await resolvePendingMediaForCommit(
-            trialSlice,
-            pendingImportMedia,
-            (blob, fname) => app.bridge.uploadAsset(blob, fname),
-          );
-          if (mediaRes.failedCount > 0) {
-            const msg = `有 ${mediaRes.failedCount} 张配图上传思源失败，已取消试导入以防止写入失效链接，请重试。`;
-            if (scope === "siyuan") siyuanImportError = msg;
-            else importError = msg;
-            showMessage(msg, 4200, "error");
-            return;
-          }
-          trialSlice = mediaRes.questions;
-        }
+        const trialSlice = targetPool.slice(0, 5);
         const res = await executeTrialImport(app, activeBankId, trialSlice, report.batch, t);
-        if (scope === "siyuan") {
-          siyuanTrialConfirmed = [...new Set([...siyuanTrialConfirmed, ...res.confirmedIds])];
-          siyuanTrialNote = res.note;
-        } else {
-          trialConfirmed = [...new Set([...trialConfirmed, ...res.confirmedIds])];
-          trialNote = res.note;
-        }
+        siyuanTrialConfirmed = [...new Set([...siyuanTrialConfirmed, ...res.confirmedIds])];
+        siyuanTrialNote = res.note;
         await refreshQuestionsAfterWrite(0);
       } catch (e) {
-        const msg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
-        if (scope === "siyuan") siyuanImportError = msg;
-        else importError = msg;
+        siyuanImportError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
       } finally { trialBusy = false; }
     }
-
-    // 重试池（U08/38-04）：上次提交中未读回的题；重试只补这些，不重导已确认行
-    let retryPool = $state<Question[]>([]);
-    let retryBatch = $state("");
-    let retryBankId = $state("");
-
-    /** 38-04 / U08：未完成导入任务的断点恢复对象 */
-    let importCheckpoint = $state<import("../../importer/pipeline").ImportCheckpoint | null>(null);
 
     // ---------- 52-08 演算草稿纸浮层（Scratchpad） ----------
     let scratchpadOpen = $state(false);
@@ -6690,7 +5377,6 @@ import { confirmDialogSync } from "@/libs/dialog";
     const copyScratchpad = () => copyScratchpadText(currentScratchpadText, showMessage, t);
 
     // ---------- 52-09 正文划重点挖空出题（Cloze Generator） ----------
-    let importSubTab = $state<"standard" | "cloze" | "siyuan" | "tag" | "glean">("standard");
     let importDocProfile = $state<"all" | "paper" | "notes" | "cloze" | "table">("all");
     let clozeInputText = $state("");
     let clozeModes = $state<("highlight" | "curly" | "bracket")[]>(["highlight", "curly"]);
@@ -6801,28 +5487,14 @@ import { confirmDialogSync } from "@/libs/dialog";
     function applyDocExtractionResult(res: { report?: import("../../importer/pipeline").ImportReport; message: string; isError?: boolean }, toastTime = 4000) {
       if (res.report) {
         selectedDocIds = {};
-        if (view !== "siyuan") {
-          importError = "";
-          importPreviewBankId = activeBankId;
-          importResult = null;
-          updateResult = null;
-          trialConfirmed = [];
-          trialNote = "";
-          retryPool = [];
-          importReport = res.report;
-          importText = "";
-          importSubTab = "standard";
-          view = "import";
-        } else {
-          siyuanImportError = "";
-          siyuanImportPreviewBankId = activeBankId;
-          siyuanImportResult = null;
-          siyuanUpdateResult = null;
-          siyuanTrialConfirmed = [];
-          siyuanTrialNote = "";
-          siyuanRetryPool = [];
-          siyuanImportReport = res.report;
-        }
+        siyuanImportError = "";
+        siyuanImportPreviewBankId = activeBankId;
+        siyuanImportResult = null;
+        siyuanUpdateResult = null;
+        siyuanTrialConfirmed = [];
+        siyuanTrialNote = "";
+        siyuanRetryPool = [];
+        siyuanImportReport = res.report;
         showMessage(res.message, 4200, "info");
       } else {
         showMessage(res.message, toastTime, res.isError ? "error" : "info");
@@ -6867,9 +5539,11 @@ import { confirmDialogSync } from "@/libs/dialog";
           showMessage(`《${title}》文档内容为空，无法进行 AI 出题`, 3000, "info");
           return;
         }
-        aiSource = mdText;
-        aiSourceOrigin = `来源思源笔记文档：${title}`;
-        aiSourceBlockId = docId;
+        pushAiSeed({
+          source: mdText,
+          origin: `来源思源笔记文档：${title}`,
+          sourceBlockId: docId,
+        });
         switchView("ai");
         showMessage(`已将笔记《${title}》载入 AI 智能出题（原笔记未受任何修改）✓`, 3400, "info");
       } catch (err) {
@@ -6907,128 +5581,63 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
-    async function checkImportCheckpoint() {
-      importCheckpoint = await checkImportCheckpointAux(app, activeBankId);
-    }
-
-    async function resumeCheckpoint() {
-      if (!importCheckpoint || importBusy) return;
-      const { report, confirmedIds } = buildResumeCheckpointReport(importCheckpoint);
-      trialConfirmed = confirmedIds;
-      importCheckpoint = null;
-      await runCommit(report);
-    }
-
-    async function discardCheckpoint() {
-      if (!importCheckpoint || importBusy) return;
-      await discardImportCheckpointAux(app);
-      importCheckpoint = null;
-      showMessage(t("import.checkpointDiscarded"), 2400, "info");
-    }
-
     /** 46-03：入库进度与取消（取消在文档间生效；已写文档保留，可用批次撤销整批回退） */
     let commitProgress = $state<{ done: number; total: number } | null>(null);
     let commitCancelRequested = $state(false);
-    /** 38-03 更新式重导回执 */
-    let updateResult = $state<null | { ok: number; failed: number; missing: number; unprocessed?: number }>(null);
 
-    async function runCommit(report: ImportReport, scope: "import" | "siyuan" = "import"): Promise<boolean> {
+    async function runCommit(report: ImportReport): Promise<boolean> {
       if (importBusy) return false;
       const missingAnswerCount = report.ok.filter(
         (q) => (q.type === "single" || q.type === "multiple" || q.type === "judge") && !String(q.answer ?? "").trim(),
       ).length;
       if (missingAnswerCount > 0) {
         const msg = `有 ${missingAnswerCount} 道选择/判断题缺少参考答案，请先在预览区点击设答案按钮或移除后再入库。`;
-        if (scope === "siyuan") siyuanImportError = msg;
-        else importError = msg;
+        siyuanImportError = msg;
         showMessage(msg, 3600, "error");
         return false;
       }
       const targetBankId = activeBankId;
       const targetQuestions = [...questions];
       committing = true;
-      if (scope === "siyuan") { siyuanImportError = ""; siyuanUpdateResult = null; }
-      else { importError = ""; updateResult = null; }
+      siyuanImportError = "";
+      siyuanUpdateResult = null;
       commitCancelRequested = false;
       commitProgress = { done: 0, total: report.ok.length };
-      const confirmedLen = scope === "siyuan" ? siyuanTrialConfirmed.length : trialConfirmed.length;
+      const confirmedLen = siyuanTrialConfirmed.length;
       try {
-        let effectiveReport = report;
-        if (pendingImportMedia.size > 0 && app?.kernelOnline && typeof app?.bridge?.uploadAsset === "function") {
-          const mediaRes = await resolvePendingMediaForCommit(
-            report.ok,
-            pendingImportMedia,
-            (blob, fname) => app.bridge.uploadAsset(blob, fname),
-          );
-          if (mediaRes.failedCount > 0) {
-            const msg = `有 ${mediaRes.failedCount} 张配图上传思源失败，已拦截入库防止写入失效图片链接，请检查连接后重试。`;
-            if (scope === "siyuan") siyuanImportError = msg;
-            else importError = msg;
-            showMessage(msg, 4200, "error");
-            return false;
-          }
-          effectiveReport = { ...report, ok: mediaRes.questions };
-        }
-        const commitRes = await executeCommitImport(app, targetBankId, effectiveReport, confirmedLen, {
+        const commitRes = await executeCommitImport(app, targetBankId, report, confirmedLen, {
           onProgress: (done, total) => { commitProgress = { done, total }; },
           isCancelled: () => commitCancelRequested,
         });
-        if (scope === "siyuan") {
-          siyuanImportResult = commitRes.importResult;
-          siyuanRetryPool = commitRes.retryPool;
-          siyuanRetryBatch = commitRes.retryBatch;
-          siyuanRetryBankId = commitRes.retryBankId;
-        } else {
-          importResult = commitRes.importResult;
-          retryPool = commitRes.retryPool;
-          retryBatch = commitRes.retryBatch;
-          retryBankId = commitRes.retryBankId;
-        }
-        void checkImportCheckpoint();
+        siyuanImportResult = commitRes.importResult;
+        siyuanRetryPool = commitRes.retryPool;
+        siyuanRetryBatch = commitRes.retryBatch;
+        siyuanRetryBankId = commitRes.retryBankId;
         if (commitRes.cancelled) {
-          if (scope === "siyuan") {
-            siyuanImportResult.cancelled = true;
-            siyuanImportReport = { ...report, ok: siyuanRetryPool };
-          } else {
-            importResult.cancelled = true;
-            importReport = { ...report, ok: retryPool };
-          }
+          siyuanImportResult.cancelled = true;
+          siyuanImportReport = { ...report, ok: siyuanRetryPool };
           await refreshQuestionsAfterWrite(0);
           return false;
         }
-        // 38-03 更新式重导：报告.updates 按 hash 定位库内题，只覆盖答案/解析/别名
         if (report.updates?.length) {
           const updRes = await executeAnswerUpdates(app, targetBankId, report.updates, targetQuestions, t, {
             isCancelled: () => commitCancelRequested,
             onProgress: (done, total) => { commitProgress = { done, total }; },
           });
-          if (scope === "siyuan") siyuanUpdateResult = updRes.updateResult;
-          else updateResult = updRes.updateResult;
+          siyuanUpdateResult = updRes.updateResult;
           showMessage(updRes.message, 5600, updRes.messageType);
           if (updRes.hasIssue) {
-            if (scope === "siyuan") {
-              if (updRes.updateResult.unprocessed) siyuanImportResult.cancelled = true;
-              siyuanImportReport = { ...report, ok: siyuanRetryPool, updates: report.updates };
-            } else {
-              if (updRes.updateResult.unprocessed) importResult.cancelled = true;
-              importReport = { ...report, ok: retryPool, updates: report.updates };
-            }
+            if (updRes.updateResult.unprocessed) siyuanImportResult.cancelled = true;
+            siyuanImportReport = { ...report, ok: siyuanRetryPool, updates: report.updates };
             await refreshQuestionsAfterWrite(0);
             return false;
           }
         }
-        if (scope === "siyuan") {
-          siyuanImportReport = null;
-        } else {
-          importReport = null; importText = "";
-          pendingImportMedia.clear();
-        }
+        siyuanImportReport = null;
         await refreshQuestionsAfterWrite(0);
         return true;
       } catch (e) {
-        const msg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
-        if (scope === "siyuan") siyuanImportError = msg;
-        else importError = msg;
+        siyuanImportError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
         return false;
       } finally {
         committing = false;
@@ -7036,105 +5645,71 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
     }
 
-    /** 渲染式抽查（2.3/U07 前半）：随机抽 3 题按真实渲染管线出预览，计数与汇总之外的"眼见为实" */
-    let spotIds = $state<string[]>([]);
-    let spotHtml = $state<Record<string, string>>({});
+    /** 渲染式抽查（2.3/U07 前半）：随机抽 3 题按真实渲染管线出预览 */
     let spotBusy = $state(false);
-    async function spotCheckRender(scope: "import" | "siyuan" = "import") {
-      const report = scope === "siyuan" ? siyuanImportReport : importReport;
+    async function spotCheckRender() {
+      const report = siyuanImportReport;
       if (!report?.ok.length || spotBusy) return;
       spotBusy = true;
       try {
         const res = await executeSpotCheckRender(app, report.ok, 3);
-        if (scope === "siyuan") {
-          siyuanSpotIds = res.spotIds;
-          siyuanSpotHtml = res.spotHtml;
-        } else {
-          spotIds = res.spotIds;
-          spotHtml = res.spotHtml;
-        }
+        siyuanSpotIds = res.spotIds;
+        siyuanSpotHtml = res.spotHtml;
       } finally { spotBusy = false; }
     }
 
-    // ---------- 错误单行修复（2.3/U07 后半）：Excel=单元格编辑；文本路径=Aiken 块编辑 ----------
-    let fixRow = $state<number | null>(null); // err.row（1-based 数据行号，含表头偏移）
-    let fixCells = $state<string[]>([]);
-    let fixText = $state(""); // 文本路径：Aiken 块原文
-    let fixNote = $state("");
-    function startRowFix(row: number, scope: "import" | "siyuan" = "import") {
+    function startRowFix(row: number) {
       if (importBusy) return;
-      const report = scope === "siyuan" ? siyuanImportReport : importReport;
-      const sheet = scope === "siyuan" ? undefined : sheetRowsCache.get(activeSheet);
-      const abs = row - 1;
-      const init = prepareRowFixInitialState(row, sheet?.[abs]);
-      if (scope === "siyuan") {
-        siyuanFixRow = init.row; siyuanFixCells = init.cells; siyuanFixText = init.text; siyuanFixNote = init.note;
-      } else {
-        fixRow = init.row; fixCells = init.cells; fixText = init.text; fixNote = init.note;
-      }
-      if (init.cells.length) return;
-      void (async () => {
-        const blk = await extractTextRowAt(importText, row);
-        const curFixRow = scope === "siyuan" ? siyuanFixRow : fixRow;
-        const curReport = scope === "siyuan" ? siyuanImportReport : importReport;
-        if (curFixRow !== row || curReport !== report) return;
-        if (!blk) {
-          if (scope === "siyuan") { siyuanFixNote = t("import.fixUnavailable"); siyuanFixRow = null; }
-          else { fixNote = t("import.fixUnavailable"); fixRow = null; }
-          return;
+      const init = prepareRowFixInitialState(row, undefined);
+      siyuanFixRow = init.row;
+      siyuanFixCells = init.cells;
+      siyuanFixText = init.text;
+      siyuanFixNote = init.note;
+    }
+    function cancelRowFix() {
+      siyuanFixRow = null;
+      siyuanFixCells = [];
+      siyuanFixText = "";
+      siyuanFixNote = "";
+    }
+    async function applyRowFix(errRow: number) {
+      const report = siyuanImportReport;
+      if (!report || siyuanFixRow == null || importBusy) return;
+      try {
+        const mod = await loadChunk<{
+          executeApplyRowFix: typeof import("./services/importRepairService").executeApplyRowFix;
+        }>("studio-import");
+        const res = await mod.executeApplyRowFix({
+          currentReport: report,
+          errRow,
+          fixCells: siyuanFixCells,
+          fixText: siyuanFixText,
+          sheetRowsCache: new Map(),
+          activeSheet: "",
+          lastMap: null,
+          questions,
+          dupeStrategy: "skip",
+          t,
+        });
+        siyuanImportReport = res.nextReport;
+        if (res.fixed) {
+          cancelRowFix();
+          showMessage(t("import.rowFixed"), 2600, "info");
+        } else if (res.fixNote) {
+          siyuanFixNote = res.fixNote;
         }
-        if (scope === "siyuan") siyuanFixText = blk;
-        else fixText = blk;
-      })();
-    }
-    function cancelRowFix(scope: "import" | "siyuan" = "import") {
-      if (scope === "siyuan") {
-        siyuanFixRow = null; siyuanFixCells = []; siyuanFixText = ""; siyuanFixNote = "";
-      } else {
-        fixRow = null; fixCells = []; fixText = ""; fixNote = "";
-      }
-    }
-    async function applyRowFix(errRow: number, scope: "import" | "siyuan" = "import") {
-      const report = scope === "siyuan" ? siyuanImportReport : importReport;
-      const curFixRow = scope === "siyuan" ? siyuanFixRow : fixRow;
-      if (!report || curFixRow == null || importBusy) return;
-      const res = await executeApplyRowFix({
-        currentReport: report,
-        errRow,
-        fixCells: scope === "siyuan" ? siyuanFixCells : fixCells,
-        fixText: scope === "siyuan" ? siyuanFixText : fixText,
-        sheetRowsCache,
-        activeSheet,
-        lastMap,
-        questions,
-        dupeStrategy,
-        t,
-      });
-      if (scope === "siyuan") siyuanImportReport = res.nextReport;
-      else importReport = res.nextReport;
-      if (res.nextSheetCache) sheetRowsCache = res.nextSheetCache;
-      if (res.fixed) {
-        cancelRowFix(scope);
-        showMessage(t("import.rowFixed"), 2600, "info");
-      } else if (res.fixNote) {
-        if (scope === "siyuan") siyuanFixNote = res.fixNote;
-        else fixNote = res.fixNote;
+      } catch (err) {
+        siyuanFixNote = `修复引擎加载失败：${String(err instanceof Error ? err.message : err)}`;
       }
     }
 
-    /** 重试缺失部分（38-04）：同一 batch 重新提交未读回的题；换库后拒绝（41-04 切库不误写目标库） */
-    async function retryMissing(scope: "import" | "siyuan" = "import") {
-      const pool = scope === "siyuan" ? siyuanRetryPool : retryPool;
-      const bank = scope === "siyuan" ? siyuanRetryBankId : retryBankId;
-      const batch = scope === "siyuan" ? siyuanRetryBatch : retryBatch;
-      const updates = scope === "siyuan" ? siyuanImportReport?.updates : importReport?.updates;
-      if (committing || !pool.length) return;
-      if (activeBankId !== bank) {
-        if (scope === "siyuan") siyuanImportError = t("import.retryWrongBank");
-        else importError = t("import.retryWrongBank");
+    async function retryMissing() {
+      if (committing || !siyuanRetryPool.length) return;
+      if (activeBankId !== siyuanRetryBankId) {
+        siyuanImportError = t("import.retryWrongBank");
         return;
       }
-      await runCommit(buildRetryMissingReport(pool, batch, updates), scope);
+      await runCommit(buildRetryMissingReport(siyuanRetryPool, siyuanRetryBatch, siyuanImportReport?.updates));
     }
 
     async function handleCropInsertImageToManual(blob: Blob, dataUrl: string, pageNum: number) {
@@ -7189,6 +5764,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!items.length) return;
       const umiEndpoint = String(plugin.settingUtils?.get?.("ocrEndpoint") ?? "");
       const combinedParts: string[] = [];
+      const mediaItems: Array<{ placeholder: string; blob: Blob; filename: string }> = [];
       for (let i = 0; i < items.length; i++) {
         const it = items[i]!;
         const res = await recognizeImageBlobWithFallback(app, it.blob, {
@@ -7202,9 +5778,9 @@ import { confirmDialogSync } from "@/libs/dialog";
         }
         const needsMedia = it.attachImage || /图|表|如下|所示|curve|diagram/i.test(text);
         if (needsMedia) {
-          const previewUrl = URL.createObjectURL(it.blob);
-          registerPendingImportMedia(previewUrl, it.blob, `pdf-crop-p${it.pageNum}-${i + 1}-${Date.now()}.png`);
-          text = `${text}\n![PDF第${it.pageNum}页图${i + 1}](${previewUrl})`;
+          const placeholder = `__LV_CROP_MEDIA_${i}__`;
+          mediaItems.push({ placeholder, blob: it.blob, filename: `pdf-crop-p${it.pageNum}-${i + 1}-${Date.now()}.png` });
+          text = `${text}\n![PDF第${it.pageNum}页图${i + 1}](${placeholder})`;
         }
         combinedParts.push(text);
       }
@@ -7213,8 +5789,15 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
       pdfCropOpen = false;
+      pushImportSeed({
+        subTab: "standard",
+        ocrSegment: {
+          text: combinedParts.join("\n\n"),
+          sourceName: `${pdfCropFile?.name || "PDF批量截题"} (${items.length}区)`,
+          mediaItems,
+        },
+      });
       view = "import";
-      await doSegmentPaperText(combinedParts.join("\n\n"), `${pdfCropFile?.name || "PDF批量截题"} (${items.length}区)`);
     }
 
     async function handleCropOcrToImport(blob: Blob, pageNum: number, attachCropImage = false) {
@@ -7229,14 +5812,22 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
       let finalText = res.text;
       const needsMedia = attachCropImage || /图|表|如下|所示|curve|diagram/i.test(finalText);
+      const mediaItems: Array<{ placeholder: string; blob: Blob; filename: string }> = [];
       if (needsMedia) {
-        const previewUrl = URL.createObjectURL(blob);
-        registerPendingImportMedia(previewUrl, blob, `pdf-crop-p${pageNum}-${Date.now()}.png`);
-        finalText = `${finalText.trim()}\n![PDF第${pageNum}页题图](${previewUrl})`;
+        const placeholder = "__LV_CROP_MEDIA_0__";
+        mediaItems.push({ placeholder, blob, filename: `pdf-crop-p${pageNum}-${Date.now()}.png` });
+        finalText = `${finalText.trim()}\n![PDF第${pageNum}页题图](${placeholder})`;
       }
       pdfCropOpen = false;
+      pushImportSeed({
+        subTab: "standard",
+        ocrSegment: {
+          text: finalText,
+          sourceName: `${pdfCropFile?.name || "PDF截题"} (P.${pageNum})`,
+          mediaItems,
+        },
+      });
       view = "import";
-      await doSegmentPaperText(finalText, `${pdfCropFile?.name || "PDF截题"} (P.${pageNum})`);
     }
 </script>
 
@@ -7262,7 +5853,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     {hasBank}
     {importBusy}
     {mSaving}
-    {aiMutationBusy}
+    aiMutationBusy={false}
     {session}
     {reciteDone}
     {reciteQueue}
@@ -7385,10 +5976,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       onskipOnboarding={() => { onboardingDismissed = true; writeLocal("lv-exam-onboarded", "1"); }}
       onretryEntryLoad={() => void retryEntryLoad()}
       onnavView={(v, subTab) => {
+        if (subTab) importSubTabInitial = subTab as any;
         switchView(v);
-        if (subTab) importSubTab = subTab as any;
         if (v === "browse") void loadQuestions();
-        if (v === "materials") void loadMaterials();
       }}
       onopenBankHub={() => { switchView("banks"); }}
       onswitchToNonEmptyBank={() => void switchToNonEmptyBank()}
@@ -7405,7 +5995,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onexportBank={() => void exportBank()}
       onimportBank={(e) => void importBank(e)}
       onexportWrong={exportWrong}
-      onloadMaterials={() => void loadMaterials()}
+      onloadMaterials={() => {}}
       {lastSyncedDocs}
       onopenInSiYuan={(rid, bid, opt) => openInSiYuan(rid, bid, opt)}
     />
@@ -7800,7 +6390,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {renderMathDiagramsInText}
       {removeChoiceOption}
       onback={() => view = "entry"}
-      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
+      onchangeView={(v) => { switchView(v); }}
       onmanualPaste={onManualPaste}
       onopenOcrModal={openOcrModal}
       onnormalizeFormulas={normalizeManualFormulas}
@@ -7832,127 +6422,63 @@ import { confirmDialogSync } from "@/libs/dialog";
       <OcclusionEditor {t} kp={mKp} source={mSource} oncreate={(qs) => void saveOcclusionQuestions(qs)} />
     {/if}
   {:else if view === "ai"}
-    <AiStudioView
-      {hasBank}
-      {activeBankId}
-      {banks}
-      {aiCustomEndpointSet}
-      aiKeyConfigured={Boolean(resolveAiKey(plugin))}
-      onopenSettings={() => plugin.openSetting?.()}
-      {aiError}
-      bind:aiSource
-      bind:aiSourceOrigin
-      {gleanAvailable}
-      {gleanBusy}
-      {gleanError}
-      {gleanErrorAction}
-      {gleanPendingDone}
-      {gleanDoneBusy}
-      {gleanDoneNote}
-      bind:aiTypes
-      bind:aiCount
-      bind:aiDifficulty
-      bind:aiPreset
-      bind:aiQuality
-      bind:aiKp
-      bind:aiQuote
-      bind:aiCustomHint
-      {aiBusy}
-      {aiRegenBusy}
-      {aiMutationBusy}
-      {aiUsageTotal}
-      bind:aiQueue
-      {aiRejected}
-      {aiDuplicates}
-      {aiCost}
-      {aiQueueBankId}
-      {aiSaved}
-      {editingAiId}
-      {aiEditDraft}
-      {aiEditError}
-      {aiTaskLog}
-      {aiSegmentMeta}
-      {aiSegmentBusy}
-      aiRemainingChunksCount={aiRemainingChunks.length}
-      {aiDestinationLabel}
-      {t}
-      onback={() => view = "entry"}
-      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
-      onfromDoc={aiSourceFromCurrentDoc}
-      onimportGlean={() => void importGleanClips()}
-      onmarkGleanDone={() => void markGleanDone()}
-      ongenerate={() => void runAiGenerate()}
-      onsegmentedGenerate={() => void runAiGenerate({ segmentedFirstOnly: true })}
-      oncontinueNextChunk={() => void continueNextAiSegment()}
-      onnextPdfSegment={() => void loadNextMaterialPdfSegment()}
-      oncancel={cancelAiGenerate}
-      onretryRejected={retryRejected}
-      onapproveAll={(subset) => void approveAllAi(subset)}
-      onclearQueue={async () => {
-        if (aiQueue.length === 0) return;
-        const ok = await confirmDialogSync({
-          title: "清空 AI 候选池",
-          content: `确定要清空当前 ${aiQueue.length} 道 AI 生成的候选题目吗？未采纳的题目将被丢弃。`,
-        });
-        if (ok) {
-          aiQueue = [];
-          void persistAiQueue();
-        }
+    <ChunkHostMount
+      chunkName="studio-ai"
+      title="AI 智能出题工坊"
+      loadingText="正在按需加载 AI 智能出题工坊与候选审校台…"
+      onback={() => (view = "entry")}
+      chunkProps={{
+        app,
+        plugin,
+        hasBank,
+        activeBankId,
+        banks,
+        offline,
+        questionsCount: questions.length,
+        aiTaskLog,
+        seedPayload: aiSeedPayload,
+        readLocal,
+        writeLocal,
+        t,
+        showMessage,
+        onback: () => (view = "entry"),
+        onchangeView: (v: "manual" | "siyuan" | "materials" | "import" | "ai") => switchView(v),
+        onQuestionsApproved: async (minCount: number) => {
+          await refreshQuestionsAfterWrite(minCount);
+        },
       }}
-      onstartEdit={(q) => startEditAi(q)}
-      onsaveEdit={(q) => saveEditAi(q)}
-      oncancelEdit={cancelEditAi}
-      onapproveOne={(q) => approveAi(q)}
-      onregenOne={(q) => regenOneAi(q)}
-      ondropOne={(q) => dropAi(q)}
     />
   {:else if view === "materials"}
-    <MaterialsView
-      {app}
-      {offline}
-      {materialsList}
-      {materialsFiltered}
-      {selectedMaterial}
-      {materialsBusy}
-      {materialsNote}
-      bind:materialsSearch
-      bind:matLink
-      bind:matLinkTitle
-      bind:matSubject
-      bind:matChapter
-      {notesOpenId}
-      {notesCache}
-      {noteEditingId}
-      bind:notePage
-      bind:noteTime
-      bind:noteQuote
-      bind:noteText
-      bind:noteTags
-      {noteDirty}
-      {noteFormError}
-      {materialNoteCounts}
-      {materialQuestionCounts}
-      {t}
-      {matIconName}
-      {locatorLabel}
-      {needsRelocate}
-      onback={() => view = "entry"}
-      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
-      bind:materialFileInput
-      onpickFile={() => materialFileInput?.click()}
-      onfileChange={onMaterialFile}
-      onregisterLink={registerMaterialLink}
-      onselectMaterial={(id) => { selectedMaterialId = id; }}
-      onopenMaterial={openMaterial}
-      ontoggleNotes={toggleNotes}
-      onbridgeToManual={bridgeMaterialToManual}
-      onbridgeToAi={bridgeMaterialToAi}
-      onremoveMaterial={(m) => void removeMaterialEntry(m)}
-      onopenMaterialAt={openMaterialAt}
-      onstartEditNote={(n) => void startEditNote(n)}
-      onremoveNote={(m, n) => void removeNoteEntry(m, n)}
-      onsaveNote={(m) => void saveNote(m)}
-      onresetNoteForm={resetNoteForm}
+    <ChunkHostMount
+      chunkName="studio-materials"
+      title="学习资料库"
+      loadingText="正在按需加载学习资料管理与笔记联动模块…"
+      onback={() => (view = "entry")}
+      chunkProps={{
+        app,
+        offline,
+        t,
+        showMessage,
+        onback: () => (view = "entry"),
+        onchangeView: (v: "manual" | "siyuan" | "materials" | "import" | "ai") => switchView(v),
+        onbridgedToManual: (payload: { source: string; stem?: string; toast: string }) => {
+          mSource = payload.source;
+          if (payload.stem) mStem = payload.stem;
+          view = "manual";
+          showMessage(payload.toast, 2800, "info");
+        },
+        onbridgedToAi: (payload: { content: string; origin: string; material: any; meta: any; toast: string }) => {
+          pushAiSeed({
+            source: payload.content,
+            origin: payload.origin,
+            sourceBlockId: "",
+            sourceMaterial: payload.material,
+            segmentMeta: payload.meta,
+          });
+          view = "ai";
+          showMessage(payload.toast, 4200, "info");
+        },
+      }}
     />
   {:else if view === "browse"}
     <BrowseStudioView
@@ -8240,7 +6766,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {selectedGleanCount}
       {t}
       onback={() => view = hasBank ? "entry" : "entry"}
-      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
+      onchangeView={(v) => { switchView(v); }}
       onDoSearchDocs={(q) => void doSearchDocs(q)}
       onToggleSelectAllDocs={toggleSelectAllDocs}
       onImportSelectedDocs={importSelectedDocs}
@@ -8278,169 +6804,77 @@ import { confirmDialogSync } from "@/libs/dialog";
       updateResult={siyuanUpdateResult}
       retryPool={siyuanRetryPool}
       {escapeHtml}
-      onSpotCheckRender={() => void spotCheckRender("siyuan")}
-      onStartRowFix={(row) => startRowFix(row, "siyuan")}
-      onApplyRowFix={(row) => void applyRowFix(row, "siyuan")}
-      onCancelRowFix={() => cancelRowFix("siyuan")}
+      onSpotCheckRender={() => void spotCheckRender()}
+      onStartRowFix={(row) => startRowFix(row)}
+      onApplyRowFix={(row) => void applyRowFix(row)}
+      onCancelRowFix={() => cancelRowFix()}
       onDownloadErrorsCsv={() => exportImportErrorsCsv(siyuanImportReport)}
       onCommitImport={(qs) => void commitImport(qs, "siyuan")}
       onCancelCommit={() => { commitCancelRequested = true; }}
       onTrialImport5={(qs) => void trialImport5(qs, "siyuan")}
-      onRetryMissing={() => void retryMissing("siyuan")}
+      onRetryMissing={() => void retryMissing()}
       onGoPractice={() => { view = "entry"; void loadQuestions(); }}
       onGoBrowse={() => { view = "browse"; void loadQuestions(); }}
     />
   {:else if view === "import"}
-    <ImportStudioView
-      {hasBank}
-      {banks}
-      {importCheckpoint}
-      {importBusy}
-      bind:importDragOver
-      bind:importSubTab
-      bind:importDocProfile
-      bind:docSearchQuery
-      {siyuanDocBusy}
-      {siyuanDocCandidates}
-      bind:selectedDocIds
-      {selectedDocCount}
-      {clozeModes}
-      bind:clozeInputText
-      {clozeImporting}
-      {clozeParsedItems}
-      bind:importText
-      {importParsing}
-      bind:dupeStrategy
-      {savedMappings}
-      bind:selectedMapping
-      {sheetRowsCache}
-      {activeSheet}
-      {manualMap}
-      bind:mapEditorOpen
-      {mapAssign}
-      {MAP_FIELDS}
-      {mapErrors}
-      {importError}
-      bind:importReport
-      {importPreviewBankId}
-      {spotBusy}
-      {spotIds}
-      {spotHtml}
-      {fixRow}
-      {fixCells}
-      bind:fixText
-      {fixNote}
-      {lastMap}
-      {mappingBusy}
-      {committing}
-      {remainingImportQuestions}
-      {trialConfirmed}
-      {trialBusy}
-      {commitProgress}
-      {trialNote}
-      {importResult}
-      {updateResult}
-      {retryPool}
-      {t}
-      {escapeHtml}
-      {columnLabel}
-      onback={() => view = hasBank ? "entry" : "entry"}
-      onchangeView={(v) => { switchView(v); if (v === "materials") void loadMaterials(); }}
-      onResumeCheckpoint={resumeCheckpoint}
-      onDiscardCheckpoint={discardCheckpoint}
-      onImportFileDrop={onImportFileDrop}
-      onDoSearchDocs={(q) => void doSearchDocs(q)}
-      onToggleSelectAllDocs={toggleSelectAllDocs}
-      onImportSelectedDocs={importSelectedDocs}
-      onImportAllSearchedDocs={importAllSearchedDocs}
-      onPickAndImportSiyuanDoc={(id, title) => void pickAndImportSiyuanDoc(id, title)}
-      onAiExtractDoc={(id, title) => void aiExtractSiyuanDoc(id, title)}
-      hasGleanPlugin={Boolean(getBridgeSafely("glean") || (typeof window !== "undefined" && (window as any).siyuanGlean))}
-      gleanClipsList={gleanClips}
-      gleanClipsLoading={gleanLoading}
-      bind:selectedGleanIds
-      {selectedGleanCount}
-      onloadGleanClips={() => void loadGleanClips()}
-      onextractSelectedGlean={() => void importSelectedGleanDocs()}
-      ontoggleGleanId={(id) => { selectedGleanIds[id] = !selectedGleanIds[id]; selectedGleanIds = { ...selectedGleanIds }; }}
-      ontoggleSelectAllGlean={toggleSelectAllGlean}
-      onPickGleanClip={(c) => void pickAndImportSiyuanDoc(c.id, c.title)}
-      onAiExtractGleanClip={(c) => void aiExtractSiyuanDoc(c.id, c.title)}
-      onToggleClozeMode={(m) => toggleClozeMode(m)}
-      onDoParseCloze={doParseCloze}
-      onImportClozeQuestions={importClozeQuestions}
-      bind:importFileInput
-      onPickExcel={() => importFileInput?.click()}
-      onExcelFile={onExcelFile}
-      onDownloadTemplate={downloadTemplate}
-      onPasteClipboard={pasteClipboardToImport}
-      onDoParseText={doParseText}
-      onImportStrategyChange={onImportStrategyChange}
-      onToggleMapEditor={toggleMapEditor}
-      onApplyManualMap={applyManualMap}
-      onCancelMapEditor={() => (mapEditorOpen = false)}
-      onSpotCheckRender={() => void spotCheckRender()}
-      onStartRowFix={(row) => startRowFix(row)}
-      onApplyRowFix={(row) => void applyRowFix(row)}
-      onCancelRowFix={cancelRowFix}
-      onDownloadErrorsCsv={downloadErrorsCsv}
-      onSaveMapping={saveMapping}
-      onCommitImport={(qs) => void commitImport(qs)}
-      onCancelCommit={() => { commitCancelRequested = true; }}
-      onTrialImport5={(qs) => void trialImport5(qs)}
-      onRetryMissing={retryMissing}
-      onGoPractice={() => { view = "entry"; void loadQuestions(); }}
-      onGoBrowse={() => { view = "browse"; void loadQuestions(); }}
-      bind:selectedTag
-      bind:customTagInput
-      {taggedBlocks}
-      {tagSearchBusy}
-      onDoSearchTags={(tg) => void doSearchTags(tg)}
-      onImportTagQuestions={(tg) => void doImportTagQuestions(tg)}
-      {paperOcrBusy}
-      {paperOcrStatusText}
-      onSegmentPaperText={(txt, name) => void doSegmentPaperText(txt, name)}
-      onPaperImageUpload={(file) => void handlePaperImageFile(file)}
-      onOpenPdfCrop={openPdfCropModal}
-      onCancelPaperOcr={cancelPaperOcr}
+    <ChunkHostMount
+      chunkName="studio-import"
+      title="试题导入工坊"
+      loadingText="正在按需加载 Excel / Word / PDF / OCR 批量导入工坊…"
+      onback={() => (view = "entry")}
+      chunkProps={{
+        app,
+        plugin,
+        hasBank,
+        activeBankId,
+        bankName: bankName || "题库",
+        banks,
+        questions,
+        offline,
+        initialSubTab: importSubTabInitial,
+        seedPayload: importSeedPayload,
+        t,
+        showMessage,
+        onback: () => (view = "entry"),
+        onchangeView: (v: "manual" | "siyuan" | "materials" | "import" | "ai") => switchView(v),
+        onOpenPdfCrop: openPdfCropModal,
+        onQuestionsChanged: async (opts?: { refreshBanks?: boolean }) => {
+          if (opts?.refreshBanks && app) banks = app.listBanks();
+          await refreshQuestionsAfterWrite(0);
+        },
+        onGoPractice: () => {
+          view = "entry";
+          void loadQuestions();
+        },
+        onGoBrowse: () => {
+          view = "browse";
+          void loadQuestions();
+        },
+        onAiExtractDoc: aiExtractSiyuanDoc,
+      }}
     />
   {:else if view === "marketplace"}
-    <MarketplaceStudioView
-      {app}
-      {readLocal}
-      {writeLocal}
-      {showMessage}
-      onback={() => { switchView(marketplaceReturnView); }}
-      onbankCreated={async (newId) => {
-        activeBankId = newId;
-        await onBankSwitch();
-        banks = app.listBanks();
-        view = "browse";
-        void loadQuestions();
-      }}
-      onstartCartDrill={async (cartItems) => {
-        try {
-          const { cartItemsToQuestions } = await import("@/core/marketplaceCart");
-          const { installCartQuestionsToBank } = await import("./services/marketplaceService");
-          const qs = cartItemsToQuestions(cartItems);
-          const nowStr = new Date().toISOString().slice(5, 10).replace("-", "");
-          const bankTitle = `🛒 集市挑选专练-${nowStr}`;
-
-          let targetBank = banks.find((b) => b.name === bankTitle);
-          let targetBankId = targetBank?.id;
-          if (!targetBankId) {
-            const bRes = await installCartQuestionsToBank(app, bankTitle, qs);
-            if (!bRes.success || !bRes.bankId) {
-              showMessage(`创建专练题库失败：${bRes.error || "未知错误"}`, 3500, "error");
-              return;
-            }
-            targetBankId = bRes.bankId;
-            banks = app.listBanks();
-          } else {
-            for (const q of qs) {
-              await app.writeManualQuestion(targetBankId, q);
-            }
-          }
+    <ChunkHostMount
+      chunkName="studio-market"
+      title="题库集市"
+      loadingText="正在按需加载精选公开题库集市与跨学科试题篮…"
+      onback={() => switchView(marketplaceReturnView)}
+      chunkProps={{
+        app,
+        banks,
+        readLocal,
+        writeLocal,
+        showMessage,
+        onback: () => switchView(marketplaceReturnView),
+        onbankCreated: async (newId: string) => {
+          activeBankId = newId;
+          await onBankSwitch();
+          if (app) banks = app.listBanks();
+          view = "browse";
+          void loadQuestions();
+        },
+        onstartCartDrillPrepared: async (targetBankId: string, qs: Question[], createdNewBank: boolean) => {
+          if (createdNewBank && app) banks = app.listBanks();
           activeBankId = targetBankId;
           await onBankSwitch();
           const loaded = await loadQuestions();
@@ -8449,29 +6883,15 @@ import { confirmDialogSync } from "@/libs/dialog";
             restoreQuestionControls();
             showMessage(`已就地开启跨学科试题篮精选特训（共 ${qs.length} 题）🚀`, 3200, "info");
           });
-        } catch (err) {
-          showMessage(`启动试题篮练习异常：${String(err instanceof Error ? err.message : err)}`, 3500, "error");
-        }
-      }}
-      oncloneCartToBank={async (cartItems, bankName) => {
-        try {
-          const { cartItemsToQuestions } = await import("@/core/marketplaceCart");
-          const { installCartQuestionsToBank } = await import("./services/marketplaceService");
-          const qs = cartItemsToQuestions(cartItems);
-          const bRes = await installCartQuestionsToBank(app, bankName, qs);
-          if (!bRes.success || !bRes.bankId) {
-            showMessage(`保存题库失败：${bRes.error || "未知错误"}`, 3500, "error");
-            return;
-          }
-          activeBankId = bRes.bankId;
+        },
+        oncloneCartToBankPrepared: async (targetBankId: string, createdBankName: string, qs: Question[]) => {
+          activeBankId = targetBankId;
           await onBankSwitch();
-          banks = app.listBanks();
+          if (app) banks = app.listBanks();
           view = "browse";
           void loadQuestions();
-          showMessage(`已成功创建专属题库《${bankName}》（共 ${qs.length} 题）✓`, 3200, "info");
-        } catch (err) {
-          showMessage(`保存专属题库异常：${String(err instanceof Error ? err.message : err)}`, 3500, "error");
-        }
+          showMessage(`已成功创建专属题库《${createdBankName}》（共 ${qs.length} 题）✓`, 3200, "info");
+        },
       }}
     />
   {:else}
@@ -8548,13 +6968,22 @@ import { confirmDialogSync } from "@/libs/dialog";
       onclose={() => (diagnosisModal = null)}
       onstartQuickPractice={(qs, msg) => void startQuickPractice(qs, msg)}
     />
-    <PaperAssembleModal
-      open={tabAssembleOpen}
-      bankName={bankName || "试题组卷"}
-      questions={tabAssembleQuestions}
-      onclose={() => (tabAssembleOpen = false)}
-      {showMessage}
-    />
+    {#if tabAssembleOpen}
+      <ChunkHostMount
+        chunkName="paper-assemble"
+        title="专业组卷排版工坊"
+        loadingText="正在按需加载 A4 组卷排版与打印工坊…"
+        modalOverlay={true}
+        onback={() => (tabAssembleOpen = false)}
+        chunkProps={{
+          open: tabAssembleOpen,
+          bankName: bankName || "试题组卷",
+          questions: tabAssembleQuestions,
+          onclose: () => (tabAssembleOpen = false),
+          showMessage,
+        }}
+      />
+    {/if}
     <SocraticGuidanceModal
       bind:open={socraticModalOpen}
       q={session?.current ?? null}
@@ -8576,17 +7005,26 @@ import { confirmDialogSync } from "@/libs/dialog";
       alt={zoomImageAlt}
       onclose={() => { zoomImageSrc = ""; zoomImageAlt = ""; }}
     />
-    <PdfCropModal
-      open={pdfCropOpen}
-      file={pdfCropFile}
-      fileName={pdfCropFile?.name || "paper.pdf"}
-      onclose={() => { pdfCropOpen = false; }}
-      onInsertImageToManual={handleCropInsertImageToManual}
-      onOcrCropToManual={(blob, pageNum, attach) => handleCropOcrToManual(blob, pageNum, attach)}
-      onOcrCropToImport={(blob, pageNum, attach) => handleCropOcrToImport(blob, pageNum, attach)}
-      onBatchOcrToImport={(items) => handleCropBatchOcrToImport(items)}
-      {showMessage}
-    />
+    {#if pdfCropOpen}
+      <ChunkHostMount
+        chunkName="pdf-crop"
+        title="PDF 框选截题工坊"
+        loadingText="正在按需加载 PDF 可视化框选截题工具…"
+        modalOverlay={true}
+        onback={() => (pdfCropOpen = false)}
+        chunkProps={{
+          open: pdfCropOpen,
+          file: pdfCropFile,
+          fileName: pdfCropFile?.name || "paper.pdf",
+          onclose: () => (pdfCropOpen = false),
+          onInsertImageToManual: handleCropInsertImageToManual,
+          onOcrCropToManual: (blob: Blob, pageNum: number, attach: boolean) => handleCropOcrToManual(blob, pageNum, attach),
+          onOcrCropToImport: (blob: Blob, pageNum: number, attach: boolean) => handleCropOcrToImport(blob, pageNum, attach),
+          onBatchOcrToImport: (items: Array<{ blob: Blob; pageNum: number; attachImage: boolean }>) => handleCropBatchOcrToImport(items),
+          showMessage,
+        }}
+      />
+    {/if}
   </div>
 </div>
 

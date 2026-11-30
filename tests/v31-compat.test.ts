@@ -433,8 +433,8 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
     const reportSrc = fs.readFileSync(path.join(root, "src/ui/report/ReportTab.svelte"), "utf8");
     expect(reportSrc).toContain("formatEnvStatusLine(env, t)");
     expect(reportSrc).toContain("appendAiFailureGuidance(");
-    const practiceTabSrc = fs.readFileSync(path.join(root, "src/ui/practice/PracticeTab.svelte"), "utf8");
-    expect(practiceTabSrc).toContain("aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e))");
+    const aiHostSrc = fs.readFileSync(path.join(root, "src/chunks/StudioAiHost.svelte"), "utf8");
+    expect(aiHostSrc).toContain("aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e))");
 
     // 7c. MockTab 答题卡 fill -> "填空" 且 subjectiveQuestions 仅保留 short；窄分栏 @container lv-exam 镜像
     const mockSrc = fs.readFileSync(path.join(root, "src/ui/mock/MockTab.svelte"), "utf8");

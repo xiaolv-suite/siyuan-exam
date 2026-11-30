@@ -3,6 +3,7 @@ import type { ExamApp } from "@/app";
 import { exportHealthReportCsv, type BankHealthReport, type OrphanDiagnosis } from "@/core/bankHealth";
 import { questionsToCsv } from "@/core/bankCsv";
 import type { MessageReporter } from "./printPaperService";
+import { loadPrintPro } from "@/libs/chunk-loader";
 
 /**
  * 通用文本/二进制内容下载辅助函数
@@ -226,7 +227,7 @@ export async function printWrongSheet(options: {
       buildCompactAnswerSheetPro,
       buildWrongbookRetestSheetPro,
       buildInteractiveReviewSheetPro,
-    } = await import("@/core/printPro");
+    } = await loadPrintPro();
     const html =
       type === "interactive"
         ? buildInteractiveReviewSheetPro(title, qs)

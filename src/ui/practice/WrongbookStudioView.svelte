@@ -5,7 +5,7 @@
   import type { CbmSignal } from "../../core/cbm";
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
   import PaperPresentationModal from "../shared/PaperPresentationModal.svelte";
-  import PaperAssembleModal from "./PaperAssembleModal.svelte";
+  import ChunkHostMount from "../shared/ChunkHostMount.svelte";
   import { showExamNotice } from "../../libs/notice";
   import {
     getEliminationStage,
@@ -1108,13 +1108,22 @@
     onclose={() => (presentationOpen = false)}
   />
 
-  <PaperAssembleModal
-    open={wbAssembleOpen}
-    bankName="错题攻坚清零重测卷"
-    questions={wbAssembleQuestions}
-    onclose={() => (wbAssembleOpen = false)}
-    showMessage={(msg, timeout, type) => showExamNotice(msg, timeout, type)}
-  />
+  {#if wbAssembleOpen}
+    <ChunkHostMount
+      chunkName="paper-assemble"
+      title="专业组卷排版工坊"
+      loadingText="正在按需加载 A4 组卷排版与打印工坊…"
+      modalOverlay={true}
+      onback={() => (wbAssembleOpen = false)}
+      chunkProps={{
+        open: wbAssembleOpen,
+        bankName: "错题攻坚清零重测卷",
+        questions: wbAssembleQuestions,
+        onclose: () => (wbAssembleOpen = false),
+        showMessage: (msg: string, timeout?: number, type?: "info" | "error") => showExamNotice(msg, timeout, type),
+      }}
+    />
+  {/if}
 
   <VariantDrillModal
     bind:open={variantModalOpen}

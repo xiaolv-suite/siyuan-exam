@@ -154,6 +154,9 @@ export class ExamApp {
   async ensureDoc(bankId: string, hpath: string, markdown?: string): Promise<string> { return this.bankService.ensureDoc(bankId, hpath, markdown); }
   async upsertDocWithMd(bankId: string, hpath: string, markdown: string): Promise<string> { return this.bankService.upsertDocWithMd(bankId, hpath, markdown); }
   async listQuestions(bankId: string, options?: { bypassCache?: boolean }): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> { return this.bankService.listQuestions(bankId, options); }
+  async queryQuestionsTargeted(opts: { bankId?: string; ids?: string[]; type?: string; kp?: string; limit?: number; offset?: number }) {
+    return this.bankService.queryQuestionsTargeted(opts);
+  }
   invalidateQuestionCache(bankId?: string): void { this.bankService.invalidateQuestionCache(bankId); }
 
   syncQuestionStudyStateToBlock(qid: string, explicitBlockId?: string): Promise<void> { return this.questionService.syncQuestionStudyStateToBlock(qid, explicitBlockId); }

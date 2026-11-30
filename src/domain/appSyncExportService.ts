@@ -4,6 +4,7 @@ import { replay } from "../core/replayer";
 import { localDateKeyOf } from "../core/checkinBridge";
 import { withDocLock, pushDiagError, lvNotify } from "../libs/lv-notice-kit";
 import { writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
+import { loadPrintPro } from "../libs/chunk-loader";
 
 export class AppSyncExportService {
   constructor(private app: AppHost) {}
@@ -15,7 +16,7 @@ export class AppSyncExportService {
   ): Promise<string> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { buildCompactQuestionSheetPro } = await import("../core/printPro");
+    const { buildCompactQuestionSheetPro } = await loadPrintPro();
     return buildCompactQuestionSheetPro(title, questions, options);
   }
 
@@ -26,7 +27,7 @@ export class AppSyncExportService {
   ): Promise<string> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { buildCompactAnswerSheetPro } = await import("../core/printPro");
+    const { buildCompactAnswerSheetPro } = await loadPrintPro();
     return buildCompactAnswerSheetPro(title, questions, options);
   }
 
@@ -37,7 +38,7 @@ export class AppSyncExportService {
   ): Promise<string> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { buildStandardAnswerCardPro } = await import("../core/printPro");
+    const { buildStandardAnswerCardPro } = await loadPrintPro();
     return buildStandardAnswerCardPro(title, questions, {
       paperSize: "A4",
       columns: "single",
@@ -52,7 +53,7 @@ export class AppSyncExportService {
   ): Promise<string> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { buildTeacherLectureSheetPro } = await import("../core/printPro");
+    const { buildTeacherLectureSheetPro } = await loadPrintPro();
     return buildTeacherLectureSheetPro(title, questions, options);
   }
 
@@ -63,7 +64,7 @@ export class AppSyncExportService {
   ): Promise<string> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { buildStudentHomeworkSheetPro } = await import("../core/printPro");
+    const { buildStudentHomeworkSheetPro } = await loadPrintPro();
     return buildStudentHomeworkSheetPro(title, questions, options);
   }
 

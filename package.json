@@ -57,7 +57,7 @@
     "check:svelte": "svelte-check --tsconfig ./tsconfig.json",
     "clean": "node ./scripts/clean.js",
     "build": "run-s clean build:chunks build:app",
-    "build:chunks": "cross-env NODE_ENV=production VITE_CHUNK=sheetjs vite build && cross-env NODE_ENV=production VITE_CHUNK=pdfjs vite build && cross-env NODE_ENV=production VITE_CHUNK=practice vite build && cross-env NODE_ENV=production VITE_CHUNK=mock vite build && cross-env NODE_ENV=production VITE_CHUNK=report vite build",
+    "build:chunks": "cross-env NODE_ENV=production VITE_CHUNK=sheetjs vite build && cross-env NODE_ENV=production VITE_CHUNK=pdfjs vite build && cross-env NODE_ENV=production VITE_CHUNK=print-pro vite build && cross-env NODE_ENV=production VITE_CHUNK=paper-assemble vite build && cross-env NODE_ENV=production VITE_CHUNK=pdf-crop vite build && cross-env NODE_ENV=production VITE_CHUNK=studio-market vite build && cross-env NODE_ENV=production VITE_CHUNK=studio-ai vite build && cross-env NODE_ENV=production VITE_CHUNK=studio-materials vite build && cross-env NODE_ENV=production VITE_CHUNK=studio-import vite build && cross-env NODE_ENV=production VITE_CHUNK=practice vite build && cross-env NODE_ENV=production VITE_CHUNK=mock vite build && cross-env NODE_ENV=production VITE_CHUNK=report vite build",
     "build:app": "cross-env NODE_ENV=production VITE_BUILD_TARGET=app vite build",
     "make-link": "node --no-warnings ./scripts/make_dev_link.js",
     "make-link-win": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/elevate.ps1 -scriptPath ./scripts/make_dev_link.js",

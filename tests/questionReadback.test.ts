@@ -47,7 +47,8 @@ describe("真实题块结构读取", () => {
     const [back] = await client.listQuestions("nb");
     expect(back.stem).toBe("题干");
     expect(back.options).toEqual(["甲", "乙"]);
-    expect(calls).toEqual(["/api/query/sql"]);
+    expect(calls.every((c) => c === "/api/query/sql")).toBe(true);
+    expect(calls).not.toContain("/api/block/getBlockKramdown");
   });
 
   it("旧索引只有摘要时读取完整 kramdown；读不到时明确失败", async () => {

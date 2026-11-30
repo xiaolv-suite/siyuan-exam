@@ -23,33 +23,33 @@ describe("deep-scout-hydrogen-4 实机 P0/P1/P2 全量修复回归套件", () =>
     vi.restoreAllMocks();
   });
 
-  it("1. [P0] PracticeTab.svelte 外部导入与扫描回退均直接 await parseImportTextCore() 无 importBusy 自锁", () => {
-    const src = readFileSync(resolve(process.cwd(), "src/ui/practice/PracticeTab.svelte"), "utf8");
-    const coreMatch = src.match(/async function parseImportTextCore\(\)\s*\{[\s\S]*?\n    \}/);
+  it("1. [P0] StudioImportHost.svelte 外部导入与扫描回退均直接 await parseImportTextCore() 无 importBusy 自锁", () => {
+    const src = readFileSync(resolve(process.cwd(), "src/chunks/StudioImportHost.svelte"), "utf8");
+    const coreMatch = src.match(/async function parseImportTextCore\(\)\s*\{[\s\S]*?\n  \}/);
     expect(coreMatch).not.toBeNull();
     expect(coreMatch![0]).not.toContain("if (importBusy) return");
     expect(src).toMatch(/await parseImportTextCore\(\)/);
     // onExcelFile 的 .txt 和 .docx 分支不再无 await 调用被自锁的 doParseText()
-    const onExcelMatch = src.match(/async function onExcelFile\(e: Event\)\s*\{[\s\S]*?\n    async function doSegmentPaperText/);
+    const onExcelMatch = src.match(/async function onExcelFile\(e: Event\)\s*\{[\s\S]*?\n  async function doSegmentPaperText/);
     expect(onExcelMatch).not.toBeNull();
     expect(onExcelMatch![0]).not.toContain("doParseText()");
-    const segMatch = src.match(/async function doSegmentPaperText[\s\S]*?\n    let paperOcrAbortCtrl/);
+    const segMatch = src.match(/async function doSegmentPaperText[\s\S]*?\n  function cancelPaperOcr/);
     expect(segMatch).not.toBeNull();
     expect(segMatch![0]).not.toContain("doParseText()");
   });
 
-  it("2. [P1] ReportTab 复用 createAiChannel 且 PracticeTab 取消出题先于 aiQueue/persistAiQueue 返回", () => {
+  it("2. [P1] ReportTab 复用 createAiChannel 且 StudioAiHost 取消出题先于 aiQueue/persistAiQueue 返回", () => {
     const reportSrc = readFileSync(resolve(process.cwd(), "src/ui/report/ReportTab.svelte"), "utf8");
     expect(reportSrc).not.toContain("new OpenAiChannel");
     expect(reportSrc).not.toContain("new SiyuanAiChannel");
     expect(reportSrc).toContain("createAiChannel(");
 
-    const practiceSrc = readFileSync(resolve(process.cwd(), "src/ui/practice/PracticeTab.svelte"), "utf8");
-    const genBlock = practiceSrc.match(/executeAiQuestionGeneration\([\s\S]*?persistAiQueue\(\)/);
+    const aiHostSrc = readFileSync(resolve(process.cwd(), "src/chunks/StudioAiHost.svelte"), "utf8");
+    const genBlock = aiHostSrc.match(/executeAiQuestionGeneration\([\s\S]*?persistAiQueue\(\)/);
     expect(genBlock).not.toBeNull();
     expect(genBlock![0].indexOf("if (aiCancel.aborted)")).toBeLessThan(genBlock![0].indexOf("aiQueue ="));
 
-    const retryBlock = practiceSrc.match(/executeAiIssueRepair\([\s\S]*?persistAiQueue\(\)/);
+    const retryBlock = aiHostSrc.match(/executeAiIssueRepair\([\s\S]*?persistAiQueue\(\)/);
     expect(retryBlock).not.toBeNull();
     expect(retryBlock![0].indexOf("if (aiCancel.aborted)")).toBeLessThan(retryBlock![0].indexOf("aiQueue ="));
   });

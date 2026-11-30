@@ -1,5 +1,6 @@
 import type { Question } from "@/core/types";
 import type { PrintProOptions, ColumnLayout, PaperSize } from "@/core/printPro";
+import { loadPrintPro } from "@/libs/chunk-loader";
 
 export type MessageReporter = (msg: string, timeoutMs?: number, type?: "info" | "error") => void;
 
@@ -68,7 +69,7 @@ export async function printQuestionsByFormat(
       buildStudentHomeworkSheetPro,
       buildInteractiveReviewSheetPro,
       buildStandardAnswerCardPro,
-    } = await import("@/core/printPro");
+    } = await loadPrintPro();
 
     if (format === "card") {
       const html = buildStandardAnswerCardPro(`${label} · 标准答题卡`, targetQuestions, {
@@ -170,7 +171,7 @@ export async function printSelectedQuestionsPaper(
 ): Promise<void> {
   if (!targetQuestions.length) return;
   try {
-    const { buildCompactQuestionSheetPro } = await import("@/core/printPro");
+    const { buildCompactQuestionSheetPro } = await loadPrintPro();
     const prefs = loadPrintLayoutPrefs();
     const showSealLine = customOptions.showSealLine ?? prefs.showSealLine;
     const html = buildCompactQuestionSheetPro(`${bankName || "题库"} · 勾选精选题卷`, targetQuestions, {

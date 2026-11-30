@@ -312,6 +312,24 @@ export class HttpTransport implements KernelTransport {
   }
 }
 
+export interface QuestionQueryScope {
+  notebookId: string;
+  rootHPath?: string;
+}
+
+export interface TargetedQuestionQuery {
+  ids?: string[];
+  type?: string;
+  kp?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface TargetedQuestionResult {
+  total: number;
+  items: (Question & { blockId: string; rootId: string; hpath: string })[];
+}
+
 /**
  * 宿主调用与内核访问统一抽象（HostBridge 契约）
  */
@@ -342,6 +360,7 @@ export interface IHostBridge {
   rawPost?(endpoint: string, payload: unknown): Promise<{ code: number; msg: string; data: unknown }>;
   appendQuestions(parentId: string, questions: Question[]): Promise<{ qid: string; blockId: string }[]>;
   listQuestions(notebook: string, rootHPath?: string): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]>;
+  queryQuestionsTargeted?(scopes: QuestionQueryScope[], query: TargetedQuestionQuery): Promise<TargetedQuestionResult>;
   docTree(notebook: string, rootHPath?: string): Promise<{ docs: { id: string; title: string; hpath: string }[]; headings: { id: string; text: string; hpath: string; level: number }[] }>;
   backlinks(blockId: string): Promise<{ docId: string; title: string; content: string }[]>;
   getBlockAttrs(blockId: string): Promise<Record<string, string>>;
@@ -744,47 +763,104 @@ export class KernelApiClient implements IHostBridge {
     return out;
   }
 
-  /** 题库内检索：custom-exam-* 属性驱动（2026-10-02 实测前缀约定）；带 root_id 供文档跳转、hpath 供章节树过滤 */
-  async listQuestions(
-    notebook: string,
-    rootHPath?: string,
-  ): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> {
-    const cleanRoot = rootHPath ? rootHPath.replace(/\/+$/, "") : "";
-    const hpathFilter = cleanRoot
-      ? ` AND (hpath='${escapeSql(cleanRoot)}' OR hpath LIKE '${escapeSql(cleanRoot)}/%')`
-      : "";
-    // 每题 ≥6 行 custom-exam-* 属性，3.8.6 默认 64 行截断会在约 10 题处静默丢题——必须分页
-    const rows = await this.sqlPaged<Record<string, string>>(
-      `SELECT b.id AS blockId, b.root_id AS rootId, b.content AS content, b.markdown AS markdown, b.hpath AS hpath,
-              a.name AS attrName, a.value AS attrValue
-       FROM attributes a JOIN blocks b ON a.block_id = b.id
-       WHERE b.root_id IN (SELECT id FROM blocks WHERE box='${escapeSql(notebook)}' AND type='d'${hpathFilter})
-         AND a.name LIKE 'custom-exam-%' ORDER BY b.id, a.name`,
-      1000,
-      { requestKey: cleanRoot ? `questions:${notebook}:${cleanRoot}` : `questions:${notebook}` },
+  private isExcludedQuestionHPath(hpath: string, cleanRoot = ""): boolean {
+    const relPath = cleanRoot && hpath.startsWith(cleanRoot) ? hpath.slice(cleanRoot.length) : hpath;
+    return (
+      relPath.startsWith("/小驴考试/") ||
+      relPath.startsWith("/导出/") ||
+      relPath.startsWith("/每日战报/") ||
+      hpath.startsWith("/小驴考试/") ||
+      hpath.startsWith("/导出/") ||
+      hpath.startsWith("/每日战报/")
     );
+  }
+
+  private async fetchAttrsForBlocks(
+    blockIds: string[],
+    requestKeyPrefix: string,
+  ): Promise<Array<{ blockId: string; attrName: string; attrValue: string }>> {
+    const out: Array<{ blockId: string; attrName: string; attrValue: string }> = [];
+    const CHUNK = 200;
+    for (let i = 0; i < blockIds.length; i += CHUNK) {
+      const slice = blockIds.slice(i, i + CHUNK);
+      const inList = slice.map((id) => `'${escapeSql(id)}'`).join(",");
+      const rows = await this.sqlPaged<Record<string, string>>(
+        `SELECT a.block_id AS blockId, a.name AS attrName, a.value AS attrValue
+         FROM attributes a
+         WHERE a.block_id IN (${inList})
+           AND a.name LIKE 'custom-exam-%'
+         ORDER BY a.block_id, a.name`,
+        1000,
+        { requestKey: `${requestKeyPrefix}:attrs:${i}` },
+      );
+      for (const row of rows) {
+        if (!row.blockId || !row.attrName) continue;
+        out.push({
+          blockId: row.blockId,
+          attrName: row.attrName,
+          attrValue: row.attrValue ?? "",
+        });
+      }
+    }
+    return out;
+  }
+
+  private async fetchBlocksByIds(
+    blockIds: string[],
+    requestKeyPrefix: string,
+  ): Promise<Array<{ blockId: string; rootId: string; content: string; markdown: string; hpath: string }>> {
+    const out: Array<{ blockId: string; rootId: string; content: string; markdown: string; hpath: string }> = [];
+    const seen = new Set<string>();
+    const CHUNK = 200;
+    for (let i = 0; i < blockIds.length; i += CHUNK) {
+      const slice = blockIds.slice(i, i + CHUNK);
+      const inList = slice.map((id) => `'${escapeSql(id)}'`).join(",");
+      const rows = await this.sqlPaged<Record<string, string>>(
+        `SELECT b.id AS blockId, b.root_id AS rootId, b.content AS content, b.markdown AS markdown, b.hpath AS hpath
+         FROM blocks b
+         WHERE b.id IN (${inList})
+         ORDER BY b.id`,
+        1000,
+        { requestKey: `${requestKeyPrefix}:blocks:${i}` },
+      );
+      for (const row of rows) {
+        if (!row.blockId || seen.has(row.blockId)) continue;
+        seen.add(row.blockId);
+        out.push({
+          blockId: row.blockId,
+          rootId: row.rootId ?? "",
+          content: row.content ?? "",
+          markdown: row.markdown ?? "",
+          hpath: row.hpath ?? "",
+        });
+      }
+    }
+    return out;
+  }
+
+  private async hydrateQuestionBlocks(
+    blockRows: Array<{ blockId: string; rootId: string; content: string; markdown: string; hpath: string }>,
+    attrRows: Array<{ blockId: string; attrName: string; attrValue: string }>,
+  ): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> {
     const byBlock = new Map<string, { attrs: Record<string, string>; content: string; markdown: string; rootId: string; hpath: string }>();
-    for (const row of rows) {
-      const e =
-        byBlock.get(row.blockId) ??
-        { attrs: {}, content: row.content ?? "", markdown: row.markdown ?? "", rootId: row.rootId ?? "", hpath: row.hpath ?? "" };
-      e.attrs[row.attrName] = row.attrValue ?? "";
-      byBlock.set(row.blockId, e);
+    for (const row of blockRows) {
+      if (!row.blockId || byBlock.has(row.blockId)) continue;
+      byBlock.set(row.blockId, {
+        attrs: {},
+        content: row.content ?? "",
+        markdown: row.markdown ?? "",
+        rootId: row.rootId ?? "",
+        hpath: row.hpath ?? "",
+      });
+    }
+    for (const attr of attrRows) {
+      const entry = byBlock.get(attr.blockId);
+      if (!entry) continue;
+      entry.attrs[attr.attrName] = attr.attrValue;
     }
     const outById = new Map<string, Question & { blockId: string; rootId: string; hpath: string }>();
     const needKramdown: Array<{ blockId: string; e: { attrs: Record<string, string>; content: string; markdown: string; rootId: string; hpath: string } }> = [];
     for (const [blockId, e] of byBlock) {
-      const relPath = cleanRoot && e.hpath.startsWith(cleanRoot) ? e.hpath.slice(cleanRoot.length) : e.hpath;
-      if (
-        relPath.startsWith("/小驴考试/") ||
-        relPath.startsWith("/导出/") ||
-        relPath.startsWith("/每日战报/") ||
-        e.hpath.startsWith("/小驴考试/") ||
-        e.hpath.startsWith("/导出/") ||
-        e.hpath.startsWith("/每日战报/")
-      ) {
-        continue;
-      }
       // content 是搜索摘要，会把超级块的题干、列表、解析压成一行。
       // 优先使用完整 markdown；旧索引缺失时收集后按并发度 6 批量回读 kramdown，不能把摘要当题面。
       const text = e.markdown || e.content;
@@ -821,6 +897,145 @@ export class KernelApiClient implements IHostBridge {
       }
     }
     return [...outById.values()];
+  }
+
+  /** 题库内检索：两段式 SQL（blocks 仅传 1 次 content/markdown，attributes 仅查块属性），消除 6x+ 冗余载荷 */
+  async listQuestions(
+    notebook: string,
+    rootHPath?: string,
+  ): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> {
+    const cleanRoot = rootHPath ? rootHPath.replace(/\/+$/, "") : "";
+    const hpathFilter = cleanRoot
+      ? ` AND (hpath='${escapeSql(cleanRoot)}' OR hpath LIKE '${escapeSql(cleanRoot)}/%')`
+      : "";
+    const reqKey = cleanRoot ? `questions:${notebook}:${cleanRoot}` : `questions:${notebook}`;
+    // 1. 先按块拉取唯一块记录（每题 1 行 b.content / b.markdown，不 join attributes）
+    const rawBlockRows = await this.sqlPaged<Record<string, string>>(
+      `SELECT b.id AS blockId, b.root_id AS rootId, b.content AS content, b.markdown AS markdown, b.hpath AS hpath
+       FROM blocks b
+       WHERE b.root_id IN (SELECT id FROM blocks WHERE box='${escapeSql(notebook)}' AND type='d'${hpathFilter})
+         AND EXISTS (SELECT 1 FROM attributes a WHERE a.block_id = b.id AND a.name LIKE 'custom-exam-%')
+       ORDER BY b.id`,
+      1000,
+      { requestKey: `${reqKey}:blocks` },
+    );
+    const validBlocks: Array<{ blockId: string; rootId: string; content: string; markdown: string; hpath: string }> = [];
+    const seenBlocks = new Set<string>();
+    for (const row of rawBlockRows) {
+      if (!row.blockId || seenBlocks.has(row.blockId)) continue;
+      seenBlocks.add(row.blockId);
+      const hpath = row.hpath ?? "";
+      if (this.isExcludedQuestionHPath(hpath, cleanRoot)) continue;
+      validBlocks.push({
+        blockId: row.blockId,
+        rootId: row.rootId ?? "",
+        content: row.content ?? "",
+        markdown: row.markdown ?? "",
+        hpath,
+      });
+    }
+    if (validBlocks.length === 0) return [];
+    // 2. 仅按 validBlockIds 拉取 custom-exam-* 属性行（零 content / markdown 重复传输）
+    const attrRows = await this.fetchAttrsForBlocks(
+      validBlocks.map((b) => b.blockId),
+      reqKey,
+    );
+    return this.hydrateQuestionBlocks(validBlocks, attrRows);
+  }
+
+  /** 按条件精准下推查询题目（避免生态桥接 queryQuestions 全库扫描） */
+  async queryQuestionsTargeted(
+    scopes: QuestionQueryScope[],
+    query: TargetedQuestionQuery,
+  ): Promise<TargetedQuestionResult> {
+    if (!scopes.length) return { total: 0, items: [] };
+    const cleanRoots = scopes.map((s) => (s.rootHPath ? s.rootHPath.replace(/\/+$/, "") : ""));
+    const scopeWhere = scopes
+      .map((s, idx) => {
+        const box = escapeSql(s.notebookId);
+        const root = cleanRoots[idx];
+        return root
+          ? `(box='${box}' AND type='d' AND (hpath='${escapeSql(root)}' OR hpath LIKE '${escapeSql(root)}/%'))`
+          : `(box='${box}' AND type='d')`;
+      })
+      .join(" OR ");
+
+    const filters: string[] = [];
+    if (query.ids && query.ids.length > 0) {
+      const idList = query.ids.map((id) => `'${escapeSql(id)}'`).join(",");
+      filters.push(`idAttr.value IN (${idList})`);
+    }
+    if (query.type) {
+      filters.push(
+        `EXISTS (SELECT 1 FROM attributes tA WHERE tA.block_id = b.id AND tA.name = 'custom-exam-type' AND tA.value = '${escapeSql(query.type)}')`,
+      );
+    }
+    const targetKp = query.kp?.trim() ?? "";
+    if (targetKp) {
+      const escKp = escapeSql(targetKp);
+      filters.push(
+        `EXISTS (SELECT 1 FROM attributes kA WHERE kA.block_id = b.id AND ((kA.name = 'custom-exam-kp' AND (kA.value = '${escKp}' OR kA.value LIKE '${escKp}/%')) OR (kA.name = 'custom-exam-secondary-kps' AND kA.value LIKE '%${escKp}%')))`,
+      );
+    }
+    const filterSql = filters.length ? ` AND ${filters.join(" AND ")}` : "";
+    const candidateRows = await this.sqlPaged<Record<string, string>>(
+      `SELECT b.id AS blockId, b.root_id AS rootId, b.hpath AS hpath, idAttr.value AS qid
+       FROM blocks b
+       JOIN attributes idAttr ON idAttr.block_id = b.id AND idAttr.name = 'custom-exam-id'
+       WHERE b.root_id IN (SELECT id FROM blocks WHERE ${scopeWhere})${filterSql}
+       ORDER BY b.id`,
+      1000,
+      { requestKey: `query-targeted:${scopes.length}:${query.type || ""}:${targetKp}` },
+    );
+
+    const blocksByQid = new Map<string, string[]>();
+    const seenBlock = new Set<string>();
+    for (const row of candidateRows) {
+      const blockId = row.blockId ?? "";
+      const qid = row.qid ?? "";
+      if (!blockId || !qid || seenBlock.has(blockId)) continue;
+      seenBlock.add(blockId);
+      const hpath = row.hpath ?? "";
+      const matchedRoot = cleanRoots.find((r) => r && (hpath === r || hpath.startsWith(`${r}/`))) ?? "";
+      if (this.isExcludedQuestionHPath(hpath, matchedRoot)) continue;
+      const arr = blocksByQid.get(qid);
+      if (arr) arr.push(blockId);
+      else blocksByQid.set(qid, [blockId]);
+    }
+
+    const offset = Math.max(0, query.offset || 0);
+    const limit = Math.max(1, Math.min(100, query.limit || 20));
+    const uniqueQids = [...blocksByQid.keys()];
+    if (uniqueQids.length === 0) return { total: 0, items: [] };
+
+    if (!targetKp) {
+      const pageQids = uniqueQids.slice(offset, offset + limit);
+      if (pageQids.length === 0) return { total: uniqueQids.length, items: [] };
+      const pageBlockIds = pageQids.flatMap((qid) => blocksByQid.get(qid) ?? []);
+      const [blockRows, attrRows] = await Promise.all([
+        this.fetchBlocksByIds(pageBlockIds, "query-targeted"),
+        this.fetchAttrsForBlocks(pageBlockIds, "query-targeted"),
+      ]);
+      const items = await this.hydrateQuestionBlocks(blockRows, attrRows);
+      return { total: uniqueQids.length, items };
+    }
+
+    const allBlockIds = uniqueQids.flatMap((qid) => blocksByQid.get(qid) ?? []);
+    const [blockRows, attrRows] = await Promise.all([
+      this.fetchBlocksByIds(allBlockIds, "query-targeted-kp"),
+      this.fetchAttrsForBlocks(allBlockIds, "query-targeted-kp"),
+    ]);
+    const hydrated = await this.hydrateQuestionBlocks(blockRows, attrRows);
+    const matched = hydrated.filter(
+      (q) =>
+        q.kp === targetKp ||
+        q.kp?.startsWith(`${targetKp}/`) ||
+        (q.secondaryKps && q.secondaryKps.some((sk) => sk === targetKp || sk.startsWith(`${targetKp}/`))),
+    );
+    return {
+      total: matched.length,
+      items: matched.slice(offset, offset + limit),
+    };
   }
 
   /** 章节树数据源（TODO 2.2）：notebook → 文档 → 标题层级；块 hpath 含标题祖先路径，供按章节过滤题目 */

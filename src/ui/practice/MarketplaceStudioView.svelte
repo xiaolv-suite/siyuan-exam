@@ -33,7 +33,7 @@
     type CustomMarketplaceSource,
   } from "./services/marketplaceService";
   import { localDateKeyOf } from "@/core/checkinBridge";
-  import PaperAssembleModal from "./PaperAssembleModal.svelte";
+  import ChunkHostMount from "../shared/ChunkHostMount.svelte";
   import type { ExamApp } from "@/app";
 
   interface Props {
@@ -1075,13 +1075,22 @@
     </div>
   {/if}
 
-  <PaperAssembleModal
-    open={cartAssembleOpen}
-    bankName="集市挑选专练试卷"
-    questions={cartAssembleQuestions}
-    onclose={() => (cartAssembleOpen = false)}
-    {showMessage}
-  />
+  {#if cartAssembleOpen}
+    <ChunkHostMount
+      chunkName="paper-assemble"
+      title="专业组卷排版工坊"
+      loadingText="正在按需加载 A4 组卷排版与打印工坊…"
+      modalOverlay={true}
+      onback={() => (cartAssembleOpen = false)}
+      chunkProps={{
+        open: cartAssembleOpen,
+        bankName: "集市挑选专练试卷",
+        questions: cartAssembleQuestions,
+        onclose: () => (cartAssembleOpen = false),
+        showMessage,
+      }}
+    />
+  {/if}
 </div>
 
 <style>

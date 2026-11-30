@@ -1,5 +1,6 @@
 import type { ExamApp } from "@/app";
-import { errorsToCsv, type ImportReport } from "@/importer/pipeline";
+import type { ImportReport } from "@/importer/pipeline";
+import { errorsToCsv } from "@/core/importErrorsCsv";
 import { downloadBlobFile } from "./bankExportService";
 import type { MessageReporter } from "./printPaperService";
 

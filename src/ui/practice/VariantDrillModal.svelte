@@ -11,7 +11,7 @@
     VARIANT_KINDS,
   } from "@/core/variantGenerator";
   import { generateVariantQuestion } from "@/ai/variantService";
-  import { ensureAiEndpointConsent, createBrowserConsentStorage } from "./services/aiStudioService";
+  import { ensureAiEndpointConsent, createBrowserConsentStorage } from "@/ai/consent";
   import { confirmDialogSync } from "@/libs/dialog";
   import { emitExamEvent } from "@/core/bus";
   import { grade } from "@/core/answer";

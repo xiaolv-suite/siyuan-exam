@@ -1,11 +1,55 @@
 /**
- * 根绝对路径独立 IIFE chunk 加载器（S7 切片架构分包）
- * 映射: /plugins/siyuan-exam/chunks/[name].js
+ * 确定性 IIFE 懒加载分包器（S7 / v4 切片架构分包）
+ * - 通过 <script> 与 <link> 离线按需加载 dist/chunks/<name>.js(.css)，零 eval/CSP 依赖；
+ * - 优先使用根绝对路径 /plugins/siyuan-exam/（适配 Electron /stage/build/app/ 与移动 WebView），
+ *   并兼容相对路径回退（./plugins/siyuan-exam/、./）；
+ * - 加载失败、超时或注册表缺失时清理脏节点并抛出明确错误，绝不静默假装为空，支持用户点击重试重新请求。
  */
-const BASE = "/plugins/siyuan-exam";
+const PLUGIN_ID = "siyuan-exam";
 
-export type ChunkName = "sheetjs" | "pdfjs" | "practice" | "mock" | "report";
-const UI_CSS_CHUNKS = new Set<ChunkName>(["practice", "mock", "report"]);
+export type ChunkName =
+  | "sheetjs"
+  | "pdfjs"
+  | "practice"
+  | "mock"
+  | "report"
+  | "print-pro"
+  | "paper-assemble"
+  | "pdf-crop"
+  | "studio-market"
+  | "studio-ai"
+  | "studio-materials"
+  | "studio-import";
+
+const UI_CSS_CHUNKS = new Set<ChunkName>([
+  "practice",
+  "mock",
+  "report",
+  "paper-assemble",
+  "pdf-crop",
+  "studio-market",
+  "studio-ai",
+  "studio-materials",
+  "studio-import",
+]);
+
+export interface ExamChunkMount {
+  mount(
+    target: HTMLElement,
+    props: Record<string, unknown>,
+  ): {
+    update?(nextProps: Record<string, unknown>): void;
+    destroy(): void;
+  };
+}
+
+export interface LoadChunkOptions {
+  version?: string;
+  timeoutMs?: number;
+  baseCandidates?: readonly string[];
+  scriptInjector?: (name: ChunkName, baseUrl: string, version: string, timeoutMs: number) => Promise<void>;
+  cssInjector?: (name: ChunkName, baseUrl: string, version: string) => void;
+}
 
 declare global {
   interface Window {
@@ -15,6 +59,35 @@ declare global {
 }
 
 const pending: Partial<Record<ChunkName, Promise<any>>> = {};
+
+export function resolveExamAssetBase(): string {
+  try {
+    const loc =
+      typeof window !== "undefined" && window.location
+        ? window.location
+        : typeof location !== "undefined"
+          ? location
+          : undefined;
+    const proto = String(loc?.protocol || "").toLowerCase();
+    if (proto !== "http:" && proto !== "https:") return "./";
+    const pathname = String(loc?.pathname || "");
+    const stageIdx = pathname.indexOf("/stage/");
+    const basePrefix = stageIdx >= 0 ? pathname.slice(0, stageIdx) : "";
+    return `${basePrefix}/plugins/${encodeURIComponent(PLUGIN_ID)}/`;
+  } catch {
+    return "./";
+  }
+}
+
+export function buildExamChunkBaseCandidates(): string[] {
+  const candidates: string[] = [];
+  const resolved = resolveExamAssetBase();
+  if (resolved) candidates.push(resolved.endsWith("/") ? resolved : `${resolved}/`);
+  candidates.push(`/plugins/${PLUGIN_ID}/`);
+  candidates.push(`./plugins/${PLUGIN_ID}/`);
+  candidates.push("./");
+  return [...new Set(candidates)];
+}
 
 export function invalidateChunk(name: ChunkName): void {
   delete pending[name];
@@ -27,18 +100,22 @@ export function invalidateChunk(name: ChunkName): void {
   }
 }
 
-function injectCss(name: ChunkName, version: string): void {
+function injectCss(name: ChunkName, baseUrl: string, version: string): void {
   if (!UI_CSS_CHUNKS.has(name)) return;
   if (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head) {
     return;
   }
   const id = `lv-chunk-css-${name}`;
-  const href = `${BASE}/chunks/${name}.css?v=${version}`;
+  const href = `${baseUrl}chunks/${name}.css?v=${encodeURIComponent(version)}`;
   const existing = document.getElementById(id) as HTMLLinkElement | null;
   if (existing) {
     const currentHref = existing.getAttribute("href");
-    if (!currentHref || new URL(currentHref, document.baseURI).href === new URL(href, document.baseURI).href) {
-      return;
+    try {
+      if (!currentHref || new URL(currentHref, document.baseURI).href === new URL(href, document.baseURI).href) {
+        return;
+      }
+    } catch {
+      if (currentHref === href) return;
     }
     existing.remove();
   }
@@ -49,18 +126,31 @@ function injectCss(name: ChunkName, version: string): void {
   document.head.appendChild(link);
 }
 
-function injectScript(name: ChunkName, version: string): Promise<void> {
+function injectScript(
+  name: ChunkName,
+  baseUrl: string,
+  version: string,
+  timeoutMs = 15000,
+): Promise<void> {
   return new Promise((resolve, reject) => {
     if (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head) {
-      return resolve();
+      reject(new Error(`当前运行环境无 DOM，无法加载分包：${name}`));
+      return;
     }
     const id = `lv-chunk-js-${name}`;
-    const src = `${BASE}/chunks/${name}.js?v=${version}`;
+    const src = `${baseUrl}chunks/${name}.js?v=${encodeURIComponent(version)}`;
     const existing = document.getElementById(id) as HTMLScriptElement | null;
     if (existing) {
       const currentSrc = existing.getAttribute("src");
-      if (!currentSrc || new URL(currentSrc, document.baseURI).href === new URL(src, document.baseURI).href) {
-        return resolve();
+      let sameSrc = !currentSrc || currentSrc === src;
+      if (!sameSrc && currentSrc) {
+        try {
+          sameSrc = new URL(currentSrc, document.baseURI).href === new URL(src, document.baseURI).href;
+        } catch {}
+      }
+      if (sameSrc && window.__lvChunks?.[name]) {
+        resolve();
+        return;
       }
       existing.remove();
       if (typeof window !== "undefined" && window.__lvChunks) {
@@ -73,9 +163,8 @@ function injectScript(name: ChunkName, version: string): Promise<void> {
     s.async = false;
     const timer = setTimeout(() => {
       s.remove();
-      invalidateChunk(name);
-      reject(new Error(`lv chunk load timeout: ${name}`));
-    }, 15000);
+      reject(new Error(`分包加载超时（${src}）`));
+    }, timeoutMs);
     s.onload = () => {
       clearTimeout(timer);
       resolve();
@@ -83,8 +172,7 @@ function injectScript(name: ChunkName, version: string): Promise<void> {
     s.onerror = () => {
       clearTimeout(timer);
       s.remove();
-      invalidateChunk(name);
-      reject(new Error(`lv chunk load failed: ${name}`));
+      reject(new Error(`分包加载失败（${src}）`));
     };
     document.head.appendChild(s);
   });
@@ -108,14 +196,31 @@ export async function loadSheetJsMedia(): Promise<SheetJsMediaHelper> {
   return reg["sheetjsMedia"] as SheetJsMediaHelper;
 }
 
+export type PrintProModule = typeof import("../core/printPro");
+
+export async function loadPrintPro(options: LoadChunkOptions = {}): Promise<PrintProModule> {
+  if (typeof window !== "undefined" && window.__lvChunks?.["print-pro"]) {
+    return window.__lvChunks["print-pro"] as PrintProModule;
+  }
+  if (process.env.NODE_ENV === "test" && !options.scriptInjector && !options.baseCandidates) {
+    const modPath = "../core/" + "printPro";
+    const mod = await import(/* @vite-ignore */ modPath);
+    return mod as PrintProModule;
+  }
+  return loadChunk<PrintProModule>("print-pro", options);
+}
+
 /**
- * 动态加载独立 IIFE chunk
+ * 动态加载独立 IIFE chunk（含相对路径回退、注册表校验与显式失败清理）
  */
-export async function loadChunk<T = any>(name: ChunkName): Promise<T> {
+export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOptions = {}): Promise<T> {
   if (typeof window !== "undefined" && window.__lvChunks?.[name]) {
     return window.__lvChunks[name] as T;
   }
-  if (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head) {
+  if (
+    !options.scriptInjector &&
+    (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head)
+  ) {
     if (name === "sheetjs") {
       const mod = await import("xlsx");
       return (mod.default || mod) as unknown as T;
@@ -126,19 +231,41 @@ export async function loadChunk<T = any>(name: ChunkName): Promise<T> {
       const mod = await import("pdfjs-dist/legacy/build/pdf.mjs");
       return mod as unknown as T;
     }
-    throw new Error(`unsupported chunk in headless environment: ${name}`);
+    if (name === "print-pro") {
+      const modPath = "../core/" + "printPro";
+      const mod = await import(/* @vite-ignore */ modPath);
+      return mod as unknown as T;
+    }
+    throw new Error(`当前环境无 DOM，无法加载分包：${name}`);
   }
   return (pending[name] ??= (async () => {
-    const version = typeof __LV_VERSION__ !== "undefined" ? __LV_VERSION__ : "0.15.11";
-    await injectScript(name, version);
-    injectCss(name, version);
-    const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;
-    const mod = reg?.[name];
-    if (!mod) {
-      invalidateChunk(name);
-      throw new Error(`lv chunk missing export: ${name}`);
+    const version =
+      options.version ?? (typeof __LV_VERSION__ !== "undefined" ? __LV_VERSION__ : "0.15.11");
+    const timeoutMs = options.timeoutMs ?? 15000;
+    const bases = options.baseCandidates ? [...options.baseCandidates] : buildExamChunkBaseCandidates();
+    const runScript = options.scriptInjector ?? injectScript;
+    const runCss = options.cssInjector ?? injectCss;
+
+    let lastError: unknown;
+    for (const baseUrl of bases) {
+      try {
+        await runScript(name, baseUrl, version, timeoutMs);
+        const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;
+        const mod = reg?.[name];
+        if (!mod || (typeof mod !== "object" && typeof mod !== "function")) {
+          lastError = new Error(`分包缺少有效注册导出：${name}（${baseUrl}）`);
+          continue;
+        }
+        runCss(name, baseUrl, version);
+        return mod as T;
+      } catch (err) {
+        lastError = err;
+      }
     }
-    return mod as T;
+    invalidateChunk(name);
+    throw lastError instanceof Error
+      ? lastError
+      : new Error(`分包加载失败：${name}`);
   })().catch((e) => {
     delete pending[name];
     throw e;

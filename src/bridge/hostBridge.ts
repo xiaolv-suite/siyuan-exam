@@ -5,7 +5,14 @@
 // ============================================================
 import type { Question } from "../core/types";
 import { KernelApiClient } from "../kernel/client";
-import type { IHostBridge, KernelReadOptions, ProbeResult } from "../kernel/client";
+import type {
+  IHostBridge,
+  KernelReadOptions,
+  ProbeResult,
+  QuestionQueryScope,
+  TargetedQuestionQuery,
+  TargetedQuestionResult,
+} from "../kernel/client";
 
 export type { IHostBridge };
 
@@ -205,6 +212,16 @@ export class HostBridge implements IHostBridge {
     rootHPath?: string,
   ): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> {
     return this.client.listQuestions(notebook, rootHPath);
+  }
+
+  queryQuestionsTargeted(
+    scopes: QuestionQueryScope[],
+    query: TargetedQuestionQuery,
+  ): Promise<TargetedQuestionResult> {
+    if (typeof this.client.queryQuestionsTargeted === "function") {
+      return this.client.queryQuestionsTargeted(scopes, query);
+    }
+    return Promise.resolve({ total: 0, items: [] });
   }
 
   docTree(

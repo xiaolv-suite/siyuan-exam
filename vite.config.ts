@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "path";
+import { dirname, resolve } from "path";
 import { defineConfig, type Plugin } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -12,9 +12,33 @@ import { useLiveReload } from "./scripts/siyuan_live_reload.js";
 const env = process.env;
 const isSrcmap = env.VITE_SOURCEMAP === "inline";
 const isDev = env.NODE_ENV === "development";
-const ALLOWED_CHUNKS = ["sheetjs", "pdfjs", "practice", "mock", "report"];
+const ALLOWED_CHUNKS = [
+  "sheetjs",
+  "pdfjs",
+  "practice",
+  "mock",
+  "report",
+  "print-pro",
+  "paper-assemble",
+  "pdf-crop",
+  "studio-market",
+  "studio-ai",
+  "studio-materials",
+  "studio-import",
+];
 const chunkTarget = ALLOWED_CHUNKS.includes(env.VITE_CHUNK ?? "") ? env.VITE_CHUNK! : "";
-const isUiChunk = ["practice", "mock", "report"].includes(chunkTarget);
+const isUiChunk = [
+  "practice",
+  "mock",
+  "report",
+  "paper-assemble",
+  "pdf-crop",
+  "studio-market",
+  "studio-ai",
+  "studio-materials",
+  "studio-import",
+].includes(chunkTarget);
+const needsAlias = isUiChunk || chunkTarget === "print-pro";
 // 本插件无 kernel.js（docs/03 决策 #9）：仅 app target；kernel 死分支已于 26.3 移除
 
 const outputDir = isDev ? "dev" : "dist";
@@ -30,12 +54,12 @@ console.log("isDev=>", isDev);
 console.log("outputDir=>", outputDir);
 
 export default defineConfig(chunkTarget ? {
-    resolve: isUiChunk ? {
+    resolve: needsAlias ? {
         alias: {
             "@": resolve(import.meta.dirname, "src"),
         },
     } : undefined,
-    plugins: isUiChunk ? [svelte()] : [],
+    plugins: isUiChunk ? [svelte(), externalizeExamNoticeKit()] : [],
     define: {
         "process.env.DEV_MODE": JSON.stringify(isDev),
         "process.env.NODE_ENV": JSON.stringify(env.NODE_ENV),
@@ -49,7 +73,7 @@ export default defineConfig(chunkTarget ? {
         sourcemap: isSrcmap ? "inline" : false,
         lib: {
             entry: resolve(import.meta.dirname, `src/chunks/${chunkTarget}.ts`),
-            name: `lvChunk_${chunkTarget}`,
+            name: `lvChunk_${chunkTarget.replace(/[^a-zA-Z0-9_]/g, "_")}`,
             fileName: () => `chunks/${chunkTarget}.js`,
             formats: ["iife"],
             ...(isUiChunk ? { cssFileName: chunkTarget } : {}),
@@ -58,6 +82,7 @@ export default defineConfig(chunkTarget ? {
             external: isUiChunk ? [
                 "siyuan",
                 "process",
+                "lv-exam-notice-kit",
                 "xlsx",
                 "pdfjs-dist",
                 "pdfjs-dist/legacy/build/pdf.mjs",
@@ -67,7 +92,7 @@ export default defineConfig(chunkTarget ? {
                 entryFileNames: `chunks/${chunkTarget}.js`,
                 ...(isUiChunk ? {
                     assetFileNames: (assetInfo) => assetInfo.name?.endsWith(".css") ? `chunks/${chunkTarget}[extname]` : (assetInfo.name ?? "asset"),
-                    globals: { siyuan: "__lvSiyuan", process: "process" },
+                    globals: { siyuan: "__lvSiyuan", process: "process", "lv-exam-notice-kit": "__lvExamNoticeKit" },
                 } : {}),
             },
         },
@@ -158,6 +183,26 @@ export default defineConfig(chunkTarget ? {
         },
     }
 });
+
+function externalizeExamNoticeKit(): Plugin {
+    const targetAbs = resolve(import.meta.dirname, "src/libs/lv-notice-kit.ts").replace(/\\/g, "/");
+    return {
+        name: "externalize-exam-notice-kit",
+        enforce: "pre",
+        resolveId(source, importer) {
+            if (source === "@/libs/lv-notice-kit") {
+                return { id: "lv-exam-notice-kit", external: true };
+            }
+            if (importer && (source.endsWith("/lv-notice-kit") || source.endsWith("/lv-notice-kit.ts"))) {
+                const resolved = resolve(dirname(importer), source).replace(/\\/g, "/");
+                if (resolved === targetAbs || `${resolved}.ts` === targetAbs) {
+                    return { id: "lv-exam-notice-kit", external: true };
+                }
+            }
+            return null;
+        },
+    };
+}
 
 function watchExternalFiles(patterns: string[]): Plugin {
     return {

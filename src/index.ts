@@ -1,9 +1,7 @@
 import * as siyuanNamespace from "siyuan";
+import * as lvNoticeKitNamespace from "./libs/lv-notice-kit";
 const { Plugin, getFrontend } = siyuanNamespace;
-if (typeof window !== "undefined") {
-  (window as any).__lvSiyuan = siyuanNamespace;
-  (globalThis as any).__lvSiyuan = siyuanNamespace;
-}
+if (typeof window !== "undefined") { Object.assign(window, { __lvSiyuan: siyuanNamespace, __lvExamNoticeKit: lvNoticeKitNamespace }); Object.assign(globalThis, { __lvSiyuan: siyuanNamespace, __lvExamNoticeKit: lvNoticeKitNamespace }); }
 import { showMessage } from "./libs/notice";
 import "./index.scss";
 

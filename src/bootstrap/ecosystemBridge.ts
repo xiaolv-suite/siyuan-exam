@@ -193,6 +193,27 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
         };
       }
       const { formatQuestionByProfile } = await import("@/core/examBridge");
+      const offset = Math.max(0, opts.offset || 0);
+      const limit = Math.max(1, Math.min(100, opts.limit || 20));
+      const profile = opts.profile || "candidate";
+      if (typeof plugin.examApp.queryQuestionsTargeted === "function") {
+        const res = await plugin.examApp.queryQuestionsTargeted({
+          bankId: opts.bankId,
+          ids: opts.ids,
+          type: opts.type,
+          kp: opts.kp,
+          limit,
+          offset,
+        });
+        return {
+          profile,
+          total: res.total,
+          limit,
+          offset,
+          truncated: offset + limit < res.total,
+          items: res.items.map((q) => formatQuestionByProfile(q, profile)),
+        };
+      }
       const bankIds = opts.bankId ? [opts.bankId] : plugin.examApp.listBanks().map((b) => b.id);
       const questionsArr = await Promise.all(
         bankIds.map(async (bid) => {
@@ -221,10 +242,7 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
         );
       }
       const total = allQuestions.length;
-      const offset = Math.max(0, opts.offset || 0);
-      const limit = Math.max(1, Math.min(100, opts.limit || 20));
       const paged = allQuestions.slice(offset, offset + limit);
-      const profile = opts.profile || "candidate";
       const items = paged.map((q) => formatQuestionByProfile(q, profile));
       return {
         profile,

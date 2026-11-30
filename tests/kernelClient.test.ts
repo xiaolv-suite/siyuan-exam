@@ -297,9 +297,12 @@ describe("sqlPaged 分页取全（3.8.6 靶场实测：无 LIMIT 查询默认截
     expect(calls).toHaveLength(2);
   });
 
-  it("listQuestions 大题库：250 题 × 6 属性 = 1500 行跨 2 页，聚合不丢题不错位", async () => {
-    const rows: Record<string, string>[] = [];
+  it("listQuestions 大题库：250 题两段式 SQL（blocks 仅 1 次 content/markdown + attributes 零冗余正文），跨页聚合不丢题不错位", async () => {
+    const blockRows: Record<string, string>[] = [];
+    const attrRowsByBlock = new Map<string, Array<{ blockId: string; attrName: string; attrValue: string }>>();
     for (let q = 0; q < 250; q++) {
+      const blockId = "b" + q;
+      blockRows.push({ blockId, rootId: "r1", content: "题干\n- A. 甲\n- B. 乙", markdown: "", hpath: "/第一章" });
       const attrs: [string, string][] = [
         ["custom-exam-id", "q" + q],
         ["custom-exam-type", "single"],
@@ -308,19 +311,90 @@ describe("sqlPaged 分页取全（3.8.6 靶场实测：无 LIMIT 查询默认截
         ["custom-exam-origin", "imported"],
         ["custom-exam-batch", "batch-" + (q % 2)],
       ];
-      for (const [attrName, attrValue] of attrs)
-        rows.push({ blockId: "b" + q, rootId: "r1", content: "题干\n- A. 甲\n- B. 乙", hpath: "/第一章", attrName, attrValue });
+      attrRowsByBlock.set(
+        blockId,
+        attrs.map(([attrName, attrValue]) => ({ blockId, attrName, attrValue })),
+      );
     }
     const { client, calls } = makeClient((_ep, payload) => {
-      const off = Number(/OFFSET (\d+)/.exec(String(payload.stmt))?.[1] ?? 0);
-      return rows.slice(off, off + 1000);
+      const stmt = String(payload.stmt);
+      const off = Number(/OFFSET (\d+)/.exec(stmt)?.[1] ?? 0);
+      if (stmt.includes("FROM blocks b")) {
+        return blockRows.slice(off, off + 1000);
+      }
+      const inMatch = /a\.block_id IN \(([^)]+)\)/.exec(stmt);
+      const ids = inMatch
+        ? [...inMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1])
+        : [];
+      const matched = ids.flatMap((id) => attrRowsByBlock.get(id) ?? []);
+      return matched.slice(off, off + 1000);
     });
     const qs = await client.listQuestions("bank1");
     expect(qs).toHaveLength(250);
     expect(qs[0].id).toBe("q0");
     expect(qs[249].id).toBe("q249");
     expect(qs[249].kp).toBe("考点249");
-    expect(calls).toHaveLength(2);
+    // 1 次 blocks 查询 + 属性分批查询，且属性 SQL 绝不携带 b.content / b.markdown
+    const blockCalls = calls.filter((c) => String(c.payload.stmt).includes("FROM blocks b"));
+    const attrCalls = calls.filter(
+      (c) => !String(c.payload.stmt).includes("FROM blocks b") && String(c.payload.stmt).includes("FROM attributes a"),
+    );
+    expect(blockCalls).toHaveLength(1);
+    expect(attrCalls.length).toBeGreaterThanOrEqual(2);
+    for (const ac of attrCalls) {
+      expect(String(ac.payload.stmt)).not.toContain("b.content");
+      expect(String(ac.payload.stmt)).not.toContain("b.markdown");
+    }
+  });
+
+  it("listQuestions 空题库仅执行 1 次 blocks 查询，不发 attributes 请求", async () => {
+    const { client, calls } = makeClient(() => []);
+    const qs = await client.listQuestions("empty-bank");
+    expect(qs).toEqual([]);
+    expect(calls).toHaveLength(1);
+    expect(String(calls[0].payload.stmt)).toContain("FROM blocks b");
+  });
+
+  it("queryQuestionsTargeted 按 ids/type/kp 下推精准过滤，绝不触发全库正文拉取", async () => {
+    const { client, calls } = makeClient((_ep, payload) => {
+      const stmt = String(payload.stmt);
+      if (stmt.includes("JOIN attributes idAttr")) {
+        expect(stmt).toContain("idAttr.value IN ('q-target')");
+        expect(stmt).not.toContain("b.content");
+        expect(stmt).not.toContain("b.markdown");
+        return [{ blockId: "b-target", rootId: "doc-1", hpath: "/高数/极限", qid: "q-target" }];
+      }
+      if (stmt.includes("FROM blocks b")) {
+        expect(stmt).toContain("b.id IN ('b-target')");
+        return [{ blockId: "b-target", rootId: "doc-1", hpath: "/高数/极限", content: "题目\n- A. 1\n- B. 2", markdown: "题目\n- A. 1\n- B. 2" }];
+      }
+      if (stmt.includes("FROM attributes a")) {
+        expect(stmt).toContain("a.block_id IN ('b-target')");
+        return [
+          { blockId: "b-target", attrName: "custom-exam-id", attrValue: "q-target" },
+          { blockId: "b-target", attrName: "custom-exam-type", attrValue: "single" },
+          { blockId: "b-target", attrName: "custom-exam-answer", attrValue: "A" },
+          { blockId: "b-target", attrName: "custom-exam-kp", attrValue: "高数/极限" },
+        ];
+      }
+      return [];
+    });
+    const res = await client.queryQuestionsTargeted(
+      [{ notebookId: "nb-1" }, { notebookId: "nb-2", rootHPath: "/题库" }],
+      { ids: ["q-target"], type: "single", kp: "高数", limit: 10, offset: 0 },
+    );
+    expect(res.total).toBe(1);
+    expect(res.items).toHaveLength(1);
+    expect(res.items[0].id).toBe("q-target");
+    expect(res.items[0].kp).toBe("高数/极限");
+    expect(calls).toHaveLength(3);
+  });
+
+  it("queryQuestionsTargeted 无命中时直接返回空，不查 blocks 正文与 attributes", async () => {
+    const { client, calls } = makeClient(() => []);
+    const res = await client.queryQuestionsTargeted([{ notebookId: "nb-1" }], { ids: ["missing-id"] });
+    expect(res).toEqual({ total: 0, items: [] });
+    expect(calls).toHaveLength(1);
   });
 });
 

@@ -26,17 +26,23 @@ describe("八轮巡查 P1/P2 深度根治回归套件", () => {
   describe("P1-1: 思源出题直入库 importPreviewBankId 同步与底部错误可见性", () => {
     it("applyDocExtractionResult 与 doSegmentPaperText 均同步赋值 importPreviewBankId = activeBankId", () => {
       const practiceSrc = readFileSync(resolve(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
-      const segBlock = practiceSrc.slice(
-        practiceSrc.indexOf("async function doSegmentPaperText"),
-        practiceSrc.indexOf("async function handlePaperImageFile"),
+      const importHostSrc = readFileSync(resolve(ROOT, "src/chunks/StudioImportHost.svelte"), "utf8");
+      const segBlock = importHostSrc.slice(
+        importHostSrc.indexOf("async function doSegmentPaperText"),
+        importHostSrc.indexOf("function cancelPaperOcr"),
       );
-      expect(segBlock).toContain("importPreviewBankId = activeBankId");
+      expect(segBlock).toContain("importPreviewBankId = currentProps.activeBankId");
 
       const applyBlock = practiceSrc.slice(
         practiceSrc.indexOf("function applyDocExtractionResult"),
         practiceSrc.indexOf("async function runDocExtract"),
       );
-      expect(applyBlock).toContain("importPreviewBankId = activeBankId");
+      expect(applyBlock).toContain("siyuanImportPreviewBankId = activeBankId");
+      const hostApplyBlock = importHostSrc.slice(
+        importHostSrc.indexOf("function applyDocExtractionResult"),
+        importHostSrc.indexOf("async function runDocExtract"),
+      );
+      expect(hostApplyBlock).toContain("importPreviewBankId = currentProps.activeBankId");
 
       const importViewSrc =
         readFileSync(resolve(ROOT, "src/ui/practice/ImportStudioView.svelte"), "utf8") +
@@ -333,12 +339,17 @@ describe("八轮巡查 P1/P2 深度根治回归套件", () => {
         "async function requestHint(",
         "async function sendFollowUp(",
         "async function runMisdiagnosis(",
-        "async function retryRejected(",
-        "async function regenOneAi(",
       ]) {
         const idx = pSrc.indexOf(fn);
         expect(idx).toBeGreaterThan(0);
         expect(pSrc.slice(idx, idx + 1000)).toContain("requireAiConsent()");
+      }
+
+      const aiHostSrc = readFileSync(resolve(ROOT, "src/chunks/StudioAiHost.svelte"), "utf8");
+      for (const fn of ["async function retryRejected(", "async function regenOneAi("]) {
+        const idx = aiHostSrc.indexOf(fn);
+        expect(idx).toBeGreaterThan(0);
+        expect(aiHostSrc.slice(idx, idx + 1000)).toContain("requireAiConsent()");
       }
 
       const rSrc = readFileSync(resolve(ROOT, "src/ui/report/ReportTab.svelte"), "utf8");

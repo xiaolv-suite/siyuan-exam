@@ -9,6 +9,7 @@
 import { watchSiYuanTheme } from "../../libs/lv-theme";
 import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
 import { sanitizeRichHtml } from "@/libs/sanitize";
+import { loadPrintPro } from "@/libs/chunk-loader";
 
     /** 切屏计数（docs/11 S6：失焦与后台切屏计次进报告，不阻断） */
     function recordScreenSwitch() {
@@ -86,7 +87,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
     import { renderOcclusionSvg } from "../../core/imageOcclusion";
     import { openSiYuanTarget } from "../practice/services/backlinkNavigationService";
     import ScratchpadDrawer from "../practice/ScratchpadDrawer.svelte";
-    import PaperAssembleModal from "../practice/PaperAssembleModal.svelte";
+    import ChunkHostMount from "../shared/ChunkHostMount.svelte";
     import {
       getUiFoldPref,
       setUiFoldPref,
@@ -989,7 +990,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       abBusy = true;
       try {
         const res = await app.generateABExamPapers(activeBankId);
-        const { buildCompactQuestionSheetPro } = await import("@/core/printPro");
+        const { buildCompactQuestionSheetPro } = await loadPrintPro();
         const htmlA = buildCompactQuestionSheetPro(`${bp.name || "全真模拟试卷"}（A卷）`, res.paperA, { headerTitle: "A 卷 · 标准题序", columns: "double" });
         const htmlB = buildCompactQuestionSheetPro(`${bp.name || "全真模拟试卷"}（B卷）`, res.paperB, { headerTitle: "B 卷 · 选项乱序防作弊", columns: "double" });
 
@@ -1054,12 +1055,12 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
           if (typeof app.buildStandardAnswerCard === "function") {
             html = await app.buildStandardAnswerCard(title, activeBankId);
           } else {
-            const { buildStandardAnswerCardPro } = await import("../../core/printPro");
+            const { buildStandardAnswerCardPro } = await loadPrintPro();
             html = buildStandardAnswerCardPro(title, questions, { paperSize: "A4", columns: "single" });
           }
           suffix = "标准答题卡";
         } else if (format === "interactive") {
-          const { buildInteractiveReviewSheetPro } = await import("../../core/printPro");
+          const { buildInteractiveReviewSheetPro } = await loadPrintPro();
           html = buildInteractiveReviewSheetPro(title, questions);
           suffix = "交互式讲题自测卷";
         } else if (format === "answer") {
@@ -1099,7 +1100,7 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
       if (!wrongQuestions.length) return;
       printBusy = true;
       try {
-        const { buildCompactQuestionSheetPro } = await import("@/core/printPro");
+        const { buildCompactQuestionSheetPro } = await loadPrintPro();
         const html = buildCompactQuestionSheetPro(`${bp.name || "模拟考"} · 错题精练攻坚卷`, wrongQuestions, {
           headerTitle: `${bp.name || "全真模拟"} · 错题特训`,
           columns: "double",
@@ -3622,13 +3623,22 @@ import { sanitizeRichHtml } from "@/libs/sanitize";
 </div>
   </div>
   <Palette commands={paletteCommands} bind:open={paletteOpen} {t} />
-  <PaperAssembleModal
-    open={mockAssembleOpen}
-    bankName={bp.name || "全真模拟考试卷"}
-    questions={mockAssembleQuestions}
-    onclose={() => (mockAssembleOpen = false)}
-    showMessage={(msg) => showMessage(msg)}
-  />
+  {#if mockAssembleOpen}
+    <ChunkHostMount
+      chunkName="paper-assemble"
+      title="专业组卷排版工坊"
+      loadingText="正在按需加载 A4 组卷排版与打印工坊…"
+      modalOverlay={true}
+      onback={() => (mockAssembleOpen = false)}
+      chunkProps={{
+        open: mockAssembleOpen,
+        bankName: bp.name || "全真模拟考试卷",
+        questions: mockAssembleQuestions,
+        onclose: () => (mockAssembleOpen = false),
+        showMessage: (msg: string) => showMessage(msg),
+      }}
+    />
+  {/if}
 </div>
 </div>
 

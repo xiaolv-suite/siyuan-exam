@@ -1,6 +1,6 @@
-// verify-package.mjs —— 产物白名单校验（TODO 26.3）
+// verify-package.mjs —— 产物白名单与确定性 IIFE 分包门禁校验（TODO 26.3 / v4）
 // package.zip 必须只含运行必需文件：无源码、无密钥、无测试资料
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { execSync } from "node:child_process";
 
 const ALLOW = [
@@ -65,4 +65,49 @@ if (hasCount !== 0) {
   console.error(`✗ dist/index.css 检测到 ${hasCount} 条禁用选择器 :has(`);
   process.exit(1);
 }
-console.log(`✓ package.zip 白名单与 dist/index.css 零 :has( 硬门禁校验通过（${names.length} 个文件，:has( = 0）`);
+const pluginManifest = JSON.parse(readFileSync("plugin.json", "utf8"));
+const declaredResources = Array.isArray(pluginManifest.publish?.resources) ? pluginManifest.publish.resources : [];
+const requiredChunks = [
+  "chunks/sheetjs.js",
+  "chunks/pdfjs.js",
+  "chunks/print-pro.js",
+  "chunks/paper-assemble.js",
+  "chunks/pdf-crop.js",
+  "chunks/studio-market.js",
+  "chunks/studio-ai.js",
+  "chunks/studio-materials.js",
+  "chunks/studio-import.js",
+  "chunks/practice.js",
+  "chunks/mock.js",
+  "chunks/report.js",
+];
+for (const rc of requiredChunks) {
+  if (!declaredResources.includes(rc)) {
+    console.error(`✗ plugin.json publish.resources 缺少声明: ${rc}`);
+    process.exit(1);
+  }
+  if (!names.includes(rc)) {
+    console.error(`✗ package.zip 缺少声明分包: ${rc}`);
+    process.exit(1);
+  }
+}
+const chunkEntries = existsSync("dist/chunks") ? readdirSync("dist/chunks") : [];
+for (const f of chunkEntries) {
+  const p = `dist/chunks/${f}`;
+  if (f.endsWith(".js")) {
+    const code = readFileSync(p, "utf8");
+    const reqs = [...code.matchAll(/\brequire\(\s*(["'])([^"']+)\1\s*\)/g)].map((m) => m[2]);
+    if (reqs.length > 0) {
+      console.error(`✗ ${p} 非纯 IIFE（检测到 ${reqs.length} 处 require: ${reqs.join(", ")}）`);
+      process.exit(1);
+    }
+  } else if (f.endsWith(".css")) {
+    const css = readFileSync(p, "utf8");
+    const chunkHas = (css.match(/:has\(/g) ?? []).length;
+    if (chunkHas !== 0) {
+      console.error(`✗ ${p} 检测到 ${chunkHas} 条禁用选择器 :has(`);
+      process.exit(1);
+    }
+  }
+}
+console.log(`✓ package.zip 白名单、publish.resources（${requiredChunks.length} 个确定性 0-require IIFE 分包）与零 :has( 硬门禁校验通过（${names.length} 个文件，:has( = 0）`);

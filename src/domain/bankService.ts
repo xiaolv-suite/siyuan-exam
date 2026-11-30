@@ -561,6 +561,65 @@ export class BankDomainService {
     }
   }
 
+  async queryQuestionsTargeted(opts: {
+    bankId?: string;
+    ids?: string[];
+    type?: string;
+    kp?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ total: number; items: (Question & { blockId: string; rootId: string; hpath: string })[] }> {
+    const bankIds = opts.bankId ? [opts.bankId] : this.banks.map((b) => b.id);
+    if (bankIds.length === 0) return { total: 0, items: [] };
+    if (typeof this.deps.bridge.queryQuestionsTargeted === "function") {
+      const scopes = bankIds.map((bid) => this.resolveBankScope(bid));
+      const res = await this.deps.bridge.queryQuestionsTargeted(scopes, {
+        ids: opts.ids,
+        type: opts.type,
+        kp: opts.kp,
+        limit: opts.limit,
+        offset: opts.offset,
+      });
+      for (const q of res.items) {
+        if (q.id && q.blockId) this.questionBlockMap.set(q.id, q.blockId);
+      }
+      return res;
+    }
+    // 兼容仅 stub listQuestions 的测试桩：仅查指定 bankId 或注册库
+    const questionsArr = await Promise.all(
+      bankIds.map(async (bid) => {
+        try {
+          return await this.listQuestions(bid);
+        } catch {
+          return [];
+        }
+      }),
+    );
+    let all = questionsArr.flat();
+    if (opts.ids && opts.ids.length > 0) {
+      const idSet = new Set(opts.ids);
+      all = all.filter((q) => idSet.has(q.id));
+    }
+    if (opts.type) {
+      all = all.filter((q) => q.type === opts.type);
+    }
+    if (opts.kp) {
+      const targetKp = opts.kp.trim();
+      all = all.filter(
+        (q) =>
+          q.kp === targetKp ||
+          q.kp?.startsWith(targetKp + "/") ||
+          (q.secondaryKps && q.secondaryKps.some((sk) => sk === targetKp || sk.startsWith(targetKp + "/"))),
+      );
+    }
+    const offset = Math.max(0, opts.offset || 0);
+    const limit = Math.max(1, Math.min(100, opts.limit || 20));
+    return {
+      total: all.length,
+      items: all.slice(offset, offset + limit),
+    };
+  }
+
   async exportBankSyZip(bankId: string): Promise<{ zipPath: string; filename: string }> {
     const bank = this.getBank(bankId);
     const isSubtreeBank = Boolean(

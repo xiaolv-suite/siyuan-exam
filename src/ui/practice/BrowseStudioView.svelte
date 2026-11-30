@@ -6,7 +6,7 @@
   import QuestionPeekDrawer from "./QuestionPeekDrawer.svelte";
   import PaperPresentationModal from "../shared/PaperPresentationModal.svelte";
   import MarketplacePublishModal from "./MarketplacePublishModal.svelte";
-  import PaperAssembleModal from "./PaperAssembleModal.svelte";
+  import ChunkHostMount from "../shared/ChunkHostMount.svelte";
   import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
   import { sanitizeRichHtml } from "@/libs/sanitize";
 
@@ -1038,13 +1038,22 @@
     {showMessage}
   />
 
-  <PaperAssembleModal
-    open={assembleModalOpen}
-    bankName={bankName || "题库试题"}
-    questions={assembleQuestions}
-    onclose={() => (assembleModalOpen = false)}
-    {showMessage}
-  />
+  {#if assembleModalOpen}
+    <ChunkHostMount
+      chunkName="paper-assemble"
+      title="专业组卷排版工坊"
+      loadingText="正在按需加载 A4 组卷排版与打印工坊…"
+      modalOverlay={true}
+      onback={() => (assembleModalOpen = false)}
+      chunkProps={{
+        open: assembleModalOpen,
+        bankName: bankName || "题库试题",
+        questions: assembleQuestions,
+        onclose: () => (assembleModalOpen = false),
+        showMessage,
+      }}
+    />
+  {/if}
 </div>
 
 <style>
