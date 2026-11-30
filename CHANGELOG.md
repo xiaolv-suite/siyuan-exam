@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.15.11 - 2026-11-30
+
+### 发版说明
+- **v3.1 3.9+ V2 回退兼容、跨插件闭环与合规升级**：支持静默出题草稿池、统一 `ExamBridgeApi.statsRead` (`PublicStats`) 口径、补齐 3.9+ V2 制卡回退属性、`publish.resources` 全量清单与集市图标合规压缩（`icon.png <= 20KB`）；
+- **全生态 `lv-kit` 块助手方案 B 与底座安全升级**：同步最新 `lv-kit` v210（桌面 `26×26px` 悬停单标与净空退隐、移动端零胶囊融回原生 `#keyboardToolbar`/面包屑/块菜单、根治安卓只读误判、`lvKernelPost` 同步锁重试与报错脱敏）；
+- **安卓真机与桌面窄分栏同类 Bug 清零**：修复 `390px` 答题卡/操作条裁切与不透明底栏、软键盘隐藏浮条、苏格拉底填空题型标签、AI 路由兜底与报错脱敏（剥离 `/api/ai/chatGPT` 与 `(fatal)`），将窄屏规则与浮动胶囊避让镜像至 `@container lv-exam`，补齐 `HttpTransport` 与 `app-runtime` 同步锁退避重试，并修正模考 `fill` 填空答题卡涂卡与主观自评收窄为 `short`；保持 `disabledInPublish: true` 与 0 `:has(`。
+
 ## 0.15.10 - 2026-11-29
 
 ### 发版说明
