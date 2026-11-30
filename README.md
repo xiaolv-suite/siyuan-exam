@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v0.15.13** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.11.1** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v0.15.13-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.11.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -24,13 +24,18 @@
 
 ---
 
-## 🚀 本次更新要点（v0.15.13 · 2026-11-30 v4.0.1 正式版）
+## 🚀 本次更新要点（v2026.11.1 · 2026-11-30 生态 v4.1 统一日历版）
 
-- **底座开关思源磁盘持久化（防动态端口重启复位）**：同步最新 `lv-kit`，块助手与生态开关落盘至 `/data/storage/petal/lv-kit-prefs.json`（配 `explicitWriteEpoch` 竞态防线），动态端口重启清空 `localStorage` 后不再复位；
-- **块助手资产库上架「超级块制卡」**：同步 `make-superblock-card` 动作目录（含 `exam` 预设、只读拦截与批量支持），保持 `disabledInPublish: true` 与 0 `:has()`。
+> 全生态 8 款插件自本版起统一启用 `YYYY.M.N` 日历版本号。
+
+- **隐私闸门与超级块/灾备安全加固**：`variantService` 拦截即 0 外发回退，`window.message` 校验同源，`KNOWN_STORAGE_KEYS` 统一单源驱动全库导出/恢复/清库；`questionToMarkdown` 转义 `{{{`/`}}}` 并支持批量降级逐题核对写入；
+- **判分与错题本精度修复**：修复艾宾浩斯到期错题提醒空集误报、判断题方言识别、反思回滚、`lastWrongAt` 导出、多空/单位边界判分与 `Hard(2)` 阈值统计；
+- **全生态 `lv-kit` v4.1 底座同步**：同步 `openExternalUrl` `http/https` 白名单与去全局挂载、AI 路由路径闸门及底座防重入加固，保持 `disabledInPublish: true` 与 0 `:has()`。
 
 <details>
-<summary>展开查看历史版本更新记录（v0.15.12 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v0.15.13 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v0.15.13**：v4.0.1 底座开关思源磁盘持久化（防动态端口重启复位）与块助手资产库上架「超级块制卡」。
 
 - **v0.15.12**：第四版（v4.0）`practice.js` 二级拆包 -588 KB、消除 6× SQL 冗余载荷与全库扫描、同步 `lv-kit` 底座升级。
 

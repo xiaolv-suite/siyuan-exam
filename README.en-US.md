@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v0.15.13-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.11.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,13 +22,18 @@
 
 ---
 
-## 🚀 What's New in v0.15.13 (2026-11-30 v4.0.1 Release)
+## 🚀 What's New in v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)
 
-- **Shared `lv-kit` Disk Persistence for Ecosystem & Block Assistant Toggles**: Persists toggle states to `/data/storage/petal/lv-kit-prefs.json` (with `explicitWriteEpoch` race guard), preventing resets after dynamic-port restarts wipe `localStorage`;
-- **Block Assistant `make-superblock-card` Action**: Added `make-superblock-card` to the Block Assistant action catalog (including `exam` preset, readonly guard & batch support), keeping `disabledInPublish: true` and zero `:has()`.
+> All 8 Xiaolv ecosystem plugins adopt unified `YYYY.M.N` calendar versioning starting from this release.
+
+- **Privacy Gate, Backup SSOT & Superblock Safety**: Zero-egress fallback on `aiSiyuanOnly` / policy blocks, strict `event.source === window` message validation, single-source `KNOWN_STORAGE_KEYS` backup/purge coverage, `{{{`/`}}}` superblock escaping, and per-item fallback writes;
+- **Wrongbook, Reminder & Grading Precision Fixes**: Eliminated false-positive Ebbinghaus reminders, reused `normalizeJudge` for judge dialects, rolled back failed wrongbook reflections, filtered exports by `lastWrongAt`, fixed trailing blank multi-fill segments & unit word boundaries, and handled `Hard(2)` ratings cleanly;
+- **v4.1 Shared `lv-kit` Upgrade**: Synced `openExternalUrl` `http/https` allowlist & global unmount, AI router relative-path gate, and v4.1 kit hardening while keeping `disabledInPublish: true` and zero `:has()`.
 
 <details>
-<summary>View Historical Release Highlights (v0.15.12 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.15.13 and earlier)</summary>
+
+- **v0.15.13 (2026-11-30 v4.0.1 Release)**: Shared `lv-kit` disk persistence for toggles and `make-superblock-card` catalog entry.
 
 - **v0.15.12 (2026-11-30 v4.0 Release)**: Secondary deterministic IIFE chunking (`practice.js` -588 KB), SQL payload & full-scan elimination, and slimmed `lv-kit` upgrade.
 

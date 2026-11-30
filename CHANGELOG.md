@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 2026.11.1 - 2026-11-30
+
+### 发版说明
+> 全生态 8 款插件自本版起统一启用 `YYYY.M.N` 日历版本号（如 `2026.11.1`），严格单调递增兼容思源集市。
+
+- **隐私闸门与消息源安全加固**：`variantService` 被 `aiSiyuanOnly` / 权限策略拦截时立即零外发回退或抛出 `LvAiPolicyBlockedError`；`index.ts` `window.message` 监听严格校验 `event.source === window`；
+- **灾备键单一源与超级块防分裂**：`KNOWN_STORAGE_KEYS` 统一由 `constants.ts` 驱动（覆盖 `revisions` / `riff/pending-ratings` / `external/quiz-draft-pool`）确保导出/恢复/清库零孤儿；`questionToMarkdown` 转义题干/选项/解析中的 `{{{`/`}}}` 并支持批量 ops 长度不匹配降级逐题核对写入；
+- **判分、错题提醒与反馈严谨性修复**：`reviewReminder` 无 0.5–30 天到期错题时返回 `0`（不回退全部错题）；判断题方言复用 `normalizeJudge`；反思写盘失败真正回滚；导出口径按 `lastWrongAt`；多空 `a;;b;;` 尾部空段判错与单位剥离词边界校验；`Hard(2)` 记为 `not_attempted` 并按 `eliminateThreshold` 动态提示；
+- **全生态 `lv-kit` v4.1 底座同步**：同步最新 `lv-kit`（`openExternalUrl` 限制 `http/https` 与移除全局挂载、AI 路由路径闸门与底座防重入加固），重新生成构建与 `package.zip.sha256` sidecar 校验锁，保持 `disabledInPublish: true` 与 0 `:has(`。
+
 ## 0.15.13 - 2026-11-30
 
 ### 发版说明
