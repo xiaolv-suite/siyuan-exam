@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v0.15.11** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v0.15.12** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v0.15.11-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v0.15.12-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -24,14 +24,16 @@
 
 ---
 
-## 🚀 本次更新要点（v0.15.11 · 2026-11-30 v3.1 正式版）
+## 🚀 本次更新要点（v0.15.12 · 2026-11-30 v4.0 正式版）
 
-- **3.9+ V2 兼容、跨插件闭环与集市合规**：支持静默出题草稿池、统一 `PublicStats` 统计口径、补齐 3.9+ V2 制卡回退属性、`publish.resources` 清单及 `icon.png <= 20KB` 集市图标合规；
-- **底座块助手方案 B（双端分治原生锚定）**：同步最新 `lv-kit` v210（桌面 `26×26px` 悬停单标+净空退隐、移动端零胶囊融回原生工具栏/面包屑/块菜单、根治安卓只读误判与 `lvKernelPost` 同步锁重试/报错脱敏）；
-- **安卓真机与桌面窄分栏 Bug 清零**：修复 `390px` 底部操作条裁切与不透明底栏、软键盘避让、`@container lv-exam` 窄栏镜像、AI 报错脱敏、传输层同步锁重试及模考 `fill` 填空自评修正，严格保持零 `:has()`。
+- **二级确定性 IIFE 拆包（`practice.js` 净瘦身 588 KB）**：外置导入/AI/集市/资料工坊与 A4 印卷/切图为 `0 require` 确定性二级分包（缺失显式报错+重试），保持今日练习与错题本极速直达；
+- **消除 6× SQL 冗余载荷与全库扫描**：`listQuestions` 升级两段式 SQL 分页、`queryQuestionsTargeted` 推动筛选条件直达 SQL；
+- **v4.0 底座大瘦身与安全走廊**：同步最新 `lv-kit`（`172.73 KiB` 主入口、`14.65 KB` `ui/lv-ui.ts`、Task Horizon 3 项兼容、块助手右槽 `8px` 悬停安全走廊），保持 `disabledInPublish: true` 与 0 `:has()`。
 
 <details>
-<summary>展开查看历史版本更新记录（v0.15.10 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v0.15.11 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v0.15.11**：v3.1 3.9+ V2 回退兼容、跨插件闭环、图标合规、底座块助手方案 B 与安卓真机/桌面窄分栏 Bug 全量清零。
 
 - **v0.15.10**：出题质检拦截门禁、多模态导入模板 v2、艾宾浩斯错题本闭环与 `lv-kit` v210 三轮 UI/块助手清零。
 

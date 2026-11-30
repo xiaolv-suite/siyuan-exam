@@ -2,6 +2,8 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { lvNotify } from "../src/libs/lv-notice-kit";
 import {
   showExamNotice,
@@ -272,21 +274,35 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
       const { lvAi } = await import("../src/libs/lv-notice-kit");
       const { LvGatewayAiChannel } = await import("../src/ai/client");
       const origFetch = globalThis.fetch;
-      globalThis.fetch = async (url: RequestInfo | URL) => {
+      let setSecretsCalls = 0;
+      const mockFetch = async (url: RequestInfo | URL) => {
         if (String(url).includes("/api/setting/setSecrets")) {
+          setSecretsCalls += 1;
           return new Response(JSON.stringify({ code: 0, data: {} }), { status: 200 });
         }
         return new Response(JSON.stringify({ code: 0, data: {} }), { status: 200 });
       };
+      vi.stubGlobal("fetch", mockFetch);
+      globalThis.fetch = mockFetch as typeof fetch;
       try {
+        // jsdom 测试环境重置 ai-hub 实例缓存，确保初始化绑定当前测试 stub 的 fetch
+        (window as any).__LV_KIT_CHUNK_INSTANCES__?.delete?.("lv-kit-ai-hub");
+        delete (window as any).__LV_KIT_CHUNK_PROMISES__?.["lv-kit-ai-hub"];
+        if (!(window as any).__LV_KIT_CHUNKS__?.["lv-kit-ai-hub"]) {
+          const aiHubChunkCode = readFileSync(resolve(__dirname, "../public/lv-kit-ai-hub.js"), "utf8");
+          new Function(aiHubChunkCode)();
+        }
+
         lvAi.setConfig({
           endpoint: "https://api.deepseek.com/v1",
           apiKey: "sk-shared-test-key",
           model: "deepseek-chat",
         });
+        await lvAi.waitForLegacyMigration();
         await new Promise((r) => setTimeout(r, 20));
 
         const config = lvAi.getConfig();
+        expect(setSecretsCalls).toBe(1);
         expect(config?.apiKey).toBeUndefined();
         expect(config?.hasSecret).toBe(true);
         expect(config?.secretSlot).toBe("lv_ai_secret_tier2_apikey");

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.15.12 - 2026-11-30
+
+### 发版说明
+- **第四版（v4.0）`practice.js` 二级拆包 -588 KB 与消除 6× SQL 冗余载荷**：将 `ImportStudioView` / `AiStudioView` / `MarketplaceStudioView` / `MaterialsView` / `printPro` / `PaperAssembleModal` / `PdfCropModal` 拆出为 `0 require` 确定性二级 IIFE 分包（`practice.js` 由 `1.78 MB` 净减 **-587.8 KB** 至 `1.19 MB`，`index.js` / `mock.js` / `report.js` 同步瘦身），缺失分包显式报错与重试；`listQuestions` 改两段式 SQL 消除 6× 正文冗余，`queryQuestionsTargeted` 定向下推 SQL 彻底消灭全库扫描；
+- **v4.0 全生态底座同步与 sidecar 校准**：同步最新 `lv-kit`（`lv-notice-kit` 瘦身至 `172.73 KiB`、`ui/lv-ui.ts` 瘦身至 `14.65 KB`、Task Horizon 3 项兼容修复、块助手右槽 `8px` 悬停安全走廊与 BA 延迟卸载竞态防护）；重新生成全套构建与 `package.zip.sha256` sidecar 校验锁，保持 `disabledInPublish: true` 与 0 `:has(`。
+
 ## 0.15.11 - 2026-11-30
 
 ### 发版说明

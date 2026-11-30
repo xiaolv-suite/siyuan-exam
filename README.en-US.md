@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v0.15.11-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v0.15.12-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,14 +22,16 @@
 
 ---
 
-## 🚀 What's New in v0.15.11 (2026-11-30 v3.1 Release)
+## 🚀 What's New in v0.15.12 (2026-11-30 v4.0 Release)
 
-- **3.9+ V2 Interop, Cross-Plugin Closure & Marketplace Compliance**: Added silent quiz draft pool, unified `PublicStats`, 3.9+ V2 card fallback attrs, complete `publish.resources`, and `icon.png <= 20KB`;
-- **Shared `lv-kit` Plan B Block Assistant**: Synced `lv-kit` v210 (desktop `26×26px` hover icon with clearance auto-hide, zero mobile capsule falling back to native `#keyboardToolbar`/breadcrumb/block menu, Android readonly root-fix, `lvKernelPost` sync-lock retries, and error sanitization);
-- **Android & Desktop-Mirror Fixes**: Fixed `390px` action-bar clipping & opaque bars, keyboard-open clearance, `@container lv-exam` narrow mirrors, AI error sanitization, `HttpTransport` sync-lock retries, and mock-exam `fill` vs `short` subjective grading with zero `:has()`.
+- **Secondary Deterministic IIFE Chunking (`practice.js` -588 KB)**: Extracted Import/AI/Marketplace/Materials studios, A4 printPro, and PDF/Paper modals into `0-require` deterministic IIFE chunks with explicit error & retry UI;
+- **SQL Payload & Full-Scan Elimination**: Upgraded `listQuestions` to two-phase SQL (eliminating 6× content redundancy) and added SQL-pushdown `queryQuestionsTargeted`;
+- **v4.0 Shared `lv-kit` Upgrade**: Synced slimmed `lv-kit` (`172.73 KiB` entry, `14.65 KB` `ui/lv-ui.ts`, Task Horizon 3-item compatibility, Block Assistant 8px right-slot hover corridor) with `disabledInPublish: true` and zero `:has()`.
 
 <details>
-<summary>View Historical Release Highlights (v0.15.10 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.15.11 and earlier)</summary>
+
+- **v0.15.11 (2026-11-30 v3.1 Release)**: 3.9+ V2 interop, cross-plugin closure, `<=20KB` icon compliance, `lv-kit` Plan B Block Assistant, and Android/desktop-mirror fixes.
 
 - **v0.15.10 (2026-11-29 V3 Release)**: Automated question quality gate, multimodal import template v2, Ebbinghaus wrongbook loop, and `lv-kit` v210 R3 UI/Block-Assistant polish.
 
