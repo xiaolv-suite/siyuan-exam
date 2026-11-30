@@ -36,8 +36,8 @@ export function evaluateReviewWrongs(app: ExamApp, now: number = Date.now()): Re
 
   return {
     totalActiveWrongs: allWrongs.length,
-    criticalDueCount: dueItems.length > 0 ? dueItems.length : allWrongs.length,
-    items: dueItems.length > 0 ? dueItems : allWrongs,
+    criticalDueCount: dueItems.length,
+    items: dueItems,
   };
 }
 

@@ -139,29 +139,43 @@ export interface NumericVerdict {
  *  规则：1) 两者解析失败 → wrong/unparseable（不做字符串巧合相等的伪装）；
  *  2) 单位换算：given 按后缀单位匹配 altUnits 换算到主单位（无后缀视为主单位）；
  *  3) 命中顺序 exact → absTol → relTolerance（取更宽者已由并用语义保证）。 */
+function stripTrailingUnit(
+  text: string,
+  units: readonly string[],
+): { text: string; matchedUnit: string | null } {
+  const trimmed = text.trim();
+  const lower = trimmed.toLowerCase();
+  for (const unit of units) {
+    if (!unit || trimmed.length <= unit.length) continue;
+    if (!lower.endsWith(unit.toLowerCase())) continue;
+    const prevChar = trimmed[trimmed.length - unit.length - 1];
+    if (/[\p{L}]/u.test(unit[0]) && /[\p{L}/]/u.test(prevChar)) continue;
+    return {
+      text: trimmed.slice(0, trimmed.length - unit.length).trim(),
+      matchedUnit: unit,
+    };
+  }
+  return { text: trimmed, matchedUnit: null };
+}
+
 export function gradeNumeric(
   spec: NumericAnswerSpec,
   expectedRaw: string,
   givenRaw: string,
 ): NumericVerdict {
   // 期望答案允许带主单位后缀（如导入识别 "340 m/s" → spec.unit="m/s"）：剥去后按纯数值比对
-  let expectedText = String(expectedRaw ?? "").trim();
-  if (spec.unit && expectedText.toLowerCase().endsWith(spec.unit.toLowerCase())) {
-    expectedText = expectedText.slice(0, expectedText.length - spec.unit.length).trim();
-  }
+  const expectedText = spec.unit
+    ? stripTrailingUnit(String(expectedRaw ?? ""), [spec.unit]).text
+    : String(expectedRaw ?? "").trim();
   const expected = parseNumeric(expectedText);
-  // given 可能带单位后缀（如 "1.5 km"）：剥末尾单位词再解析数值
-  let givenText = String(givenRaw ?? "").trim();
-  let givenUnit = spec.unit ?? "";
+  // given 可能带单位后缀（如 "1.5 km"）：剥末尾单位词再解析数值（带词边界校验）
   const units = [
     ...(spec.altUnits ?? []).map((unit) => unit.unit),
     ...(spec.unit ? [spec.unit] : []),
   ].sort((a, b) => b.length - a.length);
-  const matchedUnit = units.find((unit) => givenText.toLowerCase().endsWith(unit.toLowerCase()));
-  if (matchedUnit) {
-    givenUnit = matchedUnit;
-    givenText = givenText.slice(0, givenText.length - matchedUnit.length).trim();
-  }
+  const strippedGiven = stripTrailingUnit(String(givenRaw ?? ""), units);
+  const givenText = strippedGiven.text;
+  const givenUnit = strippedGiven.matchedUnit ?? (spec.unit ?? "");
   const given = parseNumeric(givenText);
   if (given == null || expected == null) {
     return { correct: false, reason: "unparseable", value: given };
@@ -276,7 +290,7 @@ export function gradeMultiBlank(spec: MultiBlankSpec, given: string): MultiBlank
       blanks,
       correctCount,
       filledCount,
-      allCorrect: spec.blanks.length > 0 && correctCount === spec.blanks.length && blanks.every((b) => b.correct || b.empty),
+      allCorrect: spec.blanks.length > 0 && correctCount === spec.blanks.length && parts.length === spec.blanks.length && blanks.every((b) => b.correct),
     };
   }
 
@@ -292,7 +306,7 @@ export function gradeMultiBlank(spec: MultiBlankSpec, given: string): MultiBlank
     blanks,
     correctCount,
     filledCount: blanks.filter((b) => !b.empty).length,
-    allCorrect: blanks.length > 0 && correctCount === blanks.length,
+    allCorrect: blanks.length > 0 && correctCount === blanks.length && parts.length === spec.blanks.length,
   };
 }
 

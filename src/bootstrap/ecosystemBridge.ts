@@ -293,11 +293,12 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       if (!wrongBefore || wrongBefore.status !== "active") return;
 
       const isGoodOrEasy = detail.rating >= 3;
+      const verdict = isGoodOrEasy ? "correct" : detail.rating === 2 ? "not_attempted" : "wrong";
       plugin.examApp.recordAttempt({
         qid,
         kind: "card",
         mode: "flashcard",
-        verdict: isGoodOrEasy ? "correct" : "wrong",
+        verdict,
         myAnswer: null,
         selfRating: detail.rating,
         sessionId: `lv-cards-${detail.deckID || "sync"}`,
@@ -315,8 +316,13 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
             "info",
           );
         } else {
+          const eliminateThreshold = Math.max(
+            1,
+            Number((plugin as unknown as { settingUtils?: { get?: (k: string) => unknown } }).settingUtils?.get?.("eliminateStreak") ?? 2) || 2,
+          );
+          const remaining = Math.max(1, eliminateThreshold - (wrongAfter?.streakCorrect ?? 0));
           showMessage(
-            `[小驴考试] 错题已在小驴闪卡复练推进 1 阶（当前连对 ${wrongAfter.streakCorrect} 次，再答对 1 次即可出库）！`,
+            `[小驴考试] 错题已在小驴闪卡复练推进 1 阶（当前连对 ${wrongAfter.streakCorrect} 次，再答对 ${remaining} 次即可出库）！`,
             3800,
             "info",
           );

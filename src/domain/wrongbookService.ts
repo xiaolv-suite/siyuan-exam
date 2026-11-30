@@ -205,24 +205,26 @@ export class WrongbookService {
     const trimmed = text.trim();
     await this.deps.storage.queueStorageWrite(key, async (token) => {
       const v = await this.deps.storage.load<Record<string, { text: string; at: number }>>(key);
-      const previous = this.wrongReflections;
+      const previousReflections = { ...this.wrongReflections };
+      const previousDiagnosisDoc = this.diagnosisDoc;
       const map = { ...(v ?? {}) };
       const at = this.deps.now?.() ?? Date.now();
+      let nextDiagnosisDoc = this.diagnosisDoc;
       if (!trimmed) {
         delete map[qid];
-        delete this.wrongReflections[qid];
-        this.diagnosisDoc = removeDiagnosisFromDoc(this.diagnosisDoc, qid);
+        nextDiagnosisDoc = removeDiagnosisFromDoc(nextDiagnosisDoc, qid);
       } else {
         map[qid] = { text: trimmed, at };
-        this.wrongReflections[qid] = { text: trimmed, at };
         const entry = createDiagnosisEntry(qid, { thought: trimmed }, at);
-        this.diagnosisDoc = appendDiagnosisToDoc(this.diagnosisDoc, entry);
+        nextDiagnosisDoc = appendDiagnosisToDoc(nextDiagnosisDoc, entry);
       }
       try {
         await this.deps.storage.save(key, map, token);
         this.wrongReflections = map;
+        this.diagnosisDoc = nextDiagnosisDoc;
       } catch (e) {
-        this.wrongReflections = previous;
+        this.wrongReflections = previousReflections;
+        this.diagnosisDoc = previousDiagnosisDoc;
         throw e;
       }
     });

@@ -36,3 +36,39 @@ export const MISDIAGNOSIS_KEY = "ai/misdiagnosis";
 export const SYLLABUS_KEY = "syllabus/tree";
 export const KP_RELATIONS_KEY = "kp/relations";
 export const PENDING_RATING_KEY = "riff/pending-ratings";
+export const EXTERNAL_QUIZ_DRAFT_POOL_KEY = "external/quiz-draft-pool";
+export const SESSION_CHECKIN_LEDGER_KEY = "checkin/bridge/sessions-v1";
+
+/** 灾备 / 存储占用 / 全量清库共用的单一权威存储键清单 */
+export const KNOWN_STORAGE_KEYS: readonly string[] = Object.freeze([
+  BANK_REGISTRY_KEY,
+  "attempts/log",
+  WRONG_OVERLAY_KEY,
+  WRONG_REASON_KEY,
+  WRONG_REFLECTION_KEY,
+  WRONG_DIAGNOSIS_KEY,
+  REVISIONS_KEY,
+  ACTIONS_KEY,
+  "mock/blueprint",
+  "mock/results",
+  MOCK_RUN_KEY,
+  SESSION_KEY,
+  "ai/usage",
+  "ai/review-queue",
+  "ai/task-log",
+  "ai/explain-history",
+  MISDIAGNOSIS_KEY,
+  "estimate/history",
+  "import/mappings",
+  "import/checkpoint",
+  "browse/smartViews",
+  "batchedit/last",
+  MATERIALS_KEY,
+  MATERIAL_NOTES_KEY,
+  MATERIAL_QREFS_KEY,
+  SYLLABUS_KEY,
+  KP_RELATIONS_KEY,
+  PENDING_RATING_KEY,
+  EXTERNAL_QUIZ_DRAFT_POOL_KEY,
+  SESSION_CHECKIN_LEDGER_KEY,
+] as const);

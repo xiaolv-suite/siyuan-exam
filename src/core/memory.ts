@@ -10,7 +10,7 @@
 // 纯逻辑（映射/挑选）与 IO（riff 调用）分离，测试覆盖纯逻辑
 // ============================================================
 import type { Question, AttemptEvent } from "./types";
-import { OPTION_LETTERS } from "./answer";
+import { OPTION_LETTERS, normalizeJudge } from "./answer";
 
 export const DECK_PREFIX = "小驴考试/";
 
@@ -230,7 +230,7 @@ export function questionToFlashCardMarkdown(q: Question): string {
     }
     case "judge": {
       front = `- **【判断题】** ${stem}\n  *(A) 正确  |  (B) 错误*`;
-      const isTrue = rawAns.includes("对") || rawAns.includes("正确") || rawAns.toUpperCase() === "A";
+      const isTrue = normalizeJudge(rawAns) === "对";
       back = `  - **✔ 正确判断**：**${isTrue ? "正确 ✔" : "错误 ✕"}**`;
       break;
     }

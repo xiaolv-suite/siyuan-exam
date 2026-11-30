@@ -69,6 +69,14 @@ export async function generateVariantQuestion(
         });
       } catch (policyErr) {
         if (!allowOfflineFallback) throw policyErr;
+        const fallbackQ = generateOfflineVariantFallback(seed, kind);
+        return {
+          question: fallbackQ,
+          kind,
+          provider: "offline_policy_fallback",
+          isOfflineFallback: true,
+          latencyMs: Date.now() - start,
+        };
       }
     }
     const chatResult = await router.chat({

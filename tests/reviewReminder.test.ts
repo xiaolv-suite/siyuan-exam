@@ -70,7 +70,7 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     expect(stats.items.map((i) => i.qid)).toEqual(["q-1d", "q-3d"]);
   });
 
-  it("evaluateReviewWrongs 当无严格临界错题但有活跃错题时兜底使用活跃错题", () => {
+  it("evaluateReviewWrongs 当无严格临界错题时返回 criticalDueCount=0 与 items=[] 静默，不回退全部在册错题", () => {
     const now = 1700000000000;
     const items: WrongItem[] = [
       { qid: "q-fresh", status: "active", wrongCount: 1, firstWrongAt: now - 1000, lastWrongAt: now - 1000 },
@@ -80,8 +80,8 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     const stats = evaluateReviewWrongs(app, now);
 
     expect(stats.totalActiveWrongs).toBe(1);
-    expect(stats.criticalDueCount).toBe(1);
-    expect(stats.items.length).toBe(1);
+    expect(stats.criticalDueCount).toBe(0);
+    expect(stats.items).toEqual([]);
   });
 
   it("startReviewReminderScheduler 支持静默探测并在免打扰时跳过", () => {

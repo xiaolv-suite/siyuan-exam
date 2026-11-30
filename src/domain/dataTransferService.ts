@@ -15,7 +15,9 @@ import {
   MISDIAGNOSIS_KEY,
   SYLLABUS_KEY,
   KP_RELATIONS_KEY,
+  KNOWN_STORAGE_KEYS,
 } from "../constants";
+import { appendRevision, type RevisionStore } from "../core/revision";
 import { serializeRegistry, parseRegistry, EMPTY_REGISTRY } from "../core/materials";
 import { serializeNoteStore, parseNoteStore, EMPTY_NOTE_STORE } from "../core/materialNotes";
 import { serializeLinkStore, parseLinkStore, EMPTY_LINK_STORE } from "../core/materialLinks";
@@ -38,35 +40,7 @@ import {
   writeInsideXiaolvDiaryZone,
 } from "./diaryZoneWriter";
 
-export const KNOWN_STORAGE_KEYS = [
-  "banks",
-  "attempts/log",
-  "wrongbook/overlays",
-  "wrongbook/reasons",
-  "wrongbook/reflections",
-  "wrongbook/diagnosis",
-  "actions/items",
-  "mock/blueprint",
-  "mock/results",
-  "mock/run",
-  "session/active",
-  "ai/usage",
-  "ai/review-queue",
-  "ai/task-log",
-  "ai/explain-history",
-  "ai/misdiagnosis",
-  "estimate/history",
-  "import/mappings",
-  "import/checkpoint",
-  "browse/smartViews",
-  "batchedit/last",
-  "materials/registry",
-  "materials/notes",
-  "materials/qrefs",
-  "syllabus/tree",
-  "kp/relations",
-  SESSION_CHECKIN_KEY,
-];
+export { KNOWN_STORAGE_KEYS };
 
 export class DataTransferDomainService {
   private dailyReportBlockIds = new Map<string, string>();
@@ -135,6 +109,7 @@ export class DataTransferDomainService {
       smartViews,
       importMappings,
       estimateHistory,
+      revisions,
     ] = await Promise.all([
       this.app.loadAux("wrongbook/overlays"),
       this.app.loadAux(WRONG_REASON_KEY),
@@ -149,6 +124,7 @@ export class DataTransferDomainService {
       this.app.loadAux("browse/smartViews"),
       this.app.loadAux("import/mappings"),
       this.app.loadAux("estimate/history"),
+      this.app.loadAux(REVISIONS_KEY),
     ]);
 
     return {
@@ -172,6 +148,7 @@ export class DataTransferDomainService {
       smartViews: Array.isArray(smartViews) ? smartViews : [],
       importMappings: Array.isArray(importMappings) ? importMappings : [],
       estimateHistory: Array.isArray(estimateHistory) ? estimateHistory : [],
+      revisions: revisions && typeof revisions === "object" && !Array.isArray(revisions) ? revisions : {},
       sessionCheckin,
     };
   }
@@ -380,6 +357,24 @@ export class DataTransferDomainService {
           }
         }
         await this.app.saveAux("estimate/history", merged.slice(-200));
+      }
+
+      if (data.revisions !== undefined) {
+        if (!data.revisions || typeof data.revisions !== "object" || Array.isArray(data.revisions)) {
+          throw new Error("Invalid revisions payload");
+        }
+        const existing = ((await this.app.loadAux<RevisionStore>(REVISIONS_KEY)) ?? {}) as RevisionStore;
+        let merged: RevisionStore = { ...existing };
+        for (const [qid, list] of Object.entries(data.revisions as Record<string, unknown>)) {
+          if (!qid || !Array.isArray(list)) continue;
+          for (const item of list) {
+            if (item && typeof item === "object" && typeof (item as { ts?: unknown }).ts === "number") {
+              merged = appendRevision(merged, qid, item as RevisionStore[string][number]);
+            }
+          }
+        }
+        await this.app.saveAux(REVISIONS_KEY, merged);
+        this.app.questionService?.clearRevisionCache?.();
       }
 
       this.app.invalidate();

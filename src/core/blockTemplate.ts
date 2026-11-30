@@ -13,13 +13,20 @@ import { newQuestionId, newBatchId } from "./ids";
 
 export const QUESTION_TYPES: QuestionType[] = ["single", "multiple", "judge", "fill", "short", "material"];
 
+/** 转义题目正文（题干/选项/解析）中的思源超级块围栏标记（{{{ / }}}），防止批量写入时超级块意外分裂 */
+export function sanitizeSuperblockText(text: string): string {
+  return String(text ?? "")
+    .replace(/\{\{\{/g, "{\u200B{{")
+    .replace(/\}\}\}/g, "}\u200B}}");
+}
+
 /** Question → 超级块 markdown（写入 createDocWithMd / appendBlock） */
 export function questionToMarkdown(q: Question): string {
-  let md = `{{{row\n${q.stem}\n`;
+  let md = `{{{row\n${sanitizeSuperblockText(q.stem)}\n`;
   if (q.options.length) {
-    md += q.options.map((o, i) => `- ${OPTION_LETTERS[i]}. ${o}`).join("\n") + "\n";
+    md += q.options.map((o, i) => `- ${OPTION_LETTERS[i]}. ${sanitizeSuperblockText(o)}`).join("\n") + "\n";
   }
-  if (q.analysis) md += `{{{row\n> ${q.analysis.replace(/\n/g, "\n> ")}\n}}}\n`;
+  if (q.analysis) md += `{{{row\n> ${sanitizeSuperblockText(q.analysis).replace(/\n/g, "\n> ")}\n}}}\n`;
   // IAL 必须闭合（{: ...}）：缺右花括号时 kramdown 不解析为块属性而是落成纯文本段落，
   // 真机 3.8.6 实测所有写入题目因此在 attributes 表不可见、练习台永远空库
   md += `}}}\n{: ${ialOf(q)}}`;

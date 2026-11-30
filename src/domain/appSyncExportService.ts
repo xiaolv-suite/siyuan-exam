@@ -684,11 +684,7 @@ export class AppSyncExportService {
     }
     if (opts.sinceDays != null && opts.sinceDays > 0) {
       const cutoff = Date.now() - opts.sinceDays * 86400000;
-      items = items.filter((w) => {
-        const firstWrong = this.app.attempts.all().find((e) => e.qid === w.qid && e.verdict === "wrong");
-        if (firstWrong && firstWrong.ts < cutoff) return false;
-        return true;
-      });
+      items = items.filter((w) => (w.lastWrongAt ?? 0) >= cutoff);
     }
     const pairs = await Promise.all(
       items.map(async (w) => {

@@ -742,9 +742,38 @@ export class KernelApiClient implements IHostBridge {
     return this.t.post(endpoint, payload);
   }
 
-  /** 批量写入题目块：返回 (qid, blockId) 对（insertBlock 响应逐操作回传） */
+  /** 批量写入题目块：返回 (qid, blockId) 对（校验块数一致，不一致时降级逐题写入并核对映射） */
   async appendQuestions(parentId: string, questions: Question[]): Promise<{ qid: string; blockId: string }[]> {
     const out: { qid: string; blockId: string }[] = [];
+    const resolveSingleBlockId = async (qid: string, ops: { id?: string }[]): Promise<string> => {
+      if (ops.length === 0) return "";
+      if (ops.length === 1) {
+        const bid = String(ops[0]?.id ?? "");
+        if (!bid) return "";
+        try {
+          const attrs = await this.getBlockAttrs(bid);
+          const actualQid = attrs?.["custom-exam-id"];
+          if (actualQid && actualQid !== qid) return "";
+        } catch {
+          /* 最小 mock 未桩定 getBlockAttrs 时降级信任单操作返回 */
+        }
+        return bid;
+      }
+      let fallbackFirst = "";
+      for (const op of ops) {
+        const bid = String(op?.id ?? "");
+        if (!bid) continue;
+        if (!fallbackFirst) fallbackFirst = bid;
+        try {
+          const attrs = await this.getBlockAttrs(bid);
+          if (attrs?.["custom-exam-id"] === qid) return bid;
+        } catch {
+          /* ignore */
+        }
+      }
+      return fallbackFirst;
+    };
+
     // 分批 20 题，避免单请求过大（TODO 12 组：分批事务化）
     for (let i = 0; i < questions.length; i += 20) {
       const slice = questions.slice(i, i + 20);
@@ -756,9 +785,36 @@ export class KernelApiClient implements IHostBridge {
       });
       const opsArr = Array.isArray(r.data) ? (r.data as { doOperations?: { id?: string }[] }[]) : [];
       const ops = opsArr[0]?.doOperations ?? [];
-      ops.forEach((op, j) => {
-        if (slice[j]) out.push({ qid: slice[j].id, blockId: String(op.id ?? "") });
-      });
+      if (ops.length === slice.length) {
+        ops.forEach((op, j) => {
+          if (slice[j]) out.push({ qid: slice[j].id, blockId: String(op.id ?? "") });
+        });
+      } else if (slice.length === 1 && ops.length > 0) {
+        const blockId = await resolveSingleBlockId(slice[0].id, ops);
+        out.push({ qid: slice[0].id, blockId });
+      } else {
+        for (const op of ops) {
+          const bid = String(op?.id ?? "");
+          if (bid) {
+            try {
+              await this.removeBlock(bid);
+            } catch {
+              /* ignore */
+            }
+          }
+        }
+        for (const q of slice) {
+          const singleRes = await this.writePost("/api/block/insertBlock", {
+            dataType: "markdown",
+            data: questionToMarkdown(q),
+            parentID: parentId,
+          });
+          const singleArr = Array.isArray(singleRes.data) ? (singleRes.data as { doOperations?: { id?: string }[] }[]) : [];
+          const singleOps = singleArr[0]?.doOperations ?? [];
+          const blockId = await resolveSingleBlockId(q.id, singleOps);
+          out.push({ qid: q.id, blockId });
+        }
+      }
     }
     return out;
   }

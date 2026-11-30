@@ -181,6 +181,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     const onContent = (d: any) => handleContentMenu(this, d?.detail);
     const onBlockRef = (d: any) => handleBlockRefMenu(this, d?.detail);
     const onWidget = (e: MessageEvent) => {
+      if (e.source !== window) return;
       const d = e.data;
       if (!d || typeof d !== "object") return;
       if (d.type === "lv-exam:open-tab") {
