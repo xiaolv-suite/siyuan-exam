@@ -381,7 +381,10 @@ export class MockSession {
   navigateTo(index: number, now: number): boolean {
     const last = Math.max(0, this.state.qids.length - 1);
     if (this.bp.lockout) {
-      const flags = this.state.qids.map((id) => this.answers.has(id));
+      const flags = this.state.qids.map((id) => {
+        const a = this.answers.get(id);
+        return Boolean(a && a.verdict !== "not_attempted");
+      });
       this.cursor = guardLockout(index, flags, this.cursor, this.lockoutFloor);
     } else {
       this.cursor = Math.max(0, Math.min(last, index));
@@ -431,6 +434,10 @@ export class MockSession {
     const q = this.byId.get(qid);
     if (!q) return;
     let g = grade(q, answer);
+    if (g.verdict === "not_attempted") {
+      this.answers.delete(qid);
+      return;
+    }
     let factor = g.verdict === "correct" ? 1 : 0;
     if (this.indefinite.has(qid)) {
       const gi = gradeIndefinite(q, answer);
@@ -624,7 +631,7 @@ export class MockSession {
     let attempted = 0,
       correct = 0;
     for (const a of this.answers.values()) {
-      if (a.answeredAt >= cutoff) {
+      if (a.verdict !== "not_attempted" && a.answeredAt >= cutoff) {
         attempted++;
         if (a.verdict === "correct") correct++;
       }
@@ -690,7 +697,9 @@ export class MockSession {
       { sectionOf: new Map(Object.entries(snap.sectionOf)), scoreOf: new Map(Object.entries(snap.scoreOf)) },
       snap.startedAt,
     );
-    for (const a of snap.answers) session.answers.set(a.qid, a);
+    for (const a of snap.answers) {
+      if (a.verdict !== "not_attempted") session.answers.set(a.qid, a);
+    }
     for (const f of snap.flags) session.flags.add(f);
     session.cursor = Math.max(0, Math.min(found.length - 1, snap.cursor));
     session.lockoutFloor = Math.max(0, Math.min(Math.max(0, found.length - 1), snap.lockoutFloor ?? 0));

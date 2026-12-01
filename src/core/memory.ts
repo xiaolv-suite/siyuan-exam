@@ -13,8 +13,24 @@ import type { Question, AttemptEvent } from "./types";
 import { OPTION_LETTERS, normalizeJudge } from "./answer";
 
 export const DECK_PREFIX = "小驴考试/";
+export const WRONG_REHEAT_DECK_NAME = "小驴考试错题回炉";
 
-export const deckNameForBank = (bankName: string) => DECK_PREFIX + bankName;
+export const deckNameForBank = (bankName: string) => {
+  const trimmed = String(bankName ?? "").trim();
+  if (trimmed === WRONG_REHEAT_DECK_NAME || trimmed.startsWith(DECK_PREFIX)) return trimmed;
+  return DECK_PREFIX + trimmed;
+};
+
+export function isExamDeckName(deckName: string): boolean {
+  const trimmed = String(deckName ?? "").trim();
+  return (
+    trimmed === "小驴考试" ||
+    trimmed.startsWith(DECK_PREFIX) ||
+    trimmed === WRONG_REHEAT_DECK_NAME ||
+    trimmed.startsWith(`${WRONG_REHEAT_DECK_NAME}/`) ||
+    trimmed.startsWith("siyuan-exam/")
+  );
+}
 
 /** riff 四档评级（与 github.com/siyuan-note/riff 的 Rating 常量一一对应）
  *  Again=1 完全不会 / Hard=2 有点难 / Good=3 一般 / Easy=4 很容易 */

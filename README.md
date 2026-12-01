@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.0** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.1** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.0-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -24,13 +24,15 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.0 · 2026-12-01 安全止血与底座一致性版）
+## 🚀 本次更新要点（v2026.12.1 · 2026-12-02 Wave 1A 生态安全与底座升级版）
 
-- **P1 写盘保护与全链路安全止血**：加固模板/导出/日记写区/内核客户端与题库/错题/导入导出服务安全边界，补齐 `p1-safety-audit-regressions.test.ts`；
-- **全生态 `lv-kit` 底座同步**：同步 `lv-kit-compass.js`（`listOpenNotebooksStrict` 严格 Fail-Closed 闭库拦截）、`lv-kit-reconcile.js`、`lv-notice-kit.ts` 与 `lv-ai-router.ts`，保持 `disabledInPublish: true` 与 0 `:has()`。
+- **不可伪造生态桥凭据与全生态 P0/P1 收口**：经 `ecosystemBridge.ts` 接入 `lv-kit` `WeakMap` `callerProof` 与宿主注册表双重鉴权，对齐全生态 8 P0 + 75 P1 安全止血与思源 v3.8.12 兼容；
+- **全生态 `lv-kit` 底座升级**：同步可重入跨窗互斥锁与局域网 HTTP 降级策略、目录唯一源与 `12-01` 空日记安全清理向导，保持 `disabledInPublish: true` 与 0 `:has()`。
 
 <details>
-<summary>展开查看历史版本更新记录（v2026.11.1 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v2026.12.0 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v2026.12.0**：生态 2026.12.0 安全止血与底座一致性升级 · P1 写盘保护、全链路安全边界加固与 `listOpenNotebooksStrict` 严格闭库拦截。
 
 - **v2026.11.1**：生态 v4.1 统一日历版本里程碑 · 隐私闸门、灾备键单一源、超级块防分裂与判分/错题本精度修复。
 

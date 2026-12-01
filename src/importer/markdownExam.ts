@@ -75,9 +75,12 @@ export function splitMarkdownExamBlocks(text: string): Array<{ blockText: string
       continue;
     }
 
+    const isQStart = QUESTION_START_REGEX.test(trimmed);
+
     // 检查是否为 Markdown 标题行或独立粗体知识点小节行（如 "##### 第 2 课时"、"**知识点 1 算术平均数**"）
-    const headingMatch = line.match(/^\s*#+\s*(.*)$/);
-    const isBoldSec = !headingMatch && isBoldSectionHeadingLine(trimmed);
+    // 必须先排除题目开头行（如 "### 1. 题干"），避免题干被当成章节标题吞掉
+    const headingMatch = !isQStart ? line.match(/^\s*#+\s*(.*)$/) : null;
+    const isBoldSec = !isQStart && !headingMatch && isBoldSectionHeadingLine(trimmed);
     if (headingMatch || isBoldSec) {
       if (currentLines.length > 0 && isValidBlock(currentLines)) {
         blocks.push({
@@ -95,8 +98,6 @@ export function splitMarkdownExamBlocks(text: string): Array<{ blockText: string
       }
       continue;
     }
-
-    const isQStart = QUESTION_START_REGEX.test(trimmed);
 
     if (isQStart && currentLines.length > 0) {
       if (isValidBlock(currentLines)) {

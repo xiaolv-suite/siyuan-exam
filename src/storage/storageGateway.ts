@@ -15,6 +15,8 @@ export class StorageGateway {
   private readonly activeTokens = new Map<string, symbol>();
   /** 读取失败与“键不存在”必须区分；出现读取错误时阻止后续写入覆盖未知的磁盘数据。 */
   readonly storageReadErrors = new Map<string, string>();
+  /** 写入失败记录（与读取失败严格隔离：瞬时写失败允许重试，绝不误触发 storageReadonly 永久拒写）。 */
+  readonly storageWriteErrors = new Map<string, string>();
   private readonly saveListeners = new Set<(key: string) => void>();
 
   onDidSave(listener: (key: string) => void): () => void {
@@ -51,6 +53,14 @@ export class StorageGateway {
 
   noteStorageReadError(key: string, error: unknown): void {
     this.storageReadErrors.set(key, error instanceof Error ? error.message : String(error));
+  }
+
+  noteStorageWriteError(key: string, error: unknown): void {
+    this.storageWriteErrors.set(key, error instanceof Error ? error.message : String(error));
+  }
+
+  clearStorageWriteError(key: string): void {
+    this.storageWriteErrors.delete(key);
   }
 
   clearStorageReadError(key: string): void {

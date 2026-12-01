@@ -175,7 +175,7 @@ export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () 
   const extraHostClasses = dialogClass === "lv-exam-exit-dialog" ? ["lv-exam-exit-dialog-host"] : [];
   markExamDialogHost(dialog.element, extraHostClasses);
   const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
-  container?.classList.add("lv-exam-dialog");
+  container?.classList.add("lv-exam-dialog", "lv-exam-confirm-dialog");
   if (dialogClass) {
     container?.classList.add(dialogClass);
   }

@@ -4,7 +4,7 @@
 // - 会话启动、中断恢复（resumeSession）、草稿落盘与放弃
 // - 错题/刷题流水记录与同步通知
 // ============================================================
-import type { AttemptEvent, Question, ReplayResult, SessionState } from "../core/types";
+import { SCHEMA_VERSION, type AttemptEvent, type Question, type ReplayResult, type SessionState } from "../core/types";
 import { SESSION_KEY } from "../constants";
 import { PracticeSession, groupAdjacent } from "../core/session";
 import { interleaveGroups } from "../core/interleave";
@@ -129,6 +129,14 @@ export class SessionFlowService {
     try {
       const saved = await this.deps.storage.load<SessionState>(SESSION_KEY);
       if (!saved?.qids?.length || saved.finishedAt) return null;
+      const savedVer = (saved as { v?: number }).v;
+      if (typeof savedVer === "number" && savedVer > SCHEMA_VERSION) {
+        this.deps.storage.noteStorageReadError(
+          SESSION_KEY,
+          `练习快照版本 v${savedVer} 高于当前支持版本 v${SCHEMA_VERSION}，已拒绝降级覆盖`,
+        );
+        return null;
+      }
       if (saved.bankId && expectedBankId && saved.bankId !== expectedBankId) return null;
       const now = this.deps.now ?? Date.now;
       const age = now() - (saved.updatedAt || saved.startedAt);

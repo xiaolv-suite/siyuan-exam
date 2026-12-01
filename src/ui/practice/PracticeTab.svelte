@@ -1592,6 +1592,8 @@ import { confirmDialogSync } from "@/libs/dialog";
           pEdit ||
           (initialView && initialView !== "entry"),
       );
+      let deepLinkCommitted = hasExplicitNonEntryTarget;
+      let manualInputApplied = Boolean(pendingQuiz || (pendingView?.sourceText && (initialView === "entry" || initialView === "manual")));
 
       let appInitStarted = false;
       const initAppData = () => {
@@ -1609,10 +1611,10 @@ import { confirmDialogSync } from "@/libs/dialog";
           void retryCheckinPending().catch((e: unknown) => showMessage(String(e instanceof Error ? e.message : e), 3600, "error")); // 48-03：上次未写入的打卡事件原引用补写
           void loadCheckinStreak(); // 48-04 lite：桥开启时读连续天数（只读投影）
           void loadRubricArchive(); // 55-05：读回已记录的主观题自评存档
-          // 45-06：恢复未提交的录题草稿（切视图/重载不丢输入）
+          // 45-06：恢复未提交的录题草稿（若已被外部深链/划词填充，则不覆盖用户或深链输入）
           try {
             const d = await loadManualDraftAux(app);
-            if (d?.stem?.trim() || d?.expansion?.trim()) {
+            if (!manualInputApplied && !mStem.trim() && !mExpansion.trim() && !mSourceBlockId.trim() && (d?.stem?.trim() || d?.expansion?.trim())) {
               mType = (d.type as typeof mType) ?? "single";
               mStem = d.stem ?? ""; mOptions = d.options?.length ? d.options : ["", ""];
               mAnswer = d.answer ?? ""; mAnalysis = d.analysis ?? ""; mExpansion = d.expansion ?? "";
@@ -1632,14 +1634,26 @@ import { confirmDialogSync } from "@/libs/dialog";
             await app.ensureTier2Loaded().catch(() => undefined);
           }
           banks = app.listBanks();
-          activeBankId = resolveInitialActiveBankId({
+          // 若异步加载期间已有深链入口切换了题库或直达详情/单题，严禁再被 boot 默认策略覆盖
+          if (deepLinkCommitted && activeBankId) {
+            void refreshBankCounts();
+            return;
+          }
+          const resolvedBankId = resolveInitialActiveBankId({
             banks,
             rememberedBankId: readLocal(BANK_PREF_KEY),
             pendingViewBankId: pendingView?.bankId,
             pendingPracticeBankId: pendingPracticeBankId ?? plugin?.pendingPracticeBankId,
           });
-          if (activeBankId) {
+          if (!deepLinkCommitted || !activeBankId) {
+            activeBankId = resolvedBankId;
+          }
+          if (activeBankId && !deepLinkCommitted) {
             await refreshQuestionsAfterWrite(0);
+            if (deepLinkCommitted) {
+              void refreshBankCounts();
+              return;
+            }
             if (
               !explicitBankIdFromMount &&
               !plugin?.pendingPracticeBankId &&
@@ -1647,9 +1661,11 @@ import { confirmDialogSync } from "@/libs/dialog";
               banks.length > 1
             ) {
               for (const b of banks) {
+                if (deepLinkCommitted) break;
                 if (b.id === activeBankId) continue;
                 try {
                   const candidateQs = await app.listQuestions(b.id);
+                  if (deepLinkCommitted) break;
                   if (candidateQs.some((q) => q.type !== "material")) {
                     activeBankId = b.id;
                     rememberBank(b.id);
@@ -1662,6 +1678,7 @@ import { confirmDialogSync } from "@/libs/dialog";
               rememberBank(activeBankId);
             }
             void refreshBankCounts();
+            if (deepLinkCommitted) return;
 
             // 恢复未完成会话供主页卡片展示（默认绝不擅自直进做题/背诵页；仅显式点继续练习时才进入）
             try {
@@ -1672,10 +1689,11 @@ import { confirmDialogSync } from "@/libs/dialog";
                 questions,
                 loadQuestions,
                 externalStartBusy,
-                hasExplicitInitialTarget: hasExplicitNonEntryTarget,
+                hasExplicitInitialTarget: hasExplicitNonEntryTarget || deepLinkCommitted,
                 pendingResumeSession: wantsExplicitResume,
               });
               if (plugin) plugin.pendingResumeSession = false;
+              if (deepLinkCommitted) return;
 
               if (bootResume.session) {
                 session = bootResume.session;
@@ -1721,6 +1739,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       /** 错题本/块菜单 → 单题会话（qid 定位；首次挂载 questions 未加载，先按库拉取） */
       async function startSingleById(pid: string) {
         if (!pid) return false;
+        deepLinkCommitted = true;
         const all = questions.length ? questions : await loadQuestions();
         const q = all.find((x) => x.id === pid);
         if (!q) { showMessage(t("query.empty"), 3200, "info"); return true; }
@@ -1731,7 +1750,12 @@ import { confirmDialogSync } from "@/libs/dialog";
       /** 块菜单「在练习台打开/编辑」→ 浏览视图按 qid 聚焦（题目在其它库时自动切库） */
       async function focusInBrowse(pid: string, edit: boolean, bankId?: string) {
         if (!pid) return;
-        if (bankId && bankId !== activeBankId && banks.some((b) => b.id === bankId)) activeBankId = bankId;
+        deepLinkCommitted = true;
+        if (app && !banks.length) banks = app.listBanks();
+        if (bankId && bankId !== activeBankId && banks.some((b) => b.id === bankId)) {
+          activeBankId = bankId;
+          rememberBank(bankId);
+        }
         const all = await loadQuestions();
         sectionSel = null;
         setSearch(pid);
@@ -1743,12 +1767,17 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (edit) openEditForm(q);
       }
       // 40-05：已开 Tab 时 pending* 字段无人消费 → 经 lv-exam:* 总线补齐移交（信封 v1，未知版本不投递）
-      const onOpenQ = (env: import("@/core/bus").BusEvent<{ qid: string }>) => void startSingleById(env.payload.qid);
-      const onBrowseQ = (env: import("@/core/bus").BusEvent<{ qid: string; bank?: string }>) =>
+      const onOpenQ = (env: import("@/core/bus").BusEvent<{ qid: string }>) => { deepLinkCommitted = true; void startSingleById(env.payload.qid); };
+      const onBrowseQ = (env: import("@/core/bus").BusEvent<{ qid: string; bank?: string }>) => {
+        deepLinkCommitted = true;
         void focusInBrowse(env.payload.qid, false, env.payload.bank);
-      const onEditQ = (env: import("@/core/bus").BusEvent<{ qid: string; bank?: string }>) =>
+      };
+      const onEditQ = (env: import("@/core/bus").BusEvent<{ qid: string; bank?: string }>) => {
+        deepLinkCommitted = true;
         void focusInBrowse(env.payload.qid, true, env.payload.bank);
+      };
       const onOpenPracticeQuestions = (env: import("@/core/bus").BusEvent<{ qids: string[]; bank: string }>) => {
+        deepLinkCommitted = true;
         const pending = plugin?.pendingPractice;
         const samePending = pending?.length === env.payload.qids.length && pending.every((q, i) => q.id === env.payload.qids[i]);
         if (samePending && plugin?.pendingPracticeBankId === env.payload.bank) {
@@ -1788,6 +1817,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
       const onOpenView = (env: import("@/core/bus").BusEvent<{ view: string; requestId?: string }>) => {
         if (!tabRoot?.isConnected) return;
+        deepLinkCommitted = true;
         const next = env.payload.view;
         if (!["wrongbook", "entry", "banks", "browse", "manual", "import", "siyuan", "ai", "materials", "recite", "marketplace"].includes(next)) return;
         let request: import("@/core/pluginTab").PracticeViewRequest | undefined;
@@ -1825,6 +1855,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       };
       function applyQuizDraft(opts: { text?: string; sourceBlockId?: string; sourceTitle?: string; type?: string }) {
         if (!opts?.text) return;
+        deepLinkCommitted = true;
+        manualInputApplied = true;
         switchView("manual");
         mStem = opts.text.trim();
         if (opts.sourceBlockId) {
@@ -5231,6 +5263,10 @@ import { confirmDialogSync } from "@/libs/dialog";
           break;
         case "pick_choice": {
           if (session?.current) {
+            if (action.key === "对" || action.key === "错") {
+              pickPracticeChoice(action.key);
+              break;
+            }
             const idx = action.key.charCodeAt(0) - 65;
             const choice = displayedAnswerChoices(session.current, shuffleOptions)[idx];
             if (choice) pickPracticeChoice(choice.value);

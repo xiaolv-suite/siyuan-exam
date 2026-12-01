@@ -15,8 +15,12 @@ import { makeQuestion } from "../src/core/blockTemplate";
 
 describe("小驴考试 P1 安全巡查回归测试集", () => {
   it("P1-1: writeDailyReport 与 appendScoreToDailyNote 在探针 unknown 时 fail-closed 中止，选本须校 dailyNoteSavePath", async () => {
-    const createDailyNote = vi.fn(async () => "20261201160000-daily01");
-    const createDocWithMd = vi.fn(async () => "20261201160000-fbdoc01");
+    const now = new Date();
+    const todayCompact = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+    const fakeDailyId = `${todayCompact}160000-daily01`;
+    const fakeFallbackDocId = `${todayCompact}160000-fbdoc01`;
+    const createDailyNote = vi.fn(async () => fakeDailyId);
+    const createDocWithMd = vi.fn(async () => fakeFallbackDocId);
     const appendBlock = vi.fn(async () => ["blk-1"]);
 
     // 1. SQL 异常（unknown）时严禁盲建日记或回退到 fallbackBankId / candidates[0]
@@ -84,7 +88,7 @@ describe("小驴考试 P1 安全巡查回归测试集", () => {
     pickApp.bridge.appendBlock = appendBlock;
 
     const scoreRes = await pickApp.appendScoreToDailyNote("> 模考战绩");
-    expect(scoreRes.docId).toBe("20261201160000-daily01");
+    expect(scoreRes.docId).toBe(fakeDailyId);
     expect(createDailyNote).toHaveBeenCalledWith("nb-has-daily");
   });
 

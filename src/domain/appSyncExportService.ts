@@ -382,7 +382,20 @@ export class AppSyncExportService {
     const filterSql = terms.length > 0
       ? terms.map((t) => `(content LIKE '%${t}%' OR hpath LIKE '%${t}%')`).join(" AND ")
       : "";
-    const excludeDerived = `hpath NOT LIKE '/小驴考试/%' AND hpath NOT LIKE '/导出/%' AND hpath NOT LIKE '/每日战报/%'`;
+    const excludeDerived = [
+      "hpath NOT LIKE '/小驴考试/%'",
+      "hpath NOT LIKE '%/小驴考试/%'",
+      "hpath NOT LIKE '/导出/%'",
+      "hpath NOT LIKE '%/导出/%'",
+      "hpath NOT LIKE '/每日战报/%'",
+      "hpath NOT LIKE '%/每日战报/%'",
+      "hpath NOT LIKE '/06-小驴考试/导出/%'",
+      "hpath NOT LIKE '/06-小驴考试/每日战报/%'",
+      "hpath NOT LIKE '%/学习闪卡'",
+      "hpath NOT LIKE '%/学习闪卡/%'",
+      "hpath NOT LIKE '%/AI 闪卡'",
+      "hpath NOT LIKE '%/AI 闪卡/%'",
+    ].join(" AND ");
     const whereClause = filterSql
       ? `WHERE type='d' AND ${excludeDerived} AND (${filterSql})`
       : `WHERE type='d' AND ${excludeDerived}`;

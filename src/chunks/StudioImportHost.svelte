@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, onDestroy } from "svelte";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import ImportStudioView from "@/ui/practice/ImportStudioView.svelte";
   import type { ExamApp, BankInfo } from "@/app";
@@ -215,6 +215,11 @@
   const pendingImportMedia = new PendingMediaRegistry();
   let sheetCellImagesCache = $state(new Map<string, Map<string, string[]>>());
   let zipImageRefResolver = $state<((ref: string) => string | undefined) | undefined>(undefined);
+
+  onDestroy(() => {
+    paperOcrAbortCtrl?.abort();
+    pendingImportMedia.clear();
+  });
 
   function inputLike(file: File): { target: HTMLInputElement } {
     return makeFileEventProxy(file) as unknown as { target: HTMLInputElement };

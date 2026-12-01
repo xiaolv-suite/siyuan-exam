@@ -190,8 +190,12 @@ export function gradeNumeric(
   if (Math.abs(converted - expected) <= EPS) return detail(alt ? "unit-converted" : "exact");
   const diff = Math.abs(converted - expected);
   if (spec.absTol != null && diff <= spec.absTol + EPS) return detail(alt ? "unit-converted" : "abs-tolerance");
-  if (spec.relTolerance != null && expected !== 0 && diff <= Math.abs(expected) * (spec.relTolerance / 100) + EPS) {
-    return detail(alt ? "unit-converted" : "relative-tolerance");
+  if (spec.relTolerance != null && expected !== 0) {
+    // 统一按 0-1 小数比例（如 0.05 = 5%）；若兼容旧库遗留的百分数（> 1，如 5 表示 5%），则自动换算
+    const relRatio = spec.relTolerance > 1 ? spec.relTolerance / 100 : spec.relTolerance;
+    if (diff <= Math.abs(expected) * relRatio + EPS) {
+      return detail(alt ? "unit-converted" : "relative-tolerance");
+    }
   }
   return { correct: false, reason: "no-spec", value: converted };
 }

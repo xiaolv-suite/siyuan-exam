@@ -37,6 +37,8 @@ export interface LvPackageCard {
     difficulty?: number;
     stability?: number;
   };
+  /** 附加块属性（跨插件双向溯源，如 custom-exam-qid / custom-exam-card-qid） */
+  extraAttrs?: Record<string, string>;
 }
 
 export interface LvCardsPackage {
@@ -165,6 +167,13 @@ export function questionToLvPackageCard(q: Question): LvPackageCard {
     ? Math.min(10, Math.max(1, Math.round(q.difficulty * 2)))
     : undefined;
 
+  const extraAttrs: Record<string, string> = {
+    "custom-exam-qid": q.id,
+    "custom-exam-card-qid": q.id,
+  };
+  if (q.kp) extraAttrs["custom-exam-kp"] = q.kp;
+  if (q.rootId) extraAttrs["custom-exam-root-id"] = q.rootId;
+
   return {
     id: q.id,
     markdown,
@@ -174,6 +183,7 @@ export function questionToLvPackageCard(q: Question): LvPackageCard {
     memo,
     tags: Array.from(tagSet),
     fsrsParams: difficulty ? { difficulty } : undefined,
+    extraAttrs,
   };
 }
 
@@ -282,6 +292,15 @@ export function parseLvCardsPackage(rawJson: string): {
         return { valid: false, error: `第 ${i + 1} 张卡片缺少正文 (markdown)` };
       }
       const safeKind: LvCardKind = c.kind === "cloze" || c.kind === "code" || c.kind === "list" ? c.kind : "qa";
+      const rawExtra = c.extraAttrs;
+      let extraAttrs: Record<string, string> | undefined;
+      if (rawExtra && typeof rawExtra === "object" && !Array.isArray(rawExtra)) {
+        const clean: Record<string, string> = {};
+        for (const [k, v] of Object.entries(rawExtra as Record<string, unknown>)) {
+          if (typeof v === "string" && k.trim()) clean[k.trim()] = v;
+        }
+        if (Object.keys(clean).length > 0) extraAttrs = clean;
+      }
       cards.push({
         id: typeof c.id === "string" ? c.id : `card-${i + 1}`,
         markdown: c.markdown,
@@ -300,6 +319,7 @@ export function parseLvCardsPackage(rawJson: string): {
                 : undefined,
             }
           : undefined,
+        ...(extraAttrs ? { extraAttrs } : {}),
       });
     }
 
@@ -446,6 +466,10 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
   // 彻底铲除静默伪造假题逻辑：缺失题干或答案时保持空值并打 draft，交由 QuestionQualityGate L1 拦截待补全
   const cleanStem = stem.trim();
   const cleanAnswer = answer.trim();
+  const attrKp = card.extraAttrs?.["custom-exam-kp"]?.trim();
+  const attrQid = card.extraAttrs?.["custom-exam-qid"]?.trim() || card.extraAttrs?.["custom-exam-card-qid"]?.trim();
+  const attrRootId = card.extraAttrs?.["custom-exam-root-id"]?.trim();
+  const normalizedDeckName = defaultDeckName === "小驴考试错题回炉" ? "小驴考试错题回炉" : defaultDeckName;
   const q = makeQuestion({
     type,
     stem: cleanStem,
@@ -453,12 +477,14 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
     answer: cleanAnswer,
     analysis,
     expansion,
-    kp: card.tags?.[0] || defaultDeckName || "导入卡片",
+    kp: attrKp || card.tags?.[0] || normalizedDeckName || "导入卡片",
     difficulty: card.fsrsParams?.difficulty ? Math.min(5, Math.max(1, Math.round(card.fsrsParams.difficulty / 2))) : 3,
     ...(!cleanStem || !cleanAnswer ? { status: "draft" as const } : {}),
   });
 
-  if (card.id) q.id = card.id;
+  if (attrQid) q.id = attrQid;
+  else if (card.id) q.id = card.id;
+  if (attrRootId) q.rootId = attrRootId;
   if (Array.isArray(card.tags)) q.tags = card.tags;
   q.origin = "imported";
   q.sourceKind = "real";

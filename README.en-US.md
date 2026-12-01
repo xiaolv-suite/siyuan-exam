@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v2026.12.0-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,13 +22,15 @@
 
 ---
 
-## 🚀 What's New in v2026.12.0 (2026-12-01 Safety Hemostasis & Kit Consistency Release)
+## 🚀 What's New in v2026.12.1 (2026-12-02 Wave 1A Ecosystem Hardening & Kit Release)
 
-- **P1 Write-Safety & Domain Hardening**: Hardened safety boundaries across block templates, markdown/score export, diary zone writer, kernel client, and bank/wrongbook/import/transfer services, backed by `p1-safety-audit-regressions.test.ts`;
-- **Shared `lv-kit` Alignment**: Synced `lv-kit-compass.js` (`listOpenNotebooksStrict` fail-closed notebook probe), `lv-kit-reconcile.js`, `lv-notice-kit.ts`, and `lv-ai-router.ts` while keeping `disabledInPublish: true` and zero `:has()`.
+- **Unforgeable Ecosystem Bridge Credentials & Wave 1A Hardening**: Integrated `WeakMap`-backed `callerProof` via `ecosystemBridge.ts` with live host-registry verification alongside ecosystem-wide 8 P0 + 75 P1 fixes and SiYuan v3.8.12 alignment;
+- **Shared `lv-kit` Upgrade**: Synced re-entrant cross-window mutexes, LAN HTTP fallback policy, single-source directory registry, and the `12-01` empty-diary cleanup wizard while keeping `disabledInPublish: true` and zero `:has()`.
 
 <details>
-<summary>View Historical Release Highlights (v2026.11.1 and earlier)</summary>
+<summary>View Historical Release Highlights (v2026.12.0 and earlier)</summary>
+
+- **v2026.12.0 (2026-12-01 Safety Hemostasis & Kit Consistency Release)**: P1 write-safety & domain hardening across templates/exports/diary/kernel/services and `listOpenNotebooksStrict` fail-closed notebook probe.
 
 - **v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)**: Privacy gate, single-source `KNOWN_STORAGE_KEYS`, superblock safety, and wrongbook/grading precision fixes.
 

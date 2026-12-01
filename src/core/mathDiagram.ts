@@ -233,37 +233,249 @@ export function renderNumberLineSvg(options: {
 }
 
 /**
- * 安全计算单变量实函数 y = f(x)
+ * 安全计算单变量实函数 y = f(x)（纯递归下降解析器，零 eval / new Function）
  */
-function evaluateMathFunction(expr: string, x: number): number | null {
-  const cleanExpr = expr.trim().toLowerCase().replace(/^y\s*=\s*/, "").replace(/^f\(x\)\s*=\s*/, "");
+export function evaluateMathFunction(expr: string, x: number): number | null {
+  if (typeof expr !== "string" || !Number.isFinite(x)) return null;
+  const cleanExpr = expr
+    .trim()
+    .toLowerCase()
+    .replace(/^y\s*=\s*/, "")
+    .replace(/^f\(x\)\s*=\s*/, "");
+  if (!cleanExpr || cleanExpr.length > 512) return null;
+
+  type Token =
+    | { type: "num"; value: number }
+    | { type: "ident"; value: string }
+    | { type: "op"; value: "+" | "-" | "*" | "/" | "^" }
+    | { type: "lparen" }
+    | { type: "rparen" };
+
+  const FUNCTIONS = new Map<string, (v: number) => number>([
+    ["sin", Math.sin],
+    ["cos", Math.cos],
+    ["tan", Math.tan],
+    ["asin", Math.asin],
+    ["acos", Math.acos],
+    ["atan", Math.atan],
+    ["sqrt", Math.sqrt],
+    ["abs", Math.abs],
+    ["ln", Math.log],
+    ["log", Math.log10],
+    ["log10", Math.log10],
+    ["log2", Math.log2],
+    ["exp", Math.exp],
+    ["floor", Math.floor],
+    ["ceil", Math.ceil],
+    ["round", Math.round],
+  ]);
+
+  const CONSTANTS = new Map<string, number>([
+    ["pi", Math.PI],
+    ["e", Math.E],
+  ]);
+
+  const rawTokens: Token[] = [];
+  let pos = 0;
+  while (pos < cleanExpr.length) {
+    const ch = cleanExpr[pos];
+    if (/\s/.test(ch)) {
+      pos++;
+      continue;
+    }
+    if ((ch >= "0" && ch <= "9") || ch === ".") {
+      let end = pos;
+      let dotCount = 0;
+      while (end < cleanExpr.length && ((cleanExpr[end] >= "0" && cleanExpr[end] <= "9") || cleanExpr[end] === ".")) {
+        if (cleanExpr[end] === ".") dotCount++;
+        if (dotCount > 1) return null;
+        end++;
+      }
+      const numStr = cleanExpr.slice(pos, end);
+      if (numStr === ".") return null;
+      const numVal = Number(numStr);
+      if (!Number.isFinite(numVal)) return null;
+      rawTokens.push({ type: "num", value: numVal });
+      pos = end;
+      continue;
+    }
+    if (ch >= "a" && ch <= "z") {
+      let end = pos;
+      while (end < cleanExpr.length && ((cleanExpr[end] >= "a" && cleanExpr[end] <= "z") || (cleanExpr[end] >= "0" && cleanExpr[end] <= "9"))) {
+        end++;
+      }
+      const ident = cleanExpr.slice(pos, end);
+      if (ident !== "x" && !CONSTANTS.has(ident) && !FUNCTIONS.has(ident)) {
+        return null;
+      }
+      rawTokens.push({ type: "ident", value: ident });
+      pos = end;
+      continue;
+    }
+    if (ch === "+" || ch === "-" || ch === "*" || ch === "/" || ch === "^") {
+      rawTokens.push({ type: "op", value: ch });
+      pos++;
+      continue;
+    }
+    if (ch === "(") {
+      rawTokens.push({ type: "lparen" });
+      pos++;
+      continue;
+    }
+    if (ch === ")") {
+      rawTokens.push({ type: "rparen" });
+      pos++;
+      continue;
+    }
+    return null;
+  }
+
+  if (rawTokens.length === 0) return null;
+
+  // 注入隐式乘法：例如 2x, 2(x+1), (x+1)(x-1), 2sin(x), xpi
+  const tokens: Token[] = [];
+  for (let i = 0; i < rawTokens.length; i++) {
+    const cur = rawTokens[i];
+    if (i > 0) {
+      const prev = rawTokens[i - 1];
+      const prevIsValue =
+        prev.type === "num" ||
+        prev.type === "rparen" ||
+        (prev.type === "ident" && !FUNCTIONS.has(prev.value));
+      const curStartsValue =
+        cur.type === "lparen" ||
+        cur.type === "ident" ||
+        cur.type === "num";
+      if (prevIsValue && curStartsValue) {
+        tokens.push({ type: "op", value: "*" });
+      }
+    }
+    tokens.push(cur);
+  }
+
+  let idx = 0;
+  let depth = 0;
+  const MAX_DEPTH = 64;
+  const peek = (): Token | undefined => tokens[idx];
+  const consume = (): Token | undefined => tokens[idx++];
+
+  const parseExpr = (): number | null => {
+    if (++depth > MAX_DEPTH) {
+      depth--;
+      return null;
+    }
+    try {
+      let left = parseTerm();
+      if (left === null) return null;
+      while (true) {
+        const t = peek();
+        if (t?.type === "op" && (t.value === "+" || t.value === "-")) {
+          consume();
+          const right = parseTerm();
+          if (right === null) return null;
+          left = t.value === "+" ? left + right : left - right;
+        } else {
+          break;
+        }
+      }
+      return left;
+    } finally {
+      depth--;
+    }
+  };
+
+  const parseTerm = (): number | null => {
+    let left = parseUnary();
+    if (left === null) return null;
+    while (true) {
+      const t = peek();
+      if (t?.type === "op" && (t.value === "*" || t.value === "/")) {
+        consume();
+        const right = parseUnary();
+        if (right === null) return null;
+        if (t.value === "/") {
+          if (right === 0) return null;
+          left = left / right;
+        } else {
+          left = left * right;
+        }
+      } else {
+        break;
+      }
+    }
+    return left;
+  };
+
+  const parseUnary = (): number | null => {
+    if (++depth > MAX_DEPTH) {
+      depth--;
+      return null;
+    }
+    try {
+      const t = peek();
+      if (t?.type === "op" && (t.value === "+" || t.value === "-")) {
+        consume();
+        const val = parseUnary();
+        if (val === null) return null;
+        return t.value === "-" ? -val : val;
+      }
+      return parsePower();
+    } finally {
+      depth--;
+    }
+  };
+
+  const parsePower = (): number | null => {
+    const base = parsePrimary();
+    if (base === null) return null;
+    const t = peek();
+    if (t?.type === "op" && t.value === "^") {
+      consume();
+      const exponent = parseUnary();
+      if (exponent === null) return null;
+      return Math.pow(base, exponent);
+    }
+    return base;
+  };
+
+  const parsePrimary = (): number | null => {
+    const t = peek();
+    if (!t) return null;
+    if (t.type === "num") {
+      consume();
+      return t.value;
+    }
+    if (t.type === "ident") {
+      consume();
+      if (t.value === "x") return x;
+      const constVal = CONSTANTS.get(t.value);
+      if (constVal !== undefined) return constVal;
+      const fn = FUNCTIONS.get(t.value);
+      if (!fn) return null;
+      if (peek()?.type !== "lparen") return null;
+      consume();
+      const arg = parseExpr();
+      if (arg === null || peek()?.type !== "rparen") return null;
+      consume();
+      return fn(arg);
+    }
+    if (t.type === "lparen") {
+      consume();
+      const val = parseExpr();
+      if (val === null || peek()?.type !== "rparen") return null;
+      consume();
+      return val;
+    }
+    return null;
+  };
 
   try {
-    // 简易安全解析器：支持常见一元初等函数
-    if (/^[0-9x+\-*/^().\s]+$/.test(cleanExpr) || /sin|cos|tan|sqrt|abs|ln|log|exp/.test(cleanExpr)) {
-      // 替换数学算子
-      const jsExpr = cleanExpr
-        .replace(/\^/g, "**")
-        .replace(/(\d)x/g, "$1*x")
-        .replace(/sin/g, "Math.sin")
-        .replace(/cos/g, "Math.cos")
-        .replace(/tan/g, "Math.tan")
-        .replace(/sqrt/g, "Math.sqrt")
-        .replace(/abs/g, "Math.abs")
-        .replace(/ln/g, "Math.log")
-        .replace(/exp/g, "Math.exp")
-        .replace(/pi/g, "Math.PI")
-        .replace(/e/g, "Math.E");
-
-      // 安全执行闭包
-      const fn = new Function("x", `"use strict"; return (${jsExpr});`);
-      const y = fn(x);
-      return Number.isFinite(y) ? Number(y) : null;
-    }
+    const result = parseExpr();
+    if (result === null || idx !== tokens.length) return null;
+    return Number.isFinite(result) ? Number(result) : null;
   } catch {
     return null;
   }
-  return null;
 }
 
 /**

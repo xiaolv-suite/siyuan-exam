@@ -791,9 +791,6 @@
     justify-content: center !important;
 
     .b3-dialog__container:is(.lv-exam-dialog, .lv-exam-exit-dialog) {
-        width: min(400px, 92vw) !important;
-        height: auto !important;
-        max-height: min(440px, 86vh) !important;
         position: relative !important;
         margin: auto !important;
         border-radius: var(--lv-r-card, 16px) !important;
@@ -802,7 +799,6 @@
         box-shadow: 0 16px 40px -8px color-mix(in srgb, var(--lv-text, #0f172a) 25%, transparent) !important;
         display: flex !important;
         flex-direction: column !important;
-        overflow: hidden !important;
         box-sizing: border-box !important;
 
         .b3-dialog__header {
@@ -818,7 +814,9 @@
             font-size: 13.5px !important;
             line-height: 1.6 !important;
             color: var(--lv-text-2, #334155) !important;
-            flex: none !important;
+            flex: 1 1 auto !important;
+            min-height: 0 !important;
+            overflow-y: auto !important;
         }
 
         .b3-dialog__action {
@@ -854,6 +852,17 @@
                 font-weight: 600 !important;
                 box-shadow: var(--lv-btn-primary-shadow) !important;
             }
+        }
+    }
+
+    .b3-dialog__container:is(.lv-exam-confirm-dialog, .lv-exam-exit-dialog) {
+        width: min(400px, 92vw) !important;
+        height: auto !important;
+        max-height: min(440px, 86vh) !important;
+        overflow: hidden !important;
+
+        .b3-dialog__content {
+            flex: none !important;
         }
     }
 }

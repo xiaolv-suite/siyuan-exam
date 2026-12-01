@@ -1300,12 +1300,38 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         restoreNote = r.missingQids.length ? t("mock.restoreMissing").replace("{n}", String(r.missingQids.length)) : "";
         resumable = null;
         if (r.alreadySubmitted) {
-          // 残留已交卷快照：只重放报告，不重写流水/成绩（U20 恢复不重复交卷）
+          // 残留已交卷快照：先确认历史成绩单已落盘，若上次 saveMockResult 失败则先补存再清快照
           score = session.score();
+          const effectiveRunId = runId || "mock-" + bp.id;
+          const existingResults = await app.listMockResults();
+          const alreadySaved = existingResults.some((item) =>
+            item.runId ? item.runId === effectiveRunId : (item.id === bp.id && item.startedAt === startedAt),
+          );
+          if (!alreadySaved && score) {
+            await app.saveMockResult({
+              id: bp.id,
+              runId: effectiveRunId,
+              name: bp.name,
+              startedAt,
+              submittedAt: snap.finishedAt ?? Date.now(),
+              total: score.total,
+              full: score.full,
+              percent: score.percent,
+              pass: score.pass,
+              sections: score.sections.map((s) => ({
+                name: s.name,
+                score: s.score,
+                full: s.full,
+                correct: s.correct,
+                total: s.total,
+              })),
+              extraTimeS: session.state.extraTimeS,
+            });
+          }
           await reloadMockHistory();
           await app.clearMockRun();
           view = "report";
-        disarmExamHistory();
+          disarmExamHistory();
           return;
         }
         if (session.shouldAutoSubmit(Date.now())) {
@@ -3200,7 +3226,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         </span>
         <span class="lv-achievement-pill {score.pass ? '' : 'lv-achievement-pill--seal'}" style="display:inline-flex;align-items:center;gap:4px">
           <Icon name={score.pass ? "check" : "close"} size={12} />
-          <span>{score.pass ? "达到合格线" : "距离及格线 " + (bp.passLine - score.percent) + "%"}</span>
+          <span>{score.pass ? "达到合格线" : "距离及格线 " + Math.max(0, Math.round((bp.passLine - score.percent) * 10) / 10) + "%"}</span>
         </span>
         <span class="lv-achievement-pill">
           <Icon name="clock" size={13} /> 题量 {score.sections.reduce((acc, s) => acc + s.total, 0)} 题
@@ -3718,6 +3744,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
   .progress i { display: block; height: 100%; background: var(--lv-accent); border-radius: var(--lv-radius-pill); }
   @media (prefers-reduced-motion: reduce) { .lv-skeleton { animation: none; } .lv-opt, .lv-btn { transition: none; } }
   @media (max-width: 759px) {
+    .lv-pad.lv-pad--mock-exam {
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    }
     .lv-mock-floating-pills {
       right: 12px !important;
       bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
@@ -3733,6 +3762,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     }
   }
   @container lv-exam (max-width: 759px) {
+    .lv-pad.lv-pad--mock-exam {
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    }
     .lv-mock-floating-pills {
       right: 12px !important;
       bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;

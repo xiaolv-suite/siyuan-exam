@@ -6,6 +6,7 @@
 // ============================================================
 import type { IHostBridge } from "../bridge/hostBridge";
 import type { StorageGateway } from "../storage/storageGateway";
+import { SCHEMA_VERSION } from "../core/types";
 import type { MockRunSnapshot } from "../core/mock";
 import { MOCK_RUN_KEY } from "../constants";
 import { withDocLock } from "../libs/lv-notice-kit";
@@ -63,7 +64,15 @@ export class MockService {
   async loadMockRun(): Promise<MockRunSnapshot | null> {
     try {
       const v = await this.deps.storage.load<MockRunSnapshot | null>(MOCK_RUN_KEY);
-      return v && Array.isArray(v.qids) && typeof v.startedAt === "number" ? v : null;
+      if (!v || !Array.isArray(v.qids) || typeof v.startedAt !== "number") return null;
+      if (typeof v.v === "number" && v.v > SCHEMA_VERSION) {
+        this.deps.storage.noteStorageReadError(
+          MOCK_RUN_KEY,
+          `模考快照版本 v${v.v} 高于当前支持版本 v${SCHEMA_VERSION}，已拒绝降级覆盖`,
+        );
+        return null;
+      }
+      return v;
     } catch {
       return null;
     }

@@ -215,7 +215,7 @@ export function buildFullReportHtml(options: FullReportHtmlOptions): string {
     </div>
 
     <!-- 艾宾浩斯遗忘风险 -->
-    {#if options.forgettingSummary && options.forgettingSummary.urgentKps.length > 0}
+    ${options.forgettingSummary && Array.isArray(options.forgettingSummary.urgentKps) && options.forgettingSummary.urgentKps.length > 0 ? `
       <div class="section-title seal">🚨 艾宾浩斯遗忘临界告警清单</div>
       <table class="data-table">
         <thead>
@@ -227,7 +227,7 @@ export function buildFullReportHtml(options: FullReportHtmlOptions): string {
           </tr>
         </thead>
         <tbody>
-          ${(options.forgettingSummary.urgentKps || []).slice(0, 8).map((k) => `
+          ${options.forgettingSummary.urgentKps.slice(0, 8).map((k) => `
             <tr>
               <td><b>${escapeHtml(k.kp)}</b></td>
               <td>${k.retentionPct}%</td>
@@ -237,7 +237,7 @@ export function buildFullReportHtml(options: FullReportHtmlOptions): string {
           `).join("")}
         </tbody>
       </table>
-    {/if}
+    ` : ""}
 
     <!-- 备考完备度五维雷达 -->
     ${options.radarDimensions && options.radarDimensions.length > 0 ? `

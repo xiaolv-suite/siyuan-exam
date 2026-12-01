@@ -32,7 +32,7 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
     const cssCalls: string[] = [];
     await expect(
       loadChunk("studio-import", {
-        version: "2026.12.0",
+        version: "2026.12.1",
         baseCandidates: ["/plugins/siyuan-exam/", "./plugins/siyuan-exam/", "./"],
         scriptInjector: async (name, baseUrl) => {
           triedSrcs.push(`${baseUrl}chunks/${name}.js`);
@@ -57,7 +57,7 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
     const cssCalls: string[] = [];
     await expect(
       loadChunk("studio-ai", {
-        version: "2026.12.0",
+        version: "2026.12.1",
         baseCandidates: ["/plugins/siyuan-exam/"],
         scriptInjector: async () => {
           // 模拟脚本执行但缺失挂载导出

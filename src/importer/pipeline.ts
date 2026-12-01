@@ -154,11 +154,27 @@ export function convertSegmentedToReport(questions: Question[], opt: ImportOptio
   return { ok, errors, duplicates, batch, dupeSamples };
 }
 
-/** GIFT 特征：::标题:: 前缀，或 {…} 答案区配 =/~ 正误标记 */
-function isGiftText(text: string): boolean {
-  if (/^\s*::[^:]+::/m.test(text)) return true;
-  const zone = text.match(/\{([^}]*)\}/);
-  return !!zone && (zone[1].includes("=") || zone[1].includes("~"));
+/** GIFT 特征：::标题:: 前缀，或独立 {…} 答案区配 =/~ / TRUE / FALSE 正误标记（排除 LaTeX 公式花括号） */
+export function isGiftText(text: string): boolean {
+  if (/^\s*::[^:\r\n]+::/m.test(text)) return true;
+  // 先剥除成块/行内 LaTeX 公式，避免 \sum_{i=1}^{n}、f(x)=\{x=1\}、{\sim} 等误判为 GIFT
+  const withoutMath = text
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\\\[[\s\S]*?\\\]/g, " ")
+    .replace(/\\\([\s\S]*?\\\)/g, " ")
+    .replace(/(?<!\\)\$[^$\r\n]+?\$/g, " ");
+  const braceRegex = /(^|[^\\_^])\{([^}]*)\}/gm;
+  let m: RegExpExecArray | null;
+  while ((m = braceRegex.exec(withoutMath)) !== null) {
+    const inner = m[2];
+    if (/^\s*(?:[=~]|(?:TRUE|FALSE|T|F)(?:\s*#|\s*$))/i.test(inner)) {
+      return true;
+    }
+    if (/\r?\n\s*[=~]/.test(inner)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** TSV 特征：Anki # 文件头，或 ≥半数非空行含制表符（单行多列≥3 列也认） */

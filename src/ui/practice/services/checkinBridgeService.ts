@@ -125,6 +125,7 @@ export async function postSessionCheckinSafely(
 ): Promise<void> {
   if (!checkinItemId || total <= 0) return;
   const { logCheckinEventSafely } = await import("@/libs/ecosystem-bridge-kit");
+  const { getExamBridgeCallerProof } = await import("@/core/bridge-caller-proof");
   const accuracy = Math.round((correct / total) * 100);
   const today = localDateKeyOf(Date.now());
   try {
@@ -134,6 +135,7 @@ export async function postSessionCheckinSafely(
       unit: "题",
       externalRef: `exam:${checkinItemId}:${today}`,
       note: `完成备考刷题 ${total} 题（正确率 ${accuracy}%）`,
+      callerProof: getExamBridgeCallerProof(),
     });
   } catch {
     // 优雅静默

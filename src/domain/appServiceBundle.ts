@@ -58,10 +58,12 @@ export function createAppServices(app: AppHost, deps: ExamAppDeps): AppServiceBu
     10,
     30_000,
     (err) => {
-      app.noteStorageReadError("attempts/log", err);
+      // R5 E1：单次写入失败绝不能误记为 readError，否则会导致 CRITICAL_STORAGE_KEYS 永久触发只读拒写锁死。
+      storageGateway.noteStorageWriteError("attempts/log", err);
       emitExamEvent("kernel-connection", { online: false });
     },
     () => {
+      storageGateway.clearStorageWriteError("attempts/log");
       app.storageReadErrors.delete("attempts/log");
     },
   );

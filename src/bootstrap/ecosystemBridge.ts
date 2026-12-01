@@ -15,6 +15,7 @@ import { emitExamEvent } from "../core/bus";
 import { streak } from "../core/replayer";
 import { dispatchPublicStats } from "./quickActions";
 import type { PluginHost } from "./pluginContext";
+import { clearExamBridgeCallerProof, initExamBridgeCallerProof } from "../core/bridge-caller-proof";
 
 export function cleanupExamLocalStorage(): void {
   try {
@@ -29,6 +30,8 @@ export function cleanupExamLocalStorage(): void {
 }
 
 export function setupEarlyEcosystem(plugin: PluginHost): void {
+  initExamBridgeCallerProof(plugin);
+  plugin.disposer.add(() => clearExamBridgeCallerProof(plugin));
   // 注册宿主思源 API，供罗盘工作台跨插件无依赖打开文档与发内核请求
   const safeGet = <T>(getter: () => T): T | undefined => {
     try { return getter(); } catch { return undefined; }
@@ -272,6 +275,32 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     plugin.disposer.add(plugin.disposeLvExamBridge);
   }
 
+  const recentCardReviewMap = new Map<string, number>();
+  const RECENT_CARD_REVIEW_TTL_MS = 1500;
+  const isDuplicateCardReview = (blockID: string, cardID: string, rating: number, opId?: string): boolean => {
+    const now = Date.now();
+    for (const [k, ts] of recentCardReviewMap) {
+      if (now - ts > 60_000) recentCardReviewMap.delete(k);
+    }
+    if (opId) {
+      const opKey = `op:${opId}`;
+      const prevOpTs = recentCardReviewMap.get(opKey);
+      if (prevOpTs !== undefined && now - prevOpTs < 60_000) return true;
+      recentCardReviewMap.set(opKey, now);
+    }
+    const blkKey = `blk:${blockID}|${rating}`;
+    const prevBlkTs = recentCardReviewMap.get(blkKey);
+    if (prevBlkTs !== undefined && now - prevBlkTs < RECENT_CARD_REVIEW_TTL_MS) return true;
+    recentCardReviewMap.set(blkKey, now);
+    if (cardID) {
+      const cardKey = `card:${cardID}|${rating}`;
+      const prevCardTs = recentCardReviewMap.get(cardKey);
+      if (prevCardTs !== undefined && now - prevCardTs < RECENT_CARD_REVIEW_TTL_MS) return true;
+      recentCardReviewMap.set(cardKey, now);
+    }
+    return false;
+  };
+
   plugin.cardsReviewedHandler = async (evt: Event) => {
     void plugin.ensureTier2Loaded().catch((err) => console.warn("[LvExam] cardsReviewedHandler ensureTier2Loaded catch:", err));
     dispatchPublicStats(plugin);
@@ -281,11 +310,15 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
         deckID?: string;
         blockID?: string;
         rating?: number;
+        opId?: string;
       }>;
       const detail = custom?.detail;
       if (!detail || !detail.blockID || typeof detail.rating !== "number" || !plugin.examApp) return;
 
       const blockID = String(detail.blockID).trim();
+      const cardID = String(detail.cardID ?? "").trim();
+      const opId = typeof detail.opId === "string" ? detail.opId.trim() : undefined;
+      if (isDuplicateCardReview(blockID, cardID, detail.rating, opId)) return;
       const qid = await plugin.examApp.cardBridge.resolveQidForCardBlock(blockID);
       if (!qid) return;
 
@@ -366,6 +399,7 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
           blockID,
           deckID: String(d.reviewSetID ?? d.deckID ?? ""),
           rating,
+          ...(typeof d.opId === "string" ? { opId: d.opId } : {}),
         },
       }),
     );

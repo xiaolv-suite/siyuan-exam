@@ -829,14 +829,20 @@ export class KernelApiClient implements IHostBridge {
 
   private isExcludedQuestionHPath(hpath: string, cleanRoot = ""): boolean {
     const relPath = cleanRoot && hpath.startsWith(cleanRoot) ? hpath.slice(cleanRoot.length) : hpath;
-    return (
-      relPath.startsWith("/小驴考试/") ||
-      relPath.startsWith("/导出/") ||
-      relPath.startsWith("/每日战报/") ||
-      hpath.startsWith("/小驴考试/") ||
-      hpath.startsWith("/导出/") ||
-      hpath.startsWith("/每日战报/")
-    );
+    const isDerived = (p: string): boolean =>
+      p.startsWith("/小驴考试/") ||
+      p.includes("/小驴考试/") ||
+      p.startsWith("/导出/") ||
+      p.includes("/导出/") ||
+      p.startsWith("/每日战报/") ||
+      p.includes("/每日战报/") ||
+      p.startsWith("/06-小驴考试/导出/") ||
+      p.startsWith("/06-小驴考试/每日战报/") ||
+      p === "/学习闪卡" ||
+      p.startsWith("/学习闪卡/") ||
+      p === "/AI 闪卡" ||
+      p.startsWith("/AI 闪卡/");
+    return isDerived(relPath) || isDerived(hpath);
   }
 
   private async fetchAttrsForBlocks(

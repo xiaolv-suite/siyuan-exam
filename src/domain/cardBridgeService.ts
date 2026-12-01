@@ -23,6 +23,7 @@ import { seededPickN } from "../core/random";
 import { pickRandom } from "../core/session";
 import { PENDING_RATING_KEY } from "../constants";
 import { createCardSafely, getBridgeSafely } from "../libs/ecosystem-bridge-kit";
+import { getExamBridgeCallerProof } from "../core/bridge-caller-proof";
 
 export class CardBridgeService {
   private deckNameCache = new Map<string, { id: string; ts: number }>();
@@ -179,6 +180,7 @@ export class CardBridgeService {
           back: backText || "参考解析见题库",
           tags: q.kp ? [q.kp] : [bankName],
           sourceDocId: q.rootId,
+          callerProof: getExamBridgeCallerProof(),
         });
         if (res.ok) {
           gatewayCount++;

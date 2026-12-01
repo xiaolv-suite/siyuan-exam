@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2026.12.1 - 2026-12-02
+
+### 发版说明
+> 承接 `2026.12.0` 统一日历版本序列，全生态 8 款插件同步晋级 `2026.12.1`（覆盖 8 P0 + 75 P1 修复、闪卡 v3.8.12 对齐、可重入跨窗锁与局域网 HTTP 降级、不可伪造生态桥凭据、目录唯一源与 12-01 空日记安全清理向导）。
+
+- **不可伪造生态桥凭据与启动生命周期接线**：通过 `src/bootstrap/ecosystemBridge.ts` 接入 `packages/lv-kit` 私有 `WeakMap` `callerProof` 与宿主注册表双重核验，全写入路径显式传参、卸载自动清理且主入口严守 `< 400` 行约束；
+- **全生态 `lv-kit` Wave 1A 底座同步**：同步可重入跨窗互斥锁与局域网 HTTP 降级策略、目录唯一源与 `12-01` 空日记安全清理向导、以及 `lv-kit-compass.js` / `lv-kit-reconcile.js` / `lv-notice-kit.ts` / `lv-ai-router.ts`（保持 `disabledInPublish: true` 与 0 `:has(`）。
+
 ## 2026.12.0 - 2026-12-01
 
 ### 发版说明
