@@ -9,7 +9,7 @@ import {
   dailySet,
   dsrDailyReviewQueue,
 } from "../core/memory";
-import { pushDiagError } from "../libs/lv-notice-kit";
+import { pushDiagError, withDocLock } from "../libs/lv-notice-kit";
 import {
   ratingOutcome,
   classifyWriteError,
@@ -27,6 +27,7 @@ import { createCardSafely, getBridgeSafely } from "../libs/ecosystem-bridge-kit"
 export class CardBridgeService {
   private deckNameCache = new Map<string, { id: string; ts: number }>();
   private dueCardsCache = new Map<string, { due: Set<string>; ts: number }>();
+  private ensuringCardDocPromises = new Map<string, Promise<string>>();
   private static readonly MAX_RENDER_CACHE = 1000;
   private renderCache = new Map<string, string>();
   private readonly cardBlockQidMap = new Map<string, string>();
@@ -74,25 +75,50 @@ export class CardBridgeService {
     return null;
   }
 
-  private async findExistingCardBlockId(qid: string): Promise<string | null> {
+  private async findExistingCardBlockId(qid: string, notebookId?: string): Promise<string | null> {
     const cached = this.qidCardBlockMap.get(qid);
     if (cached) return cached;
     if (this.app.kernelOnline && typeof this.app.bridge.sql === "function") {
-      try {
-        const safeQid = qid.replace(/'/g, "''").replace(/\\/g, "\\\\");
-        const rows = await this.app.bridge.sql<{ id?: string }>(
-          `SELECT id FROM blocks WHERE ial LIKE '%custom-exam-card-qid="${safeQid}"%' LIMIT 1`,
-        );
-        const id = String(rows?.[0]?.id ?? "").trim();
-        if (id) {
-          this.registerCardBlockMapping(qid, id);
-          return id;
-        }
-      } catch {
-        /* ignore */
+      const safeQid = qid.replace(/'/g, "''").replace(/\\/g, "\\\\");
+      const safeBox = notebookId?.trim() ? notebookId.trim().replace(/'/g, "''") : "";
+      const boxClause = safeBox ? `box = '${safeBox}' AND ` : "";
+      const rows = await this.app.bridge.sql<{ id?: string }>(
+        `SELECT id FROM blocks WHERE ${boxClause}ial LIKE '%custom-exam-card-qid="${safeQid}"%' LIMIT 1`,
+      );
+      if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) {
+        throw new Error("闪卡写前 SQL 查重返回非法非数组响应，已中止建卡");
+      }
+      const id = String(rows[0]?.id ?? "").trim();
+      if (id) {
+        this.registerCardBlockMapping(qid, id);
+        return id;
       }
     }
     return null;
+  }
+
+  private async ensureCardDoc(notebookId: string, hpath: string, initMd: string): Promise<string> {
+    const cacheKey = `${notebookId}\0${hpath}`;
+    const inflight = this.ensuringCardDocPromises.get(cacheKey);
+    if (inflight) return inflight;
+    const task = withDocLock(`card-doc:${cacheKey}`, async () => {
+      const rows = await this.app.bridge.sql<{ id: string }>(
+        `SELECT id FROM blocks WHERE box = '${notebookId.replace(/'/g, "''")}' AND hpath = '${hpath.replace(/'/g, "''")}' AND type = 'd' LIMIT 1`,
+      );
+      if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) {
+        throw new Error("闪卡册写前 SQL 查重返回非法非数组响应，已中止建档");
+      }
+      if (rows[0]?.id) return String(rows[0].id);
+      return await this.app.bridge.createDocWithMd(notebookId, hpath, initMd);
+    });
+    this.ensuringCardDocPromises.set(cacheKey, task);
+    try {
+      return await task;
+    } finally {
+      if (this.ensuringCardDocPromises.get(cacheKey) === task) {
+        this.ensuringCardDocPromises.delete(cacheKey);
+      }
+    }
   }
 
   async ensureDeck(bankName: string): Promise<string> {
@@ -118,11 +144,14 @@ export class CardBridgeService {
     if (!questions.length) return 0;
     const deckName = deckNameForBank(bankName);
 
-    // 1. 幂等过滤：按 qid 检查是否已推过闪卡（先查内存缓存与单行 SQL，避免重复建块）
+    // 1. 幂等过滤：按 qid 检查是否已推过闪卡（先查内存缓存与限定 box 的单行 SQL，失败 fail-closed）
+    const targetBoxId = bankId && typeof this.app.qualifyBankHPath === "function"
+      ? this.app.qualifyBankHPath(bankId, "/").notebookId
+      : bankId;
     const pendingQuestions: (Question & { blockId?: string })[] = [];
     let reusedCount = 0;
     for (const q of questions) {
-      const existingId = await this.findExistingCardBlockId(q.id);
+      const existingId = await this.findExistingCardBlockId(q.id, targetBoxId);
       if (existingId) {
         reusedCount++;
         continue;
@@ -172,24 +201,37 @@ export class CardBridgeService {
 
     if (this.app.kernelOnline && bankId) {
       const { notebookId, hpath } = this.app.qualifyBankHPath(bankId, "/学习闪卡");
-      let docId: string | undefined;
-      try {
-        const rows = await this.app.bridge.sql<{ id: string }>(
-          `SELECT id FROM blocks WHERE box = '${notebookId.replace(/'/g, "''")}' AND hpath = '${hpath.replace(/'/g, "''")}' AND type = 'd' LIMIT 1`,
-        );
-        docId = rows[0]?.id;
-      } catch {
-        /* 查询失败走新建路径 */
-      }
+      const cacheKey = `${notebookId}\0${hpath}`;
+      const existingFlight = this.ensuringCardDocPromises.get(cacheKey);
+      let docId = existingFlight ? await existingFlight.catch(() => "") : "";
       if (!docId) {
-        try {
-          docId = await this.app.bridge.createDocWithMd(
+        let sqlOk = false;
+        const flight = withDocLock(`card-doc:${cacheKey}`, async () => {
+          // 写前 SQL 查重严格 fail-closed（抛出异常或非数组响应不走新建或回退分支）
+          const rows = await this.app.bridge.sql<{ id: string }>(
+            `SELECT id FROM blocks WHERE box = '${notebookId.replace(/'/g, "''")}' AND hpath = '${hpath.replace(/'/g, "''")}' AND type = 'd' LIMIT 1`,
+          );
+          if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) {
+            throw new Error("闪卡册写前 SQL 查重返回非法非数组响应，已中止建档");
+          }
+          sqlOk = true;
+          if (rows[0]?.id) return String(rows[0].id);
+          return await this.app.bridge.createDocWithMd(
             notebookId,
             hpath,
             "# 学习闪卡册\n\n> 本卡册由小驴考试自动生成（卡片与题目）。正面思考，背面核对，已送入 FSRS 间隔重复卡包。\n",
           );
+        });
+        this.ensuringCardDocPromises.set(cacheKey, flight);
+        try {
+          docId = await flight;
         } catch (e) {
+          if (!sqlOk) throw e;
           pushDiagError({ source: "小驴考试", message: `创建闪卡册文档失败，回退原块转卡：${e instanceof Error ? e.message : String(e)}` });
+        } finally {
+          if (this.ensuringCardDocPromises.get(cacheKey) === flight) {
+            this.ensuringCardDocPromises.delete(cacheKey);
+          }
         }
       }
 
@@ -243,20 +285,11 @@ export class CardBridgeService {
     if (!cards.length) throw new Error("无候选卡");
     const deckId = await this.ensureDeck(bankName);
     const { notebookId, hpath } = this.app.qualifyBankHPath(bankId, "/AI 闪卡");
-    let docId: string | undefined;
-    try {
-      const rows = await this.app.bridge.sql<{ id: string }>(
-        `SELECT id FROM blocks WHERE box = '${notebookId.replace(/'/g, "''")}' AND hpath = '${hpath.replace(/'/g, "''")}' AND type = 'd' LIMIT 1`,
-      );
-      docId = rows[0]?.id;
-    } catch { /* 查询失败走新建路径 */ }
-    if (!docId) {
-      docId = await this.app.bridge.createDocWithMd(
-        notebookId,
-        hpath,
-        "# AI 闪卡\n\n> 由错题解析生成的最小卡候选（116-03）。删除本文档不影响题目与作答流水。\n",
-      );
-    }
+    const docId = await this.ensureCardDoc(
+      notebookId,
+      hpath,
+      "# AI 闪卡\n\n> 由错题解析生成的最小卡候选（116-03）。删除本文档不影响题目与作答流水。\n",
+    );
     if (!docId) throw new Error("无法创建「AI 闪卡」文档");
     const markdown = cards.map((c) => `- 【AI·${c.type}】${c.front}\n  - ${c.back}（来源：${c.source}）`).join("\n");
     const blockIds = await this.app.bridge.appendBlock(docId, markdown);

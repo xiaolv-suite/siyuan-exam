@@ -241,10 +241,35 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
         }),
       }),
     };
-    const origLoadChunk = await import("@/libs/chunk-loader");
-    // 直接通过 window.__lvChunks 注入 mock pdfjs
-    (window as any).__lvChunks = { pdfjs: mockPdfjs };
+    const { invalidateChunk, loadChunk } = await import("@/libs/chunk-loader");
+    invalidateChunk("pdfjs");
+    delete (window as any).__lvChunks;
+
+    const injectedScripts: string[] = [];
+    let failNextScriptRegistration = false;
+    const origAppendChild = document.head.appendChild.bind(document.head);
+    const appendSpy = vi.spyOn(document.head, "appendChild").mockImplementation(((node: Node) => {
+      const res = origAppendChild(node);
+      if (node instanceof HTMLScriptElement && node.id === "lv-chunk-js-pdfjs") {
+        injectedScripts.push(node.src || node.getAttribute("src") || "");
+        queueMicrotask(() => {
+          if (!failNextScriptRegistration) {
+            (window as any).__lvChunks = { ...(window as any).__lvChunks, pdfjs: mockPdfjs };
+          }
+          node.onload?.(new Event("load"));
+        });
+      }
+      return res;
+    }) as typeof document.head.appendChild);
+
     try {
+      // 负向门禁：脚本加载后未注册 window.__lvChunks.pdfjs 必须 fail-closed 抛错并清理脏 script 节点
+      failNextScriptRegistration = true;
+      await expect(loadChunk("pdfjs", { baseCandidates: ["/plugins/siyuan-exam/"] })).rejects.toThrow(/分包缺少有效注册导出/);
+      expect(document.getElementById("lv-chunk-js-pdfjs")).toBeNull();
+
+      // 正向：经真实 loadChunk("pdfjs") <script> 注入链按需注册，不得直接预赋值 window.__lvChunks
+      failNextScriptRegistration = false;
       const bridged = await bridgeMaterialToAiAsync(
         {
           listMaterialNotes: () => [],
@@ -261,6 +286,7 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
           addedAt: Date.now(),
         } as any,
       );
+      expect(injectedScripts.some((src) => /\/plugins\/siyuan-exam\/chunks\/pdfjs\.js\?v=/.test(src))).toBe(true);
       expect(bridged.meta.totalPages).toBe(10);
       expect(bridged.meta.pageStart).toBe(1);
       expect(bridged.meta.pageEnd).toBeLessThan(10);
@@ -271,8 +297,8 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
       expect(bridged.toast).toContain("第 1–");
       expect(bridged.toast).toContain("共 10 页");
     } finally {
-      delete (window as any).__lvChunks;
-      void origLoadChunk;
+      appendSpy.mockRestore();
+      invalidateChunk("pdfjs");
     }
   });
 

@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v2026.11.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.0-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,16 +22,15 @@
 
 ---
 
-## 🚀 What's New in v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)
+## 🚀 What's New in v2026.12.0 (2026-12-01 Safety Hemostasis & Kit Consistency Release)
 
-> All 8 Xiaolv ecosystem plugins adopt unified `YYYY.M.N` calendar versioning starting from this release.
-
-- **Privacy Gate, Backup SSOT & Superblock Safety**: Zero-egress fallback on `aiSiyuanOnly` / policy blocks, strict `event.source === window` message validation, single-source `KNOWN_STORAGE_KEYS` backup/purge coverage, `{{{`/`}}}` superblock escaping, and per-item fallback writes;
-- **Wrongbook, Reminder & Grading Precision Fixes**: Eliminated false-positive Ebbinghaus reminders, reused `normalizeJudge` for judge dialects, rolled back failed wrongbook reflections, filtered exports by `lastWrongAt`, fixed trailing blank multi-fill segments & unit word boundaries, and handled `Hard(2)` ratings cleanly;
-- **v4.1 Shared `lv-kit` Upgrade**: Synced `openExternalUrl` `http/https` allowlist & global unmount, AI router relative-path gate, and v4.1 kit hardening while keeping `disabledInPublish: true` and zero `:has()`.
+- **P1 Write-Safety & Domain Hardening**: Hardened safety boundaries across block templates, markdown/score export, diary zone writer, kernel client, and bank/wrongbook/import/transfer services, backed by `p1-safety-audit-regressions.test.ts`;
+- **Shared `lv-kit` Alignment**: Synced `lv-kit-compass.js` (`listOpenNotebooksStrict` fail-closed notebook probe), `lv-kit-reconcile.js`, `lv-notice-kit.ts`, and `lv-ai-router.ts` while keeping `disabledInPublish: true` and zero `:has()`.
 
 <details>
-<summary>View Historical Release Highlights (v0.15.13 and earlier)</summary>
+<summary>View Historical Release Highlights (v2026.11.1 and earlier)</summary>
+
+- **v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)**: Privacy gate, single-source `KNOWN_STORAGE_KEYS`, superblock safety, and wrongbook/grading precision fixes.
 
 - **v0.15.13 (2026-11-30 v4.0.1 Release)**: Shared `lv-kit` disk persistence for toggles and `make-superblock-card` catalog entry.
 

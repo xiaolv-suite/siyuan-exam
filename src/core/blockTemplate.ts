@@ -20,6 +20,26 @@ export function sanitizeSuperblockText(text: string): string {
     .replace(/\}\}\}/g, "}\u200B}}");
 }
 
+const WIN_RESERVED_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
+
+/** 从知识点路径提取并清洗首段文档名，防止 "/"、"/第一章"、"."、".."、"%" 或控制字符产出空路径/非法文档名 */
+export function sanitizeKpDocSegment(kp: string | undefined, fallback: string): string {
+  const cleanSeg = (seg: string): string => {
+    let clean = seg
+      .replace(/[<>:"/\\|?*\u0000-\u001f\r\n\t#~%]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^\.+|[. ]+$/g, "");
+    if (WIN_RESERVED_NAMES.test(clean)) clean = `_${clean}`;
+    return clean.slice(0, 80).trim();
+  };
+  const firstValid = String(kp ?? "")
+    .split("/")
+    .map(cleanSeg)
+    .find(Boolean);
+  return firstValid || cleanSeg(fallback) || "未命名";
+}
+
 /** Question → 超级块 markdown（写入 createDocWithMd / appendBlock） */
 export function questionToMarkdown(q: Question): string {
   let md = `{{{row\n${sanitizeSuperblockText(q.stem)}\n`;

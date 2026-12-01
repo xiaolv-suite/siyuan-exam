@@ -69,7 +69,7 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
     });
 
     const host = {
-      version: "2026.11.1",
+      version: "2026.12.0",
       openPractice: vi.fn(),
       openWrongbook: vi.fn(),
       openMock: vi.fn(),

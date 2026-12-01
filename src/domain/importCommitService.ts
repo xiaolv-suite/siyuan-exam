@@ -2,6 +2,7 @@ import type { AppHost } from "./appContext";
 import type { Question } from "../core/types";
 import type { ImportReport, ImportCheckpoint } from "../importer/pipeline";
 import { buildImportCheckpoint } from "../importer/pipeline";
+import { sanitizeKpDocSegment } from "../core/blockTemplate";
 
 export interface ImportCommitResult {
   written: number;
@@ -43,8 +44,9 @@ export class ImportCommitDomainService {
       return Array.from(raw.matchAll(/\bcustom-exam-id="([^"]+)"/g), ([, id]) => id);
     };
     const byDoc = new Map<string, typeof report.ok>();
+    const safeBatchSeg = sanitizeKpDocSegment(report.batch, "批次");
     for (const q of uniqueQuestions) {
-      const doc = q.kp ? `/${q.kp.split("/")[0]}` : `/导入/${report.batch}`;
+      const doc = q.kp ? `/${sanitizeKpDocSegment(q.kp, `导入-${safeBatchSeg}`)}` : `/导入/${safeBatchSeg}`;
       if (!byDoc.has(doc)) byDoc.set(doc, []);
       byDoc.get(doc)!.push(q);
     }

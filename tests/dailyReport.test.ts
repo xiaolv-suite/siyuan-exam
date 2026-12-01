@@ -80,8 +80,14 @@ describe("今日战报", () => {
         if (endpoint === "/api/notebook/lsNotebooks") {
           return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
         }
+        if (endpoint === "/api/notebook/getNotebookConf") {
+          return { code: 0, msg: "", data: { name: "我的笔记", conf: { dailyNoteSavePath: "/daily/{{now | date \"2006-01-02\"}}" } } };
+        }
+        if (endpoint === "/api/filetree/getIDsByHPath") {
+          return { code: 0, msg: "", data: [] };
+        }
         if (endpoint === "/api/filetree/createDailyNote") {
-          return { code: 0, msg: "", data: { id: "daily-doc-zone" } };
+          return { code: 0, msg: "", data: { id: "20261126103000-dailyz1" } };
         }
         if (endpoint === "/api/block/getChildBlocks") {
           // 模拟已有用户手动移位的四级折叠区 #### 🐴 小驴记录 及区尾锚点块
@@ -130,12 +136,12 @@ describe("今日战报", () => {
 
     // 1. writeDailyReport 命中今日日记
     const reportDocId = await app.writeDailyReport("bank-z", "测试库");
-    expect(reportDocId).toBe("daily-doc-zone");
+    expect(reportDocId).toBe("20261126103000-dailyz1");
 
     const reportInsert = calls.find(
       (c) => c.endpoint === "/api/block/insertBlock" && String(c.payload?.data ?? "").includes("今日备考战报"),
     );
-    expect(reportInsert?.payload?.parentID).toBe("daily-doc-zone");
+    expect(reportInsert?.payload?.parentID).toBe("20261126103000-dailyz1");
     expect(reportInsert?.payload?.previousID).toBe("zone-prev-item");
 
     const reportAttrsCall = calls.find(
@@ -150,12 +156,12 @@ describe("今日战报", () => {
 
     // 2. appendScoreToDailyNote 命中今日日记
     const scoreRes = await app.appendScoreToDailyNote("> 🎯 **小驴考试 · 全真模考战绩归档**\n> - **卷面得分**：92 / 100");
-    expect(scoreRes.docId).toBe("daily-doc-zone");
+    expect(scoreRes.docId).toBe("20261126103000-dailyz1");
 
     const scoreInsert = calls.find(
       (c) => c.endpoint === "/api/block/insertBlock" && String(c.payload?.data ?? "").includes("全真模考战绩归档"),
     );
-    expect(scoreInsert?.payload?.parentID).toBe("daily-doc-zone");
+    expect(scoreInsert?.payload?.parentID).toBe("20261126103000-dailyz1");
     expect(scoreInsert?.payload?.previousID).toBe("zone-prev-item");
 
     const scoreAttrsCall = calls.find(
@@ -179,8 +185,14 @@ describe("今日战报", () => {
         if (endpoint === "/api/notebook/lsNotebooks") {
           return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
         }
+        if (endpoint === "/api/notebook/getNotebookConf") {
+          return { code: 0, msg: "", data: { name: "我的笔记", conf: { dailyNoteSavePath: "/daily/{{now | date \"2006-01-02\"}}" } } };
+        }
+        if (endpoint === "/api/filetree/getIDsByHPath") {
+          return { code: 0, msg: "", data: [] };
+        }
         if (endpoint === "/api/filetree/createDailyNote") {
-          return { code: 0, msg: "", data: { id: "daily-doc-legacy" } };
+          return { code: 0, msg: "", data: { id: "20261126110000-dailyl1" } };
         }
         if (endpoint === "/api/block/getChildBlocks") {
           const children = [
@@ -216,6 +228,10 @@ describe("今日战报", () => {
           return { code: 0, msg: "", data: { "custom-lv-diary-zone": "1", fold: "1" } };
         }
         if (endpoint === "/api/query/sql") {
+          const stmt = String(payload?.stmt ?? "");
+          if (!stmt.includes("custom-exam-report-date")) {
+            return { code: 0, msg: "", data: [] };
+          }
           return {
             code: 0,
             msg: "",
@@ -248,7 +264,7 @@ describe("今日战报", () => {
 
     // 1. 仅有区外旧块时：不 update/delete 区外旧块，而在折叠区内新建战报并写入完整 LifeLog 属性
     const docId = await app.writeDailyReport("bank-legacy", "旧版题库");
-    expect(docId).toBe("daily-doc-legacy");
+    expect(docId).toBe("20261126110000-dailyl1");
 
     const updateOutsideCalls = calls.filter(
       (c) => c.endpoint === "/api/block/updateBlock" && c.payload?.id === "old-outside-report",
@@ -260,7 +276,7 @@ describe("今日战报", () => {
     expect(deleteCalls).toHaveLength(0);
 
     const insertCall = calls.find((c) => c.endpoint === "/api/block/insertBlock");
-    expect(insertCall?.payload?.parentID).toBe("daily-doc-legacy");
+    expect(insertCall?.payload?.parentID).toBe("20261126110000-dailyl1");
     expect(insertCall?.payload?.previousID).toBe("zone-other-item");
 
     const attrsCall = calls.find(
@@ -298,8 +314,17 @@ describe("今日战报", () => {
         if (endpoint === "/api/notebook/lsNotebooks") {
           return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
         }
+        if (endpoint === "/api/notebook/getNotebookConf") {
+          return { code: 0, msg: "", data: { name: "我的笔记", conf: { dailyNoteSavePath: "/daily/{{now | date \"2006-01-02\"}}" } } };
+        }
+        if (endpoint === "/api/filetree/getIDsByHPath") {
+          return { code: 0, msg: "", data: [] };
+        }
+        if (endpoint === "/api/query/sql") {
+          return { code: 0, msg: "", data: [] };
+        }
         if (endpoint === "/api/filetree/createDailyNote") {
-          return { code: 0, msg: "", data: { id: "daily-doc-err-a" } };
+          return { code: 0, msg: "", data: { id: "20261126120000-dailyea" } };
         }
         if (endpoint === "/api/block/getChildBlocks") {
           return {
@@ -349,8 +374,17 @@ describe("今日战报", () => {
         if (endpoint === "/api/notebook/lsNotebooks") {
           return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
         }
+        if (endpoint === "/api/notebook/getNotebookConf") {
+          return { code: 0, msg: "", data: { name: "我的笔记", conf: { dailyNoteSavePath: "/daily/{{now | date \"2006-01-02\"}}" } } };
+        }
+        if (endpoint === "/api/filetree/getIDsByHPath") {
+          return { code: 0, msg: "", data: [] };
+        }
+        if (endpoint === "/api/query/sql") {
+          return { code: 0, msg: "", data: [] };
+        }
         if (endpoint === "/api/filetree/createDailyNote") {
-          return { code: 0, msg: "", data: { id: "daily-doc-err-b" } };
+          return { code: 0, msg: "", data: { id: "20261126120000-dailyeb" } };
         }
         if (endpoint === "/api/block/getChildBlocks") {
           return {
@@ -398,8 +432,14 @@ describe("今日战报", () => {
         if (endpoint === "/api/notebook/lsNotebooks") {
           return { code: 0, msg: "", data: { notebooks: [{ id: "nb-daily", name: "我的笔记", closed: false }] } };
         }
+        if (endpoint === "/api/notebook/getNotebookConf") {
+          return { code: 0, msg: "", data: { name: "我的笔记", conf: { dailyNoteSavePath: "/daily/{{now | date \"2006-01-02\"}}" } } };
+        }
+        if (endpoint === "/api/filetree/getIDsByHPath") {
+          return { code: 0, msg: "", data: [] };
+        }
         if (endpoint === "/api/filetree/createDailyNote") {
-          return { code: 0, msg: "", data: { id: "daily-doc-transient" } };
+          return { code: 0, msg: "", data: { id: "20261126140000-dailytr" } };
         }
         if (endpoint === "/api/block/getChildBlocks") {
           getChildBlocksAttempt += 1;
@@ -442,6 +482,10 @@ describe("今日战报", () => {
           return { code: 0, msg: "", data: null };
         }
         if (endpoint === "/api/query/sql") {
+          const stmt = String(payload?.stmt ?? "");
+          if (!stmt.includes("custom-exam-report-date")) {
+            return { code: 0, msg: "", data: [] };
+          }
           return { code: 0, msg: "", data: [{ id: "first-report" }] };
         }
         return { code: 0, msg: "", data: null };
@@ -473,7 +517,7 @@ describe("今日战报", () => {
 
     // 3. 第三次读恢复成功 -> 识别区内已有 first-report 并原地 updateBlock，全程 0 次 insertBlock 无重复战报
     const docId = await app.dataTransfer.writeDailyReport("bank-transient", "瞬时读失败库");
-    expect(docId).toBe("daily-doc-transient");
+    expect(docId).toBe("20261126140000-dailytr");
     expect(calls.filter((c) => c.endpoint === "/api/block/insertBlock")).toHaveLength(0);
     expect(calls.filter((c) => c.endpoint === "/api/block/appendBlock")).toHaveLength(0);
     const updateCalls = calls.filter((c) => c.endpoint === "/api/block/updateBlock");

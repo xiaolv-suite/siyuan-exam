@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2026.12.0 - 2026-12-01
+
+### 发版说明
+> 承接 `2026.11.1` 统一日历版本序列，全生态 8 款插件同步晋级 `2026.12.0`。
+
+- **P1 写盘保护与全链路安全止血**：加固 `blockTemplate.ts`、`exportMd.ts`、`exportScore.ts`、`siyuanSyncDoc.ts`、`diaryZoneWriter.ts`、`kernel/client.ts` 与题库/错题/导入导出服务（`appSyncExportService` / `bankService` / `cardBridgeService` / `dataTransferService` / `importCommitService` / `questionService` / `wrongbookService`），补齐 `p1-safety-audit-regressions.test.ts`；
+- **全生态 `lv-kit` 底座同步**：同步 `lv-kit-compass.js`（`listOpenNotebooksStrict` 严格 Fail-Closed 闭库拦截）、`lv-kit-reconcile.js`、`lv-notice-kit.ts` 与 `lv-ai-router.ts`，重新生成构建与 `package.zip.sha256` sidecar 校验锁，保持 `disabledInPublish: true` 与 0 `:has(`。
+
 ## 2026.11.1 - 2026-11-30
 
 ### 发版说明

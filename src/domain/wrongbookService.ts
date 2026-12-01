@@ -22,6 +22,7 @@ import {
   type SelfDiagnosisHistoryDoc,
 } from "../core/selfDiagnosis";
 import { emitExamEvent } from "../core/bus";
+import { sanitizeSuperblockText } from "../core/blockTemplate";
 
 export interface WrongbookDeps {
   bridge: IHostBridge;
@@ -233,37 +234,39 @@ export class WrongbookService {
     }
     const blockId = this.deps.questionBlockMap?.get(qid);
     if (blockId && this.deps.isKernelOnline() && trimmed) {
-      const quoted = trimmed
+      const safeBlockId = blockId.replace(/'/g, "''");
+      const quoted = sanitizeSuperblockText(trimmed)
         .split(/\r?\n/)
-        .map((line, i) => (i === 0 ? `> ✍️ 【我的复盘反思】${line}` : `> ${line}`))
+        .map((line, i) => {
+          const cleanLine = line.replace(/^>\s?/, "");
+          return i === 0 ? `> ✍️ 【我的复盘反思】${cleanLine}` : `> ${cleanLine}`;
+        })
         .join("\n");
       const noteMd = `{{{row\n${quoted}\n}}}\n{: custom-exam-note-id="${qid}-reflection" custom-exam-note-kind="note"}`;
       let prevNoteBlockId = this.reflectionNoteBlockIds.get(qid);
       if (!prevNoteBlockId && typeof this.deps.bridge.querySql === "function") {
-        try {
-          const safeQid = qid.replace(/'/g, "''");
-          const rows = await this.deps.bridge.querySql<{ id: string }>(
-            `SELECT id FROM blocks WHERE instr(ial, 'custom-exam-note-id="${safeQid}-reflection"') > 0 LIMIT 1`
-          );
-          if (Array.isArray(rows) && rows[0]?.id) {
-            prevNoteBlockId = String(rows[0].id);
-            this.reflectionNoteBlockIds.set(qid, prevNoteBlockId);
-          }
-        } catch { /* 忽略查询异常 */ }
-      }
-      try {
-        if (prevNoteBlockId && typeof this.deps.bridge.updateBlock === "function") {
-          await this.deps.bridge.updateBlock(prevNoteBlockId, noteMd);
-        } else if (typeof this.deps.bridge.appendBlock === "function") {
-          const added = await this.deps.bridge.appendBlock(blockId, noteMd);
-          if (Array.isArray(added) && added[0]) {
-            this.reflectionNoteBlockIds.set(qid, added[0]);
-          } else if (typeof added === "string" && added) {
-            this.reflectionNoteBlockIds.set(qid, added);
-          }
+        // 写前查重 fail-closed 并限定父块/文档范围：SQL 查询异常或非法非数组响应直接中止子笔记写入，绝不吞错重复追加
+        const safeQid = qid.replace(/'/g, "''");
+        const rows = await this.deps.bridge.querySql<{ id: string }>(
+          `SELECT id FROM blocks WHERE (parent_id='${safeBlockId}' OR root_id=(SELECT root_id FROM blocks WHERE id='${safeBlockId}' LIMIT 1)) AND instr(ial, 'custom-exam-note-id="${safeQid}-reflection"') > 0 LIMIT 1`
+        );
+        if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) {
+          throw new Error("复盘子笔记写前 SQL 查重返回非法非数组响应，已中止写入以防重复");
         }
-      } catch {
-        /* 题块子笔记写回尽力而为 */
+        if (rows[0]?.id) {
+          prevNoteBlockId = String(rows[0].id);
+          this.reflectionNoteBlockIds.set(qid, prevNoteBlockId);
+        }
+      }
+      if (prevNoteBlockId && typeof this.deps.bridge.updateBlock === "function") {
+        await this.deps.bridge.updateBlock(prevNoteBlockId, noteMd);
+      } else if (typeof this.deps.bridge.appendBlock === "function") {
+        const added = await this.deps.bridge.appendBlock(blockId, noteMd);
+        if (Array.isArray(added) && added[0]) {
+          this.reflectionNoteBlockIds.set(qid, added[0]);
+        } else if (typeof added === "string" && added) {
+          this.reflectionNoteBlockIds.set(qid, added);
+        }
       }
     }
   }

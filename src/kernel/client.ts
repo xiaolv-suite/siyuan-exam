@@ -8,6 +8,8 @@ import type { Question } from "../core/types";
 import { questionToMarkdown, questionFromBlock } from "../core/blockTemplate";
 import { safeDocTitleFromHPath } from "../libs/lv-notice-kit";
 
+export const SIYUAN_BLOCK_ID_RE = /^\d{14}-[0-9a-z]{7}$/;
+
 export interface KernelTransport {
   post(endpoint: string, payload: unknown, options?: RequestOptions): Promise<{ code: number; msg: string; data: unknown }>;
   /** multipart 文件上传（importSY 等；38-05 实测：JSON path 形态返回 -1）。可选：测试桩可不实现 */
@@ -520,8 +522,10 @@ export class KernelApiClient implements IHostBridge {
     const payload: Record<string, unknown> = {};
     if (notebookId?.trim()) payload.notebook = notebookId.trim();
     const r = await this.writePost("/api/filetree/createDailyNote", payload);
-    const id = String((r.data as Record<string, unknown>)?.id ?? "");
-    if (!id) throw new KernelError("fatal", "createDailyNote", "未取得日记文档 ID");
+    const id = String((r.data as Record<string, unknown>)?.id ?? "").trim();
+    if (!SIYUAN_BLOCK_ID_RE.test(id)) {
+      throw new KernelError("fatal", "createDailyNote", `未取得合法日记文档 ID: ${id || "(empty)"}`);
+    }
     return id;
   }
 
@@ -664,7 +668,11 @@ export class KernelApiClient implements IHostBridge {
     for (let attempt = 0; attempt < 5; attempt++) {
       try {
         const r = await this.writePost("/api/filetree/createDocWithMd", { notebook, path: hpath, markdown });
-        return String(r.data ?? "");
+        const id = String(r.data ?? "").trim();
+        if (!SIYUAN_BLOCK_ID_RE.test(id)) {
+          throw new KernelError("fatal", "createDocWithMd", `未取得合法文档 ID: ${id || "(empty)"}`);
+        }
+        return id;
       } catch (e) {
         lastErr = e;
         const msg = String(e instanceof Error ? e.message : e);

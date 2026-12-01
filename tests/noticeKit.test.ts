@@ -344,8 +344,64 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
   });
 
   describe("Epoch 7 Phase 4: 全生态联合灾备 (lvBackup) 与健康自省 (lvEcosystem)", () => {
-    it("lvBackup 能够注册备份切面、导出全家桶总包并一键恢复", async () => {
+    it("lvBackup 能够通过公开对话框授权导出全家桶总包并一键恢复，且拒绝未授权裸调与非可信点击", async () => {
       const { lvBackup } = await import("../src/libs/lv-notice-kit");
+
+      // 加载真实罗盘分包（无预先授权令牌）
+      (window as any).__LV_KIT_CHUNK_INSTANCES__?.delete?.("lv-kit-compass");
+      delete (window as any).__LV_KIT_CHUNK_PROMISES__?.["lv-kit-compass"];
+      if (!(window as any).__LV_KIT_CHUNKS__?.["lv-kit-compass"]) {
+        const compassChunkCode = readFileSync(resolve(__dirname, "../public/lv-kit-compass.js"), "utf8");
+        new Function(compassChunkCode)();
+      }
+
+      const clickListeners = new WeakMap<EventTarget, EventListenerOrEventListenerObject[]>();
+      const origAddEventListener = EventTarget.prototype.addEventListener;
+      EventTarget.prototype.addEventListener = function (
+        type: string,
+        listener: EventListenerOrEventListenerObject | null,
+        options?: boolean | AddEventListenerOptions,
+      ) {
+        if (type === "click" && listener) {
+          const list = clickListeners.get(this) ?? [];
+          list.push(listener);
+          clickListeners.set(this, list);
+        }
+        return origAddEventListener.call(this, type, listener, options);
+      };
+
+      const dispatchTrustedClick = (el: HTMLElement) => {
+        const list = clickListeners.get(el) ?? [];
+        expect(list.length).toBeGreaterThan(0);
+        const baseEvt = new Event("click", { bubbles: true, cancelable: true });
+        const trustedEvt = new Proxy(baseEvt, {
+          get(target, prop) {
+            if (prop === "isTrusted") return true;
+            const val = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        });
+        for (const listener of list) {
+          if (typeof listener === "function") listener.call(el, trustedEvt);
+          else listener.handleEvent(trustedEvt);
+        }
+      };
+
+      const origBlob = globalThis.Blob;
+      const origCreateObjectURL = URL.createObjectURL;
+      const origRevokeObjectURL = URL.revokeObjectURL;
+      let capturedExportedJson: string | null = null;
+      (globalThis as any).Blob = class MockBlob {
+        _text: string;
+        constructor(parts: any[]) {
+          this._text = (parts || []).map((p) => String(p)).join("");
+        }
+      };
+      URL.createObjectURL = ((blob: any) => {
+        capturedExportedJson = blob._text;
+        return "blob:mock-exam-backup";
+      }) as typeof URL.createObjectURL;
+      URL.revokeObjectURL = (() => {}) as typeof URL.revokeObjectURL;
 
       let restored = false;
       const unreg = lvBackup.register(
@@ -360,17 +416,68 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
         },
       );
 
-      const bundle = await lvBackup.exportFull();
-      expect(bundle.ecosystem).toBe("xiaolv");
-      expect(bundle.plugins["siyuan-test-plugin"]).toBeDefined();
-      expect(bundle.plugins["siyuan-test-plugin"].data.mockKey).toBe("mockVal");
-      expect(bundle.plugins["siyuan-test-plugin"].data.count).toBe(42);
+      try {
+        // 负向门禁：无罗盘用户手势授权禁止裸调 exportFull / restoreFull
+        await expect(lvBackup.exportFull()).rejects.toThrow(/需要来自罗盘用户手势的短期授权/);
+        await expect(
+          lvBackup.restoreFull({ v: 1, ecosystem: "xiaolv", exportedAt: new Date().toISOString(), plugins: {} }),
+        ).rejects.toThrow(/需要来自罗盘用户手势的短期授权/);
 
-      const restoreResult = await lvBackup.restoreFull(bundle);
-      expect(restoreResult.success).toContain("siyuan-test-plugin");
-      expect(restored).toBe(true);
+        // 经公开 openExportDialog() + 罗盘确认导出
+        await lvBackup.openExportDialog();
+        const exportMask = document.getElementById("lv-quick-workspace-mask");
+        expect(exportMask).not.toBeNull();
+        const exportBtn = exportMask?.querySelector(".lv-qw-btn-primary") as HTMLButtonElement;
+        expect(exportBtn).not.toBeNull();
 
-      unreg();
+        // 负向：非 trusted 合成点击不得导出
+        exportBtn.click();
+        await new Promise((r) => setTimeout(r, 20));
+        expect(capturedExportedJson).toBeNull();
+
+        // 正向：trusted 点击完成导出
+        dispatchTrustedClick(exportBtn);
+        for (let i = 0; i < 30 && !capturedExportedJson; i++) {
+          await new Promise((r) => setTimeout(r, 10));
+        }
+        expect(capturedExportedJson).toBeTruthy();
+        const bundle = JSON.parse(capturedExportedJson!);
+        expect(bundle.ecosystem).toBe("xiaolv");
+        expect(bundle.plugins["siyuan-test-plugin"]).toBeDefined();
+        expect(bundle.plugins["siyuan-test-plugin"].data.mockKey).toBe("mockVal");
+        expect(bundle.plugins["siyuan-test-plugin"].data.count).toBe(42);
+
+        // 经公开 openRestoreDialog(file) + 罗盘确认恢复
+        const mockFile = { text: async () => capturedExportedJson! } as unknown as File;
+        await lvBackup.openRestoreDialog(mockFile);
+        const restoreMask = document.getElementById("lv-quick-workspace-mask");
+        expect(restoreMask).not.toBeNull();
+        const restoreBtn = restoreMask?.querySelector(".lv-qw-btn-primary") as HTMLButtonElement;
+        expect(restoreBtn).not.toBeNull();
+        for (let i = 0; i < 30 && restoreBtn.disabled; i++) {
+          await new Promise((r) => setTimeout(r, 10));
+        }
+        expect(restoreBtn.disabled).toBe(false);
+
+        // 负向：非 trusted 合成点击不得恢复
+        restoreBtn.click();
+        await new Promise((r) => setTimeout(r, 20));
+        expect(restored).toBe(false);
+
+        // 正向：trusted 点击完成恢复
+        dispatchTrustedClick(restoreBtn);
+        for (let i = 0; i < 30 && !restored; i++) {
+          await new Promise((r) => setTimeout(r, 10));
+        }
+        expect(restored).toBe(true);
+      } finally {
+        unreg();
+        EventTarget.prototype.addEventListener = origAddEventListener;
+        globalThis.Blob = origBlob;
+        URL.createObjectURL = origCreateObjectURL;
+        URL.revokeObjectURL = origRevokeObjectURL;
+        document.getElementById("lv-quick-workspace-mask")?.remove();
+      }
     });
 
     it("lvEcosystem 能够返回运行态诊断与胶囊徽章文本", async () => {

@@ -35,7 +35,28 @@ import { K12_SAMPLE_BANK_NAME, K12_SAMPLE_BANK_INTRO, k12SampleQuestions } from 
 import { HIGHER_SAMPLE_BANK_NAME, HIGHER_SAMPLE_BANK_INTRO, higherSampleQuestions } from "../core/higherSample";
 import type { IHostBridge } from "../bridge/hostBridge";
 import type { StorageGateway } from "../storage/storageGateway";
-import { pushDiagError, safeDocTitleFromHPath } from "../libs/lv-notice-kit";
+import { pushDiagError, safeDocTitleFromHPath, sanitizeFileNameSegment, sanitizeHPath } from "../libs/lv-notice-kit";
+
+const EXAM_MANAGED_END_MARKER = "<!-- lv-exam-managed:end -->";
+
+function sanitizeExamBankName(raw: unknown): string {
+  return sanitizeFileNameSegment(String(raw ?? ""), "")
+    .replace(/%/g, "")
+    .replace(/^\.+/, "")
+    .trim();
+}
+
+function sanitizeExamDocHPath(rawHPath: string): string {
+  const cleaned = sanitizeHPath(rawHPath, "");
+  if (!cleaned || cleaned === "/") {
+    throw new Error("无效文档路径：路径消毒后为空");
+  }
+  const parts = cleaned.split("/").filter(Boolean).map((seg) => seg.replace(/%/g, "").replace(/^\.+/, "").trim()).filter(Boolean);
+  if (!parts.length) {
+    throw new Error("无效文档路径：路径消毒后为空");
+  }
+  return "/" + parts.join("/");
+}
 
 export interface BankDomainDeps {
   bridge: IHostBridge;
@@ -168,7 +189,9 @@ export class BankDomainService {
   }
 
   async ensureDoc(bankId: string, hpath: string, markdown?: string): Promise<string> {
-    const { notebookId, hpath: fullHPath } = this.qualifyBankHPath(bankId, hpath);
+    const qualified = this.qualifyBankHPath(bankId, hpath);
+    const notebookId = qualified.notebookId;
+    const fullHPath = sanitizeExamDocHPath(qualified.hpath);
     const cacheKey = `${notebookId}\0${fullHPath}`;
     const cached = this.ensuredDocIds.get(cacheKey);
     if (cached) return cached;
@@ -236,43 +259,97 @@ export class BankDomainService {
   }
 
   async upsertDocWithMd(bankId: string, hpath: string, markdown: string): Promise<string> {
-    const { notebookId, hpath: fullHPath } = this.qualifyBankHPath(bankId, hpath);
+    const qualified = this.qualifyBankHPath(bankId, hpath);
+    const notebookId = qualified.notebookId;
+    const fullHPath = sanitizeExamDocHPath(qualified.hpath);
     const cacheKey = `${notebookId}\0${fullHPath}`;
-    let existingId = this.ensuredDocIds.get(cacheKey) || "";
-    if (!existingId && typeof this.deps.bridge.sql === "function") {
-      try {
+
+    // 与 ensureDoc 共享单飞锁：同一文档路径并发 upsert/ensure 必须串行等待，严禁竞态双建
+    while (this.ensuringDocPromises.has(cacheKey)) {
+      await this.ensuringDocPromises.get(cacheKey)?.catch(() => "");
+    }
+
+    const task = (async () => {
+      const withManagedMarker = (body: string, userTail = ""): string => {
+        const base = body.includes(EXAM_MANAGED_END_MARKER)
+          ? body.trimEnd()
+          : `${body.trimEnd()}\n\n${EXAM_MANAGED_END_MARKER}`;
+        return userTail ? `${base}\n\n${userTail}` : base;
+      };
+
+      let existingId = this.ensuredDocIds.get(cacheKey) || "";
+      if (!existingId && typeof this.deps.bridge.sql === "function") {
+        // 写前查重 fail-closed：SQL 查询异常直接抛出，禁止吞错走创建分支制造重复文档
         const rows = await this.deps.bridge.sql<{ id: string }>(
           `SELECT id FROM blocks WHERE box='${notebookId.replace(/'/g, "''")}' AND hpath='${fullHPath.replace(/'/g, "''")}' AND type='d' ORDER BY updated DESC LIMIT 1`,
         );
         if (rows[0]?.id) existingId = String(rows[0].id);
-      } catch {
-        /* 查询失败走创建分支 */
       }
-    }
-    if (existingId) {
-      this.ensuredDocIds.set(cacheKey, existingId);
-      if (typeof this.deps.bridge.updateBlock === "function") {
-        try {
-          await this.deps.bridge.updateBlock(existingId, markdown);
-        } catch {
-          /* 宿主不支持直接 updateBlock 时保留原文档 */
+
+      if (existingId) {
+        this.ensuredDocIds.set(cacheKey, existingId);
+        let userTail = "";
+        let attrs: Record<string, string> = {};
+        if (typeof this.deps.bridge.getBlockAttrs === "function") {
+          attrs = await this.deps.bridge.getBlockAttrs(existingId);
         }
+        if (typeof this.deps.bridge.getBlockKramdown === "function") {
+          const existingMd = await this.deps.bridge.getBlockKramdown(existingId);
+          if (existingMd && existingMd.trim()) {
+            const isOwned = Boolean(
+              attrs?.["custom-exam-managed"]
+              || existingMd.includes(EXAM_MANAGED_END_MARKER)
+              || /custom-exam-(?:id|act-id|managed)|小驴考试自动维护|由小驴考试自动排版|由小驴考试自动生成/.test(existingMd),
+            );
+            if (!isOwned) {
+              throw new Error("目标文档非小驴考试托管文档，已拒绝整篇覆盖以保护用户内容");
+            }
+            const markerIdx = existingMd.lastIndexOf(EXAM_MANAGED_END_MARKER);
+            if (markerIdx >= 0) {
+              userTail = existingMd
+                .slice(markerIdx + EXAM_MANAGED_END_MARKER.length)
+                .replace(/\n\{:[^}]*\}\s*$/, "")
+                .trim();
+            }
+          }
+        }
+        if (typeof this.deps.bridge.updateBlock === "function") {
+          await this.deps.bridge.updateBlock(existingId, withManagedMarker(markdown, userTail));
+        }
+        return existingId;
       }
-      return existingId;
+
+      const created = await this.deps.bridge.createDocWithMd(notebookId, fullHPath, withManagedMarker(markdown));
+      if (!created) {
+        throw new Error(`创建托管文档失败：${fullHPath}`);
+      }
+      this.ensuredDocIds.set(cacheKey, created);
+      if (typeof this.deps.bridge.setBlockAttrs === "function") {
+        await this.deps.bridge.setBlockAttrs(created, { "custom-exam-managed": "1" }).catch(() => undefined);
+      } else if (typeof this.deps.bridge.setExamAttrs === "function") {
+        await this.deps.bridge.setExamAttrs(created, { "exam-managed": "1" }).catch(() => undefined);
+      }
+      return created;
+    })();
+
+    this.ensuringDocPromises.set(cacheKey, task);
+    try {
+      return await task;
+    } finally {
+      if (this.ensuringDocPromises.get(cacheKey) === task) {
+        this.ensuringDocPromises.delete(cacheKey);
+      }
     }
-    const created = (await this.deps.bridge.createDocWithMd(notebookId, fullHPath, markdown)) || (await this.ensureDoc(bankId, hpath, markdown));
-    if (created) this.ensuredDocIds.set(cacheKey, created);
-    return created;
   }
 
   async createBank(name: string, category: BankCategory = "general"): Promise<BankInfo> {
     this.deps.assertStorageWritable();
-    const clean = name.trim();
+    const clean = sanitizeExamBankName(name);
     if (!clean) throw new Error("题库名不能为空");
     const hub = await this.resolveUnifiedExamHubNotebook();
     let info: BankInfo;
     if (hub) {
-      const rootHPath = `${hub.rootPrefix}/${clean.replace(/\//g, "·")}`;
+      const rootHPath = sanitizeExamDocHPath(`${hub.rootPrefix}/${clean}`);
       const bankId = `bank-${sha1like(`${hub.notebookId}:${rootHPath}:${Date.now()}`).slice(0, 12)}`;
       info = { id: bankId, notebookId: hub.notebookId, rootHPath, name: clean, createdAt: Date.now(), category };
     } else {
@@ -367,9 +444,10 @@ export class BankDomainService {
     let info = this.banks.find((bank) => bank.name === bankName && bank.sampleState);
     if (info?.sampleState === "ready") return info;
     if (!info) {
+      const safeBankName = sanitizeExamBankName(bankName) || "示例题库";
       const hub = await this.resolveUnifiedExamHubNotebook();
       if (hub) {
-        const rootHPath = `${hub.rootPrefix}/${bankName.replace(/\//g, "·")}`;
+        const rootHPath = sanitizeExamDocHPath(`${hub.rootPrefix}/${safeBankName}`);
         const bankId = `bank-sample-${kind}`;
         info = {
           id: bankId,
@@ -382,7 +460,7 @@ export class BankDomainService {
         };
         this.banks.push(info);
       } else {
-        const notebookId = await this.deps.bridge.createNotebook(`题库/${bankName}`);
+        const notebookId = await this.deps.bridge.createNotebook(`题库/${safeBankName}`);
         info = { id: notebookId, name: bankName, createdAt: Date.now(), category, sampleState: "pending" };
         this.banks.push(info);
         await new Promise((resolve) => setTimeout(resolve, 200));
@@ -450,7 +528,7 @@ export class BankDomainService {
 
   async renameBank(id: string, newName: string): Promise<BankInfo> {
     this.deps.assertStorageWritable();
-    const clean = newName.trim();
+    const clean = sanitizeExamBankName(newName);
     if (!clean) throw new Error("题库名称不能为空");
     const target = this.banks.find((b) => b.id === id);
     if (!target) throw new Error("未找到对应题库");

@@ -2,9 +2,17 @@ import type { AppHost } from "./appContext";
 import type { Question } from "../core/types";
 import { replay } from "../core/replayer";
 import { localDateKeyOf } from "../core/checkinBridge";
-import { withDocLock, pushDiagError, lvNotify } from "../libs/lv-notice-kit";
-import { writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
+import { withDocLock, pushDiagError, lvNotify, sanitizeFileNameSegment, sanitizeHPath } from "../libs/lv-notice-kit";
+import { resolveOrCreateTodayDailyNote, writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
 import { loadPrintPro } from "../libs/chunk-loader";
+
+function sanitizeExamSeg(raw: unknown, fallback: string): string {
+  const clean = sanitizeFileNameSegment(String(raw ?? ""), "")
+    .replace(/%/g, "")
+    .replace(/^\.+/, "")
+    .trim();
+  return clean || fallback;
+}
 
 export class AppSyncExportService {
   constructor(private app: AppHost) {}
@@ -507,13 +515,14 @@ export class AppSyncExportService {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     if (!targetBank) throw new Error("请先选择或创建一个题库");
     const questions = await this.app.listQuestions(targetBank);
-    const bankName = this.app.listBanks().find((b) => b.id === targetBank)?.name || "题库";
+    const rawBankName = this.app.listBanks().find((b) => b.id === targetBank)?.name || "题库";
+    const bankName = sanitizeExamSeg(rawBankName, "题库");
     const title = `${bankName} · 完整题册（共${questions.length}题）`;
 
     const { buildSiyuanExamDocMarkdown } = await import("../core/siyuanSyncDoc");
     const markdown = buildSiyuanExamDocMarkdown(title, questions, { isMockPaper: false });
     await this.app.ensureDoc(targetBank, "/小驴考试");
-    const hpath = `/小驴考试/${title}`;
+    const hpath = sanitizeHPath(`/小驴考试/${title}`, "/小驴考试/题库");
     const docId = await this.app.upsertDocWithMd(targetBank, hpath, markdown);
     return { docId, title, hpath };
   }
@@ -525,20 +534,21 @@ export class AppSyncExportService {
   ): Promise<{ docId: string; title: string; hpath: string }> {
     const targetBank = options.bankId ?? this.app.listBanks()[0]?.id;
     if (!targetBank) throw new Error("请先选择或创建一个题库");
+    const safeTitle = sanitizeExamSeg(title, "未命名试卷");
 
     const { buildSiyuanExamDocMarkdown } = await import("../core/siyuanSyncDoc");
-    const markdown = buildSiyuanExamDocMarkdown(title, questions, {
+    const markdown = buildSiyuanExamDocMarkdown(safeTitle, questions, {
       isMockPaper: options.isMock,
       durationMinutes: options.durationMinutes,
       passLine: options.passLine,
     });
     await this.app.ensureDoc(targetBank, "/小驴考试");
     await this.app.ensureDoc(targetBank, "/小驴考试/试卷与复习");
-    const hpath = `/小驴考试/试卷与复习/${title}`;
-    const docId = await withDocLock(`${targetBank}:doc:${title}`, async () => {
+    const hpath = sanitizeHPath(`/小驴考试/试卷与复习/${safeTitle}`, "/小驴考试/试卷与复习/未命名试卷");
+    const docId = await withDocLock(`${targetBank}:doc:${safeTitle}`, async () => {
       return await this.app.upsertDocWithMd(targetBank, hpath, markdown);
     });
-    return { docId, title, hpath };
+    return { docId, title: safeTitle, hpath };
   }
 
   async syncBankOverviewDoc(bankId?: string): Promise<{ docId: string; title: string; hpath: string }> {
@@ -553,7 +563,7 @@ export class AppSyncExportService {
     const d = this.app.derived();
     const activeWrongCount = this.app.wrongItems().filter((w) => qIds.has(w.qid)).length;
     const eliminatedWrongCount = [...d.wrongbook.values()].filter((w) => qIds.has(w.qid) && w.status === "eliminated").length;
-    const mocks = await this.app.listMockResults().catch(() => []);
+    const mocks = await this.app.listMockResults();
 
     const { buildSiyuanBankOverviewDocMarkdown } = await import("../core/siyuanSyncDoc");
     const markdown = buildSiyuanBankOverviewDocMarkdown({
@@ -579,7 +589,7 @@ export class AppSyncExportService {
     const questions = await this.app.listQuestions(targetBank);
     const bankName = this.app.listBanks().find((b) => b.id === targetBank)?.name || "题库";
     const questionMap = new Map(questions.map((q) => [q.id, q]));
-    const actions = await this.app.loadActions().catch(() => []);
+    const actions = await this.app.loadActions();
     const reflectionsList = Object.entries(this.app.wrongReflections)
       .filter(([, v]) => Boolean(v?.text?.trim()))
       .map(([qid, v]) => ({
@@ -701,9 +711,11 @@ export class AppSyncExportService {
     const validPairs = pairs.filter((p): p is NonNullable<typeof p> => p !== null);
     const md = wrongbookToMarkdown(validPairs, { bankName, exportedAt: new Date() });
     await this.app.ensureDoc(bankId, "/导出");
-    const tag = [opts.kpRoot, opts.reason, opts.sinceDays ? `${opts.sinceDays}d` : ""].filter(Boolean).join("-");
+    const safeKp = opts.kpRoot ? sanitizeExamSeg(opts.kpRoot, "") : "";
+    const safeReason = opts.reason ? sanitizeExamSeg(opts.reason, "") : "";
+    const tag = [safeKp, safeReason, opts.sinceDays ? `${opts.sinceDays}d` : ""].filter(Boolean).join("-");
     const ymd = localDateKeyOf(Date.now());
-    const name = tag ? `/导出/错题本 ${ymd} ${tag}` : `/导出/错题本 ${ymd}`;
+    const name = sanitizeHPath(tag ? `/导出/错题本 ${ymd} ${tag}` : `/导出/错题本 ${ymd}`, `/导出/错题本 ${ymd}`);
     return await this.app.upsertDocWithMd(bankId, name, md);
   }
 
@@ -780,30 +792,19 @@ export class AppSyncExportService {
     notebookId?: string,
   ): Promise<{ docId: string }> {
     if (!this.app.kernelOnline) throw new Error("离线：写入日记需要思源内核在线");
-    let docId: string | null = null;
-    try {
-      const { findTodayDailyNoteDocId } = await import("../libs/lv-notice-kit");
-      docId = await findTodayDailyNoteDocId(notebookId).catch(() => null);
-    } catch { /* ignore */ }
-
-    if (!docId) {
-      let targetNotebook = notebookId?.trim();
-      if (!targetNotebook) {
-        const allNbs = await this.app.bridge.listNotebooks();
-        const openNbs = allNbs.filter((n) => !(n as { closed?: boolean }).closed);
-        const notebooks = openNbs.length ? openNbs : allNbs;
-        const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
-        const preferredNb = notebooks.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
-          ?? notebooks.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
-          ?? notebooks.find((n) => !isExcluded(n.name))
-          ?? notebooks[0];
-        targetNotebook = preferredNb?.id;
-      }
-      if (targetNotebook) {
-        docId = await this.app.bridge.createDailyNote(targetNotebook).catch(() => null);
-      }
+    const dailyResolution = await resolveOrCreateTodayDailyNote({
+      bridge: this.app.bridge,
+      notebookId,
+      now: this.app.deps.now?.(),
+      cacheScope: this.app,
+    });
+    if (dailyResolution.status === "unknown") {
+      throw new Error(`今日日记探查状态未知，已中止写入（${dailyResolution.reason}）`);
     }
-    if (!docId) throw new Error("未能定位或创建今日日记文档");
+    if (dailyResolution.status !== "found") {
+      throw new Error("未能定位或创建今日日记文档（请确认已开启每日笔记）");
+    }
+    const docId = dailyResolution.docId;
     await withDocLock(docId, async () => {
       const bodySummary = markdown
         .replace(/^>\s*/gm, "")

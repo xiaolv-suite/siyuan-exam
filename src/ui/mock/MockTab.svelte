@@ -1653,10 +1653,12 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       try {
         const totalCount = score.sections.reduce((acc, s) => acc + s.total, 0);
         const correctCount = score.sections.reduce((acc, s) => acc + s.correct, 0);
-        const secSummary = score.sections.map((s) => `${s.name}: ${s.score}/${s.full} (${s.correct}/${s.total})`).join("；");
+        const cleanDailyLine = (v: unknown) => String(v ?? "").replace(/[\r\n]+/g, " ").trim();
+        const safePaperName = cleanDailyLine(bp.name) || "全真模拟考试";
+        const secSummary = score.sections.map((s) => `${cleanDailyLine(s.name)}: ${s.score}/${s.full} (${s.correct}/${s.total})`).join("；");
         const md = [
           `> 🎯 **小驴考试 · 全真模考战绩归档**`,
-          `> - **试卷名称**：${bp.name || "全真模拟考试"}`,
+          `> - **试卷名称**：${safePaperName}`,
           `> - **交卷时间**：${new Date().toLocaleString()}`,
           `> - **卷面得分**：**${score.total}** / ${score.full}（得分率 **${score.percent}%**）`,
           `> - **考核判定**：${score.pass ? "✅ 达标合格" : "❌ 未达标"}（合格线 ${bp.passLine}%）`,

@@ -398,6 +398,8 @@ A. 1  B. 2  C. 3  D. 4  E. 5  F. 6  G. 7  H. 8  I. 9  J. 10
         ensureDoc: async () => "fallback-doc",
         bridge: {
           listNotebooks: async () => [{ id: "nb-daily", name: "我的笔记", closed: false }],
+          getNotebookConf: async () => ({ name: "我的笔记", dailyNoteSavePath: "/daily/{{now | date \"2006-01-02\"}}" }),
+          getIDsByHPath: async () => [],
           createDailyNote,
           appendBlock: async () => ["blk-1"],
           querySql: async () => [],
@@ -409,12 +411,15 @@ A. 1  B. 2  C. 3  D. 4  E. 5  F. 6  G. 7  H. 8  I. 9  J. 10
       expect(createDailyNote).toHaveBeenCalledWith("nb-daily");
 
       createDailyNote.mockClear();
+      const { invalidateTodayDailyNoteCache } = await import("../src/libs/lv-notice-kit");
+      invalidateTodayDailyNoteCache(fakeApp);
       const sync = new AppSyncExportService(fakeApp);
       await sync.appendScoreToDailyNote("score md");
       expect(createDailyNote).toHaveBeenCalledWith("nb-daily");
 
       // 无可用笔记本时绝不触发无参 createDailyNote()
       createDailyNote.mockClear();
+      invalidateTodayDailyNoteCache(fakeApp);
       fakeApp.bridge.listNotebooks = async () => [];
       await expect(sync.appendScoreToDailyNote("score md")).rejects.toThrow();
       expect(createDailyNote).not.toHaveBeenCalled();

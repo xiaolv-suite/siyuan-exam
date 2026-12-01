@@ -6,6 +6,23 @@ import type { Blueprint } from "./mock";
 import type { Question } from "./types";
 import { formatSiyuanBlockRef } from "./siyuanSyncDoc";
 
+function escSingleLine(v: unknown): string {
+  return String(v ?? "").replace(/[\r\n]+/g, " ").trim();
+}
+
+function escTableCell(v: unknown): string {
+  return escSingleLine(v).replace(/\|/g, "\\|");
+}
+
+function wrapInlineCode(v: unknown): string {
+  const clean = escSingleLine(v);
+  if (!clean.includes("`")) return `\`${clean}\``;
+  const maxRun = Math.max(...(clean.match(/`+/g) ?? [""]).map((m) => m.length));
+  const fence = "`".repeat(maxRun + 1);
+  const padded = clean.startsWith("`") || clean.endsWith("`") ? ` ${clean} ` : clean;
+  return `${fence}${padded}${fence}`;
+}
+
 export interface ScoreMarkdownDetails {
   wrongItems?: { q: Question; myAnswer: string | null; flagged?: boolean }[];
   flaggedItems?: { q: Question; myAnswer: string | null }[];
@@ -26,7 +43,7 @@ export function scoreToMarkdown(
     ? `${Math.max(1, Math.round((submittedAt - startedAt) / 1000))}s`
     : "—";
   const lines = [
-    `# 模考成绩单 · ${bp.name}`,
+    `# 模考成绩单 · ${escSingleLine(bp.name)}`,
     ``,
     `- 考试时间：${when} · 用时 ${durationText}`,
     `- **总分：${score.total} / ${score.full}（${score.percent}%）**`,
@@ -39,7 +56,7 @@ export function scoreToMarkdown(
   ];
   for (const s of score.sections) {
     lines.push(
-      `| ${s.name} | ${s.score} | ${s.full} | ${s.correct}/${s.total} | ${Math.round(s.timeSpentMs / 1000)}s |`,
+      `| ${escTableCell(s.name)} | ${s.score} | ${s.full} | ${s.correct}/${s.total} | ${Math.round(s.timeSpentMs / 1000)}s |`,
     );
   }
   lines.push(
@@ -57,10 +74,10 @@ export function scoreToMarkdown(
     );
     details.wrongItems.forEach((item, idx) => {
       const qRef = formatSiyuanBlockRef(item.q.blockId, item.q.stem, 38);
-      const kpPart = item.q.kp ? ` · 考点：\`${item.q.kp}\`` : "";
+      const kpPart = item.q.kp ? ` · 考点：${wrapInlineCode(item.q.kp)}` : "";
       const flagPart = item.flagged ? ` · 🚩 考场存疑标旗` : "";
       lines.push(
-        `- [ ] **#${idx + 1}** ${qRef} — 考生作答：\`${item.myAnswer || "未作答"}\` | 标准答案：\`${item.q.answer}\`${kpPart}${flagPart}`,
+        `- [ ] **#${idx + 1}** ${qRef} — 考生作答：${wrapInlineCode(item.myAnswer || "未作答")} | 标准答案：${wrapInlineCode(item.q.answer)}${kpPart}${flagPart}`,
       );
     });
   }
@@ -73,7 +90,7 @@ export function scoreToMarkdown(
     details.flaggedItems.forEach((item, idx) => {
       const qRef = formatSiyuanBlockRef(item.q.blockId, item.q.stem, 38);
       lines.push(
-        `- [ ] **#${idx + 1}** ${qRef} — 作答：\`${item.myAnswer || "—"}\`（建议复核推导过程）`,
+        `- [ ] **#${idx + 1}** ${qRef} — 作答：${wrapInlineCode(item.myAnswer || "—")}（建议复核推导过程）`,
       );
     });
   }

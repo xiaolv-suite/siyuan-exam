@@ -3,7 +3,7 @@
 // ============================================================
 import type { Question, WrongItem } from "./types";
 
-const esc = (s: string) => s.replace(/\|/g, "\\|");
+const esc = (s: string) => String(s ?? "").replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|");
 
 export function wrongbookToMarkdown(
   items: { wrong: WrongItem; q: Question; reflection?: string }[],
@@ -142,7 +142,11 @@ export function mockResultToDocMarkdown(
   ];
 
   if (opts.note) {
-    lines.push(`## 📌 考场说明与复盘备忘`, `> ${esc(opts.note)}`, ``);
+    const noteQuoted = String(opts.note)
+      .split(/\r?\n/)
+      .map((line) => `> ${line.replace(/\|/g, "\\|")}`)
+      .join("\n");
+    lines.push(`## 📌 考场说明与复盘备忘`, noteQuoted, ``);
   }
 
   lines.push(

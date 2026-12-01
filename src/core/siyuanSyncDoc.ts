@@ -31,6 +31,26 @@ function escIal(v: string): string {
   return String(v ?? "").replace(/[\r\n]+/g, " ").replace(/"/g, '\\"');
 }
 
+function escSingleLine(v: unknown): string {
+  return String(v ?? "").replace(/[\r\n]+/g, " ").trim();
+}
+
+function escDetailsContent(v: unknown): string {
+  return String(v ?? "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/<(\/?(?:details|summary)\b)/gi, "&lt;$1")
+    .trim();
+}
+
+function wrapInlineCode(v: unknown): string {
+  const clean = String(v ?? "").replace(/[\r\n]+/g, " ").trim();
+  if (!clean.includes("`")) return `\`${clean}\``;
+  const maxRun = Math.max(...(clean.match(/`+/g) ?? [""]).map((m) => m.length));
+  const fence = "`".repeat(maxRun + 1);
+  const padded = clean.startsWith("`") || clean.endsWith("`") ? ` ${clean} ` : clean;
+  return `${fence}${padded}${fence}`;
+}
+
 /**
  * 格式化思源笔记原生块引用 ((blockId "锚文本"))
  */
@@ -62,7 +82,7 @@ export function buildSiyuanExamDocMarkdown(
   options: SiyuanDocExportOptions = {},
 ): string {
   const lines: string[] = [];
-  lines.push(`# 📚 ${title}`);
+  lines.push(`# 📚 ${escSingleLine(title)}`);
 
   const totalScore = questions.reduce((sum, q) => sum + (q.score || 1), 0);
   const durationText = options.durationMinutes ? ` | ⏱️ 建议限时：**${options.durationMinutes} 分钟**` : "";
@@ -90,13 +110,13 @@ export function buildSiyuanExamDocMarkdown(
     const stars = q.difficulty ? `★${q.difficulty} ` : "";
 
     // 题干
-    lines.push(`### ${no}. ${String(q.stem ?? "").trim()} ${scoreText}`);
+    lines.push(`### ${no}. ${escSingleLine(q.stem)} ${scoreText}`);
 
     // 选择题选项
     if (Array.isArray(q.options) && q.options.length > 0) {
       lines.push("");
       q.options.forEach((opt, oi) => {
-        lines.push(`- **${String.fromCharCode(65 + oi)}.** ${String(opt ?? "").trim()}`);
+        lines.push(`- **${String.fromCharCode(65 + oi)}.** ${escSingleLine(opt)}`);
       });
       lines.push("");
     }
@@ -104,8 +124,8 @@ export function buildSiyuanExamDocMarkdown(
     // 答案与解析折叠块（思源原生支持点击展开）
     lines.push(`<details>`);
     lines.push(`<summary><b>✔ 参考答案与核心解析点拨（点击展开）</b></summary>\n`);
-    lines.push(`- **标准答案**：\`${String(q.answer ?? "").trim()}\``);
-    if (q.kp) lines.push(`- **核心考点**：\`${q.kp}\``);
+    lines.push(`- **标准答案**：${wrapInlineCode(q.answer)}`);
+    if (q.kp) lines.push(`- **核心考点**：${wrapInlineCode(q.kp)}`);
     if (q.difficulty) lines.push(`- **难度系数**：${stars}`);
     if (q.blockId) {
       const srcNote = q.sourceBlockId && q.sourceBlockId !== q.blockId
@@ -114,12 +134,12 @@ export function buildSiyuanExamDocMarkdown(
       lines.push(`- **思源原块溯源**：${formatSiyuanBlockRef(q.blockId, "🔗 定位题库源题块")}${srcNote}`);
     }
     if (q.analysis) {
-      lines.push(`- **试题解析**：${String(q.analysis).trim()}`);
+      lines.push(`- **试题解析**：${escDetailsContent(q.analysis)}`);
     }
     if (q.rubric?.criteria?.length) {
       lines.push(`- **主观采分点细则**：`);
       q.rubric.criteria.forEach((c) => {
-        lines.push(`  - ${c.label}（${Math.round(c.weight * 100)}%）${c.example ? `：${c.example}` : ""}`);
+        lines.push(`  - ${escDetailsContent(c.label)}（${Math.round(c.weight * 100)}%）${c.example ? `：${escDetailsContent(c.example)}` : ""}`);
       });
     }
     lines.push(`\n</details>`);
@@ -222,7 +242,7 @@ export function buildSiyuanBankOverviewDocMarkdown(params: BankOverviewDocParams
   const sortedKps = [...kpMap.entries()].sort((a, b) => b[1].count - a[1].count);
 
   const lines: string[] = [
-    `# 🧭 ${bankName} · 题库总览与考纲导航`,
+    `# 🧭 ${escSingleLine(bankName)} · 题库总览与考纲导航`,
     ``,
     `> 📅 最近同步：\`${ymd}\` · 题库笔记本 ID：\`${bankId}\``,
     `> 💡 本页为小驴考试自动维护的**思源原生总览活文档**。包含核心备考指标、考纲章节分布与思源动态块引用，卸载插件亦永久可读。`,
@@ -249,7 +269,7 @@ export function buildSiyuanBankOverviewDocMarkdown(params: BankOverviewDocParams
       const sampleRef = info.sample
         ? formatSiyuanBlockRef(info.sample.blockId, info.sample.stem, 32)
         : "—";
-      lines.push(`| **${kp.replace(/\|/g, "\\|")}** | ${info.count} 题 | ${pct}% | ${sampleRef} |`);
+      lines.push(`| **${kp.replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|")}** | ${info.count} 题 | ${pct}% | ${sampleRef} |`);
     }
     lines.push(``);
   }

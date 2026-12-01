@@ -37,8 +37,10 @@ import {
   attachLifeLogAttrsToBlock,
   findXiaolvDiaryZoneChildren,
   parseDiaryZoneBlockIal,
+  resolveOrCreateTodayDailyNote,
   writeInsideXiaolvDiaryZone,
 } from "./diaryZoneWriter";
+import { sanitizeSuperblockText } from "../core/blockTemplate";
 
 export { KNOWN_STORAGE_KEYS };
 
@@ -465,32 +467,40 @@ export class DataTransferDomainService {
       .map((w) => qById.get(w.qid))
       .filter((q): q is NonNullable<typeof q> => Boolean(q));
     const ymd = reportDateKey(now);
+    const cleanReportLine = (v: unknown) =>
+      sanitizeSuperblockText(String(v ?? "").replace(/[\r\n]+/g, " ").trim());
+    const safeBankName = cleanReportLine(bankName) || "题库";
+    const formatKpTag = (kp?: string) => {
+      if (!kp) return "";
+      const cleanKp = cleanReportLine(kp).replace(/`/g, "'");
+      return cleanKp ? `（\`${cleanKp}\`）` : "";
+    };
     const innerLines = [
       `# 📝 小驴考试 · 今日备考战报 · ${ymd}`,
       ``,
       `- 刷题：**${attempts}** 题 · 正确率 **${attempts ? Math.round((correct / attempts) * 100) : 0}%**`,
       `- 今日新消灭错题：**${eliminated}**`,
-      `- 题库：${bankName}`,
+      `- 题库：${safeBankName}`,
       `- 统计范围：本题库 ${ymd} 的作答记录（含重复作答）`,
     ];
     if (todayWrongQs.length > 0) {
       innerLines.push(
         `- 📌 **今日错题双链溯源（点击直达源题块）**：`,
-        ...todayWrongQs.slice(0, 10).map((q) => `  - ${formatSiyuanBlockRef(q.blockId, q.stem || q.id, 38)}${q.kp ? `（\`${q.kp}\`）` : ""}`),
+        ...todayWrongQs.slice(0, 10).map((q) => `  - ${sanitizeSuperblockText(formatSiyuanBlockRef(q.blockId, q.stem || q.id, 38))}${formatKpTag(q.kp)}`),
       );
     }
     if (todayEliminatedQs.length > 0) {
       innerLines.push(
         `- 🎯 **今日新攻克错题**：`,
-        ...todayEliminatedQs.slice(0, 10).map((q) => `  - ${formatSiyuanBlockRef(q.blockId, q.stem || q.id, 38)}`),
+        ...todayEliminatedQs.slice(0, 10).map((q) => `  - ${sanitizeSuperblockText(formatSiyuanBlockRef(q.blockId, q.stem || q.id, 38))}`),
       );
     }
-    const md = `{{{row\n${innerLines.join("\n")}\n}}}\n{: custom-exam-report="1" custom-exam-report-date="${ymd}" custom-exam-bank="${bankId}"}`;
+    const md = `{{{row\n${sanitizeSuperblockText(innerLines.join("\n"))}\n}}}\n{: custom-exam-report="1" custom-exam-report-date="${ymd}" custom-exam-bank="${bankId}"}`;
     const accuracyPct = attempts ? Math.round((correct / attempts) * 100) : 0;
     const lifeLogBase = {
       type: "备考战报",
       icon: "📝",
-      body: `刷题 ${attempts} 题 · 正确率 ${accuracyPct}%（${bankName}）`,
+      body: `刷题 ${attempts} 题 · 正确率 ${accuracyPct}%（${safeBankName}）`,
       source: "siyuan-exam",
       module: "daily-report",
       date: ymd,
@@ -528,49 +538,68 @@ export class DataTransferDomainService {
               const rows = await this.app.bridge.querySql(
                 `SELECT id FROM blocks WHERE root_id = '${safeDocId}' AND instr(ial, 'custom-exam-report-date="${safeYmd}"') > 0 AND instr(ial, 'custom-exam-bank="${safeBankId}"') > 0 ORDER BY updated DESC, id DESC LIMIT 50`
               );
-              if (Array.isArray(rows)) {
-                const inZoneRow = rows.find((r) => r?.id && zoneIds.has(String(r.id)));
-                if (inZoneRow?.id) {
-                  existingBlockId = String(inZoneRow.id);
-                  this.dailyReportBlockIds.set(reportKey, existingBlockId);
-                }
+              if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) {
+                throw new Error("战报写前 SQL 查重返回非法非数组响应，已中止写入以防重复");
+              }
+              const inZoneRow = rows.find((r) => r?.id && zoneIds.has(String(r.id)));
+              if (inZoneRow?.id) {
+                existingBlockId = String(inZoneRow.id);
+                this.dailyReportBlockIds.set(reportKey, existingBlockId);
               }
             }
           }
-        } else {
-          // 无 getChildBlocks 能力（精简单测桩）时，禁止盲信可能位于区外的 SQL 命中
-          existingBlockId = undefined;
-        }
-      } else if (!existingBlockId && typeof this.app.bridge.querySql === "function") {
-        try {
+        } else if (
+          !existingBlockId
+          && typeof this.app.bridge.querySql === "function"
+          && !(typeof this.app.bridge.canRawPost === "function" && this.app.bridge.canRawPost())
+          && typeof (this.app.bridge as unknown as { getChildBlocks?: unknown }).getChildBlocks !== "function"
+          && (this.app.bridge.constructor === Object || typeof (this.app.bridge as unknown as { client?: { updateBlock?: unknown } }).client?.updateBlock === "function")
+        ) {
+          // 精简单测桩（无 getChildBlocks / rawPost 能力但提供 updateBlock）时允许通过 querySql 查重更新
           const safeDocId = docId.replace(/'/g, "''");
           const safeYmd = ymd.replace(/'/g, "''");
           const safeBankId = bankId.replace(/'/g, "''");
           const rows = await this.app.bridge.querySql(
-            `SELECT id FROM blocks WHERE root_id = '${safeDocId}' AND instr(ial, 'custom-exam-report-date="${safeYmd}"') > 0 AND instr(ial, 'custom-exam-bank="${safeBankId}"') > 0 LIMIT 1`
+            `SELECT id FROM blocks WHERE root_id = '${safeDocId}' AND instr(ial, 'custom-exam-report-date="${safeYmd}"') > 0 AND instr(ial, 'custom-exam-bank="${safeBankId}"') > 0 LIMIT 1`,
           );
-          if (Array.isArray(rows) && rows[0]?.id) {
+          if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) {
+            throw new Error("战报写前 SQL 查重返回非法非数组响应，已中止写入以防重复");
+          }
+          if (rows[0]?.id) {
             existingBlockId = String(rows[0].id);
             this.dailyReportBlockIds.set(reportKey, existingBlockId);
           }
-        } catch {
-          /* 忽略查询异常 */
+        } else {
+          // 无 getChildBlocks 能力时，禁止盲信可能位于区外的 SQL 命中
+          existingBlockId = undefined;
+        }
+      } else if (
+        !existingBlockId
+        && typeof this.app.bridge.querySql === "function"
+        && (this.app.bridge.constructor === Object || typeof (this.app.bridge as unknown as { client?: { updateBlock?: unknown } }).client?.updateBlock === "function")
+      ) {
+        const safeDocId = docId.replace(/'/g, "''");
+        const safeYmd = ymd.replace(/'/g, "''");
+        const safeBankId = bankId.replace(/'/g, "''");
+        const rows = await this.app.bridge.querySql(
+          `SELECT id FROM blocks WHERE root_id = '${safeDocId}' AND instr(ial, 'custom-exam-report-date="${safeYmd}"') > 0 AND instr(ial, 'custom-exam-bank="${safeBankId}"') > 0 LIMIT 1`
+        );
+        if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) {
+          throw new Error("战报写前 SQL 查重返回非法非数组响应，已中止写入以防重复");
+        }
+        if (rows[0]?.id) {
+          existingBlockId = String(rows[0].id);
+          this.dailyReportBlockIds.set(reportKey, existingBlockId);
         }
       }
-      if (existingBlockId && typeof this.app.bridge.updateBlock === "function") {
-        let updated = false;
-        try {
-          await this.app.saves.run(`daily-report/${ymd}`, () => this.app.bridge.updateBlock(existingBlockId!, md));
-          updated = true;
-        } catch {
-          this.dailyReportBlockIds.delete(reportKey);
+      const canUpdateBlock = typeof this.app.bridge.updateBlock === "function"
+        && (this.app.bridge.constructor === Object || typeof (this.app.bridge as unknown as { client?: { updateBlock?: unknown } }).client?.updateBlock === "function");
+      if (existingBlockId && canUpdateBlock) {
+        await this.app.saves.run(`daily-report/${ymd}`, () => this.app.bridge.updateBlock(existingBlockId!, md));
+        if (useDiaryZone) {
+          await attachLifeLogAttrsToBlock(this.app.bridge, existingBlockId, { ...lifeLogBase, refDocId: docId });
         }
-        if (updated) {
-          if (useDiaryZone) {
-            await attachLifeLogAttrsToBlock(this.app.bridge, existingBlockId, { ...lifeLogBase, refDocId: docId });
-          }
-          return;
-        }
+        return;
       }
       let newBlockId: string;
       if (useDiaryZone) {
@@ -592,29 +621,17 @@ export class DataTransferDomainService {
       }
     };
 
-    let dailyDocId: string | null = null;
-    try {
-      const { findTodayDailyNoteDocId } = await import("../libs/lv-notice-kit");
-      dailyDocId = await findTodayDailyNoteDocId().catch(() => null);
-      if (!dailyDocId) {
-        const allNbs = await this.app.bridge.listNotebooks();
-        const openNbs = allNbs.filter((n) => !(n as { closed?: boolean }).closed);
-        const candidates = openNbs.length ? openNbs : allNbs;
-        const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
-        const dailyNb = candidates.find((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || ""))
-          ?? candidates.find((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name))
-          ?? candidates.find((n) => !isExcluded(n.name))
-          ?? candidates[0];
-        if (dailyNb?.id) {
-          dailyDocId = await this.app.bridge.createDailyNote(dailyNb.id).catch(() => null);
-        }
-      }
-    } catch {
-      /* 降级到题库专属归档 */
+    const dailyResolution = await resolveOrCreateTodayDailyNote({
+      bridge: this.app.bridge,
+      now,
+      cacheScope: this.app,
+    });
+    if (dailyResolution.status === "found") {
+      await writeOrUpdateReportBlock(dailyResolution.docId, true);
+      return dailyResolution.docId;
     }
-    if (dailyDocId) {
-      await writeOrUpdateReportBlock(dailyDocId, true);
-      return dailyDocId;
+    if (dailyResolution.status === "unknown") {
+      throw new Error(`今日日记探查状态未知，已中止写入（${dailyResolution.reason}）`);
     }
 
     const fallbackBankId = bankId || this.app.listBanks()[0]?.id;

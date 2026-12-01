@@ -2,6 +2,9 @@ import type { IHostBridge } from "../kernel/client";
 import {
   buildXiaolvLifeLogAttrs,
   ensureXiaolvDiaryZone,
+  findOrCreateTodayDailyNoteDocId,
+  findTodayDailyNoteProbe,
+  withDailyNoteLock,
   XIAOLV_DIARY_ZONE_ATTR,
   type XiaolvLifeLogEntry,
 } from "../libs/lv-notice-kit";
@@ -290,4 +293,152 @@ export async function writeInsideXiaolvDiaryZone(params: {
     assertKernelOk(res, "setBlockAttrs");
   }
   return { blockIds, attrs };
+}
+
+export type DailyNoteResolution =
+  | { status: "found"; docId: string }
+  | { status: "no-daily-notebook" }
+  | { status: "unknown"; reason: string };
+
+function buildDailyNotePostFn(bridge: IHostBridge): (endpoint: string, payload: Record<string, unknown>) => Promise<{ code: number; msg?: string; data?: any }> {
+  if (hasBridgeRawPost(bridge)) {
+    return async (endpoint: string, payload: Record<string, unknown>) => {
+      if (endpoint === "/api/filetree/createDailyNote" && typeof bridge.createDailyNote === "function") {
+        const nb = typeof payload?.notebook === "string" ? payload.notebook.trim() : undefined;
+        const id = await bridge.createDailyNote(nb || undefined);
+        return { code: 0, msg: "", data: { id } };
+      }
+      return bridge.rawPost!(endpoint, payload);
+    };
+  }
+  return async (endpoint: string, payload: Record<string, unknown>) => {
+    if (endpoint === "/api/query/sql") {
+      const fn = typeof bridge.querySql === "function" ? bridge.querySql.bind(bridge) : bridge.sql?.bind(bridge);
+      if (!fn) return { code: -1, msg: "sql unavailable" };
+      const rows = await fn(String(payload?.stmt ?? ""));
+      return { code: 0, msg: "", data: Array.isArray(rows) ? rows : [] };
+    }
+    if (endpoint === "/api/notebook/lsNotebooks") {
+      if (typeof bridge.listNotebooks !== "function") return { code: -1, msg: "lsNotebooks unavailable" };
+      const notebooks = await bridge.listNotebooks();
+      return { code: 0, msg: "", data: { notebooks: Array.isArray(notebooks) ? notebooks : [] } };
+    }
+    if (endpoint === "/api/notebook/getNotebookConf") {
+      if (typeof bridge.getNotebookConf !== "function") return { code: -1, msg: "getNotebookConf unavailable" };
+      const conf = await bridge.getNotebookConf(String(payload?.notebook ?? ""));
+      return {
+        code: 0,
+        msg: "",
+        data: { name: conf?.name ?? "", conf: { dailyNoteSavePath: conf?.dailyNoteSavePath ?? "" } },
+      };
+    }
+    if (endpoint === "/api/filetree/getIDsByHPath") {
+      const fn = (bridge as unknown as { getIDsByHPath?: (nb: string, path: string) => Promise<string[]> }).getIDsByHPath;
+      if (typeof fn !== "function") return { code: -1, msg: "getIDsByHPath unavailable" };
+      const ids = await fn(String(payload?.notebook ?? ""), String(payload?.path ?? ""));
+      return { code: 0, msg: "", data: Array.isArray(ids) ? ids : [] };
+    }
+    if (endpoint === "/api/filetree/createDailyNote") {
+      if (typeof bridge.createDailyNote !== "function") return { code: -1, msg: "createDailyNote unavailable" };
+      const nb = typeof payload?.notebook === "string" ? payload.notebook.trim() : undefined;
+      const id = await bridge.createDailyNote(nb || undefined);
+      return { code: 0, msg: "", data: { id } };
+    }
+    return { code: -1, msg: `unsupported endpoint: ${endpoint}` };
+  };
+}
+
+/**
+ * 统一今日日记探查与创建（基于 lv-kit findTodayDailyNoteProbe / findOrCreateTodayDailyNoteDocId + withDailyNoteLock）：
+ * - 先只读探查全库是否已有今日日记；
+ * - 探针返回 unknown 时 fail-closed 中止（严禁回退 candidates[0] 或盲建）；
+ * - 仅当明确 confirmed-missing 且选取到配置了非空 dailyNoteSavePath 的笔记本时，在单飞锁内创建今日日记。
+ */
+export async function resolveOrCreateTodayDailyNote(params: {
+  bridge: IHostBridge;
+  notebookId?: string;
+  now?: number;
+  cacheScope?: object;
+}): Promise<DailyNoteResolution> {
+  const { bridge, notebookId, now, cacheScope } = params;
+  const date = now != null ? new Date(now) : new Date();
+  const explicitNb = notebookId?.trim() || "";
+  const postFn = buildDailyNotePostFn(bridge);
+  const scope = cacheScope ?? (bridge as unknown as object);
+
+  // 未显式指定笔记本时，先按优先级筛选配置了非空 dailyNoteSavePath 的日记本（绝不盲选 candidates[0]）
+  let targetNb = explicitNb;
+  let checkedCandidateConfs = false;
+  const canListNotebooks = typeof bridge.listNotebooks === "function"
+    && (bridge.constructor === Object
+      || hasBridgeRawPost(bridge)
+      || typeof (bridge as unknown as { client?: { listNotebooks?: unknown } }).client?.listNotebooks === "function");
+  if (!targetNb && canListNotebooks) {
+    const allNbs = await bridge.listNotebooks();
+    const openNbs = allNbs.filter((n) => !(n as { closed?: boolean }).closed);
+    const isExcluded = (name: string) => /管家|人脉|题库|闪卡|拾遗|生态|空间|exam|contacts|home|checkin|glean/i.test(name || "");
+    const ordered = [
+      ...openNbs.filter((n) => /^(日记|Daily|Journal|我的笔记|默认)/i.test(n.name || "")),
+      ...openNbs.filter((n) => /日记|daily\s*note|journal/i.test(n.name || "") && !isExcluded(n.name)),
+      ...openNbs.filter((n) => !isExcluded(n.name)),
+      ...openNbs,
+    ];
+    const seen = new Set<string>();
+    for (const nb of ordered) {
+      if (!nb?.id || seen.has(nb.id)) continue;
+      seen.add(nb.id);
+      checkedCandidateConfs = true;
+      try {
+        const confRes = await postFn("/api/notebook/getNotebookConf", { notebook: nb.id });
+        if (!confRes || confRes.code !== 0) {
+          return { status: "unknown", reason: `getNotebookConf-failed(code=${String(confRes?.code ?? "unknown")})` };
+        }
+        const rawTpl = confRes.data?.conf?.dailyNoteSavePath ?? confRes.data?.dailyNoteSavePath;
+        if (typeof rawTpl === "string" && rawTpl.trim()) {
+          targetNb = nb.id;
+          break;
+        }
+      } catch {
+        return { status: "unknown", reason: "getNotebookConf-error" };
+      }
+    }
+  }
+
+  const probe = await findTodayDailyNoteProbe(targetNb || undefined, {
+    postFn,
+    date,
+    getNow: () => date,
+    cacheScope: scope,
+  });
+  if (probe.status === "found") {
+    return { status: "found", docId: probe.docId };
+  }
+  if (probe.status === "unknown") {
+    if (
+      !targetNb
+      && checkedCandidateConfs
+      && (probe.reason === "empty-dailyNoteSavePath" || probe.reason === "missing-target-notebook")
+    ) {
+      return { status: "no-daily-notebook" };
+    }
+    return { status: "unknown", reason: probe.reason };
+  }
+
+  if (!targetNb) {
+    return { status: "no-daily-notebook" };
+  }
+
+  const createdDocId = await withDailyNoteLock(`daily-note:${targetNb}`, () =>
+    findOrCreateTodayDailyNoteDocId(targetNb, {
+      postFn,
+      date,
+      getNow: () => date,
+      cacheScope: scope,
+      expectedNotebookId: targetNb,
+    }),
+  );
+  if (!createdDocId) {
+    return { status: "unknown", reason: "findOrCreate-returned-null" };
+  }
+  return { status: "found", docId: createdDocId };
 }

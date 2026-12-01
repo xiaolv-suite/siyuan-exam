@@ -1,7 +1,7 @@
 import type { AppHost } from "./appContext";
 import type { Question } from "../core/types";
 import { normalizeAnswer, questionHash } from "../core/answer";
-import { questionToMarkdown } from "../core/blockTemplate";
+import { questionToMarkdown, sanitizeKpDocSegment, sanitizeSuperblockText } from "../core/blockTemplate";
 import { inferAnswerSpec } from "../core/structuredAnswer";
 import {
   appendRevision,
@@ -360,7 +360,7 @@ export class QuestionDomainService {
         throw new Error(`发布守卫阻断：${guard.errors.join("；")}`);
       }
     }
-    const docId = await this.app.ensureDoc(bankId, q.kp ? `/${q.kp.split("/")[0]}` : "/手工录入");
+    const docId = await this.app.ensureDoc(bankId, `/${sanitizeKpDocSegment(q.kp, "手工录入")}`);
     const writtenBlocks = await this.app.bridge.appendQuestions(docId, [q]);
     const blockId = writtenBlocks[0]?.blockId;
     if (blockId) {
@@ -400,7 +400,7 @@ export class QuestionDomainService {
     const resolvedBlockId = blockId || this.app.questionBlockMap.get(qid);
     if (!resolvedBlockId) throw new Error("题目块不存在（先完成导入）");
     const prefix = kind === "ai-explain" ? "🤖 【AI 破题讲解】" : kind === "mnemonic" ? "🧠 【记忆口诀】" : "📝 【题目笔记】";
-    const quoted = text
+    const quoted = sanitizeSuperblockText(text)
       .split(/\r?\n/)
       .map((line, idx) => {
         const clean = line.replace(/^>\s?/, "");

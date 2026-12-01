@@ -17,6 +17,7 @@
     hasActiveWrongbookFilters,
   } from "./services/wrongbookDispositionService";
   import { bucketWrongbookByEbbinghaus } from "../../core/wrongState";
+  import { sanitizeKpDocSegment } from "../../core/blockTemplate";
 
   interface Props {
     wrongList: any[];
@@ -230,7 +231,7 @@
 
     let targetDocId = docIdFromSeed;
     if (!targetDocId && targetBankId && typeof app.ensureDoc === "function") {
-      targetDocId = await app.ensureDoc(targetBankId, variantQ.kp ? `/${variantQ.kp.split("/")[0]}` : "/变式特训");
+      targetDocId = await app.ensureDoc(targetBankId, `/${sanitizeKpDocSegment(variantQ.kp, "变式特训")}`);
     }
     if (!targetDocId || bankIdSet.has(targetDocId)) {
       throw new Error("未定位到有效题库文档（禁止将笔记本 ID 直接作为块父级）");

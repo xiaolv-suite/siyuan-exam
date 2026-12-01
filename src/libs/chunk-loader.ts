@@ -240,7 +240,7 @@ export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOpti
   }
   return (pending[name] ??= (async () => {
     const version =
-      options.version ?? (typeof __LV_VERSION__ !== "undefined" ? __LV_VERSION__ : "2026.11.1");
+      options.version ?? (typeof __LV_VERSION__ !== "undefined" ? __LV_VERSION__ : "2026.12.0");
     const timeoutMs = options.timeoutMs ?? 15000;
     const bases = options.baseCandidates ? [...options.baseCandidates] : buildExamChunkBaseCandidates();
     const runScript = options.scriptInjector ?? injectScript;
