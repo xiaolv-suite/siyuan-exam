@@ -533,7 +533,11 @@ export class AppSyncExportService {
     const title = `${bankName} · 完整题册（共${questions.length}题）`;
 
     const { buildSiyuanExamDocMarkdown } = await import("../core/siyuanSyncDoc");
-    const markdown = buildSiyuanExamDocMarkdown(title, questions, { isMockPaper: false });
+    const markdown = buildSiyuanExamDocMarkdown(title, questions, {
+      isMockPaper: false,
+      projectionMode: "ref",
+      bankId: targetBank,
+    });
     await this.app.ensureDoc(targetBank, "/小驴考试");
     const hpath = sanitizeHPath(`/小驴考试/${title}`, "/小驴考试/题库");
     const docId = await this.app.upsertDocWithMd(targetBank, hpath, markdown);
@@ -722,7 +726,12 @@ export class AppSyncExportService {
       }),
     );
     const validPairs = pairs.filter((p): p is NonNullable<typeof p> => p !== null);
-    const md = wrongbookToMarkdown(validPairs, { bankName, exportedAt: new Date() });
+    const md = wrongbookToMarkdown(validPairs, {
+      bankName,
+      exportedAt: new Date(),
+      projectionMode: "ref",
+      bankId,
+    });
     await this.app.ensureDoc(bankId, "/导出");
     const safeKp = opts.kpRoot ? sanitizeExamSeg(opts.kpRoot, "") : "";
     const safeReason = opts.reason ? sanitizeExamSeg(opts.reason, "") : "";

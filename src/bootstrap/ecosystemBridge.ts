@@ -1,5 +1,5 @@
 import * as siyuanApi from "siyuan";
-const { showMessage } = siyuanApi;
+import { showMessage } from "../libs/notice";
 import manifest from "../../plugin.json";
 import { lvBackup, lvLaunchpad, lvNotify, lvOmnisearch, lvSnapshotVault } from "@/libs/lv-notice-kit";
 import {

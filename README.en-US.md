@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v2026.12.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.2-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,10 +22,10 @@
 
 ---
 
-## 🚀 What's New in v2026.12.1 (2026-12-02 Wave 1A Ecosystem Hardening & Kit Release)
+## 🚀 What's New in v2026.12.2 (2026-12-02 Wave 1B Sharding & Kit UX Release)
 
-- **Unforgeable Ecosystem Bridge Credentials & Wave 1A Hardening**: Integrated `WeakMap`-backed `callerProof` via `ecosystemBridge.ts` with live host-registry verification alongside ecosystem-wide 8 P0 + 75 P1 fixes and SiYuan v3.8.12 alignment;
-- **Shared `lv-kit` Upgrade**: Synced re-entrant cross-window mutexes, LAN HTTP fallback policy, single-source directory registry, and the `12-01` empty-diary cleanup wizard while keeping `disabledInPublish: true` and zero `:has()`.
+- **Monthly-Sharded Attempt Logs & SSOT Zero Double-Write**: Added `attempt-shards` batched monthly sharding (`2s / 10` entries), question revision drift fingerprints in `siyuanSyncDoc.ts`, and wrongbook/practice UX refinements;
+- **Shared `lv-kit` Wave 1B Upgrade**: Synced `doc#59` minimalist notifications (1-line card, disabled default `autoSnooze`), 7 Compass fixes, and default-expanded `🐴 小驴记录` diary toggle while keeping `disabledInPublish: true` and zero `:has()`.
 
 <details>
 <summary>View Historical Release Highlights (v2026.12.0 and earlier)</summary>

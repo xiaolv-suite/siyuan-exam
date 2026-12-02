@@ -1812,6 +1812,25 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     let mockActionNote = $state("");
     let mockActionBusy = $state(false);
     let mockReasonBusy = $state(false);
+    let pushMockCardsBusy = $state(false);
+
+    async function pushMockWrongsToCards() {
+      if (!wrongList.length || pushMockCardsBusy || !activeBankId || !app) return;
+      pushMockCardsBusy = true;
+      try {
+        const wrongQs = wrongList
+          .map((w) => questionMap.get(w.qid))
+          .filter((q): q is Question => Boolean(q));
+        if (!wrongQs.length) return;
+        const deckBase = bp.name || "模考错题";
+        const n = await app.convertToCards(activeBankId, `${deckBase}·模考定向`, wrongQs);
+        showMessage(`已将 ${n} 道模考错题推入闪卡定向卡组（零拷贝原块联动） ✓`, 3500, "info");
+      } catch (e) {
+        showMessage(`推入闪卡失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+      } finally {
+        pushMockCardsBusy = false;
+      }
+    }
 
     async function wrongsToActions() {
       if (!wrongList.length || mockActionBusy) return;
@@ -3606,6 +3625,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     <div class="lv-row" style="flex-wrap:wrap;gap:6px">
       {#if wrongList.length}
         <button class="lv-btn sm lv-btn--primary" onclick={createMockTargetDrill} disabled={targetDrillBusy} title={t("mock2.targetDrillTip", "为本次所有做错的试题打上专场靶向标签，并一键开启二刷靶向攻坚")}><Icon name="target" size={13} /> {targetDrillBusy ? "…" : "🎯 生成本场专属攻坚卷"}</button>
+        <button type="button" class="lv-btn sm lv-btn--primary" data-testid="mock-push-cards-btn" onclick={() => void pushMockWrongsToCards()} disabled={pushMockCardsBusy || !activeBankId} aria-busy={pushMockCardsBusy} title="将本次模考错题一键推入小驴闪卡定向卡组（携带 custom-exam-qid + callerProof，零拷贝原块联动）"><Icon name="cards" size={13} /> {pushMockCardsBusy ? "推卡中…" : "一键推入闪卡定向卡组"}</button>
         <button class="lv-btn sm lv-btn--primary" onclick={printMockWrongSheet} disabled={printBusy} title={t("mock2.wrongSheetTip", "将本次模考全部错题排版生成 A4 双栏精练卷")}><Icon name="file" size={13} /> {t("mock.printWrongSheet", "打印本次错题精练卷")}</button>
         <button class="lv-btn sm lv-btn--ghost" onclick={saveMockWrongsAsDoc} disabled={saveWrongsDocBusy} aria-busy={saveWrongsDocBusy} title={t("mock2.wrongDocTip", "将本次模考错题存为思源原生笔记文档")}><Icon name="book" size={13} /> {saveWrongsDocBusy ? "…" : t("mock.saveWrongsToDoc", "存为错题集笔记")}</button>
       {/if}

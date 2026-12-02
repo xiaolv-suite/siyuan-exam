@@ -126,6 +126,8 @@ export class StorageGateway {
     return {
       load: async (key: string) => this.load(key),
       save: async (key: string, value: unknown) => this.save(key, value),
+      ...(this.storage.listKeys ? { listKeys: (prefix?: string) => this.storage.listKeys!(prefix) } : {}),
+      ...(this.storage.remove ? { remove: (key: string) => this.storage.remove!(key) } : {}),
     };
   }
 

@@ -2,7 +2,8 @@
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import type { BankInfo } from "../../app";
-  import type { ImportReport, ImportCheckpoint } from "../../importer/pipeline";
+  import type { ImportReport, ImportCheckpoint, TextParserKind } from "../../importer/pipeline";
+  import { detectTextParserKindSync } from "../../importer/pipeline";
   import type { MapAssignment } from "../../importer/mapping";
   import type { ParsedClozeItem } from "@/core/cloze";
   import StudioSubNav from "./StudioSubNav.svelte";
@@ -26,6 +27,7 @@
     clozeImporting: boolean;
     clozeParsedItems: ParsedClozeItem[];
     importText: string;
+    selectedTextParser?: "auto" | TextParserKind;
     importParsing: boolean;
     dupeStrategy: "skip" | "coexist" | "update";
     savedMappings: Array<{ name: string; map: any }>;
@@ -141,6 +143,7 @@
     clozeImporting,
     clozeParsedItems,
     importText = $bindable(),
+    selectedTextParser = $bindable("auto"),
     importParsing,
     dupeStrategy = $bindable(),
     savedMappings,
@@ -238,6 +241,25 @@
   }: Props = $props();
 
   let docSearchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  const PARSER_LABELS: Record<TextParserKind, string> = {
+    markdownExam: "Markdown 试卷",
+    examSegmenter: "整卷切题",
+    gift: "GIFT",
+    aiken: "Aiken",
+    tsv: "TSV",
+  };
+  const liveDetectedParser = $derived<TextParserKind>(
+    importReport?.detectedParser ?? detectTextParserKindSync(importText),
+  );
+  const activeParserKind = $derived<TextParserKind>(
+    selectedTextParser === "auto" ? liveDetectedParser : selectedTextParser,
+  );
+  function switchTextParser(next: "auto" | TextParserKind) {
+    selectedTextParser = next;
+    if (importText.trim() && !importBusy) {
+      onDoParseText();
+    }
+  }
 
   onDestroy(() => {
     if (docSearchDebounceTimer) clearTimeout(docSearchDebounceTimer);
@@ -677,6 +699,20 @@
           }}>闪卡双冒号</button>
         </div>
         <textarea class="lv-input lv-textarea" rows="8" placeholder={t("import.placeholder")} aria-label={t("import.placeholder")} bind:value={importText} disabled={importBusy}></textarea>
+        {#if importText.trim() || importReport}
+          <div class="lv-row" data-testid="import-parser-badge" style="margin:6px 0 4px;gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="lv-chip lv-chip--acc sm" title="当前文本粘贴导入命中的解析器">
+              命中解析器：{PARSER_LABELS[activeParserKind]}{selectedTextParser === "auto" ? "（自动分流）" : "（手动指定）"}
+            </span>
+            <span class="lv-muted" style="font-size:11px">一键切解析器：</span>
+            <button type="button" class="lv-chip sm" class:acc={selectedTextParser === "auto"} aria-pressed={selectedTextParser === "auto"} disabled={importBusy} onclick={() => switchTextParser("auto")}>自动</button>
+            {#each (["markdownExam", "examSegmenter", "gift", "aiken", "tsv"] as const) as pk (pk)}
+              <button type="button" class="lv-chip sm" class:acc={selectedTextParser === pk} aria-pressed={selectedTextParser === pk} disabled={importBusy} onclick={() => switchTextParser(pk)}>
+                {PARSER_LABELS[pk]}
+              </button>
+            {/each}
+          </div>
+        {/if}
         <div class="lv-row">
           <button class="lv-btn lv-btn--primary" onclick={onDoParseText} disabled={importBusy || !importText.trim()} aria-busy={importParsing} title={importText.trim() ? t("import.parse") : t("import.needInput")}>{importParsing ? t("import.parsing") : t("import.parse")}</button>
           <select class="lv-select" bind:value={dupeStrategy} onchange={onImportStrategyChange} disabled={importBusy} title={t("import.strategyHint")} aria-label={t("import.strategyHint")}>

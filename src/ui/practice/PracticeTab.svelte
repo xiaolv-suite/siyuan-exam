@@ -4243,6 +4243,26 @@ import { confirmDialogSync } from "@/libs/dialog";
       await pushWrongsToCards(app, activeBankId, bankName, wrongQs, true, showMessage);
     }
 
+    let cbmPushCardsBusy = $state(false);
+    /** Wave 1B 考后 CBM 高危盲区/脆弱伪掌握 → 闪卡定向卡组（携 custom-exam-qid + 显式 callerProof，零拷贝同块联动） */
+    async function pushCbmToCards() {
+      if (!cbmSettle || !activeBankId || cbmPushCardsBusy) return;
+      const targetIds = [...new Set([
+        ...(cbmSettle.highrisk ?? []).map((x) => x.qid),
+        ...(cbmSettle.fragile ?? []).map((x) => x.qid),
+      ])];
+      const targetQs = targetIds
+        .map((id) => questionMap.get(id))
+        .filter((q): q is NonNullable<typeof q> => Boolean(q));
+      if (!targetQs.length) return;
+      cbmPushCardsBusy = true;
+      try {
+        await pushWrongsToCards(app, activeBankId, `${bankName || "小驴考试"}·盲区定向`, targetQs, hasCardsPlugin, showMessage);
+      } finally {
+        cbmPushCardsBusy = false;
+      }
+    }
+
     // ---------- 下一行动（U15 lite）：结算页错题加入持久化行动（去重） ----------
     let actionBusy = $state(false);
     let actionNote = $state("");
@@ -6188,6 +6208,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       onsameKpSession={sameKpSession}
       onweakSpotDrill={() => void weakSpotDrill()}
       onwrongsToCard={wrongsToCard}
+      onpushCbmToCards={() => void pushCbmToCards()}
+      {cbmPushCardsBusy}
       onwrongsToActions={wrongsToActions}
       onopenReport={() => plugin.openReport?.()}
       onstartNextDrill={() => void startDrill("quick")}

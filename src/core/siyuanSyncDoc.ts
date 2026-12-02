@@ -8,6 +8,7 @@
  */
 
 import { localDateKeyOf } from "./checkinBridge";
+import { sha256Hex } from "./attempt-shards";
 import type { Question } from "./types";
 
 export interface SiyuanDocExportOptions {
@@ -16,6 +17,60 @@ export interface SiyuanDocExportOptions {
   durationMinutes?: number;
   passLine?: number;
   includeAttrs?: boolean;
+  projectionMode?: "inline" | "ref";
+  bankId?: string;
+}
+
+/**
+ * 计算题干+选项+答案+解析+考点的防漂移指纹（Wave 1B 修题双向防漂移）
+ */
+export function computeQuestionDriftFingerprint(
+  q: Pick<Question, "stem" | "options" | "answer" | "analysis" | "kp">,
+): string {
+  const canonical = JSON.stringify({
+    stem: String(q.stem ?? "").trim(),
+    options: Array.isArray(q.options) ? q.options.map((o) => String(o ?? "").trim()) : [],
+    answer: String(q.answer ?? "").trim(),
+    analysis: String(q.analysis ?? "").trim(),
+    kp: String(q.kp ?? "").trim(),
+  });
+  return sha256Hex(canonical).slice(0, 16);
+}
+
+/**
+ * 双向防漂移检测：比对本地题目指纹与思源原题块 kramdown 内 custom-exam-qhash / 解析态指纹
+ */
+export function detectQuestionRevisionDrift(
+  localQ: Pick<Question, "stem" | "options" | "answer" | "analysis" | "kp">,
+  remoteInput: string | Pick<Question, "stem" | "options" | "answer" | "analysis" | "kp"> | null | undefined,
+): { drifted: boolean; localHash: string; remoteHash: string | null; reason?: string } {
+  const localHash = computeQuestionDriftFingerprint(localQ);
+  if (!remoteInput) {
+    return { drifted: false, localHash, remoteHash: null };
+  }
+  if (typeof remoteInput === "string") {
+    const hashMatch = remoteInput.match(/(?:custom-)?exam-qhash="([0-9a-f]+)"/i);
+    const remoteHash = hashMatch?.[1] ?? null;
+    if (remoteHash && remoteHash !== localHash) {
+      return {
+        drifted: true,
+        localHash,
+        remoteHash,
+        reason: `题目块指纹与当前修订不一致 (${remoteHash.slice(0, 8)} ≠ ${localHash.slice(0, 8)})`,
+      };
+    }
+    return { drifted: false, localHash, remoteHash };
+  }
+  const remoteHash = computeQuestionDriftFingerprint(remoteInput);
+  if (remoteHash !== localHash) {
+    return {
+      drifted: true,
+      localHash,
+      remoteHash,
+      reason: `题目修订已漂移 (${remoteHash.slice(0, 8)} ≠ ${localHash.slice(0, 8)})`,
+    };
+  }
+  return { drifted: false, localHash, remoteHash };
 }
 
 const TYPE_CN_MAP: Record<string, string> = {
@@ -89,7 +144,18 @@ export function buildSiyuanExamDocMarkdown(
   const passText = options.passLine ? ` | 及格线：**${options.passLine}%**` : "";
 
   lines.push(`> 卷面总分：**${totalScore} 分** | 题量：**${questions.length} 题**${durationText}${passText}`);
-  lines.push(`> 📝 提示：本试卷已同步至思源笔记文档。答案与解析默认折叠，可直接在思源中展开自测；即使卸载插件，所有试题与笔记依然永久完整保留。\n`);
+  if (options.projectionMode === "ref") {
+    const safeBank = options.bankId ? String(options.bankId).replace(/'/g, "''") : "";
+    const boxWhere = safeBank ? `box='${safeBank}' AND ` : "";
+    lines.push(`> 🔗 **SSOT 零双写投影视图**：本册仅存放题目块引用 \`((id))\` 与动态 SQL 嵌入视图，不复制题目正文；修改原题块即全库同步。`);
+    lines.push(``);
+    lines.push(`## 🔍 实时题库块嵌入视图（SQL 动态查询）`);
+    lines.push(``);
+    lines.push(`{{SELECT * FROM blocks WHERE ${boxWhere}ial LIKE '%custom-exam-id=%' ORDER BY updated DESC LIMIT 100}}`);
+    lines.push(``);
+  } else {
+    lines.push(`> 📝 提示：本试卷已同步至思源笔记文档。答案与解析默认折叠，可直接在思源中展开自测；即使卸载插件，所有试题与笔记依然永久完整保留。\n`);
+  }
 
   let currentType = "";
   let typeSectionIndex = 1;
@@ -108,6 +174,20 @@ export function buildSiyuanExamDocMarkdown(
     const no = idx + 1;
     const scoreText = q.score ? `（${q.score} 分）` : "";
     const stars = q.difficulty ? `★${q.difficulty} ` : "";
+    const qhash = computeQuestionDriftFingerprint(q);
+
+    if (options.projectionMode === "ref" && q.blockId) {
+      const refLink = formatSiyuanBlockRef(q.blockId, q.stem, 48);
+      const kpPart = q.kp ? ` · 考点：${wrapInlineCode(q.kp)}` : "";
+      const diffPart = stars ? ` · ${stars.trim()}` : "";
+      lines.push(`- **${no}.** ${refLink}${scoreText}${kpPart}${diffPart}`);
+      if (options.includeAttrs !== false) {
+        lines.push(`{: custom-exam-ref-qid="${escIal(q.id)}" custom-exam-type="${escIal(q.type)}" custom-exam-qhash="${escIal(qhash)}" custom-exam-drift-check="1"}\n`);
+      } else {
+        lines.push("");
+      }
+      return;
+    }
 
     // 题干
     lines.push(`### ${no}. ${escSingleLine(q.stem)} ${scoreText}`);
@@ -190,6 +270,7 @@ export function formatQuestionForNoteEmbed(q: Question): string {
 export function buildSiyuanWrongbookDocMarkdown(
   bankName: string,
   wrongQuestions: readonly Question[],
+  options: SiyuanDocExportOptions = {},
 ): string {
   return buildSiyuanExamDocMarkdown(
     `${bankName} · 错题攻坚复盘手册（共 ${wrongQuestions.length} 题）`,
@@ -197,6 +278,7 @@ export function buildSiyuanWrongbookDocMarkdown(
     {
       subtitle: "按考点与错题深度排版，可配合思源折叠块反复自测消灭错题",
       includeAttrs: true,
+      ...options,
     },
   );
 }

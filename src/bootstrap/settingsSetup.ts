@@ -1,4 +1,4 @@
-import { showMessage } from "siyuan";
+import { showMessage, lvNotify, CATEGORY_DAILY_REVIEW } from "../libs/notice";
 import { SettingUtils } from "../libs/setting-utils";
 import { resolveAiKey, saveAiSecretToHost } from "../ai/secrets";
 import { emitExamEvent } from "../core/bus";
@@ -8,7 +8,13 @@ import type { PluginHost } from "./pluginContext";
 export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
   plugin.settingUtils = new SettingUtils({
     plugin,
-    callback: () => {
+    callback: (data) => {
+      if (data?.reviewReminderEnabled !== false) {
+        try {
+          localStorage.removeItem("lv_exam_review_reminder_disabled");
+          lvNotify.clearCategoryMute?.(CATEGORY_DAILY_REVIEW);
+        } catch { /* ignore */ }
+      }
       plugin.examApp?.invalidate();
       emitExamEvent("bank-changed", { bank: "" });
       plugin.dispatchPublicStats();

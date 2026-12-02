@@ -7,10 +7,22 @@ import type { AttemptEvent } from "./types";
 import { SCHEMA_VERSION } from "./types";
 import { newDeviceId, newEventId } from "./ids";
 import { DATA_SCHEMA_VERSION, migrateAttemptLog } from "./migrations";
+import {
+  appendAttemptOpsToShard,
+  compactOwnAttemptShards,
+  getAttemptWriteShardMonth,
+  loadAndMergeAttemptShards,
+  sanitizeAttemptDeviceId,
+  type AttemptMigrationReport,
+  type AttemptShardOpRecord,
+  type ShardedAttemptManifest,
+} from "./attempt-shards";
 
 export interface StorageAdapter {
   load(key: string): Promise<unknown>;
   save(key: string, value: unknown): Promise<void>;
+  listKeys?(prefix?: string): Promise<string[]>;
+  remove?(key: string): Promise<void>;
 }
 
 export class MemoryStorage implements StorageAdapter {
@@ -63,6 +75,15 @@ export class AttemptLog {
   lastFlushError = "";
   /** 时钟回拨检测：事件 ts 相对上一条倒退超过 60s 计为异常（保留事件，不丢弃） */
   clockAnomalies = 0;
+  /** Wave 1B: 按 (deviceId, YYYY-MM) 写月分片队列与迁移对账单 */
+  private readonly enableSharding: boolean;
+  private pendingShardOps: AttemptShardOpRecord[] = [];
+  private knownShardKeys = new Set<string>();
+  private manifestSynced = false;
+  private bakAnchor: AttemptMigrationReport["rollbackAnchor"] = null;
+  private retryCount = 0;
+  private disposed = false;
+  lastMigrationReport: AttemptMigrationReport | null = null;
 
   constructor(
     private readonly storage: StorageAdapter,
@@ -72,13 +93,58 @@ export class AttemptLog {
     private readonly flushDelayMs = 30_000,
     private readonly onFlushError?: (err: Error) => void,
     private readonly onFlushSuccess?: () => void,
-  ) {}
+    options?: { enableSharding?: boolean },
+  ) {
+    this.enableSharding = Boolean(options?.enableSharding);
+  }
 
-  /** 启动加载：v1 裸数组 / v2 信封均接受（migrateAttemptLog 迁移）；坏结构行丢弃并计数 */
+  /** 启动加载：支持旧 attempts/log + 全设备写月分片双读去重合并与无损迁移 */
   async load(deviceId?: string): Promise<{ loaded: number; badLines: number }> {
     this.device = deviceId ?? this.readOrCreateDeviceId();
     let badLines = 0;
     const raw = await this.storage.load(this.key);
+
+    if (this.enableSharding) {
+      const merged = await loadAndMergeAttemptShards({
+        storage: this.storage,
+        deviceId: this.device,
+        legacyRaw: raw,
+        now: this.now(),
+        migrateLegacy: true,
+      });
+      badLines = merged.badLines;
+      if (merged.versionTooNew) this.versionTooNew = true;
+      for (const e of merged.events) {
+        if (!this.seen.has(e.eid)) {
+          this.detectClockAnomaly(e.ts);
+          this.seen.add(e.eid);
+          this.events.push(e);
+          this.seq = Math.max(this.seq, e.seq ?? 0);
+        }
+      }
+      const safeDev = sanitizeAttemptDeviceId(this.device);
+      this.seq = Math.max(this.seq, merged.maxSeqByDevice[safeDev] ?? 0);
+      this.knownShardKeys = new Set(merged.shardKeys);
+      this.bakAnchor = merged.report.rollbackAnchor;
+      this.lastMigrationReport = merged.report;
+      this.manifestSynced = Boolean(raw && typeof raw === "object" && !Array.isArray(raw) && (raw as { sharded?: unknown }).sharded === true);
+
+      if (merged.report.migratedCount > 0 || merged.report.conflictCount > 0) {
+        const manifest: ShardedAttemptManifest = {
+          v: DATA_SCHEMA_VERSION,
+          sharded: true,
+          shardKeys: [...this.knownShardKeys].sort(),
+          bakAnchor: this.bakAnchor,
+          lastMigrationReport: merged.report,
+        };
+        this.manifestSynced = true;
+        await this.storage.save(this.key, manifest).catch(() => {
+          this.manifestSynced = false;
+        });
+      }
+      return { loaded: this.events.length, badLines };
+    }
+
     const m = migrateAttemptLog(raw);
     if (m.kind === "envelope") {
       if (m.v > DATA_SCHEMA_VERSION) this.versionTooNew = true; // 更高版本：不降级丢数据，仅标记告警
@@ -156,7 +222,19 @@ export class AttemptLog {
     this.events.push(e);
     this.generation++;
     this.dirty = true;
-    if (this.events.length % this.flushLimit === 0)
+    if (this.enableSharding) {
+      this.pendingShardOps.push({
+        v: 1,
+        eventId: e.eid,
+        deviceId: sanitizeAttemptDeviceId(this.device || "dev-local"),
+        seq: e.seq ?? this.seq,
+        op: "append",
+        recordedAt: new Date(this.now()).toISOString(),
+        event: e,
+      });
+    }
+    const batchCount = this.enableSharding ? this.pendingShardOps.length : this.events.length;
+    if (batchCount > 0 && batchCount % this.flushLimit === 0)
       void this.flush().catch(() => {
         /* 后台节流失败：dirty 保持，由下次 flush 重试 */
       });
@@ -182,6 +260,20 @@ export class AttemptLog {
     this.seen.delete(last.eid);
     this.generation++;
     this.dirty = true;
+    if (this.enableSharding) {
+      const seq = ++this.seq;
+      this.pendingShardOps.push({
+        v: 1,
+        eventId: `pop-${last.eid}-${seq}`,
+        deviceId: sanitizeAttemptDeviceId(this.device || "dev-local"),
+        seq,
+        op: "pop",
+        recordedAt: new Date(this.now()).toISOString(),
+        targetEventId: last.eid,
+        sessionId: last.sessionId,
+        qid: last.qid,
+      });
+    }
     this.flushTimer ??= setTimeout(
       () =>
         void this.flush().catch(() => {
@@ -205,6 +297,20 @@ export class AttemptLog {
         if (patch.selfRating !== undefined) e.selfRating = patch.selfRating;
         this.generation++;
         this.dirty = true;
+        if (this.enableSharding) {
+          const seq = ++this.seq;
+          this.pendingShardOps.push({
+            v: 1,
+            eventId: `upd-${sessionId}-${qid}-${seq}`,
+            deviceId: sanitizeAttemptDeviceId(this.device || "dev-local"),
+            seq,
+            op: "update",
+            recordedAt: new Date(this.now()).toISOString(),
+            sessionId,
+            qid,
+            patch: { ...patch },
+          });
+        }
         this.flushTimer ??= setTimeout(
           () =>
             void this.flush().catch(() => {
@@ -231,6 +337,19 @@ export class AttemptLog {
     if (count > 0) {
       this.generation++;
       this.dirty = true;
+      if (this.enableSharding) {
+        const seq = ++this.seq;
+        this.pendingShardOps.push({
+          v: 1,
+          eventId: `remap-${fromQid}-${toQid}-${seq}`,
+          deviceId: sanitizeAttemptDeviceId(this.device || "dev-local"),
+          seq,
+          op: "remap",
+          recordedAt: new Date(this.now()).toISOString(),
+          fromQid,
+          toQid,
+        });
+      }
       this.flushTimer ??= setTimeout(
         () =>
           void this.flush().catch(() => {
@@ -257,6 +376,18 @@ export class AttemptLog {
     if (pruned > 0) {
       this.generation++;
       this.dirty = true;
+      if (this.enableSharding) {
+        const seq = ++this.seq;
+        this.pendingShardOps.push({
+          v: 1,
+          eventId: `prune-${seq}`,
+          deviceId: sanitizeAttemptDeviceId(this.device || "dev-local"),
+          seq,
+          op: "prune",
+          recordedAt: new Date(this.now()).toISOString(),
+          qids: [...qids],
+        });
+      }
       this.flushTimer ??= setTimeout(
         () =>
           void this.flush().catch(() => {
@@ -277,6 +408,17 @@ export class AttemptLog {
         this.seen.add(e.eid);
         this.events.push(e);
         this.seq = Math.max(this.seq, e.seq ?? 0);
+        if (this.enableSharding) {
+          this.pendingShardOps.push({
+            v: 1,
+            eventId: e.eid,
+            deviceId: sanitizeAttemptDeviceId(this.device || e.device || "dev-local"),
+            seq: e.seq ?? ++this.seq,
+            op: "append",
+            recordedAt: new Date(this.now()).toISOString(),
+            event: e,
+          });
+        }
         added++;
       }
     }
@@ -285,6 +427,10 @@ export class AttemptLog {
       this.dirty = true;
     }
     return added;
+  }
+
+  async compactOwnShards(): Promise<{ compactedKeys: string[]; removedRecords: number }> {
+    return compactOwnAttemptShards(this.storage, this.device || "dev-local");
   }
 
   /** 立即落盘（会话结束/面板切走时调用）。37-03 在途协调：
@@ -308,19 +454,81 @@ export class AttemptLog {
     this.flushing = true;
     const flushOp = (async () => {
       const genAtStart = this.generation;
-      const snapshot = { v: DATA_SCHEMA_VERSION, events: this.events.slice() };
-      try {
-        await this.storage.save(this.key, snapshot);
-        this.lastFlushError = "";
-        this.onFlushSuccess?.();
-      } catch (e) {
-        const err = e instanceof Error ? e : new Error(String(e));
-        this.lastFlushError = err.message;
-        this.onFlushError?.(err);
-        throw err;
-      } finally {
-        this.flushing = false;
-        this.activeFlushPromise = null;
+      if (this.enableSharding) {
+        const batchOps = this.pendingShardOps.splice(0, this.pendingShardOps.length);
+        try {
+          const safeDev = sanitizeAttemptDeviceId(this.device || "dev-local");
+          const byMonth = new Map<string, AttemptShardOpRecord[]>();
+          for (const op of batchOps) {
+            const month = getAttemptWriteShardMonth(op.recordedAt);
+            const arr = byMonth.get(month) ?? [];
+            arr.push(op);
+            byMonth.set(month, arr);
+          }
+          let hasNewShard = false;
+          for (const [month, ops] of byMonth) {
+            const wk = await appendAttemptOpsToShard(this.storage, safeDev, month, ops);
+            if (!this.knownShardKeys.has(wk)) {
+              this.knownShardKeys.add(wk);
+              hasNewShard = true;
+            }
+          }
+          if (!this.manifestSynced || hasNewShard) {
+            const manifest: ShardedAttemptManifest = {
+              v: DATA_SCHEMA_VERSION,
+              sharded: true,
+              shardKeys: [...this.knownShardKeys].sort(),
+              ...(this.bakAnchor ? { bakAnchor: this.bakAnchor } : {}),
+              ...(this.lastMigrationReport ? { lastMigrationReport: this.lastMigrationReport } : {}),
+            };
+            await this.storage.save(this.key, manifest);
+            this.manifestSynced = true;
+          }
+          this.lastFlushError = "";
+          this.retryCount = 0;
+          this.onFlushSuccess?.();
+        } catch (e) {
+          this.pendingShardOps.unshift(...batchOps);
+          this.retryCount += 1;
+          const err = e instanceof Error ? e : new Error(String(e));
+          this.lastFlushError = err.message;
+          if (!this.disposed && this.retryCount <= 5 && !this.flushTimer) {
+            const backoffMs = Math.min(30_000, Math.max(200, this.flushDelayMs) * Math.pow(2, this.retryCount - 1));
+            this.flushTimer = setTimeout(() => {
+              this.flushTimer = null;
+              void this.flush().catch(() => {});
+            }, backoffMs);
+          }
+          this.onFlushError?.(err);
+          throw err;
+        } finally {
+          this.flushing = false;
+          this.activeFlushPromise = null;
+        }
+      } else {
+        const snapshot = { v: DATA_SCHEMA_VERSION, events: this.events.slice() };
+        try {
+          await this.storage.save(this.key, snapshot);
+          this.lastFlushError = "";
+          this.retryCount = 0;
+          this.onFlushSuccess?.();
+        } catch (e) {
+          this.retryCount += 1;
+          const err = e instanceof Error ? e : new Error(String(e));
+          this.lastFlushError = err.message;
+          if (!this.disposed && this.retryCount <= 5 && !this.flushTimer) {
+            const backoffMs = Math.min(60_000, Math.max(200, this.flushDelayMs) * Math.pow(2, this.retryCount - 1));
+            this.flushTimer = setTimeout(() => {
+              this.flushTimer = null;
+              void this.flush().catch(() => {});
+            }, backoffMs);
+          }
+          this.onFlushError?.(err);
+          throw err;
+        } finally {
+          this.flushing = false;
+          this.activeFlushPromise = null;
+        }
       }
       if (this.generation === genAtStart) {
         this.dirty = false;
@@ -336,12 +544,16 @@ export class AttemptLog {
     return this.events;
   }
 
-  /** 卸载栅栏（27 组）：清掉节流定时器，防 unload 后仍触发 saveData */
+  get isDirty(): boolean {
+    return this.dirty;
+  }
+
+  /** 卸载栅栏（27 组）：清掉节流定时器，防 unload 后仍触发 saveData；严禁在写失败时误将 dirty 置 false */
   dispose(): void {
+    this.disposed = true;
     if (this.flushTimer) {
       clearTimeout(this.flushTimer);
       this.flushTimer = null;
     }
-    this.dirty = false;
   }
 }

@@ -1,5 +1,6 @@
 import * as siyuanNamespace from "siyuan";
-const { openTab, showMessage } = siyuanNamespace;
+const { openTab } = siyuanNamespace;
+import { showMessage } from "../libs/notice";
 import { mount, unmount, type Component } from "svelte";
 import { loadChunk } from "@/libs/chunk-loader";
 import { watchSiYuanTheme } from "@/libs/lv-theme";

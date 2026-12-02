@@ -1,5 +1,5 @@
 import type { Menu } from "siyuan";
-import { showMessage } from "siyuan";
+import { showMessage } from "../libs/notice";
 import { openPracticeView } from "../core/pluginTab";
 import { emitExamEvent } from "../core/bus";
 import { withLvAiWait } from "../libs/lv-notice-kit";

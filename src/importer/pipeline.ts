@@ -5,12 +5,13 @@
 import type { Question } from "../core/types";
 import { normalizeAnswer } from "../core/answer";
 import { newBatchId } from "../core/ids";
-import type { ImportOptions, ImportError, ImportReport } from "./types";
+import type { ImportOptions, ImportError, ImportReport, TextParserKind } from "./types";
 import { validate } from "./validator";
 import { build } from "./tabular";
 
 export type {
   DuplicateStrategy,
+  TextParserKind,
   ImportOptions,
   ImportError,
   ImportReport,
@@ -91,30 +92,44 @@ export function parseAiken(text: string, opt: ImportOptions = {}): ImportReport 
   return { ok, errors, duplicates, batch };
 }
 
+export function detectTextParserKindSync(text: string): TextParserKind {
+  if (!text || !text.trim()) return "aiken";
+  if (isGiftText(text)) return "gift";
+  if (isTsvText(text)) return "tsv";
+  if (isFullExamPaperText(text)) return "examSegmenter";
+  const hasMdMarkers =
+    /(?:^|\n)\s*(?:[-*>]?\s*)?(?:\*\*|【)?(?:答案|参考答案|标准答案)(?:\*\*|】)?\s*[:：]/m.test(text) ||
+    /(?:^|\n)\s*#+\s*(?:\d+[.、)）]\s*|第\s*\d+\s*题)/m.test(text) ||
+    /(?:^|\n)\s*\d+[.、]\s+.+\n[\s\S]*?(?:^|\n)\s*[A-J][.、)）]\s+/m.test(text);
+  if (hasMdMarkers) return "markdownExam";
+  return "aiken";
+}
+
 /** 粘贴文本按内容特征分流：GIFT（::题::/答案区）→ TSV（#头/制表符/两列问答）→ 整卷试卷（含大题/答案区）→ Markdown试卷（【答案】/题号）→ Aiken（默认）。
  *  gift/tsv/markdownExam/examSegmenter 动态加载：复用本模块的 parseExcelRows/validate，静态依赖会成环 */
 export async function parseText(text: string, opt: ImportOptions = {}): Promise<ImportReport> {
-  if (isGiftText(text)) {
+  const forced = opt.parser && opt.parser !== "auto" ? opt.parser : null;
+  if (forced === "gift" || (!forced && isGiftText(text))) {
     const { parseGift } = await import("./gift");
-    return parseGift(text, opt);
+    return { ...parseGift(text, opt), detectedParser: "gift" };
   }
-  if (isTsvText(text)) {
+  if (forced === "tsv" || (!forced && isTsvText(text))) {
     const { parseTsv } = await import("./tsv");
-    return parseTsv(text, opt);
+    return { ...parseTsv(text, opt), detectedParser: "tsv" };
   }
-  if (isFullExamPaperText(text)) {
+  if (forced === "examSegmenter" || (!forced && isFullExamPaperText(text))) {
     const { segmentExamPaper } = await import("./examSegmenter");
     const res = segmentExamPaper(text, {
       source: opt.source,
       defaultKp: opt.kp,
     });
-    return convertSegmentedToReport(res.questions, opt);
+    return { ...convertSegmentedToReport(res.questions, opt), detectedParser: "examSegmenter" };
   }
   const { isMarkdownExamText, parseMarkdownExam } = await import("./markdownExam");
-  if (isMarkdownExamText(text)) {
-    return parseMarkdownExam(text, opt);
+  if (forced === "markdownExam" || (!forced && isMarkdownExamText(text))) {
+    return { ...parseMarkdownExam(text, opt), detectedParser: "markdownExam" };
   }
-  return parseAiken(text, opt);
+  return { ...parseAiken(text, opt), detectedParser: "aiken" };
 }
 
 /** 试卷整卷特征探测：含大题章节标题（如“一、单项选择题”）或文末集中参考答案专区 */

@@ -1,6 +1,7 @@
 import type { Question } from "../core/types";
 
 export type DuplicateStrategy = "skip" | "coexist" | "update";
+export type TextParserKind = "markdownExam" | "examSegmenter" | "gift" | "aiken" | "tsv";
 
 export interface ImportOptions {
   kp?: string; // 整批兜底考点
@@ -10,6 +11,8 @@ export interface ImportOptions {
   dedupe?: boolean; // 默认 true：批内 + 与已存在 hash 集合去重
   /** 38-03：重复合并策略（默认 skip；coexist 由调用方以空 existingHashes 表达） */
   duplicateStrategy?: DuplicateStrategy;
+  /** Wave 1B: 显式指定或自动分流解析器 */
+  parser?: "auto" | TextParserKind;
   existingHashes?: Set<string>;
   /** 内部：材料组自动分组的进行中组 ID（parseExcelRows 维护） */
   _pendingGroup?: string;
@@ -32,6 +35,8 @@ export interface ImportReport {
   errors: ImportError[];
   duplicates: number;
   batch: string;
+  /** Wave 1B: 本次文本导入命中的解析器 */
+  detectedParser?: TextParserKind;
   /** 已有题摘要回灌（TODO 2.3）：与题库/本批重复的行样本（上限 20；text 路径暂不收集） */
   dupeSamples?: { row: number; stem: string }[];
   /** 38-03 更新式重导：重复指纹但内容可更新答案/解析的行（duplicateStrategy="update" 时产出） */

@@ -276,7 +276,7 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     vi.useRealTimers();
   });
 
-  it("卡片包含「永久不再通知」选项，点击后免打扰生效且不再重复弹出", () => {
+  it("卡片包含「未来一周不通知」长效静音选项（doc#59 首启卡防误永久静音），点击后免打扰生效且不再重复弹出", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 18, 14, 0, 0));
 
@@ -291,13 +291,13 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     const card = document.querySelector(".lv-notice-card");
     expect(card).not.toBeNull();
 
-    // 查找包含「永久不再通知」的按钮
+    // 查找包含「未来一周不通知」的长效静音按钮（firstRun 卡片按 doc#59 隐藏「永久不再通知」）
     const snoozeBtns = Array.from(card?.querySelectorAll<HTMLButtonElement>("[data-snooze-idx]") || []);
-    const foreverBtn = snoozeBtns.find((b) => b.textContent?.includes("永久不再通知"));
-    expect(foreverBtn).toBeDefined();
+    const muteWeekBtn = snoozeBtns.find((b) => b.textContent?.includes("未来一周不通知"));
+    expect(muteWeekBtn).toBeDefined();
 
-    // 点击永久免打扰
-    foreverBtn?.click();
+    // 点击未来一周不通知
+    muteWeekBtn?.click();
 
     // 验证分类已进入免打扰
     expect(lvNotify.isCategoryMuted(CATEGORY_DAILY_REVIEW)).toBe(true);
@@ -310,7 +310,7 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     vi.useRealTimers();
   });
 
-  it("点击卡片右上角✕关闭按钮时，自动触发今日免打扰并在后续心跳中不再重复弹出", () => {
+  it("点击卡片右上角✕关闭按钮时，只收起卡片不误触今日免打扰，且冷却期内不会高频复弹", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 18, 14, 0, 0));
 
@@ -330,11 +330,11 @@ describe("ReviewReminder 每日定时错题复习提醒引擎单元测试", () =
     expect(closeBtn).not.toBeNull();
     closeBtn?.click();
 
-    // 验证卡片已离场且自动设置了今日免打扰
+    // 验证卡片已离场且不会偷调 muteToday（保障「稍后提醒」不被杀死）
     expect(document.querySelector(".lv-notice-card")).toBeNull();
-    expect(lvNotify.isMutedToday(CATEGORY_DAILY_REVIEW)).toBe(true);
+    expect(lvNotify.isMutedToday(CATEGORY_DAILY_REVIEW)).toBe(false);
 
-    // 下一次心跳（如 10 分钟后）绝不再弹
+    // 4 小时冷却期内下一次心跳（如 10 分钟后）仍不复弹
     vi.advanceTimersByTime(10 * 60 * 1000);
     expect(document.querySelector(".lv-notice-card")).toBeNull();
 

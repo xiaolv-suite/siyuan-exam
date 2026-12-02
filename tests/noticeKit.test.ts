@@ -26,11 +26,17 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
     const host = document.getElementById("lv-notice-host");
     if (host) host.remove();
     delete (window as any).__LV_NOTICE_HUB__;
+    const fr = (window as any).__LV_FIRST_RUN_STATE__;
+    if (fr) { fr.active = 0; fr.pending = []; }
+    delete (window as any).__LV_FIRST_RUN_STATE__;
   });
 
   afterEach(() => {
     const hub = (window as any).__LV_NOTICE_HUB__;
     if (hub) hub.destroy();
+    const fr = (window as any).__LV_FIRST_RUN_STATE__;
+    if (fr) { fr.active = 0; fr.pending = []; }
+    delete (window as any).__LV_FIRST_RUN_STATE__;
     delete (window as any).__LV_AI_GATEWAY__;
     delete (window as any).__LV_ACTIVITY_STREAM__;
     delete (window as any).__LV_BACKUP_HUB__;
@@ -261,12 +267,28 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
     const card = host?.querySelector(".lv-notice-card");
     expect(card?.textContent).toContain("每日错题复习到期提醒");
     expect(card?.textContent).toContain("15 道待消灭错题");
-    expect(card?.textContent).toContain("今日免打扰");
-    expect(card?.textContent).toContain("稍后提醒");
+    expect(card?.textContent).toContain("今日不再提醒");
+    expect(card?.textContent).toContain("稍后 / 静音");
 
     const startBtn = card?.querySelector(".lv-notice-btn--primary") as HTMLButtonElement;
     startBtn.click();
     expect(reviewLaunched).toBe(true);
+  });
+
+  it("doc#59: notifyDailyReviewCard 关闭(✕)不再偷调 muteToday，保障稍后提醒可用性", () => {
+    lvNotify.clearCategoryMute?.("exam-daily-review");
+    notifyDailyReviewCard({
+      dueCount: 6,
+      onStartReview: () => {},
+    });
+
+    const host = document.getElementById("lv-notice-host");
+    const closeBtn = host?.querySelector('.lv-notice-card [data-role="close"]') as HTMLButtonElement | null;
+    expect(closeBtn).not.toBeNull();
+    closeBtn?.click();
+
+    expect(lvNotify.isMutedToday("exam-daily-review")).toBe(false);
+    expect(lvNotify.isCategoryMuted?.("exam-daily-review")).toBe(false);
   });
 
   describe("Epoch 7 Phase 3: 统一 AI 网关 (lvAi) 与今日活动流 (lvActivity)", () => {

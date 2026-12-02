@@ -84,7 +84,7 @@ export class CardBridgeService {
       const safeBox = notebookId?.trim() ? notebookId.trim().replace(/'/g, "''") : "";
       const boxClause = safeBox ? `box = '${safeBox}' AND ` : "";
       const rows = await this.app.bridge.sql<{ id?: string }>(
-        `SELECT id FROM blocks WHERE ${boxClause}ial LIKE '%custom-exam-card-qid="${safeQid}"%' LIMIT 1`,
+        `SELECT id FROM blocks WHERE ${boxClause}(ial LIKE '%custom-exam-card-qid="${safeQid}"%' OR ial LIKE '%custom-exam-qid="${safeQid}"%') LIMIT 1`,
       );
       if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== "object" || Array.isArray(r))) {
         throw new Error("闪卡写前 SQL 查重返回非法非数组响应，已中止建卡");
@@ -175,6 +175,7 @@ export class CardBridgeService {
         const res = await createCardSafely({
           requestId: `exam-wrong:${q.id}`,
           sourceBlockId: q.blockId,
+          qid: q.id,
           deckName,
           front: `${q.stem}${optsText}`.trim(),
           back: backText || "参考解析见题库",
@@ -188,7 +189,7 @@ export class CardBridgeService {
           if (blockID) {
             this.registerCardBlockMapping(q.id, blockID);
             if (this.app.kernelOnline && typeof this.app.bridge.setExamAttrs === "function") {
-              await this.app.bridge.setExamAttrs(blockID, { "exam-card-qid": q.id }).catch(() => undefined);
+              await this.app.bridge.setExamAttrs(blockID, { "exam-card-qid": q.id, "exam-qid": q.id }).catch(() => undefined);
             }
           }
         }

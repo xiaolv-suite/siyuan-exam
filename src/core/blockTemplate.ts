@@ -10,6 +10,7 @@ import { OPTION_LETTERS, normalizeAnswer, questionHash } from "./answer";
 import { inferAnswerSpec } from "./structuredAnswer";
 import { parseRubricAttr } from "./rubric";
 import { newQuestionId, newBatchId } from "./ids";
+import { sha256Hex } from "./attempt-shards";
 
 export const QUESTION_TYPES: QuestionType[] = ["single", "multiple", "judge", "fill", "short", "material"];
 
@@ -85,6 +86,16 @@ export function ialOf(q: Question): string {
   if (q.family) attrs["exam-family"] = JSON.stringify(q.family);
   if (q.sourceBlockId) attrs["exam-source-block"] = q.sourceBlockId;
   if (typeof q.confidence === "number") attrs["exam-confidence"] = q.confidence.toFixed(2);
+  const qhash = sha256Hex(
+    JSON.stringify({
+      stem: String(q.stem ?? "").trim(),
+      options: Array.isArray(q.options) ? q.options.map((o) => String(o ?? "").trim()) : [],
+      answer: String(q.answer ?? "").trim(),
+      analysis: String(q.analysis ?? "").trim(),
+      kp: String(q.kp ?? "").trim(),
+    }),
+  ).slice(0, 16);
+  attrs["exam-qhash"] = qhash;
   return Object.entries(attrs)
     .map(([k, v]) => `custom-${k}="${escapeAttr(v)}"`)
     .join(" ");

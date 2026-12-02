@@ -191,6 +191,36 @@ function makeStorage(plugin: Plugin & { isUnloaded?: boolean }): StorageAdapter 
         throw e;
       }
     },
+    async listKeys(prefix = "") {
+      if (plugin.isUnloaded) return [];
+      const cleanPrefix = String(prefix || "").replace(/\\/g, "/").replace(/^\/+/, "");
+      const dirs = ["", "attempts", "attempts/shards", "wrongbook"];
+      const out = new Set<string>();
+      for (const dir of dirs) {
+        const dirPath = dir ? `/data/storage/petal/siyuan-exam/${dir}` : "/data/storage/petal/siyuan-exam";
+        try {
+          const res = await fetchSyncPost("/api/file/readDir", { path: dirPath });
+          if (res?.code === 0 && Array.isArray(res.data)) {
+            for (const entry of res.data as Array<{ name?: string; isDir?: boolean }>) {
+              if (!entry?.name || entry.isDir || !entry.name.endsWith(".json")) continue;
+              const rawKey = (dir ? `${dir}/` : "") + entry.name.slice(0, -5);
+              if (!cleanPrefix || rawKey.startsWith(cleanPrefix)) out.add(rawKey);
+            }
+          }
+        } catch {
+          /* ignore missing directory */
+        }
+      }
+      return [...out].sort();
+    },
+    async remove(key) {
+      if (plugin.isUnloaded) return;
+      try {
+        await fetchSyncPost("/api/file/removeFile", { path: `/data/storage/petal/siyuan-exam/${key}.json` });
+      } catch {
+        /* ignore */
+      }
+    },
   };
 }
 

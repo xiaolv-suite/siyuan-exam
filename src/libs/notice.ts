@@ -3,8 +3,10 @@
  * 统一出口智能分流、答题轻量化 (inline/capsule)、交卷成绩单与复习提醒卡片 (card)
  */
 
-import { lvNotify, lvLaunchpad, type LvNoticeLevel, type LvNoticeAction } from "./lv-notice-kit";
+import { lvNotify, lvLaunchpad, type CardNoticeOptions, type LvNoticeLevel, type LvNoticeAction } from "./lv-notice-kit";
 export { lvNotify, type LvNoticeLevel, type LvNoticeAction };
+
+type Wave1bCardOptions = CardNoticeOptions & { allowMute?: boolean; startupDigest?: boolean };
 
 export const EXAM_NOTICE_SOURCE = "小驴考试";
 export const CATEGORY_DAILY_REVIEW = "exam-daily-review";
@@ -178,7 +180,7 @@ export function notifyDailyReviewCard(opts: DailyReviewReminderOptions): string 
     return null;
   }
 
-  return lvNotify.card({
+  const cardOpts: Wave1bCardOptions = {
     source: EXAM_NOTICE_SOURCE,
     category: CATEGORY_DAILY_REVIEW,
     title: "每日错题复习到期提醒",
@@ -186,11 +188,8 @@ export function notifyDailyReviewCard(opts: DailyReviewReminderOptions): string 
     level: "warn",
     duration: 0, // 重点提醒常驻等待处理，或用户选择稍后/免打扰
     firstRun: true, // 首启队列：与其他引导/提醒卡串行呈现，不同屏堆叠
-    onDismiss: () => {
-      // 当用户手动关掉卡片（点击右上角✕或滑走关闭），
-      // 认定为今日已查看并关闭，自动触发今日免打扰，避免日内重复弹窗打扰！
-      lvNotify.muteToday(CATEGORY_DAILY_REVIEW);
-    },
+    allowMute: true,
+    startupDigest: true,
     actions: [
       {
         label: `立即攻坚 (${opts.dueCount})`,
@@ -198,17 +197,8 @@ export function notifyDailyReviewCard(opts: DailyReviewReminderOptions): string 
         onClick: opts.onStartReview,
       },
     ],
-    snooze: {
-      options: [
-        { label: "稍后提醒 (30分钟)", durationMs: 30 * 60 * 1000 },
-        { label: "稍后提醒 (2小时)", durationMs: 2 * 60 * 60 * 1000 },
-        { label: "今日免打扰", muteToday: true },
-        { label: "未来3天不通知", muteDays: 3 },
-        { label: "未来一周不通知", muteDays: 7 },
-        { label: "永久不再通知", muteDays: 3650 },
-      ],
-    },
-  });
+  };
+  return lvNotify.card(cardOpts);
 }
 
 /**

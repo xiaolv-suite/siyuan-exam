@@ -2,21 +2,35 @@
 // 导出（v0.5）：错题册 Markdown（可打印；callout 分区——调研 07 错题导出范式）
 // ============================================================
 import type { Question, WrongItem } from "./types";
+import { computeQuestionDriftFingerprint } from "./siyuanSyncDoc";
 
 const esc = (s: string) => String(s ?? "").replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|");
 
 export function wrongbookToMarkdown(
   items: { wrong: WrongItem; q: Question; reflection?: string }[],
-  opts: { bankName: string; exportedAt: Date },
+  opts: { bankName: string; exportedAt: Date; projectionMode?: "inline" | "ref"; bankId?: string },
 ): string {
   const d = opts.exportedAt;
   const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const isRefMode = opts.projectionMode === "ref";
+  const safeBank = opts.bankId ? String(opts.bankId).replace(/'/g, "''") : "";
+  const boxWhere = safeBank ? `box='${safeBank}' AND ` : "";
   const head = [
     `# 错题册 · ${esc(opts.bankName)}`,
     ``,
     `> 📅 归档于 ${ymd} · 共 ${items.length} 题 · 由小驴考试自动排版`,
-    `> 💡 提示：本篇为思源笔记本地原生文档，即便卸载插件亦可永久查阅、全文搜索与复习。`,
+    isRefMode
+      ? `> 🔗 SSOT 零双写投影：本错题本仅存题目块引用 \`((id))\` 与实时 SQL 嵌入视图，不复制原题正文。`
+      : `> 💡 提示：本篇为思源笔记本地原生文档，即便卸载插件亦可永久查阅、全文搜索与复习。`,
     ``,
+    ...(isRefMode
+      ? [
+          `## 🔍 实时在册错题 SQL 嵌入视图`,
+          ``,
+          `{{SELECT * FROM blocks WHERE ${boxWhere}ial LIKE '%custom-exam-wrong-status="active"%' ORDER BY updated DESC LIMIT 100}}`,
+          ``,
+        ]
+      : []),
   ];
   if (!items.length) return head.join("\n") + "\n（错题本为空，继续保持！）\n";
   const body = items.map(({ wrong, q, reflection }, idx) => {
@@ -25,6 +39,22 @@ export function wrongbookToMarkdown(
       q.sourceBlockId && q.sourceBlockId !== q.blockId && /^[\w-]+$/.test(q.sourceBlockId)
         ? ` · ((${q.sourceBlockId} "📖 来源笔记"))`
         : "";
+    if (isRefMode && q.blockId && /^[\w-]+$/.test(q.blockId)) {
+      const qhash = computeQuestionDriftFingerprint(q);
+      const refSummary = esc(q.stem.split("\n")[0]).slice(0, 48) || "定位原题块";
+      const refLines = [
+        `### ${idx + 1}. 【${typeLabel(q.type)}】((${q.blockId} "${refSummary}"))`,
+        ``,
+        `**${typeLabel(q.type)}**${q.kp ? ` · ${esc(q.kp)}` : ""} · 错 ${wrong.wrongCount} 次${sourceRefPart}`,
+        `> ✕ 我的作答记录：${wrong.myAnswer ?? "（未作答）"}${wrong.reason ? ` · 错因：${reasonLabel(wrong.reason)}` : ""}`,
+        ...(reflection ? [`> ✍️ 复盘反思：*${reflection.replace(/\n/g, "\n> ")}*`] : []),
+        `{: custom-exam-ref-qid="${q.id}" custom-exam-qhash="${qhash}" custom-exam-drift-check="1"}`,
+        ``,
+        `---`,
+        ``,
+      ];
+      return refLines.join("\n");
+    }
     const lines = [
       `### ${idx + 1}. 【${typeLabel(q.type)}】${esc(q.stem.split("\n")[0]).slice(0, 80)}`,
       ``,

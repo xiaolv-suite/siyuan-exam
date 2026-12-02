@@ -1,4 +1,5 @@
-import { adaptHotkey, showMessage } from "siyuan";
+import { adaptHotkey } from "siyuan";
+import { showMessage } from "../libs/notice";
 import manifest from "../../plugin.json";
 import { lvLaunchpad } from "@/libs/lv-notice-kit";
 import { getCleanBlockText } from "@/libs/lv-notice-kit";

@@ -16,6 +16,7 @@
     type ImportReport,
     type ImportCheckpoint,
     type DuplicateStrategy,
+    type TextParserKind,
     type ExcelColumnMap,
     type ImportError,
   } from "@/importer/pipeline";
@@ -131,6 +132,7 @@
   let clozeParsedItems = $state<ParsedClozeItem[]>([]);
 
   let importText = $state("");
+  let selectedTextParser = $state<"auto" | TextParserKind>("auto");
   let importReport = $state<ImportReport | null>(null);
   let importError = $state("");
   let committing = $state(false);
@@ -365,6 +367,7 @@
     importReport = await parseText(importText, {
       existingHashes: dupeStrategy === "coexist" ? new Set<string>() : new Set(currentProps.questions.map((q) => q.hash)),
       duplicateStrategy: dupeStrategy,
+      parser: selectedTextParser,
     });
     importPreviewBankId = targetBankId;
   }
@@ -1305,6 +1308,7 @@
   onExcelFile={onExcelFile}
   onDownloadTemplate={() => void downloadImportTemplate()}
   onPasteClipboard={pasteClipboardToImport}
+  bind:selectedTextParser
   onDoParseText={doParseText}
   onImportStrategyChange={onImportStrategyChange}
   onToggleMapEditor={toggleMapEditor}

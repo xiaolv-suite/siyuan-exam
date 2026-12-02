@@ -43,6 +43,8 @@
     onsameKpSession: () => void;
     onweakSpotDrill: () => void;
     onwrongsToCard: () => void;
+    onpushCbmToCards?: () => void;
+    cbmPushCardsBusy?: boolean;
     onwrongsToActions: () => void;
     onopenReport: () => void;
     onstartNextDrill: () => void;
@@ -82,6 +84,8 @@
     onsameKpSession,
     onweakSpotDrill,
     onwrongsToCard,
+    onpushCbmToCards,
+    cbmPushCardsBusy = false,
     onwrongsToActions,
     onopenReport,
     onstartNextDrill,
@@ -167,6 +171,19 @@
           <span class="lv-chip lv-chip--red num" title={t("cbm.highrisk.desc", "自评「确定」却答错——疑似概念性误区，已在错题本高危盲区分栏置顶")}>
             <Icon name="xcircle" size={11} /> {t("cbm.settleHighrisk", "自信答错 {n} 题已标为高危盲区").replace("{n}", String(cbmSettle!.highrisk.length))}
           </span>
+        {/if}
+        {#if onpushCbmToCards}
+          <button
+            type="button"
+            class="lv-btn sm lv-btn--primary"
+            data-testid="cbm-push-cards-btn"
+            disabled={cbmPushCardsBusy}
+            aria-busy={cbmPushCardsBusy}
+            onclick={() => onpushCbmToCards?.()}
+            title="将本场高危盲区与脆弱伪掌握题目一键推入小驴闪卡定向卡组（携带 custom-exam-qid，零拷贝原块联动）"
+          >
+            <Icon name="cards" size={12} /> {cbmPushCardsBusy ? "推卡中…" : "一键推入闪卡定向卡组"}
+          </button>
         {/if}
       </div>
     {/if}

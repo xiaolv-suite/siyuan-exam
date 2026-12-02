@@ -1,5 +1,5 @@
 import type { Menu } from "siyuan";
-import { showMessage } from "siyuan";
+import { showMessage } from "../libs/notice";
 import { getCleanBlockText } from "@/libs/lv-notice-kit";
 import { combineBlockSources } from "../core/blockSource";
 import { openPracticeView } from "../core/pluginTab";

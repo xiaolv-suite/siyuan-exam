@@ -138,6 +138,8 @@
     onsameKpSession: () => void;
     onweakSpotDrill: () => void;
     onwrongsToCard: () => void;
+    onpushCbmToCards?: () => void;
+    cbmPushCardsBusy?: boolean;
     onwrongsToActions: () => void;
     onopenReport: () => void;
     onstartNextDrill: () => void;
@@ -309,6 +311,8 @@
     onsameKpSession,
     onweakSpotDrill,
     onwrongsToCard,
+    onpushCbmToCards,
+    cbmPushCardsBusy = false,
     onwrongsToActions,
     onopenReport,
     onstartNextDrill,
@@ -624,6 +628,8 @@
     {onsameKpSession}
     {onweakSpotDrill}
     {onwrongsToCard}
+    {onpushCbmToCards}
+    {cbmPushCardsBusy}
     {onwrongsToActions}
     {onopenReport}
     {onstartNextDrill}

@@ -2,6 +2,7 @@ import type { AppHost } from "./appContext";
 import type { Question } from "../core/types";
 import { normalizeAnswer, questionHash } from "../core/answer";
 import { questionToMarkdown, sanitizeKpDocSegment, sanitizeSuperblockText } from "../core/blockTemplate";
+import { computeQuestionDriftFingerprint, detectQuestionRevisionDrift } from "../core/siyuanSyncDoc";
 import { inferAnswerSpec } from "../core/structuredAnswer";
 import {
   appendRevision,
@@ -165,6 +166,13 @@ export class QuestionDomainService {
       const kd = await this.app.bridge.getBlockKramdown(q.blockId);
       if (!kd.includes(`exam-id="${q.id}"`) && !kd.includes(`exam-id='${q.id}'`)) {
         throw new Error("编辑读回异常：题目身份（exam-id）丢失");
+      }
+      const driftCheck = detectQuestionRevisionDrift(next, kd);
+      if (driftCheck.drifted && typeof this.app.bridge.setExamAttrs === "function") {
+        await this.app.bridge.setExamAttrs(q.blockId, {
+          "exam-qhash": computeQuestionDriftFingerprint(next),
+          "exam-revision-drift": "resolved",
+        }).catch(() => {});
       }
     } catch (error) {
       try {
