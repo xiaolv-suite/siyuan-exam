@@ -5,7 +5,7 @@
 // - 启动能力探测（md2html / query / riff / 属性），失败降级为明确能力位
 // ============================================================
 import type { Question } from "../core/types";
-import { questionToMarkdown, questionFromBlock } from "../core/blockTemplate";
+import { questionToMarkdown, questionFromBlock, stripSiYuanInlineMarkup } from "../core/blockTemplate";
 import { safeDocTitleFromHPath } from "../libs/lv-notice-kit";
 
 export const SIYUAN_BLOCK_ID_RE = /^\d{14}-[0-9a-z]{7}$/;
@@ -1134,10 +1134,10 @@ export class KernelApiClient implements IHostBridge {
       { requestKey: `doc-tree:${reqKeySuffix}` },
     );
     return {
-      docs: docRows.map((r) => ({ id: String(r.id ?? ""), title: String(r.content ?? ""), hpath: String(r.hpath ?? "") })),
+      docs: docRows.map((r) => ({ id: String(r.id ?? ""), title: stripSiYuanInlineMarkup(String(r.content ?? "")), hpath: String(r.hpath ?? "") })),
       headings: hRows.map((r) => ({
         id: String(r.id ?? ""),
-        text: String(r.content ?? ""),
+        text: stripSiYuanInlineMarkup(String(r.content ?? "")),
         hpath: String(r.hpath ?? ""),
         level: parseInt(String(r.subtype ?? "h1").replace("h", ""), 10) || 1,
       })),
@@ -1153,7 +1153,11 @@ export class KernelApiClient implements IHostBridge {
        WHERE r.def_block_id = '${escapeSql(blockId)}'
        LIMIT 20`,
     );
-    return rows.map((r) => ({ docId: r.docId ?? "", title: r.title ?? "", content: (r.content ?? "").slice(0, 120) }));
+    return rows.map((r) => ({
+      docId: r.docId ?? "",
+      title: stripSiYuanInlineMarkup(String(r.title ?? "")),
+      content: stripSiYuanInlineMarkup(String(r.content ?? "")).slice(0, 120),
+    }));
   }
 
   async getBlockAttrs(blockId: string): Promise<Record<string, string>> {

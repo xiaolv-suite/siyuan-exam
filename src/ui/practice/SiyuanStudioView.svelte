@@ -7,6 +7,7 @@
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import type { BankInfo } from "../../app";
+  import { stripSiYuanInlineMarkup } from "../../core/blockTemplate";
   import type { ParsedClozeItem } from "@/core/cloze";
   import type { ImportReport } from "../../importer/pipeline";
   import StudioSubNav from "./StudioSubNav.svelte";
@@ -28,7 +29,7 @@
     clozeParsedItems: ParsedClozeItem[];
     selectedTag?: string;
     customTagInput?: string;
-    taggedBlocks?: Array<{ id: string; content: string; rootId: string; hpath: string }>;
+    taggedBlocks?: Array<{ id: string; content: string; displayContent?: string; rootId: string; hpath: string }>;
     tagSearchBusy?: boolean;
     hasGleanPlugin?: boolean;
     gleanClipsList?: Array<{ id: string; title: string; site?: string; url?: string; summary?: string }>;
@@ -529,7 +530,7 @@
               {#each taggedBlocks as b (b.id)}
                 <div class="lv-row lv-tag-block-card">
                   <div style="flex:1;min-width:0">
-                    <div class="lv-tag-block-content">{b.content.slice(0, 160)}</div>
+                    <div class="lv-tag-block-content">{(b.displayContent ?? stripSiYuanInlineMarkup(b.content)).slice(0, 160)}</div>
                     <div class="lv-muted lv-tag-block-path">{b.hpath}</div>
                   </div>
                 </div>

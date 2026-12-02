@@ -9,7 +9,7 @@
 > **Personal Notes → Independent Retrieval → Honest Evidence → Wrongbook Elimination → Timed Mock Verification**  
 > Every question is a native, searchable, linkable **SiYuan block** in your own workspace — never locked in an external cloud.
 
-[![Release](https://img.shields.io/badge/release-v2026.12.3-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.4-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-blue)](https://github.com/siyuan-note/siyuan)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
@@ -22,12 +22,15 @@
 
 ---
 
-## 🚀 What's New in v2026.12.3 (2026-12-02 Ecosystem Hotfix & Style Isolation Release)
+## 🚀 What's New in v2026.12.4 (2026-12-02 Ecosystem Wave 2 Release)
 
-- **Cross-Version `lv-kit` Style Isolation & Compass Self-Healing**: Synced `lv-notice-kit.ts` and `lv-kit-compass.js` hotfix introducing dedicated `<style id="lv-chunk-style-...">` tags, monotonic version guard against downgrades, legacy `data-lv-chunks` migration, and automatic CSS re-injection on desktop/mobile open while keeping `disabledInPublish: true` and zero `:has()`.
+- **UI P0 Fixes**: Fixed 390px mock-exam topbar overflow, sanitize-before-truncate text handling, and import/paper-assemble modal polish while keeping `disabledInPublish: true` and zero `:has()`;
+- **Shared `lv-kit` Wave 2 Upgrade**: Synced AV `isDetached` primary-key routing & `batchReplaceAttributeViewBlocks`, diagnostic notice/error separation, SiYuan 3.9 native flashcard icon avoidance, desktop Block Assistant debounce optimization, port-change toggle guard, and 390px overflow fixes.
 
 <details>
-<summary>View Historical Release Highlights (v2026.12.2 and earlier)</summary>
+<summary>View Historical Release Highlights (v2026.12.3 and earlier)</summary>
+
+- **v2026.12.3 (2026-12-02 Ecosystem Hotfix & Style Isolation Release)**: Cross-version `lv-kit` style isolation (`<style id="lv-chunk-style-...">`), monotonic version guard, and Compass CSS self-healing.
 
 - **v2026.12.2 (2026-12-02 Wave 1B Sharding & Kit UX Release)**: Added `attempt-shards` monthly sharding, SSOT zero double-write, `doc#59` minimalist notifications, and 7 Compass fixes.
 

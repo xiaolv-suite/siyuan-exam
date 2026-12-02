@@ -124,12 +124,25 @@
 
 @container lv-exam (max-width: 680px) {
   .lv-exam-tab > .block__icons {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     min-height: 46px;
-    height: 46px;
-    padding: 0 6px;
+    height: auto;
+    padding: 2px 6px;
     gap: 6px;
-    row-gap: 0;
+    row-gap: 4px;
+  }
+
+  .lv-exam-tab > .block__icons .lv-focus-brand {
+    min-width: 0;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lv-exam-tab > .block__icons > .lv-chip {
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .lv-exam-tab > .block__icons :is(
@@ -161,6 +174,7 @@
   .lv-exam-tab > .block__icons .lv-mobile-close-btn {
     order: 4;
     margin-left: auto;
+    flex-shrink: 0;
   }
 
   .lv-exam-tab > .block__icons :is(.lv-bank-picker-group, .lv-report-picker-group) {

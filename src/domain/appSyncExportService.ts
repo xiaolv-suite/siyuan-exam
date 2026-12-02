@@ -1,5 +1,6 @@
 import type { AppHost } from "./appContext";
 import type { Question } from "../core/types";
+import { stripSiYuanInlineMarkup } from "../core/blockTemplate";
 import { replay } from "../core/replayer";
 import { localDateKeyOf } from "../core/checkinBridge";
 import { withDocLock, pushDiagError, lvNotify, sanitizeFileNameSegment, sanitizeHPath } from "../libs/lv-notice-kit";
@@ -404,7 +405,7 @@ export class AppSyncExportService {
       const rows = await this.app.bridge.sql<Record<string, string>>(sql);
       return rows.map((r) => ({
         id: String(r.id ?? ""),
-        title: String(r.content ?? "").trim() || "未命名文档",
+        title: stripSiYuanInlineMarkup(String(r.content ?? "")) || "未命名文档",
         hpath: String(r.hpath ?? ""),
         box: String(r.box ?? ""),
       }));
@@ -431,7 +432,7 @@ export class AppSyncExportService {
         `SELECT content, hpath FROM blocks WHERE id='${docId.replace(/'/g, "''")}' LIMIT 1`,
       );
       if (rows[0]) {
-        title = String(rows[0].content ?? "").trim() || title;
+        title = stripSiYuanInlineMarkup(String(rows[0].content ?? "")) || title;
         hpath = String(rows[0].hpath ?? "");
       }
     } catch { /* 容错 */ }
@@ -461,7 +462,7 @@ export class AppSyncExportService {
         );
         batchItems.push({
           docId: id,
-          title: rows[0]?.content?.trim() || docRes.title || "思源文档",
+          title: stripSiYuanInlineMarkup(String(rows[0]?.content ?? "")) || docRes.title || "思源文档",
           hpath: rows[0]?.hpath || "",
           markdown,
         });
@@ -471,7 +472,7 @@ export class AppSyncExportService {
     return parseQuestionsFromSiyuanDocBatch(batchItems, options);
   }
 
-  async searchBlocksByTag(tag: string): Promise<Array<{ id: string; content: string; rootId: string; hpath: string }>> {
+  async searchBlocksByTag(tag: string): Promise<Array<{ id: string; content: string; displayContent?: string; rootId: string; hpath: string }>> {
     if (!this.app.kernelOnline) return [];
     const cleanTag = tag.trim().replace(/^#|#$/g, "").replace(/'/g, "''");
     if (!cleanTag) return [];
@@ -480,18 +481,22 @@ export class AppSyncExportService {
       ORDER BY updated DESC LIMIT 100`;
     try {
       const rows = await this.app.bridge.sql<Record<string, string>>(sql);
-      return rows.map((r) => ({
-        id: String(r.id ?? ""),
-        content: String(r.content ?? ""),
-        rootId: String(r.root_id ?? r.rootId ?? ""),
-        hpath: String(r.hpath ?? ""),
-      }));
+      return rows.map((r) => {
+        const rawContent = String(r.content ?? "");
+        return {
+          id: String(r.id ?? ""),
+          content: rawContent,
+          displayContent: stripSiYuanInlineMarkup(rawContent),
+          rootId: String(r.root_id ?? r.rootId ?? ""),
+          hpath: String(r.hpath ?? ""),
+        };
+      });
     } catch {
       return [];
     }
   }
 
-  async searchRiffCardBlocks(): Promise<Array<{ id: string; content: string; rootId: string; hpath: string }>> {
+  async searchRiffCardBlocks(): Promise<Array<{ id: string; content: string; displayContent?: string; rootId: string; hpath: string }>> {
     if (!this.app.kernelOnline) return [];
     const sql = `SELECT b.id, b.content, b.root_id, b.hpath FROM blocks b
       JOIN attributes a ON a.block_id = b.id
@@ -499,12 +504,16 @@ export class AppSyncExportService {
       ORDER BY b.updated DESC LIMIT 100`;
     try {
       const rows = await this.app.bridge.sql<Record<string, string>>(sql);
-      return rows.map((r) => ({
-        id: String(r.id ?? ""),
-        content: String(r.content ?? ""),
-        rootId: String(r.root_id ?? r.rootId ?? ""),
-        hpath: String(r.hpath ?? ""),
-      }));
+      return rows.map((r) => {
+        const rawContent = String(r.content ?? "");
+        return {
+          id: String(r.id ?? ""),
+          content: rawContent,
+          displayContent: stripSiYuanInlineMarkup(rawContent),
+          rootId: String(r.root_id ?? r.rootId ?? ""),
+          hpath: String(r.hpath ?? ""),
+        };
+      });
     } catch {
       return [];
     }

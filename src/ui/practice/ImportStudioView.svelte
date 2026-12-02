@@ -2,6 +2,7 @@
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import type { BankInfo } from "../../app";
+  import { stripSiYuanInlineMarkup } from "../../core/blockTemplate";
   import type { ImportReport, ImportCheckpoint, TextParserKind } from "../../importer/pipeline";
   import { detectTextParserKindSync } from "../../importer/pipeline";
   import type { MapAssignment } from "../../importer/mapping";
@@ -101,7 +102,7 @@
     onGoBrowse: () => void;
     selectedTag?: string;
     customTagInput?: string;
-    taggedBlocks?: Array<{ id: string; content: string; rootId: string; hpath: string }>;
+    taggedBlocks?: Array<{ id: string; content: string; displayContent?: string; rootId: string; hpath: string }>;
     tagSearchBusy?: boolean;
     onDoSearchTags?: (tag: string) => void;
     onImportTagQuestions?: (tag: string) => void;
@@ -534,7 +535,7 @@
               {#each taggedBlocks as b (b.id)}
                 <div class="lv-row" style="justify-content:space-between;align-items:flex-start;padding:8px 10px;border-bottom:1px solid var(--lv-border-subtle);gap:8px">
                   <div style="flex:1;min-width:0">
-                    <div style="font-size:12.5px;line-height:1.55;color:var(--lv-text)">{b.content.slice(0, 160)}</div>
+                    <div style="font-size:12.5px;line-height:1.55;color:var(--lv-text)">{(b.displayContent ?? stripSiYuanInlineMarkup(b.content)).slice(0, 160)}</div>
                     <div class="lv-muted" style="font-size:11px;margin-top:2px">{b.hpath}</div>
                   </div>
                 </div>

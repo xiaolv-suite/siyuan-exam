@@ -860,13 +860,13 @@ ${extractedStyle}
           bind:this={previewContainerEl}
           role="region"
           aria-label="试卷排版实时预览区"
-          style="flex:1;background:var(--lv-surface-3, var(--b3-theme-background-light, var(--lv-surface-2)));display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:24px;touch-action:none"
+          style="flex:1;background:var(--lv-surface-3, var(--b3-theme-background-light, var(--lv-surface-2)));display:flex;justify-content:center;align-items:flex-start;overflow:auto;padding:24px;touch-action:pan-x pan-y"
           ontouchstart={handlePreviewTouchStart}
           ontouchmove={handlePreviewTouchMove}
           ontouchend={handlePreviewTouchEnd}
           ontouchcancel={handlePreviewTouchEnd}
         >
-          <div style="width:calc(210mm * {zoomLevel / 100});min-height:calc({previewIframeHeight}px * {zoomLevel / 100});flex-shrink:0;touch-action:none">
+          <div style="width:calc(210mm * {zoomLevel / 100});min-height:calc({previewIframeHeight}px * {zoomLevel / 100});flex-shrink:0;touch-action:pan-x pan-y">
             <div
               class="a4-sheet-container"
               style="width:210mm;min-height:297mm;background:var(--lv-print-paper-bg, #ffffff);box-shadow:var(--lv-sh-pop, 0 8px 30px rgba(0,0,0,0.18));border-radius:2px;overflow:hidden;transform:scale({zoomLevel / 100});transform-origin:top left;transition:transform 0.15s ease"

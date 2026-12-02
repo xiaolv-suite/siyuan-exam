@@ -5482,7 +5482,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     // 思源标签与闪卡题库提取状态
     let selectedTag = $state("#考点");
     let customTagInput = $state("");
-    let taggedBlocks = $state<Array<{ id: string; content: string; rootId: string; hpath: string }>>([]);
+    let taggedBlocks = $state<Array<{ id: string; content: string; displayContent?: string; rootId: string; hpath: string }>>([]);
     let tagSearchBusy = $state(false);
 
     async function doSearchTags(tag: string) {

@@ -207,7 +207,7 @@
 
   let selectedTag = $state("#考点");
   let customTagInput = $state("");
-  let taggedBlocks = $state<Array<{ id: string; content: string; rootId: string; hpath: string }>>([]);
+  let taggedBlocks = $state<Array<{ id: string; content: string; displayContent?: string; rootId: string; hpath: string }>>([]);
   let tagSearchBusy = $state(false);
 
   let paperOcrBusy = $state(false);

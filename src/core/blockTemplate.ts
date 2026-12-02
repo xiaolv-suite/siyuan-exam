@@ -192,6 +192,37 @@ export function stripInlineKramdownIal(text: string): string {
   return masked.replace(/@@IALMASK_(\d+)@@/g, (_m, i: string) => spans[Number(i)] ?? _m);
 }
 
+const SIYUAN_ENTITY_RE = /&(nbsp|amp|lt|gt|quot|apos);|&#(\d+);|&#x([0-9a-fA-F]+);/g;
+
+function decodeSiYuanEntities(s: string): string {
+  return s.replace(SIYUAN_ENTITY_RE, (_m, named?: string, dec?: string, hex?: string) => {
+    if (named) {
+      if (named === "nbsp") return " ";
+      if (named === "amp") return "&";
+      if (named === "lt") return "<";
+      if (named === "gt") return ">";
+      if (named === "quot") return '"';
+      if (named === "apos") return "'";
+    }
+    const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : NaN;
+    return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : _m;
+  });
+}
+
+/**
+ * 剥离思源 SQL blocks.content / refs.content 中的行内 HTML 标签、Kramdown IAL（{: ...}），
+ * 并单遍解码 HTML 实体，用于标题/摘要展示及截断前完整清洗。
+ */
+export function stripSiYuanInlineMarkup(raw: string): string {
+  const text = String(raw ?? "");
+  if (!text) return "";
+  const noTags = text
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s+[^<>]*)?\/?>/g, "");
+  const noIal = stripInlineKramdownIal(noTags).replace(/\{:[^}\n]*\}/g, "");
+  return decodeSiYuanEntities(noIal).replace(/\s+/g, " ").trim();
+}
+
 /** 块属性+文本 → Question（读取路径；hash 重算） */
 export function questionFromBlock(input: FromBlockInput): Question | null {
   const attrs: Record<string, string> = {};

@@ -335,14 +335,14 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
     expect(strips[0]!.y).toBe(0);
     expect(strips[0]!.height).toBeCloseTo(0.3, 5);
 
-    // 验证源码存在 touch-action: none 与双页审校隔离
+    // 验证源码 touch-action 策略与双页审校隔离（PaperAssembleModal 允许单指滚动 pan-x pan-y）
     const lightboxSrc = readFileSync(resolve(ROOT, "src/ui/shared/ImageZoomLightbox.svelte"), "utf8");
     const cropSrc = readFileSync(resolve(ROOT, "src/ui/practice/PdfCropModal.svelte"), "utf8");
     const assembleSrc = readFileSync(resolve(ROOT, "src/ui/practice/PaperAssembleModal.svelte"), "utf8");
     const practiceSrc = readFileSync(resolve(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
     expect(lightboxSrc).toContain("touch-action: none");
     expect(cropSrc).toContain("touch-action: none");
-    expect(assembleSrc).toContain("touch-action:none");
+    expect(assembleSrc).toContain("touch-action:pan-x pan-y");
     expect(practiceSrc).toContain("siyuanImportReport");
   });
 
