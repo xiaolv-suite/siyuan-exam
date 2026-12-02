@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 2026.12.3 - 2026-12-02
+
+### 发版说明
+> 承接 `2026.12.2` 统一日历版本序列，全生态 8 款插件同步晋级 `2026.12.3`（根治跨版本 `4.1`/`4.2` 混载覆写 `#lv-notice-styles` 抹除罗盘 CSS 故障、集市 `publish.resources` 合规与管家空台账闪烁根治）。
+
+- **全生态 `lv-kit` 样式隔离与单调版本自愈**：同步 `lv-notice-kit.ts` 与 `lv-kit-compass.js` 热修——引入独立 `<style id="lv-chunk-style-...">` 标签、严格 SemVer 单调版本比较防降级、`data-lv-chunks` 升级迁移与桌面/移动打开入口自愈重注，保持 `disabledInPublish: true` 与 0 `:has(`。
+
 ## 2026.12.2 - 2026-12-02
 
 ### 发版说明
