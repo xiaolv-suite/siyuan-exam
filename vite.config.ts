@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "path";
+import ts from "typescript";
 import { defineConfig, type Plugin } from "vite";
 import { viteStaticCopy } from "vite-plugin-static-copy";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -82,7 +83,6 @@ export default defineConfig(chunkTarget ? {
             external: isUiChunk ? [
                 "siyuan",
                 "process",
-                "lv-exam-notice-kit",
                 "xlsx",
                 "pdfjs-dist",
                 "pdfjs-dist/legacy/build/pdf.mjs",
@@ -92,7 +92,7 @@ export default defineConfig(chunkTarget ? {
                 entryFileNames: `chunks/${chunkTarget}.js`,
                 ...(isUiChunk ? {
                     assetFileNames: (assetInfo) => assetInfo.name?.endsWith(".css") ? `chunks/${chunkTarget}[extname]` : (assetInfo.name ?? "asset"),
-                    globals: { siyuan: "__lvSiyuan", process: "process", "lv-exam-notice-kit": "__lvExamNoticeKit" },
+                    globals: { siyuan: "__lvSiyuan", process: "process" },
                 } : {}),
             },
         },
@@ -186,20 +186,56 @@ export default defineConfig(chunkTarget ? {
 
 function externalizeExamNoticeKit(): Plugin {
     const targetAbs = resolve(import.meta.dirname, "src/libs/lv-notice-kit.ts").replace(/\\/g, "/");
+    const VIRTUAL_ID = "\0virtual:lv-exam-notice-kit";
+    const collectValueExports = (): string[] => {
+        const src = readFileSync(targetAbs, "utf8");
+        const sf = ts.createSourceFile(targetAbs, src, ts.ScriptTarget.Latest, true);
+        const names = new Set<string>();
+        for (const st of sf.statements) {
+            const mods = ts.canHaveModifiers(st) ? (ts.getModifiers(st) ?? []) : [];
+            const isExported = mods.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+            if (!isExported) {
+                if (ts.isExportDeclaration(st) && !st.isTypeOnly && st.exportClause && ts.isNamedExports(st.exportClause)) {
+                    for (const el of st.exportClause.elements) {
+                        if (!el.isTypeOnly) names.add(el.name.text);
+                    }
+                }
+                continue;
+            }
+            if (ts.isFunctionDeclaration(st) || ts.isClassDeclaration(st) || ts.isEnumDeclaration(st)) {
+                if (st.name) names.add(st.name.text);
+            } else if (ts.isVariableStatement(st)) {
+                for (const decl of st.declarationList.declarations) {
+                    if (ts.isIdentifier(decl.name)) names.add(decl.name.text);
+                }
+            }
+        }
+        return [...names];
+    };
     return {
         name: "externalize-exam-notice-kit",
         enforce: "pre",
         resolveId(source, importer) {
             if (source === "@/libs/lv-notice-kit") {
-                return { id: "lv-exam-notice-kit", external: true };
+                return VIRTUAL_ID;
             }
             if (importer && (source.endsWith("/lv-notice-kit") || source.endsWith("/lv-notice-kit.ts"))) {
                 const resolved = resolve(dirname(importer), source).replace(/\\/g, "/");
                 if (resolved === targetAbs || `${resolved}.ts` === targetAbs) {
-                    return { id: "lv-exam-notice-kit", external: true };
+                    return VIRTUAL_ID;
                 }
             }
             return null;
+        },
+        load(id) {
+            if (id !== VIRTUAL_ID) return null;
+            this.addWatchFile(targetAbs);
+            const exports = collectValueExports();
+            const lines = [
+                "const __kit = (typeof globalThis !== 'undefined' && globalThis.__lvExamNoticeKit) || (typeof window !== 'undefined' && window.__lvExamNoticeKit) || {};",
+                ...exports.map((name) => `export const ${name} = __kit.${name};`),
+            ];
+            return lines.join("\n");
         },
     };
 }

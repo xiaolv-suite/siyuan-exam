@@ -6,6 +6,7 @@
 // ============================================================
 import type { KernelApiClient } from "../kernel/client";
 import { assertLvAiChannelAllowed } from "../libs/lv-ai-gate";
+import { lvAi } from "../libs/lv-notice-kit";
 
 
 export interface OpenAiConfig {
@@ -143,7 +144,6 @@ export class LvGatewayAiChannel implements AiChannel {
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
     }
-    const { lvAi } = await import("@/libs/lv-notice-kit");
     const cfg = lvAi.getConfig?.() as { endpoint?: string; provider?: string; apiKey?: string; hasSecret?: boolean } | undefined;
     const ep = String(cfg?.endpoint ?? "").trim();
     const ch = String(cfg?.provider ?? "").trim() || (ep ? "user_custom" : "siyuan");

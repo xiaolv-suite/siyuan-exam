@@ -10,6 +10,21 @@ export type AiKeyHost = {
 
 export type SecretApiPost = (url: string, data?: unknown) => Promise<{ code?: number; msg?: string; data?: unknown }>;
 
+async function defaultNonBlockingPostApi(url: string, data?: unknown): Promise<{ code?: number; msg?: string; data?: unknown }> {
+  if (typeof fetch === "function") {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data ?? {}),
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return (await res.json()) as { code?: number; msg?: string; data?: unknown };
+  }
+  return fetchSyncPost(url, data);
+}
+
 let runtimeAiSecret: string | null = null;
 
 export function setRuntimeAiSecret(secret: string | null): void {
@@ -43,7 +58,7 @@ export function resolveAiKey(host: AiKeyHost | null | undefined): string {
  */
 export async function saveAiSecretToHost(
   value: string,
-  postApi: SecretApiPost = (url, data) => fetchSyncPost(url, data),
+  postApi: SecretApiPost = defaultNonBlockingPostApi,
 ): Promise<void> {
   const trimmed = String(value ?? "").trim();
   let existingItems: Array<{ name?: string | null; value?: string | null; allowedHosts?: string[] | null }> = [];

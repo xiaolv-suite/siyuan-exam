@@ -2580,11 +2580,6 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (next === "banks") {
         void refreshBankCounts();
       }
-      if (next === "siyuan") {
-        if (!siyuanDocCandidates.length) {
-          void doSearchDocs("");
-        }
-      }
     }
     // 左侧主导航已收束为 6 大核心入口（今日 / 题库 / 错题本 / 出题工作台 / 模考 / 复盘），
     // 不再重复平铺「浏览」及 5 个出题子入口。
@@ -3519,6 +3514,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const ctrl = new AbortController();
       explainAbortCtrl = ctrl;
       socraticMode = "hint";
+      socraticModalOpen = true;
       explainBusy = true; explainText = ""; explainError = "";
       const submitted = !!feedback;
       const hintState = session.getHintState(q.id);
@@ -3551,6 +3547,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (res.env.status === "ok" && res.env.data.text) {
           if (!submitted && res.leakReasons) {
             leakPending = { level: res.step.level, text: res.env.data.text, reasons: res.leakReasons };
+            socraticModalOpen = false;
             return;
           }
           const updatedTexts = [...shownTexts, res.env.data.text];
@@ -4882,7 +4879,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     let filterDays = $state(0);
     let filterUserTag = $state("");
     const sourceOptions = $derived(
-      [...new Set(questions.map((q) => (q.source ?? "").trim()).filter(Boolean))].sort().slice(0, 30),
+      [...new Set(questions.map((q) => (q.source ?? "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
     );
     const filteredQuestions = $derived.by(() => {
       void dataRev; // 错题/受助/近 N 天过滤依赖应用层流水缓存，随总线事件失效（同 wrongList 注）
@@ -5303,7 +5300,13 @@ import { confirmDialogSync } from "@/libs/dialog";
           submitAnswer();
           break;
         case "tts_speak":
-          if (reciteQueue[reciteCursor]) ttsSpeak(reciteQueue[reciteCursor].stem);
+          if (view === "recite" && reciteQueue[reciteCursor]) {
+            const rq = reciteQueue[reciteCursor];
+            handleTtsSpeak(rq.stem, rq.studyMeta?.lang ? { lang: rq.studyMeta.lang } : undefined);
+          } else if (view === "session" && session?.current) {
+            const sq = session.current;
+            handleTtsSpeak(sq.stem, sq.studyMeta?.lang ? { lang: sq.studyMeta.lang } : undefined);
+          }
           break;
         case "reveal_recite":
           revealRecite();
@@ -5526,13 +5529,30 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     async function doSearchDocs(q: string) {
       if (!app) return;
-      siyuanDocBusy = true;
+      const query = q.trim();
       selectedDocIds = {};
+      if (!query) {
+        siyuanDocCandidates = [];
+        siyuanDocBusy = false;
+        return;
+      }
+      siyuanDocBusy = true;
       try {
-        const query = q.trim();
-        siyuanDocCandidates = query
-          ? await searchSiyuanDocCandidates(app, query)
-          : (await app.searchSiyuanDocs(""));
+        siyuanDocCandidates = await searchSiyuanDocCandidates(app, query);
+      } catch (e) {
+        showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+      } finally {
+        siyuanDocBusy = false;
+      }
+    }
+
+    async function browseRecentDocs() {
+      if (!app) return;
+      selectedDocIds = {};
+      siyuanDocBusy = true;
+      try {
+        siyuanDocCandidates = (await (app as any).syncExport?.searchSiyuanDocs?.("", 10))
+          ?? (await app.searchSiyuanDocs("")).slice(0, 10);
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
       } finally {
@@ -6464,7 +6484,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onshowChartMessage={() => showMessage("已在题干插入图表模板", 2500, "info")}
       bind:mSourceBlockId
       onopenInSiYuan={(rid, bid, opt) => openInSiYuan(rid, bid, opt)}
-      onsearchSiyuanDocs={async (q) => app ? (q.trim() ? await searchSiyuanDocCandidates(app, q.trim()) : await app.searchSiyuanDocs("")) : []}
+      onsearchSiyuanDocs={async (q) => app && q.trim() ? await searchSiyuanDocCandidates(app, q.trim()) : []}
       onOpenPdfCrop={openPdfCropModal}
     />
     <!-- 图片遮挡填图可视化编辑器：拖拽框选 → 填答案 → 裂变同族题（遮挡题唯一创作入口） -->
@@ -6826,6 +6846,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onback={() => view = hasBank ? "entry" : "entry"}
       onchangeView={(v) => { switchView(v); }}
       onDoSearchDocs={(q) => void doSearchDocs(q)}
+      onBrowseRecentDocs={() => void browseRecentDocs()}
       onToggleSelectAllDocs={toggleSelectAllDocs}
       onImportSelectedDocs={importSelectedDocs}
       onImportAllSearchedDocs={importAllSearchedDocs}

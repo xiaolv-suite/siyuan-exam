@@ -5,6 +5,9 @@
  *   并兼容相对路径回退（./plugins/siyuan-exam/、./）；
  * - 加载失败、超时或注册表缺失时清理脏节点并抛出明确错误，绝不静默假装为空，支持用户点击重试重新请求。
  */
+import { sanitizeArrayPrototypeForPdfJs } from "../core/pdfImport";
+export { sanitizeArrayPrototypeForPdfJs };
+
 const PLUGIN_ID = "siyuan-exam";
 
 export type ChunkName =
@@ -214,6 +217,9 @@ export async function loadPrintPro(options: LoadChunkOptions = {}): Promise<Prin
  * 动态加载独立 IIFE chunk（含相对路径回退、注册表校验与显式失败清理）
  */
 export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOptions = {}): Promise<T> {
+  if (name === "pdfjs") {
+    sanitizeArrayPrototypeForPdfJs();
+  }
   if (typeof window !== "undefined" && window.__lvChunks?.[name]) {
     return window.__lvChunks[name] as T;
   }

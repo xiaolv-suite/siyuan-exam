@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import {
   shouldIgnoreKeyEvent,
   resolveKeyboardAction,
@@ -430,5 +432,53 @@ describe("handleTablistKeydown — tablist 统一键盘处理 (benchmark-fusion)
     expect(fire(container, outsider, "ArrowRight")).toBe(false);
     expect(clicks).toEqual([]);
     container.remove();
+  });
+});
+
+describe("doc#68 小驴考试快捷键与文档校准", () => {
+  const root = resolve(import.meta.dirname, "..");
+  const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
+
+  it("session 做题态（答题与反馈态）均支持 V/v 触发 tts_speak", () => {
+    const q: Question = {
+      id: "q-tts",
+      type: "single",
+      stem: "测试朗读题干",
+      options: ["A", "B"],
+      answer: "A",
+    };
+    expect(resolveKeyboardAction({
+      event: { key: "v" },
+      view: "session",
+      session: { hasSession: true, isSessionDone: false, currentQuestion: q, hasFeedback: false, canSubmit: false, doneCount: 0 },
+    })).toEqual({ type: "tts_speak" });
+    expect(resolveKeyboardAction({
+      event: { key: "V", shiftKey: true },
+      view: "session",
+      session: { hasSession: true, isSessionDone: false, currentQuestion: q, hasFeedback: true, feedbackVerdict: "wrong", canSubmit: false, doneCount: 1 },
+    })).toEqual({ type: "tts_speak" });
+  });
+
+  it("PracticeTab.svelte tts_speak 分支同时支持 session?.current 与 recite", () => {
+    const practiceTab = read("src/ui/practice/PracticeTab.svelte");
+    expect(practiceTab).toMatch(/case "tts_speak":[\s\S]*?view === "session" && session\?\.current[\s\S]*?handleTtsSpeak/);
+  });
+
+  it("ShortcutsHelpModal.svelte 完整展示实际做题态快捷键", () => {
+    const modal = read("src/ui/practice/ShortcutsHelpModal.svelte");
+    for (const keyLabel of ["V", "U", "Ctrl+Z", "Shift+S", "J", "K", "T", "F", "G", "Alt+X"]) {
+      expect(modal).toContain(`>${keyLabel}<`);
+    }
+  });
+
+  it("README.md 与 README.en-US.md 准确描述 6 项主导航与题库集市路径", () => {
+    const zh = read("README.md");
+    const en = read("README.en-US.md");
+    expect(zh).toContain("题库 → 题库集市");
+    expect(zh).toContain("Ctrl+K");
+    expect(zh).toContain("左侧一级导航 6 项");
+    expect(zh).not.toContain("常驻一级导航");
+    expect(en).toContain("6-item primary rail");
+    expect(en).toContain("Bank → Marketplace");
   });
 });

@@ -137,15 +137,21 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
 
     for (const file of readdirSync(distChunksDir)) {
       const fullPath = join(distChunksDir, file);
-      if (file.endsWith(".js")) {
+      if (file.endsWith(".js") || file.endsWith(".mjs")) {
         const js = readFileSync(fullPath, "utf8");
         const reqs = [...js.matchAll(/\brequire\(\s*(["'])([^"']+)\1\s*\)/g)].map((m) => m[2]);
         expect(reqs, `${file} must have 0 require`).toEqual([]);
+        expect(js, `${file} must not leak bare specifier lv-exam-notice-kit`).not.toContain("lv-exam-notice-kit");
+        const bareLvImports = [...js.matchAll(/\bimport\s*\(\s*["'`]((?:lv-[a-z0-9-]+|siyuan))["'`]\s*\)/g)].map((m) => m[1]);
+        expect(bareLvImports, `${file} must have 0 unbundled external dynamic imports`).toEqual([]);
       } else if (file.endsWith(".css")) {
         const css = readFileSync(fullPath, "utf8");
         expect(css.match(/:has\(/g) ?? [], `${file} must have 0 :has(`).toEqual([]);
       }
     }
+
+    const indexJs = readFileSync(join(ROOT, "dist/index.js"), "utf8");
+    expect(indexJs).not.toContain("lv-exam-notice-kit");
 
     const practiceSize = statSync(join(ROOT, "dist/chunks/practice.js")).size;
     // 基线 1,782,230 B；目标净瘦身 >= 500 KB (<= 1,270,000 B)

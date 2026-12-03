@@ -2,6 +2,7 @@ import type { KernelApiClient } from "@/kernel/client";
 import type { Question } from "@/core/types";
 import { questionFingerprint, type AiTaskContext, type ExplainTemplateId } from "@/ai/task";
 import { assertLvAiChannelAllowed, resolveLvAiDestinationLabel } from "@/libs/lv-ai-gate";
+import { lvAi } from "@/libs/lv-notice-kit";
 
 export interface AiChannelConfig {
   endpoint?: string;
@@ -23,7 +24,6 @@ export function resolveExamAiDestinationLabel(config: AiChannelConfig) {
  */
 export async function createAiChannel(client: KernelApiClient, config: AiChannelConfig, source = "考试") {
   const { SiyuanAiChannel, OpenAiChannel, LvGatewayAiChannel } = await import("@/ai/client");
-  const { lvAi } = await import("@/libs/lv-notice-kit");
 
   const endpoint = String(config.endpoint ?? "").trim();
   const apiKey = String(config.apiKey ?? "").trim();

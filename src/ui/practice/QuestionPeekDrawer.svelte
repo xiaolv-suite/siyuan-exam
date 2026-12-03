@@ -286,10 +286,31 @@
 
   async function searchDocsForDrawer(query: string) {
     if (!app) return;
+    const clean = query.trim();
+    const requestSeq = ++drawerDocSearchSeq;
+    if (!clean) {
+      drawerDocCandidates = [];
+      drawerDocBusy = false;
+      return;
+    }
+    drawerDocBusy = true;
+    try {
+      const docs = await app.searchSiyuanDocs(clean);
+      if (requestSeq === drawerDocSearchSeq) drawerDocCandidates = docs;
+    } catch {
+      if (requestSeq === drawerDocSearchSeq) drawerDocCandidates = [];
+    } finally {
+      if (requestSeq === drawerDocSearchSeq) drawerDocBusy = false;
+    }
+  }
+
+  async function browseRecentDocsForDrawer() {
+    if (!app) return;
     const requestSeq = ++drawerDocSearchSeq;
     drawerDocBusy = true;
     try {
-      const docs = await app.searchSiyuanDocs(query.trim());
+      const docs = (await app.syncExport?.searchSiyuanDocs?.("", 10))
+        ?? (await app.searchSiyuanDocs("")).slice(0, 10);
       if (requestSeq === drawerDocSearchSeq) drawerDocCandidates = docs;
     } catch {
       if (requestSeq === drawerDocSearchSeq) drawerDocCandidates = [];
@@ -434,7 +455,7 @@
           <Icon name="folder" size={11} /> 题库块 ↗
         </button>
       {/if}
-      <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { drawerDocPickerOpen = !drawerDocPickerOpen; if (drawerDocPickerOpen && !drawerDocCandidates.length) searchDocsForDrawer(""); }} title="绑定或换绑来源思源笔记文档" style="font-size:11px;padding:2px 6px">
+      <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { drawerDocPickerOpen = !drawerDocPickerOpen; }} title="绑定或换绑来源思源笔记文档" style="font-size:11px;padding:2px 6px">
         <Icon name="link" size={11} /> {q.sourceBlockId ? "换绑笔记" : "🔗 绑定思源笔记"}
       </button>
       {#if q.sourceBlockId}
@@ -461,7 +482,12 @@
           {#if drawerDocBusy}
             <div class="lv-muted" style="padding:10px;text-align:center">正在检索思源笔记…</div>
           {:else if !drawerDocCandidates.length}
-            <div class="lv-muted" style="padding:10px;text-align:center">未找到相关笔记文档</div>
+            <div class="lv-muted" style="padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px">
+              <span>{!drawerDocSearch.trim() ? "请输入文档标题或路径关键词搜索要绑定的笔记" : "未找到相关笔记文档"}</span>
+              {#if !drawerDocSearch.trim()}
+                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={browseRecentDocsForDrawer}>查看最近 10 篇</button>
+              {/if}
+            </div>
           {:else}
             {#each drawerDocCandidates as cd (cd.id)}
               <button type="button" class="lv-row" style="width:100%;text-align:left;padding:5px 8px;border-radius:4px;border:none;background:transparent;cursor:pointer;justify-content:space-between;align-items:center" onclick={() => bindDocToQuestion(cd)}>

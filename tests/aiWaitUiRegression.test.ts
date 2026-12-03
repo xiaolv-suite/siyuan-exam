@@ -11,6 +11,7 @@ vi.mock("siyuan", () => ({
 
 import { fetchSyncPost } from "siyuan";
 import { isNonBlockingKernelUrl, postWithTimeout } from "@/app-runtime";
+import { saveAiSecretToHost } from "@/ai/secrets";
 import { SiyuanAiChannel } from "@/ai/client";
 import { AiTaskRunner, type AiTaskContext } from "@/ai/task";
 import { KernelApiClient, type KernelTransport } from "@/kernel/client";
@@ -33,11 +34,30 @@ describe("AI & OCR 等待体验统一与 AbortSignal 透传回归套件", () => 
   });
 
   describe("1. 非阻塞 OCR / Upload / AI 内核请求路由 (app-runtime.ts)", () => {
-    it("isNonBlockingKernelUrl 放行 /api/asset/ocr、/api/asset/upload 与 /api/ai/*", () => {
+    it("isNonBlockingKernelUrl 放行 /api/asset/ocr、/api/asset/upload、/api/ai/* 与 /api/network/*", () => {
       expect(isNonBlockingKernelUrl("/api/asset/ocr")).toBe(true);
       expect(isNonBlockingKernelUrl("/api/asset/upload")).toBe(true);
       expect(isNonBlockingKernelUrl("/api/ai/chatGPT")).toBe(true);
+      expect(isNonBlockingKernelUrl("/api/network/forwardProxy")).toBe(true);
       expect(isNonBlockingKernelUrl("/api/query/sql")).toBe(false);
+    });
+
+    it("/api/network/forwardProxy 与 secrets.ts 默认写入均走非阻塞 fetch（绝不触发 fetchSyncPost 全屏遮罩）", async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ code: 0, msg: "", data: { status: 200, body: "{}" } }),
+      });
+      globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+      const proxyRes = await postWithTimeout("/api/network/forwardProxy", { url: "https://example.com" });
+      expect(proxyRes.code).toBe(0);
+      await saveAiSecretToHost("sk-nonblocking-test");
+      expect(fetchSyncPost).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(fetchMock.mock.calls[0][0]).toBe("/api/network/forwardProxy");
+      expect(fetchMock.mock.calls[1][0]).toBe("/api/system/getConf");
+      expect(fetchMock.mock.calls[2][0]).toBe("/api/setting/setSecrets");
     });
 
     it("/api/asset/ocr 走非阻塞 fetch（绝不触发 fetchSyncPost 全屏遮罩）且支持 AbortSignal", async () => {
@@ -237,6 +257,14 @@ describe("AI & OCR 等待体验统一与 AbortSignal 透传回归套件", () => 
       expect(sessionView).toContain("<AiThinkingCard");
       expect(sessionView).toContain("oncancelExplain");
       expect(sessionView).not.toContain("⏳ AI 正在深入思考中…（启发式导学处理中）");
+
+      const practiceTab = readSrc("src/ui/practice/PracticeTab.svelte");
+      const hintFn = practiceTab.match(/async function requestHint\(\)\s*\{([\s\S]*?)\n    \}/);
+      expect(hintFn).toBeTruthy();
+      const socraticOpenIdx = hintFn![1].indexOf("socraticModalOpen = true");
+      const execHintIdx = hintFn![1].indexOf("executeAiHint(");
+      expect(socraticOpenIdx).toBeGreaterThan(-1);
+      expect(socraticOpenIdx).toBeLessThan(execHintIdx);
     });
 
     it("AI 出题工坊、变式衍生、结算错因、抽屉错因与闪卡拆解、学情报告全部接入 AiThinkingCard + signal", () => {

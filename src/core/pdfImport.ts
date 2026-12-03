@@ -8,6 +8,23 @@
 
 export const PDF_MAX_RENDER_DIMENSION = 2400;
 
+/**
+ * PDF.js 初始化与解析前无损免疫外部插件对 Array.prototype 的可枚举属性污染
+ * （如第三方插件挂载的 groupedParallelExecute，避免 pdfjs-dist 断言崩溃）。
+ * 仅将 enumerable 且 configurable 的自有属性改为 enumerable: false，原方法功能 100% 保留。
+ */
+export function sanitizeArrayPrototypeForPdfJs(): string[] {
+  const hidden: string[] = [];
+  for (const key of Object.keys(Array.prototype)) {
+    const desc = Object.getOwnPropertyDescriptor(Array.prototype, key);
+    if (desc && desc.enumerable && desc.configurable) {
+      Object.defineProperty(Array.prototype, key, { ...desc, enumerable: false });
+      hidden.push(key);
+    }
+  }
+  return hidden;
+}
+
 export interface PdfTextItemLike {
   str?: string;
   transform?: number[];
@@ -155,6 +172,7 @@ export async function openManagedPdfDocument(
   bytes: Uint8Array,
   options: { signal?: AbortSignal } = {},
 ): Promise<ManagedPdfHandle> {
+  sanitizeArrayPrototypeForPdfJs();
   if (options.signal?.aborted) {
     throw new DOMException("Aborted", "AbortError");
   }

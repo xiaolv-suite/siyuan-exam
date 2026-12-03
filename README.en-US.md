@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.5** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.6** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.5-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.6-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,7 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.5 (2026-12-03 Ecosystem Release)
+## 🚀 What's New in v2026.12.6 (2026-12-03 Ecosystem Release)
 
 - **`attempt-shards` Monthly Sharding, Stem Anti-Drift Fingerprint & 8 Public Question Banks**: Practice records are sharded monthly (`attempt-shards`) to avoid write amplification; stem fingerprinting detects source edits and preserves grading integrity; built-in Marketplace hosts 8 public-domain subject banks with lossless delta sync;
 - **UI P0 Fixes & Socratic AI Mentor**: Fixed `390px` mock-exam topbar overflow and sanitize-before-truncate text handling, refined paper-assemble & import dialogs, with cancelable `.lv-ai-thinking` AI wait cards and `#### 🐴 小驴记录` daily report zones;
@@ -88,14 +88,14 @@ Join QQ Group **871707735** for tips, bug reports, and feature ideas:
 
 | Panel | View Key | Responsibilities & Key Capabilities |
 | :--- | :--- | :--- |
-| **Today** | `today` | **Practice Cockpit**: Daily study quota card, streak trends, anti-forgetting rescue alerts, and 3-stage entry (Practice / Recite / Mock) |
-| **Bank** | `bank` | **Bank Manager & Governance**: 15 combined filters, saved smart views, question peek drawer, topic synonym merge, and health check |
-| **Wrongbook** | `wrongbook` | **Remediation Center**: Filter by error reason (Careless / Unmastered / Trap), track stubborn mistakes, variant drills, FSRS card sync, and custom wrongbook mock papers |
-| **Create** | `create` | **Multi-Source Authoring**: Manual entry (Single/Multi-choice, Judge, Fill, Short Answer + math/pinyin toolbar), batch import (XLSX/CSV/TSV/GIFT/Markdown/Smart Split), AI question generation with `.lv-ai-thinking` wait UX, and PDF/material annotation capture |
-| **Recite** | `recite` | **Active Recall Paper Mode**: Clean paper typography, `Space` to reveal, 4-level FSRS grading (`Again/Hard/Good/Easy`), auto-saved session progress |
-| **Mock** | `mock` | **Timed CBT Exam Room**: Countdown timer, CBT question navigator sheet, unanswered guards, A/B shuffled variants, subjective rubric re-scoring, and **A4 double-column print sheets** |
-| **Report** | `report` | **Evidence & Analytics**: Independent vs. assisted vs. delayed-recall breakdown, 30-day trend, 53-week heatmap, confidence calibration, and local backup |
-| **Market** | `market` | **Public Question & Flashcard Marketplace**: 8 zero-copyright public-domain disciplines, cross-subject cart, non-destructive delta sync, and `.lvcards` (`lvcards.v1`) bi-directional sync with `siyuan-lv-cards` |
+| **Today** | `today` | **Practice Cockpit** (6-item primary rail): Daily study quota card, streak trends, anti-forgetting rescue alerts, and 3-stage entry (Practice / Recite / Mock) |
+| **Bank** | `bank` | **Bank Manager & Governance** (6-item primary rail): 15 combined filters, saved smart views, question peek drawer, topic synonym merge, health check, and **Marketplace** button |
+| **Wrongbook** | `wrongbook` | **Remediation Center** (6-item primary rail): Filter by error reason (Careless / Unmastered / Trap), track stubborn mistakes, variant drills, FSRS card sync, and custom wrongbook mock papers |
+| **Create Studio** | `create` | **Multi-Source Authoring** (6-item primary rail): Manual entry, batch import (XLSX/CSV/TSV/GIFT/Markdown/Smart Split), AI question generation with `.lv-ai-thinking` wait UX, and PDF/material annotation capture |
+| **Mock** | `mock` | **Timed CBT Exam Room** (6-item primary rail): Countdown timer, CBT question navigator sheet, unanswered guards, A/B shuffled variants, subjective rubric re-scoring, and **A4 double-column print sheets** |
+| **Report** | `report` | **Evidence & Analytics** (6-item primary rail): Independent vs. assisted vs. delayed-recall breakdown, 30-day trend, 53-week heatmap, confidence calibration, and local backup |
+| **Recite** | `recite` | **Active Recall Paper Mode** (launched from Cockpit): Clean paper typography, `Space` to reveal, 4-level FSRS grading (`Again/Hard/Good/Easy`), auto-saved session progress |
+| **Market** | `market` | **Public Question & Flashcard Marketplace** (via **Bank → Marketplace** or `Ctrl+K`): 8 zero-copyright public-domain disciplines, cross-subject cart, non-destructive delta sync, and `.lvcards` (`lvcards.v1`) bi-directional sync with `siyuan-lv-cards` |
 
 ---
 
@@ -167,14 +167,17 @@ Configure in SiYuan **Settings → Plugin Settings → Lv Exam** (reactive Svelt
 
 ### 2. Practice & Recite
 - `A`–`J`: Select single / multiple choice options
-- `Enter`: Submit answer / advance to next question
-- `1`–`3`: Tag confidence before submit (`1` Sure / `2` Vague / `3` Guess) or error reason after miss (`1` Careless / `2` Unmastered / `3` Trap)
+- `1`/`T`, `2`/`F`: Quick-pick True / False on judge questions
+- `Enter` / `Space`: Submit answer / advance to next question
+- `J` / `K`: Next question after feedback (`J`) / previous question (`K`)
+- `1`–`3` / `G`: Tag confidence before submit (`1` Sure / `2` Vague / `3` or `G` Guess) or error reason after miss (`1` Careless / `2` Unmastered / `3` Trap)
 - `E`: Bookmark / unbookmark question
-- `V`: Read stem aloud (TTS)
-- `H`: Request Socratic AI stepped hint (`L1 Idea → L2 Formula → L3 Steps`)
+- `Shift+S`: Toggle scratchpad drawer
+- `V`: Read stem aloud (TTS in both practice & recite)
+- `U` / `Ctrl+Z`: Undo last accidental submit (after feedback)
+- `Alt+X`: Collapse / expand AI explanation card
 - `F`: Flag uncertain question in Mock Exam
-- `Ctrl+Z`: Undo last accidental submit (within 5 seconds)
-- `Space` / `1`–`4` (Recite): Reveal answer and rate (`Again / Hard / Good / Easy`)
+- `Space` / `1`–`4` / `H` (Recite): Reveal answer, rate (`Again / Hard / Good / Easy`), and show next hint
 
 ---
 

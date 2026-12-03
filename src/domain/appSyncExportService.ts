@@ -376,8 +376,9 @@ export class AppSyncExportService {
     return findFoundationMotherQuestion(all, target, attempts);
   }
 
-  async searchSiyuanDocs(query = ""): Promise<Array<{ id: string; title: string; hpath: string; box: string }>> {
+  async searchSiyuanDocs(query = "", limit = 100): Promise<Array<{ id: string; title: string; hpath: string; box: string }>> {
     if (!this.app.kernelOnline) return [];
+    const safeLimit = Math.max(1, Math.min(100, Math.floor(limit) || 100));
     const clean = query.trim().replace(/'/g, "''");
     const terms = clean.split(/\s+/).filter(Boolean);
     const filterSql = terms.length > 0
@@ -400,7 +401,7 @@ export class AppSyncExportService {
     const whereClause = filterSql
       ? `WHERE type='d' AND ${excludeDerived} AND (${filterSql})`
       : `WHERE type='d' AND ${excludeDerived}`;
-    const sql = `SELECT id, content, hpath, box FROM blocks ${whereClause} ORDER BY updated DESC LIMIT 100`;
+    const sql = `SELECT id, content, hpath, box FROM blocks ${whereClause} ORDER BY updated DESC LIMIT ${safeLimit}`;
     try {
       const rows = await this.app.bridge.sql<Record<string, string>>(sql);
       return rows.map((r) => ({

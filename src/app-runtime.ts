@@ -17,9 +17,10 @@ const KERNEL_TIMEOUT_MS = 30_000;
 export function isNonBlockingKernelUrl(url: string, options: RequestOptions = {}): boolean {
   return (
     url.startsWith("/api/ai/") ||
+    url.startsWith("/api/network/") ||
     url === "/api/asset/ocr" ||
     url === "/api/asset/upload" ||
-    (options.affectsConnection === false && url.includes("/ai/"))
+    (options.affectsConnection === false && (url.includes("/ai/") || url.includes("/network/")))
   );
 }
 

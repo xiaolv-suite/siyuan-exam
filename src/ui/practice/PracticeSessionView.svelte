@@ -1209,7 +1209,7 @@
                 cancelLabel="⏹ 取消生成"
                 oncancel={() => { if (oncancelExplain) oncancelExplain(); else if (oncloseExplain) oncloseExplain(); }}
               />
-              {#if onopenSocraticModal && explainMode !== "hint"}
+              {#if onopenSocraticModal}
                 <div style="display:flex;justify-content:center;gap:6px;margin-top:6px">
                   <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:11.5px">展开导学浮窗</button>
                 </div>
@@ -1345,7 +1345,6 @@
               </button>
               {#if feedback?.verdict === "wrong"}
                 <button class="lv-btn" onclick={ontoCard} disabled={cardResult === "…"}><Icon name="layers" size={16} /> {cardResult === "…" ? "制卡中…" : t("memory.toCard")}</button>
-                {#if cardResult}<span class="lv-muted">{cardResult}</span>{/if}
               {/if}
               {#if !reciteToggle}
                 <div class="lv-ai-menu-wrap" bind:this={aiMenuWrapEl}>
@@ -1395,6 +1394,9 @@
               {/if}
             {/if}
           </div>
+          {#if feedback?.verdict === "wrong" && cardResult && cardResult !== "…"}
+            <div class="lv-muted lv-card-result-note" role="status">{cardResult}</div>
+          {/if}
         </div>
       </div>
       <aside class="lv-session-side">
@@ -1439,10 +1441,10 @@
 
 <style>
   /* —— 会话屏右栏（原型 practice 布局：主纸面 + 条件卡） —— */
-  .lv-session-grid { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: var(--lv-space-5); align-items: start; max-width: 1040px; }
+  .lv-session-grid { display: grid; grid-template-columns: minmax(0, 1fr) 248px; gap: var(--lv-space-5); align-items: start; max-width: min(100%, 1260px); }
   .lv-session-grid .lv-session-head { grid-column: 1 / -1; }
   .lv-session-main { min-width: 0; padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
-  .lv-session-main .lv-card { max-width: 660px; box-shadow: var(--lv-sh-card), var(--lv-inset-highlight, inset 0 1px 0 transparent); border-radius: var(--lv-r-3); border: 1px solid var(--lv-border-subtle, var(--lv-border)); }
+  .lv-session-main .lv-card { width: 100%; max-width: min(100%, clamp(720px, 84cqi, 960px)); box-sizing: border-box; box-shadow: var(--lv-sh-card), var(--lv-inset-highlight, inset 0 1px 0 transparent); border-radius: var(--lv-r-3); border: 1px solid var(--lv-border-subtle, var(--lv-border)); }
   .lv-side-card { padding: var(--lv-space-4) var(--lv-space-panel); margin-bottom: 14px; }
   .lv-side-title { display: block; font-size: var(--lv-font-size-md); font-weight: var(--lv-font-weight-semibold); margin-bottom: 10px; }
   .lv-side-rows { display: flex; flex-wrap: wrap; gap: var(--lv-space-compact); }
@@ -1678,7 +1680,7 @@
     border: 1px solid var(--lv-border);
     box-shadow: var(--lv-sh-card);
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     transition: box-shadow var(--lv-dur-view, 0.2s) ease;
@@ -1686,6 +1688,12 @@
     position: sticky;
     bottom: 10px;
     z-index: 5;
+  }
+  .lv-card-result-note {
+    margin-top: 8px;
+    font-size: var(--lv-font-size-caption, 12px);
+    line-height: 1.45;
+    word-break: break-word;
   }
   .lv-ai-menu-wrap {
     position: relative;

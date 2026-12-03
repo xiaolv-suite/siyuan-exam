@@ -799,13 +799,30 @@
 
   async function doSearchDocs(q: string) {
     if (!currentProps.app) return;
-    siyuanDocBusy = true;
+    const query = q.trim();
     selectedDocIds = {};
+    if (!query) {
+      siyuanDocCandidates = [];
+      siyuanDocBusy = false;
+      return;
+    }
+    siyuanDocBusy = true;
     try {
-      const query = q.trim();
-      siyuanDocCandidates = query
-        ? await searchSiyuanDocCandidates(currentProps.app, query)
-        : await currentProps.app.searchSiyuanDocs("");
+      siyuanDocCandidates = await searchSiyuanDocCandidates(currentProps.app, query);
+    } catch (e) {
+      currentProps.showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+    } finally {
+      siyuanDocBusy = false;
+    }
+  }
+
+  async function browseRecentDocs() {
+    if (!currentProps.app) return;
+    selectedDocIds = {};
+    siyuanDocBusy = true;
+    try {
+      siyuanDocCandidates = (await (currentProps.app as any).syncExport?.searchSiyuanDocs?.("", 10))
+        ?? (await currentProps.app.searchSiyuanDocs("")).slice(0, 10);
     } catch (e) {
       currentProps.showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
     } finally {
@@ -1281,6 +1298,7 @@
   onDiscardCheckpoint={discardCheckpoint}
   onImportFileDrop={onImportFileDrop}
   onDoSearchDocs={(q) => void doSearchDocs(q)}
+  onBrowseRecentDocs={() => void browseRecentDocs()}
   onToggleSelectAllDocs={toggleSelectAllDocs}
   onImportSelectedDocs={importSelectedDocs}
   onImportAllSearchedDocs={importAllSearchedDocs}

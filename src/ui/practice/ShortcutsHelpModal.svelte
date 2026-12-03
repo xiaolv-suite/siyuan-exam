@@ -54,16 +54,24 @@
       </div>
       <div class="lv-hotkeys-grid" role="region" aria-label="快捷键清单">
         {#if hotkeyCategory === "all" || hotkeyCategory === "session"}
-          <div class="lv-hotkeys-row"><span class="lv-kbd">A</span> - <span class="lv-kbd">J</span><span>快速选择答案选项</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">Enter</span><span>确认作答 / 极速下一题</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">1</span> - <span class="lv-kbd">3</span><span>作答前标记把握度（1确定 / 2模糊 / 3猜测） / 答错后一键标记错因</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">A</span> - <span class="lv-kbd">J</span><span>快速选择单选 / 多选选项</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span>/<span class="lv-kbd">T</span> · <span class="lv-kbd">2</span>/<span class="lv-kbd">F</span></span><span>判断题快速选择「对 / 错」</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">Enter</span> / <span class="lv-kbd">Space</span></span><span>确认作答 / 判分后下一题</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">J</span> / <span class="lv-kbd">K</span></span><span>判分后下一题（J）/ 返回上一题（K）</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">U</span> / <span class="lv-kbd">Ctrl+Z</span></span><span>撤销本次提交（判分后可用）</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">Shift+S</span><span>打开 / 收起草稿纸</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span> - <span class="lv-kbd">3</span> / <span class="lv-kbd">G</span></span><span>作答前标把握度（1确定 / 2模糊 / 3或G猜测） / 答错后标错因</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">E</span><span>收藏 / 取消收藏本题</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">V</span><span>朗读本题题干（语音助记）</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">Alt+X</span><span>展开 / 收起 AI 解析卡片</span></div>
         {/if}
         {#if hotkeyCategory === "all" || hotkeyCategory === "recite"}
           <div class="lv-hotkeys-row"><span class="lv-kbd">Space</span><span>背诵模式翻开答案 / 练习先回忆揭示</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">1</span> - <span class="lv-kbd">4</span><span>背诵模式四级自评（1重来 2困难 3良好 4熟练）</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">H</span><span>查看背诵下一级提示</span></div>
+          {#if hotkeyCategory === "recite"}
+            <div class="lv-hotkeys-row"><span class="lv-kbd">V</span><span>朗读本题题干（语音助记）</span></div>
+          {/if}
         {/if}
         {#if hotkeyCategory === "all" || hotkeyCategory === "nav"}
           <div class="lv-hotkeys-row"><span class="lv-kbd" style="display:inline-flex;align-items:center;gap:3px"><Icon name="arrow-up" size={10} /> / <Icon name="arrow-down" size={10} /></span><span>题库抽屉上一题 / 下一题连续翻阅</span></div>

@@ -40,6 +40,7 @@
     onback: () => void;
     onchangeView: (view: "manual" | "siyuan" | "materials" | "import" | "ai") => void;
     onDoSearchDocs: (q: string) => void;
+    onBrowseRecentDocs?: () => void;
     onToggleSelectAllDocs: () => void;
     onImportSelectedDocs: () => void;
     onImportAllSearchedDocs: () => void;
@@ -115,6 +116,7 @@
     onback,
     onchangeView,
     onDoSearchDocs,
+    onBrowseRecentDocs,
     onToggleSelectAllDocs,
     onImportSelectedDocs,
     onImportAllSearchedDocs,
@@ -370,33 +372,71 @@
           <!-- 文档候选列表 -->
           <div class="stack-sm lv-doc-list-box">
             {#if siyuanDocCandidates.length === 0}
-              <div class="lv-muted lv-doc-empty">
-                {siyuanDocBusy ? "正在搜索思源文档…" : "未找到匹配文档，请尝试输入其他关键词"}
+              <div class="lv-muted lv-doc-empty" style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                <span>
+                  {#if siyuanDocBusy}
+                    正在搜索思源文档…
+                  {:else if !docSearchQuery.trim()}
+                    请输入文档标题或路径关键词搜索思源笔记（空查询不自动拉取全库，防止误全选）
+                  {:else}
+                    未找到匹配文档，请尝试输入其他关键词
+                  {/if}
+                </span>
+                {#if !siyuanDocBusy && !docSearchQuery.trim() && onBrowseRecentDocs}
+                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onBrowseRecentDocs}>
+                    <Icon name="clock" size={12} /> 查看最近 10 篇文档
+                  </button>
+                {/if}
               </div>
             {:else}
-              <!-- 批量操作控制行 -->
-              <div class="lv-row lv-batch-action-bar">
-                <div class="lv-row" style="margin:0;gap:8px;align-items:center">
-                  <button
-                    type="button"
-                    class="lv-chip num sm lv-select-all-chip"
-                    onclick={onToggleSelectAllDocs}
-                    class:acc={selectedDocCount > 0}
-                  >
+              {#if docSearchQuery.trim()}
+                <!-- 批量操作控制行（仅关键词过滤态显示全选与全部提取） -->
+                <div class="lv-row lv-batch-action-bar">
+                  <div class="lv-row" style="margin:0;gap:8px;align-items:center">
+                    <button
+                      type="button"
+                      class="lv-chip num sm lv-select-all-chip"
+                      onclick={onToggleSelectAllDocs}
+                      class:acc={selectedDocCount > 0}
+                    >
+                      {#if selectedDocCount > 0}
+                        <Icon name="check" size={11} />
+                        <span>{selectedDocCount === siyuanDocCandidates.length ? "已全选" : `已选 ${selectedDocCount}`}</span>
+                      {:else}
+                        <span class="lv-checkbox-stub"></span>
+                        <span>全选</span>
+                      {/if}
+                    </button>
+                    <span class="lv-muted lv-doc-count-label">
+                      {`搜索到 ${siyuanDocCandidates.length} 篇相关笔记`}
+                    </span>
+                  </div>
+                  <div class="lv-row" style="margin:0;gap:6px">
                     {#if selectedDocCount > 0}
-                      <Icon name="check" size={11} />
-                      <span>{selectedDocCount === siyuanDocCandidates.length ? "已全选" : `已选 ${selectedDocCount}`}</span>
-                    {:else}
-                      <span class="lv-checkbox-stub"></span>
-                      <span>全选</span>
+                      <button
+                        class="lv-btn sm lv-btn--primary"
+                        disabled={siyuanDocBusy}
+                        aria-busy={siyuanDocBusy}
+                        onclick={onImportSelectedDocs}
+                      >
+                        <Icon name="import" size={12} /> {siyuanDocBusy ? "正在提取…" : `提炼已选试题 (${selectedDocCount})`}
+                      </button>
                     {/if}
-                  </button>
-                  <span class="lv-muted lv-doc-count-label">
-                    {#if !docSearchQuery.trim()}<Icon name="clock" size={11} />{/if}
-                    {docSearchQuery.trim() ? `搜索到 ${siyuanDocCandidates.length} 篇相关笔记` : `最近编辑笔记（共 ${siyuanDocCandidates.length} 篇）`}
-                  </span>
+                    <button
+                      class="lv-btn sm lv-btn--ghost"
+                      disabled={siyuanDocBusy}
+                      aria-busy={siyuanDocBusy}
+                      onclick={onImportAllSearchedDocs}
+                    >
+                      <Icon name="layers" size={12} /> {siyuanDocBusy ? "正在提取…" : `全部提取 (${siyuanDocCandidates.length})`}
+                    </button>
+                  </div>
                 </div>
-                <div class="lv-row" style="margin:0;gap:6px">
+              {:else}
+                <div class="lv-row lv-batch-action-bar">
+                  <span class="lv-muted lv-doc-count-label">
+                    <Icon name="clock" size={11} /> 最近编辑笔记（最多 {siyuanDocCandidates.length} 篇 · 输入关键词筛选后可批量全选）
+                  </span>
                   {#if selectedDocCount > 0}
                     <button
                       class="lv-btn sm lv-btn--primary"
@@ -407,16 +447,8 @@
                       <Icon name="import" size={12} /> {siyuanDocBusy ? "正在提取…" : `提炼已选试题 (${selectedDocCount})`}
                     </button>
                   {/if}
-                  <button
-                    class="lv-btn sm lv-btn--ghost"
-                    disabled={siyuanDocBusy}
-                    aria-busy={siyuanDocBusy}
-                    onclick={onImportAllSearchedDocs}
-                  >
-                    <Icon name="layers" size={12} /> {siyuanDocBusy ? "正在提取…" : `全部提取 (${siyuanDocCandidates.length})`}
-                  </button>
                 </div>
-              </div>
+              {/if}
 
               <!-- 文档卡片流 -->
               {#each siyuanDocCandidates as doc (doc.id)}

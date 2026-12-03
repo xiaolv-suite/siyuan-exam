@@ -142,6 +142,10 @@ export function resolveKeyboardAction(ctx: KeyboardDispatchContext): KeyboardAct
       return { type: "exit_session" };
     }
 
+    if (e.key.toLowerCase() === "v") {
+      return { type: "tts_speak" };
+    }
+
     // 反馈态（Feedback）下的快捷流
     if (session.hasFeedback) {
       if (e.key === "Enter" || e.key === " " || e.key.toLowerCase() === "j") {
