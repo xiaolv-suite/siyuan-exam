@@ -1,0 +1,275 @@
+/**
+ * 确定性 IIFE 懒加载分包器（S7 / v4 切片架构分包）
+ * - 通过 <script> 与 <link> 离线按需加载 dist/chunks/<name>.js(.css)，零 eval/CSP 依赖；
+ * - 优先使用根绝对路径 /plugins/siyuan-exam/（适配 Electron /stage/build/app/ 与移动 WebView），
+ *   并兼容相对路径回退（./plugins/siyuan-exam/、./）；
+ * - 加载失败、超时或注册表缺失时清理脏节点并抛出明确错误，绝不静默假装为空，支持用户点击重试重新请求。
+ */
+const PLUGIN_ID = "siyuan-exam";
+
+export type ChunkName =
+  | "sheetjs"
+  | "pdfjs"
+  | "practice"
+  | "mock"
+  | "report"
+  | "print-pro"
+  | "paper-assemble"
+  | "pdf-crop"
+  | "studio-market"
+  | "studio-ai"
+  | "studio-materials"
+  | "studio-import";
+
+const UI_CSS_CHUNKS = new Set<ChunkName>([
+  "practice",
+  "mock",
+  "report",
+  "paper-assemble",
+  "pdf-crop",
+  "studio-market",
+  "studio-ai",
+  "studio-materials",
+  "studio-import",
+]);
+
+export interface ExamChunkMount {
+  mount(
+    target: HTMLElement,
+    props: Record<string, unknown>,
+  ): {
+    update?(nextProps: Record<string, unknown>): void;
+    destroy(): void;
+  };
+}
+
+export interface LoadChunkOptions {
+  version?: string;
+  timeoutMs?: number;
+  baseCandidates?: readonly string[];
+  scriptInjector?: (name: ChunkName, baseUrl: string, version: string, timeoutMs: number) => Promise<void>;
+  cssInjector?: (name: ChunkName, baseUrl: string, version: string) => void;
+}
+
+declare global {
+  interface Window {
+    __lvChunks?: Record<string, any>;
+    __lvSiyuan?: unknown;
+  }
+}
+
+const pending: Partial<Record<ChunkName, Promise<any>>> = {};
+
+export function resolveExamAssetBase(): string {
+  try {
+    const loc =
+      typeof window !== "undefined" && window.location
+        ? window.location
+        : typeof location !== "undefined"
+          ? location
+          : undefined;
+    const proto = String(loc?.protocol || "").toLowerCase();
+    if (proto !== "http:" && proto !== "https:") return "./";
+    const pathname = String(loc?.pathname || "");
+    const stageIdx = pathname.indexOf("/stage/");
+    const basePrefix = stageIdx >= 0 ? pathname.slice(0, stageIdx) : "";
+    return `${basePrefix}/plugins/${encodeURIComponent(PLUGIN_ID)}/`;
+  } catch {
+    return "./";
+  }
+}
+
+export function buildExamChunkBaseCandidates(): string[] {
+  const candidates: string[] = [];
+  const resolved = resolveExamAssetBase();
+  if (resolved) candidates.push(resolved.endsWith("/") ? resolved : `${resolved}/`);
+  candidates.push(`/plugins/${PLUGIN_ID}/`);
+  candidates.push(`./plugins/${PLUGIN_ID}/`);
+  candidates.push("./");
+  return [...new Set(candidates)];
+}
+
+export function invalidateChunk(name: ChunkName): void {
+  delete pending[name];
+  if (typeof document !== "undefined" && typeof document.getElementById === "function") {
+    document.getElementById(`lv-chunk-js-${name}`)?.remove();
+    document.getElementById(`lv-chunk-css-${name}`)?.remove();
+  }
+  if (typeof window !== "undefined" && window.__lvChunks) {
+    delete window.__lvChunks[name];
+  }
+}
+
+function injectCss(name: ChunkName, baseUrl: string, version: string): void {
+  if (!UI_CSS_CHUNKS.has(name)) return;
+  if (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head) {
+    return;
+  }
+  const id = `lv-chunk-css-${name}`;
+  const href = `${baseUrl}chunks/${name}.css?v=${encodeURIComponent(version)}`;
+  const existing = document.getElementById(id) as HTMLLinkElement | null;
+  if (existing) {
+    const currentHref = existing.getAttribute("href");
+    try {
+      if (!currentHref || new URL(currentHref, document.baseURI).href === new URL(href, document.baseURI).href) {
+        return;
+      }
+    } catch {
+      if (currentHref === href) return;
+    }
+    existing.remove();
+  }
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = href;
+  document.head.appendChild(link);
+}
+
+function injectScript(
+  name: ChunkName,
+  baseUrl: string,
+  version: string,
+  timeoutMs = 15000,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head) {
+      reject(new Error(`当前运行环境无 DOM，无法加载分包：${name}`));
+      return;
+    }
+    const id = `lv-chunk-js-${name}`;
+    const src = `${baseUrl}chunks/${name}.js?v=${encodeURIComponent(version)}`;
+    const existing = document.getElementById(id) as HTMLScriptElement | null;
+    if (existing) {
+      const currentSrc = existing.getAttribute("src");
+      let sameSrc = !currentSrc || currentSrc === src;
+      if (!sameSrc && currentSrc) {
+        try {
+          sameSrc = new URL(currentSrc, document.baseURI).href === new URL(src, document.baseURI).href;
+        } catch {}
+      }
+      if (sameSrc && window.__lvChunks?.[name]) {
+        resolve();
+        return;
+      }
+      existing.remove();
+      if (typeof window !== "undefined" && window.__lvChunks) {
+        delete window.__lvChunks[name];
+      }
+    }
+    const s = document.createElement("script");
+    s.id = id;
+    s.src = src;
+    s.async = false;
+    const timer = setTimeout(() => {
+      s.remove();
+      reject(new Error(`分包加载超时（${src}）`));
+    }, timeoutMs);
+    s.onload = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    s.onerror = () => {
+      clearTimeout(timer);
+      s.remove();
+      reject(new Error(`分包加载失败（${src}）`));
+    };
+    document.head.appendChild(s);
+  });
+}
+
+export type SheetJsMediaHelper = typeof import("../chunks/sheetjs")["mediaHelpers"];
+
+export async function loadSheetJsMedia(): Promise<SheetJsMediaHelper> {
+  if (typeof window !== "undefined" && window.__lvChunks?.["sheetjsMedia"]) {
+    return window.__lvChunks["sheetjsMedia"] as SheetJsMediaHelper;
+  }
+  if (process.env.NODE_ENV === "test") {
+    const mod = await import("../chunks/zipMediaHelper");
+    return mod as unknown as SheetJsMediaHelper;
+  }
+  await loadChunk("sheetjs");
+  const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;
+  if (!reg?.["sheetjsMedia"]) {
+    throw new Error("lv chunk missing export: sheetjsMedia");
+  }
+  return reg["sheetjsMedia"] as SheetJsMediaHelper;
+}
+
+export type PrintProModule = typeof import("../core/printPro");
+
+export async function loadPrintPro(options: LoadChunkOptions = {}): Promise<PrintProModule> {
+  if (typeof window !== "undefined" && window.__lvChunks?.["print-pro"]) {
+    return window.__lvChunks["print-pro"] as PrintProModule;
+  }
+  if (process.env.NODE_ENV === "test" && !options.scriptInjector && !options.baseCandidates) {
+    const modPath = "../core/" + "printPro";
+    const mod = await import(/* @vite-ignore */ modPath);
+    return mod as PrintProModule;
+  }
+  return loadChunk<PrintProModule>("print-pro", options);
+}
+
+/**
+ * 动态加载独立 IIFE chunk（含相对路径回退、注册表校验与显式失败清理）
+ */
+export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOptions = {}): Promise<T> {
+  if (typeof window !== "undefined" && window.__lvChunks?.[name]) {
+    return window.__lvChunks[name] as T;
+  }
+  if (
+    !options.scriptInjector &&
+    (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head)
+  ) {
+    if (name === "sheetjs") {
+      const mod = await import("xlsx");
+      return (mod.default || mod) as unknown as T;
+    }
+    if (name === "pdfjs") {
+      const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+      (globalThis as Record<string, unknown>).pdfjsWorker = worker;
+      const mod = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      return mod as unknown as T;
+    }
+    if (name === "print-pro") {
+      const modPath = "../core/" + "printPro";
+      const mod = await import(/* @vite-ignore */ modPath);
+      return mod as unknown as T;
+    }
+    throw new Error(`当前环境无 DOM，无法加载分包：${name}`);
+  }
+  return (pending[name] ??= (async () => {
+    const version =
+      options.version ?? (typeof __LV_VERSION__ !== "undefined" ? __LV_VERSION__ : "2026.12.2");
+    const timeoutMs = options.timeoutMs ?? 15000;
+    const bases = options.baseCandidates ? [...options.baseCandidates] : buildExamChunkBaseCandidates();
+    const runScript = options.scriptInjector ?? injectScript;
+    const runCss = options.cssInjector ?? injectCss;
+
+    let lastError: unknown;
+    for (const baseUrl of bases) {
+      try {
+        await runScript(name, baseUrl, version, timeoutMs);
+        const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;
+        const mod = reg?.[name];
+        if (!mod || (typeof mod !== "object" && typeof mod !== "function")) {
+          lastError = new Error(`分包缺少有效注册导出：${name}（${baseUrl}）`);
+          continue;
+        }
+        runCss(name, baseUrl, version);
+        return mod as T;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    invalidateChunk(name);
+    throw lastError instanceof Error
+      ? lastError
+      : new Error(`分包加载失败：${name}`);
+  })().catch((e) => {
+    delete pending[name];
+    throw e;
+  }));
+}
+
+declare const __LV_VERSION__: string;
