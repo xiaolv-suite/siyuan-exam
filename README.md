@@ -8,26 +8,32 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.4** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.5** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.4-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.5-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
+[![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-[⬇️ 下载安装](#-安装方式) · [🚀 快速上手](#-三步快速上手first-run) · [🖥️ 面板指南](#-各面板与功能视图详解) · [⚙️ 设置参考](#-设置项说明22-项参数与影响) · [⌨️ 快捷键](#-快捷键速查表全键盘优先) · [🔒 隐私承诺](#-数据安全与本地优先承诺)
+[📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [⬇️ 下载安装](#-安装方式) · [🚀 快速上手](#-三步快速上手first-run) · [🖥️ 面板指南](#-各面板与功能视图详解) · [⚙️ 设置参考](#-设置项说明22-项参数与影响) · [⌨️ 快捷键](#-快捷键速查表全键盘优先) · [🔒 隐私承诺](#-数据安全与本地优先承诺)
 
 <br/>
 
-<img src="preview.png" alt="小驴考试界面预览" width="880" />
+<img src="preview.png" alt="小驴考试实机界面预览" width="880" />
 
 </div>
 
 ---
 
-## 🚀 本次更新要点（v2026.12.4 · 2026-12-02 生态 Wave 2 全生态升级版）
+## 🚀 本次更新要点（v2026.12.5 · 2026-12-03 生态罗盘动作坞与实机焕新版）
 
-- **UI 专项 P0 修复**：修复 390px 模考顶栏溢出与文本先洗后截，完善组卷与导入弹窗布局细节；
-- **全生态 `lv-kit` Wave 2 底座升级**：同步 AV `isDetached` 主键分流与同加密边界/孤儿清理、诊断分离、3.9 原生闪卡图标避让、桌面块助手去延迟、端口防复位与 390px 防溢出，保持 `disabledInPublish: true` 与 0 `:has()`。
+- **`attempt-shards` 写月分片、题面防漂移指纹与 8 大公版题库**：做题流水按月分片（`attempt-shards`）隔离写放大；内置题面防漂移指纹校验与评分对齐；官方公共集市收录 8 大公版学科题库（数理公式 / 408 计算机 / 英语学术 / 民法典等）并支持零拷贝差量更新；
+- **UI 专项 P0 修复**：修复 390px 模考顶栏溢出与文本先洗后截，完善组卷与导入弹窗布局细节，全链路 AI 导师配备 `.lv-ai-thinking` 可取消等待卡与 `#### 🐴 小驴记录` 日记战报区；
+- **全生态 `lv-kit` 共享底座升级**：接入**小驴罗盘与快捷动作坞**（20 项动作 / 3 套场景 / 短别名直触发 / 无代码自定义工坊）、极简统一通知中心（诊断分离）、`Alt+B` 块助手、`lvAiGate` 隐私闸门、设备独占分片跨机容灾（`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`）、SiYuan 3.9 原生闪卡图标避让与 `390px` 防溢出，保持 `disabledInPublish: true` 与 0 `:has()`。
+
+![实机演示](assets/demo-siyuan-exam.webp)
+
+> 📺 查看完整交互教程与高清视频演示：[小驴考试官网文档中心](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [全生态联动指南](https://docs.68298100.xyz/40-插件联动指南)
 
 <details>
 <summary>展开查看历史版本更新记录（v2026.12.3 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
@@ -73,13 +79,13 @@
 | 插件名称 | 核心用途 | 官方集市 / 仓库 |
 | :--- | :--- | :--- |
 | **小驴打卡** | 本地优先习惯打卡、日程提醒与多维人生热力图工作台 | [`siyuan-checkin`](https://github.com/xiaolv-suite/siyuan-checkin) |
-| **小驴管家** | 家庭成员中心视角档案、证照保单到期预警与 LifeLog 流水协同 | [`siyuan-home`](https://github.com/xiaolv-suite/siyuan-home) |
-| **小驴人脉** | 一人一文档人际管理、圈层力导向关系网络与会前破冰速览 | [`siyuan-contacts`](https://github.com/xiaolv-suite/siyuan-contacts) |
-| **小驴拾遗** | 剪藏文章深度消化、视线同焦伴生导读与 4 大学术著录 | [`siyuan-glean`](https://github.com/xiaolv-suite/siyuan-glean) |
-| **小驴闪卡** | 原生 FSRS 算法调度、文档内质感序号流与全场景极速制卡 | [`siyuan-lv-cards`](https://github.com/xiaolv-suite/siyuan-lv-cards) |
-| **小驴考试** | 全真模拟考场环境、错题靶向归因复训与苏格拉底启发式 AI 导师 | [`siyuan-exam`](https://github.com/xiaolv-suite/siyuan-exam) |
-| **小驴常用** | 代码片段工作室、零卡死安全剪贴板历史与一键记事沙盒 | [`xiaolv-common`](https://github.com/xiaolv-suite/xiaolv-common) |
-| **小驴雷切** | 毫秒级多文档穿透切换、左右双文档实时分栏对照与切片代码画板 | [`siyuan-speed-switch`](https://github.com/xiaolv-suite/siyuan-speed-switch) |
+| **小驴管家** | 一物一档家庭档案、证照保单到期预警与 LifeLog 流水协同 | [`siyuan-home`](https://github.com/xiaolv-suite/siyuan-home) |
+| **小驴人脉** | 一人一文档人际管理、离线人脉地图与会前破冰速览 | [`siyuan-contacts`](https://github.com/xiaolv-suite/siyuan-contacts) |
+| **小驴拾遗** | 剪藏文章深度消化、读库正文有据问答与 4 大学术著录 | [`siyuan-glean`](https://github.com/xiaolv-suite/siyuan-glean) |
+| **小驴闪卡** | 原生 FSRS 算法调度、SiYuan 3.9 V2 双轨兼容与全场景极速制卡 | [`siyuan-lv-cards`](https://github.com/xiaolv-suite/siyuan-lv-cards) |
+| **小驴考试** | 全真模拟考场环境、错题靶向归因复训与 A4 双栏印卷 | [`siyuan-exam`](https://github.com/xiaolv-suite/siyuan-exam) |
+| **小驴常用** | 思源原生块级常用语、动态变量模板、片段嵌套与安全剪贴板历史 | [`xiaolv-common`](https://github.com/xiaolv-suite/xiaolv-common) |
+| **小驴雷切** | 极速页签切换、连续切片暂存栈、片段实验室与智能悬浮球 | [`siyuan-speed-switch`](https://github.com/xiaolv-suite/siyuan-speed-switch) |
 
 💬 **官方交流与需求反馈 QQ 群**：**871707735**（开发者实时在线，欢迎反馈问题、交流使用体验与提交新功能构想）。
 
@@ -219,10 +225,10 @@
 ## 🔒 数据安全与本地优先承诺
 
 - **本地存储位置**：
-  - 试题笔记保存在用户指定的思源笔记本中，享受原生块级版本控制；
-  - 刷题记录、错题本索引、智能视图与用户偏好保存在思源工作空间目录：
+  - 试题笔记保存在用户指定的思源笔记本中，享受原生块级版本控制与题面防漂移指纹保护；
+  - 刷题记录（`attempt-shards` 写月分片）、错题本索引、智能视图与用户偏好保存在思源工作空间目录：
     `data/storage/petal/siyuan-exam/`（纯本地 JSON，零外传）；
-  - 接入全生态共用跨机容灾底座（`lvSnapshotVault`）：将核心业务记录（题库配置、错题本、刷题与模考统计、自定义模板）gzip 压缩备份至共享快照资产（`assets/xiaolv-vault-siyuan-exam.lvsnap.gz`），**自动剥离任何 API Key / Token 等密钥凭证**，支持新设备一键对比差异并合并恢复。
+  - 接入全生态共用跨机容灾底座（`lvSnapshotVault`）：将核心业务记录（题库配置、错题本、刷题与模考统计、自定义模板）按设备独占分片压缩备份至 `/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`（`manifest.json` + `siyuan-exam.lvsnap.gz`），**自动剥离任何 API Key / Token 等密钥凭证，空库永不覆盖非空快照**，支持新设备一键对比差异并合并恢复。
 - **零遥测与 AI 隐私统一闸门**：绝不包含任何第三方追踪埋点。全部 AI 出题、解析生成、变式衍生与复盘请求均经由全生态单一真相隐私闸门（`assertLvAiChannelAllowed`）校验，并在授权弹层顶部明示真实去向标签（`思源内置 AI` / `用户自配 <域名>` / `本地 Ollama`）；开启「仅允许思源本体 AI」或未授权共享 Key 时 100% 硬拦截外部接口请求，绝不静默外传或窃取笔记。
 - **题目随身带走**：支持一键导出标准 `.lvcards`、CSV 与 Markdown，数据永远属于用户自己。
 

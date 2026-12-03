@@ -334,6 +334,7 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
       "lv-kit-ai-hub.js",
       "lv-kit-ba-store.js",
       "lv-kit-compass.js",
+      "lv-kit-compass-dock.js",
       "lv-kit-reconcile.js",
       "lv-kit-vault.js",
     ]));

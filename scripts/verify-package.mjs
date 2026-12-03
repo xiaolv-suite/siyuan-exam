@@ -17,7 +17,7 @@ const ALLOW = [
   // 独立 IIFE 动态分包 chunk（如 chunks/sheetjs.js）
   /^chunks\/[a-zA-Z0-9_-]+\.(js|css)$/,
   // lv-kit 确定性根平铺懒加载分包与赞助图（v200 / v210）
-  /^lv-kit-(?:compass|ba-store|ai-hub|vault|reconcile)\.js$/,
+  /^lv-kit-(?:compass|compass-dock|ba-store|ai-hub|vault|reconcile)\.js$/,
   /^lv-sponsor-card\.png$/,
 ];
 
