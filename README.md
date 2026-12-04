@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.6** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.7** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.6-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.7-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,11 +25,10 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.6 · 2026-12-03 做题语音快捷键与罗盘 Phase 3 版）
+## 🚀 本次更新要点（v2026.12.7 · 2026-12-05 lv-kit 通知避让版）
 
-- **`attempt-shards` 写月分片、题面防漂移指纹与 8 大公版题库**：做题流水按月分片（`attempt-shards`）隔离写放大；内置题面防漂移指纹校验与评分对齐；官方公共集市收录 8 大公版学科题库（数理公式 / 408 计算机 / 英语学术 / 民法典等）并支持零拷贝差量更新；
-- **UI 专项 P0 修复**：修复 390px 模考顶栏溢出与文本先洗后截，完善组卷与导入弹窗布局细节，全链路 AI 导师配备 `.lv-ai-thinking` 可取消等待卡与 `#### 🐴 小驴记录` 日记战报区；
-- **全生态 `lv-kit` 共享底座升级**：接入**小驴罗盘与快捷动作坞**（20 项动作 / 3 套场景 / 短别名直触发 / 无代码自定义工坊）、极简统一通知中心（诊断分离）、`Alt+B` 块助手、`lvAiGate` 隐私闸门、设备独占分片跨机容灾（`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`）、SiYuan 3.9 原生闪卡图标避让与 `390px` 防溢出，保持 `disabledInPublish: true` 与 0 `:has()`。
+- **全生态 `lv-kit` 通知卡片移动端避让（topic#50）**：窄屏下清理桌面端 inline right/bottom 偏移与避让标记，桌面分支仍保留避让；
+- **本地收口与构建校验**：统一升至 `2026.12.7`，完成类型检查、Svelte 检查、i18n/架构/样式校验与生产构建。
 
 ![实机演示](assets/demo-siyuan-exam.webp)
 

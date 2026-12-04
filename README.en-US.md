@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.6** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.7** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.6-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.7-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,11 +26,10 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.6 (2026-12-03 Ecosystem Release)
+## 🚀 What's New in v2026.12.7 (2026-12-05 Maintenance Release)
 
-- **`attempt-shards` Monthly Sharding, Stem Anti-Drift Fingerprint & 8 Public Question Banks**: Practice records are sharded monthly (`attempt-shards`) to avoid write amplification; stem fingerprinting detects source edits and preserves grading integrity; built-in Marketplace hosts 8 public-domain subject banks with lossless delta sync;
-- **UI P0 Fixes & Socratic AI Mentor**: Fixed `390px` mock-exam topbar overflow and sanitize-before-truncate text handling, refined paper-assemble & import dialogs, with cancelable `.lv-ai-thinking` AI wait cards and `#### 🐴 小驴记录` daily report zones;
-- **Shared `lv-kit` Ecosystem Upgrade**: Integrated **Lv Compass & Quick Action Dock** (20 built-in actions / 3 scene presets / short-alias direct trigger / no-code Custom Action Workshop), minimalist `lvNotify` center (with diagnostic separation), `Alt+B` Block Assistant, `lvAiGate` privacy guard, per-device cross-machine Vault (`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`), SiYuan 3.9 native flashcard icon avoidance, and zero `:has()` while keeping `disabledInPublish: true`.
+- **Shared `lv-kit` Notice Mobile Avoidance (topic#50)**: Cleared desktop inline right/bottom offsets and avoidance markers on narrow screens while keeping the desktop avoidance branch intact;
+- **Local Closure & Build Verification**: Unified version `2026.12.7`, with type/Svelte/i18n/architecture/style checks and production builds passing.
 
 ![Live Demo](assets/demo-siyuan-exam.webp)
 
