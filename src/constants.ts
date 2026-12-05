@@ -40,7 +40,7 @@ export const EXTERNAL_QUIZ_DRAFT_POOL_KEY = "external/quiz-draft-pool";
 export const SESSION_CHECKIN_LEDGER_KEY = "checkin/bridge/sessions-v1";
 
 /** 灾备 / 存储占用 / 全量清库共用的单一权威存储键清单 */
-export const KNOWN_STORAGE_KEYS: readonly string[] = Object.freeze([
+export const KNOWN_STORAGE_KEYS = Object.freeze([
   BANK_REGISTRY_KEY,
   "attempts/log",
   WRONG_OVERLAY_KEY,

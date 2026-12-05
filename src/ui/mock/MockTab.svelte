@@ -1,7 +1,7 @@
 <script lang="ts">
     // 模考场（v0.3）：蓝图配置器 → 全真考试（计时/答题卡/标旗）→ 成绩单
     // 规格见 docs/11 S5/S6/S7；引擎见 src/core/mock.ts（53 项单测覆盖）
-    import { onDestroy, onMount } from "svelte";
+    import { onDestroy, onMount, tick } from "svelte";
     // DL2 阶段3：空态吉祥物（mascot 偏好门控，关闭回退线性图标）
     import { lvMascot } from "../../libs/ui/mascots";
     import { resolveEffectiveMotion } from "../../libs/lv-ui-prefs";
@@ -1435,6 +1435,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           const prompt = unanswered > 0
             ? t("mock.confirmHandIn").replace("{n}", String(unanswered)) + t("mock2.handInUnansweredNos", "（未答题号：第 {list}）", {list: sampleStr})
             : t("mock.confirmHandInAll", "所有题目均已填写，确认交卷？");
+          // Let the native confirmation own both stacking and Escape.
+          if (scratchpadOpen) await tick();
           if (!(await confirmDialogSync({ title: t("mock.handIn"), content: prompt + "\n" + t("mock.confirmHandInImpact", "交卷后答案将锁定、计时停止；未答题按 0 分计入本卷成绩。") }))) return;
         } finally { handInConfirming = false; }
         // 确认框打开期间可能已到时自动交卷，不能再次写入相同流水。
@@ -2667,6 +2669,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         <!-- 52-08 模考电子草稿纸与数理手绘板浮层 -->
         <ScratchpadDrawer
           open={scratchpadOpen}
+          suspended={handInConfirming}
           mode={scratchpadMode}
           text={currentScratchpadText}
           qid={currentQ?.id}

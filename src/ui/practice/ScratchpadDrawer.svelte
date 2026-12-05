@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { lvSurfaceStack } from "@/libs/lv-notice-kit";
+  import { registerExpandedScratchpad } from "./services/scratchpadSurface";
   import Icon from "../shared/Icon.svelte";
   import type { ScratchpadMode } from "@/core/scratchpad";
   import {
@@ -11,6 +13,7 @@
 
   interface Props {
     open: boolean;
+    suspended?: boolean;
     mode: ScratchpadMode;
     text: string;
     qid?: string;
@@ -24,6 +27,7 @@
 
   let {
     open,
+    suspended = false,
     mode,
     text,
     qid = "",
@@ -36,7 +40,21 @@
   }: Props = $props();
 
   let padType = $state<"text" | "sketch">("text");
-  let isExpanded = $state<boolean>(false);
+  let isExpanded = $state(false);
+  let expandedZIndex = $state<number>();
+  const expanded = $derived(open && isExpanded && !suspended);
+
+  $effect(() => {
+    if (!open) isExpanded = false;
+  });
+
+  $effect(() => {
+    if (!expanded) return;
+    const host = window.siyuan as (typeof window.siyuan & { zIndex?: number }) | undefined;
+    const surface = registerExpandedScratchpad(lvSurfaceStack, host?.zIndex, () => onclose());
+    expandedZIndex = surface.zIndex;
+    return surface.dispose;
+  });
 
   // 手绘画板交互状态
   let canvasEl = $state<HTMLCanvasElement | null>(null);
@@ -60,7 +78,7 @@
     // 根据 DOM 实际渲染宽度与放大状态自适应画布分辨率
     const rect = canvasEl.getBoundingClientRect();
     const w = Math.max(300, Math.floor(rect.width));
-    const h = isExpanded ? Math.max(380, Math.floor(window.innerHeight * 0.55)) : 240;
+    const h = expanded ? Math.max(380, Math.floor(window.innerHeight * 0.55)) : 240;
 
     if (canvasEl.width !== w || canvasEl.height !== h) {
       canvasEl.width = w;
@@ -87,10 +105,8 @@
   });
 
   $effect(() => {
-    // 监听模式或题目切换时，若在画板模式自动重载对应草图
-    if (open && padType === "sketch" && canvasEl && storageKey) {
-      initCanvas();
-    }
+    // Rehydrate the matching sketch when the mode or current question changes.
+    if (open && padType === "sketch" && canvasEl && storageKey) initCanvas();
   });
 
   function getCanvasPos(e: PointerEvent): { x: number; y: number } {
@@ -203,7 +219,7 @@
 </script>
 
 {#if open}
-  <div class="lv-card lv-pad-card" class:lv-pad-expanded={isExpanded} style="margin-bottom:12px;background:var(--lv-surface-2);border-left:3px solid var(--lv-brand);padding:10px 14px">
+  <div class="lv-card lv-pad-card" class:lv-pad-expanded={expanded} style:z-index={expanded ? expandedZIndex : undefined} style="margin-bottom:12px;background:var(--lv-surface-2);border-left:3px solid var(--lv-brand);padding:10px 14px">
     <div class="lv-row" style="justify-content:space-between;align-items:center;margin-bottom:6px;gap:6px">
       <div class="lv-row" role="group" aria-label={t("scratchpad.title")} style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
         <b style="color:var(--lv-text);display:inline-flex;align-items:center;gap:4px">
@@ -243,15 +259,13 @@
         <button
           type="button"
           class="lv-btn sm lv-btn--ghost"
-          class:acc={isExpanded}
-          onclick={() => {
-            isExpanded = !isExpanded;
-            setTimeout(() => { if (padType === "sketch") initCanvas(); }, 60);
-          }}
-          title={isExpanded ? "还原草稿纸大小" : "放大草稿纸（全屏视图）"}
+          class:acc={expanded}
+          aria-expanded={expanded}
+          onclick={() => { isExpanded = !isExpanded; }}
+          title={expanded ? "还原草稿纸大小" : "放大草稿纸（全屏视图）"}
           style="display:inline-flex;align-items:center;gap:4px"
         >
-          <Icon name={isExpanded ? "shrink" : "expand"} size={12} /> {isExpanded ? "还原" : "放大"}
+          <Icon name={expanded ? "shrink" : "expand"} size={12} /> {expanded ? "还原" : "放大"}
         </button>
         {#if padType === "text"}
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={oncopy} title={t("scratchpad.copy")}>
@@ -274,8 +288,8 @@
     {#if padType === "text"}
       <textarea
         class="lv-input lv-textarea num"
-        rows={isExpanded ? 16 : 8}
-        style="font-family:monospace;font-size:var(--lv-font-size-sm);line-height:1.5;min-height:{isExpanded ? '380px' : '180px'}!important;resize:both!important;width:100%!important;box-sizing:border-box"
+        rows={expanded ? 16 : 8}
+        style="font-family:monospace;font-size:var(--lv-font-size-sm);line-height:1.5;min-height:{expanded ? '380px' : '180px'}!important;resize:both!important;width:100%!important;box-sizing:border-box"
         placeholder={t("scratchpad.placeholder")}
         aria-label={t("scratchpad.title")}
         value={text}
@@ -371,7 +385,7 @@
       <div style="border:1.5px solid var(--lv-border);border-radius:var(--lv-r-2);overflow:hidden;background:var(--lv-surface, #ffffff);touch-action:none;box-shadow:var(--lv-sh-1)">
         <canvas
           bind:this={canvasEl}
-          style="display:block;width:100%;height:{isExpanded ? '460px' : '240px'};cursor:crosshair"
+          style="display:block;width:100%;height:{expanded ? '460px' : '240px'};cursor:crosshair"
           onpointerdown={handlePointerDown}
           onpointermove={handlePointerMove}
           onpointerup={handlePointerUp}
@@ -397,10 +411,9 @@
 {/if}
 
 <style>
-  :global(.lv-pad-card.lv-pad-expanded) {
+  .lv-pad-card.lv-pad-expanded {
     position: fixed !important;
     inset: 12px !important;
-    z-index: 990 !important;
     max-height: calc(100dvh - 24px) !important;
     height: calc(100dvh - 24px) !important;
     margin: 0 !important;
