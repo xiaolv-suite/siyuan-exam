@@ -878,7 +878,7 @@ ${extractedStyle}
                   <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => void ensurePrintProLoaded()}>重试加载</button>
                 </div>
               {:else if printProLoading}
-                <div style="padding:36px;text-align:center;color:var(--lv-muted)">正在按需加载 A4 印卷排版引擎…</div>
+                <div style="padding:36px;text-align:center;color:var(--lv-muted, var(--b3-theme-on-surface-light, #64748b))">正在按需加载 A4 印卷排版引擎…</div>
               {:else if previewHtml}
                 <iframe
                   title="试卷排版实时预览"
