@@ -393,6 +393,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       // ---------- 阶段 1：小驴罗盘入口 / 顶栏入口打开练习台欢迎守卫 ----------
       let openedFromLaunchpad = false;
       const launchpadBtn = page.locator('#lvLaunchpadDesktopEntry, #toolbar [aria-label*="小驴罗盘"]').first();
+      await launchpadBtn.waitFor({ state: "visible", timeout: 15000 }).catch(() => undefined);
       if (await launchpadBtn.isVisible().catch(() => false)) {
         await launchpadBtn.click();
         const popover = page.locator("#lv-desktop-launchpad-popover");
