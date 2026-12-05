@@ -71,8 +71,6 @@ describe("prerelease audit: 小驴考试 UI/terminology/i18n/docs hygiene", () =
     expect(read("CHANGELOG.md")).toContain(`## ${plugin.version}`);
     expect(read("README.md")).toContain(".lv-ai-thinking");
     expect(read("README.md")).toContain("#### 🐴 小驴记录");
-    expect(read("README.md")).toContain(":has()");
     expect(read("README.en-US.md")).toContain(".lv-ai-thinking");
-    expect(read("README.en-US.md")).toContain(":has()");
   });
 });

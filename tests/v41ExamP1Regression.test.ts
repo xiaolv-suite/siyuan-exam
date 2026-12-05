@@ -147,6 +147,7 @@ describe("v4.1 小驴考试 P1 全量回归测试 (TDD)", () => {
         ({
           ensureTier2Loaded: async () => {},
           assertStorageWritable: () => {},
+          queueStorageWrite: async (_key: string, fn: (token: symbol) => Promise<void>) => fn(Symbol()),
           loadAux: async (k: string) => store.get(k),
           saveAux: async (k: string, v: any) => {
             if (v === null) store.delete(k);
@@ -182,6 +183,8 @@ describe("v4.1 小驴考试 P1 全量回归测试 (TDD)", () => {
       const ok = await svc.restoreData(dumped);
       expect(ok).toBe(true);
       expect(store.get(REVISIONS_KEY)).toEqual({ q1: [{ ts: 1000, answer: "B", stem: "旧题干" }] });
+      expect(store.get(PENDING_RATING_KEY)).toEqual([{ qid: "q1", rating: 3 }]);
+      expect(store.get(EXTERNAL_QUIZ_DRAFT_POOL_KEY)).toEqual([{ id: "d1" }]);
     });
   });
 

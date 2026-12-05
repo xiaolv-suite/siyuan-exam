@@ -41,6 +41,8 @@ import {
   writeInsideXiaolvDiaryZone,
 } from "./diaryZoneWriter";
 import { sanitizeSuperblockText } from "../core/blockTemplate";
+import { AUXILIARY_TRANSFER_KEYS, readAuxiliaryTransferEntries } from "./auxiliaryTransfer";
+import { stripSecretsForVault } from "./snapshotVaultAdapter";
 
 export { KNOWN_STORAGE_KEYS };
 
@@ -68,35 +70,15 @@ export class DataTransferDomainService {
   }
 
   async exportAllData(): Promise<string> {
-    await this.app.ensureTier2Loaded();
-    const [overlays, reasons, actions] = await Promise.all([
-      this.app.loadAux("wrongbook/overlays"),
-      this.app.loadAux("wrongbook/reasons"),
-      this.app.loadAux(ACTIONS_KEY),
-    ]);
-    return JSON.stringify(
-      {
-        schema: "lv-exam.export/1",
-        exportedAt: new Date().toISOString(),
-        banks: this.app.banks,
-        attempts: { v: 2, events: this.app.attempts.all() },
-        wrongbookOverlays: overlays ?? {},
-        wrongReasons: reasons ?? {},
-        actions: actions ?? [],
-        materials: serializeRegistry(this.app.materialsRegistry),
-        materialNotes: serializeNoteStore(this.app.materialNoteStore),
-        materialLinks: serializeLinkStore(this.app.materialLinkStore),
-        misdiagnoses: serializeMisdiagnosis(this.app.misdiagnosisStore),
-        syllabus: serializeSyllabus(this.app.syllabus),
-      },
-      null,
-      2,
-    );
+    const backup = await this.dumpData();
+    return JSON.stringify({ ...backup, schema: "lv-exam.export/1" }, null, 2);
   }
 
   async dumpData(): Promise<Record<string, unknown>> {
     await this.app.ensureTier2Loaded();
-    const sessionCheckin = await withSessionCheckinLock(async () => validateSessionLedger(await this.app.loadAux(SESSION_CHECKIN_KEY)));
+    // Read a single persisted ledger snapshot. Only mutations and dispatch need
+    // the cross-window lock; read-only export must also work on LAN HTTP.
+    const sessionCheckin = validateSessionLedger(await this.app.loadAux(SESSION_CHECKIN_KEY));
     const [
       overlays,
       reasons,
@@ -129,6 +111,11 @@ export class DataTransferDomainService {
       this.app.loadAux(REVISIONS_KEY),
     ]);
 
+    const auxiliaryEntries = await Promise.all(AUXILIARY_TRANSFER_KEYS.map(async (key) =>
+      [key, await this.app.loadAux<unknown>(key)] as const,
+    ));
+    const auxiliary = stripSecretsForVault(Object.fromEntries(auxiliaryEntries.filter(([, value]) => value != null)));
+
     return {
       schema: "lv-exam.backup/1",
       exportedAt: new Date().toISOString(),
@@ -152,6 +139,7 @@ export class DataTransferDomainService {
       estimateHistory: Array.isArray(estimateHistory) ? estimateHistory : [],
       revisions: revisions && typeof revisions === "object" && !Array.isArray(revisions) ? revisions : {},
       sessionCheckin,
+      auxiliary,
     };
   }
 
@@ -161,6 +149,7 @@ export class DataTransferDomainService {
     this.app.assertStorageWritable();
 
     try {
+      const auxiliaryEntries = readAuxiliaryTransferEntries(stripSecretsForVault(data.auxiliary));
       const restoredCheckin = data.sessionCheckin === undefined ? undefined : validateSessionLedger(data.sessionCheckin);
       if (restoredCheckin) await withSessionCheckinLock(async () => {
         const previous = await this.app.loadAux(SESSION_CHECKIN_KEY);
@@ -377,6 +366,16 @@ export class DataTransferDomainService {
         }
         await this.app.saveAux(REVISIONS_KEY, merged);
         this.app.questionService?.clearRevisionCache?.();
+      }
+
+      for (const [key, value] of auxiliaryEntries) {
+        // These include live checkpoints, undo snapshots and pending queues. Never
+        // overwrite a local value (even an empty collection); null/absent is a missing slot.
+        await this.app.queueStorageWrite(key, async (token) => {
+          if ((await this.app.loadAux(key)) == null) {
+            await this.app.saveAux(key, value, token);
+          }
+        });
       }
 
       this.app.invalidate();

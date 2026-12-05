@@ -1,5 +1,6 @@
 import type { LvVaultPluginAdapter } from "../libs/lv-notice-kit";
 import { emitExamEvent } from "../core/bus";
+import { AUXILIARY_TRANSFER_KEYS } from "./auxiliaryTransfer";
 
 export const EXAM_VAULT_PLUGIN_ID = "siyuan-exam";
 export const EXAM_VAULT_LABEL = "小驴考试";
@@ -167,7 +168,13 @@ export function summarizeExamSnapshotBreakdown(snapshot: Record<string, unknown>
 
 export function countExamSnapshotRecords(snapshot: Record<string, unknown> | null | undefined): number {
   const b = summarizeExamSnapshotBreakdown(snapshot);
-  return b.banks + b.attempts + b.wrong + b.mocks + b.actions + b.materials + b.templates + b.estimates;
+  const auxiliary = snapshot?.auxiliary as Record<string, unknown> | undefined;
+  const auxiliaryCount = AUXILIARY_TRANSFER_KEYS.reduce((count, key) => {
+    if (!auxiliary || !Object.prototype.hasOwnProperty.call(auxiliary, key)) return count;
+    const value = auxiliary[key];
+    return count + (Array.isArray(value) ? value.length : value && typeof value === "object" && Object.keys(value).length ? 1 : 0);
+  }, 0);
+  return b.banks + b.attempts + b.wrong + b.mocks + b.actions + b.materials + b.templates + b.estimates + auxiliaryCount;
 }
 
 export interface ExamVaultHost {

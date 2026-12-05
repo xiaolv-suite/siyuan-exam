@@ -85,7 +85,7 @@ describe("题库与闪卡公共集市 (Marketplace)", () => {
     expect(res.catalog.items.length).toBeGreaterThanOrEqual(8);
     expect(res.isCustom).toBe(false);
 
-    const fallbackRes = await fetchMarketplaceCatalog("https://invalid-non-existent-url-999.xyz/bad.json");
+    const fallbackRes = await fetchMarketplaceCatalog("http://127.0.0.1:9/bad.json");
     expect(fallbackRes.catalog.items.length).toBeGreaterThanOrEqual(8);
     expect(fallbackRes.error).toContain("拉取外部源失败");
   });
