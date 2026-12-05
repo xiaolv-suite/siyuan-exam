@@ -82,7 +82,7 @@ function record(name, ok, detail = "") {
   if (!ok) throw new Error(`${name}${detail ? ": " + detail : ""}`);
 }
 
-const TOKEN = "lv-exam-isolated-token";
+let TOKEN = process.env.XIAOLV_E2E_TOKEN || "lv-exam-isolated-token";
 const shared = await loadSharedSandbox();
 const injection = resolveSharedE2EInjection("siyuan-exam");
 if (injection) shared.assertValidPort(injection.port);
@@ -151,6 +151,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         join(run.wsDir, "conf/conf.json"),
         JSON.stringify(
           {
+            confVersion: 8,
             appearance: { mode: 0, lang: "zh_CN", themeJS: false },
             lang: "zh_CN",
             bazaar: { trust: true, petalDisabled: false },
@@ -210,6 +211,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
   }) => {
     hostBeforeRecord = hostBefore;
     const BASE = run.baseURL;
+    try { TOKEN = JSON.parse(readFileSync(join(run.wsDir, "conf/conf.json"), "utf8")).api?.token || TOKEN; } catch {}
 
     async function api(apiPath, body = {}) {
       for (let attempt = 0; attempt < 6; attempt++) {
@@ -423,29 +425,25 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       const overflowToday = await activeTab().locator(".lv-main").evaluate((el) => el.scrollWidth - el.clientWidth);
       record("3. 真内核一键创建 12 题示例库并进入今日驾驶舱", overflowToday <= 2, `横向溢出=${overflowToday}px`);
 
-      // ---------- 阶段 2：题库管理中心弹窗 & 设置弹窗 & 快捷键弹窗遍历 ----------
+      // ---------- 阶段 2：题库管理内嵌页折叠/展开 & 设置弹窗 & 快捷键弹窗遍历 ----------
       await dismissHostDialogs();
       const bankHubTrigger = activeTab().getByRole("button", { name: "题库管理中心" });
       await bankHubTrigger.focus();
       await bankHubTrigger.click();
-      const moreDetails = activeTab().locator("details.lv-bm-sample-details, details").filter({ hasText: "内置示例题库" }).first();
+      const bankManagerPage = activeTab().locator(".lv-bm-page").first();
+      await bankManagerPage.waitFor({ state: "visible", timeout: 10000 });
+      const enteredBanksView = await bankManagerPage.isVisible().catch(() => false);
+      const moreDetails = bankManagerPage.locator("details.lv-bm-sample-details, details").filter({ hasText: "内置示例题库" }).first();
       await moreDetails.waitFor({ state: "visible" });
       const defaultCollapsed = await moreDetails.evaluate((el) => !el.hasAttribute("open"));
       await moreDetails.locator("summary").click();
+      const expanded = await moreDetails.evaluate((el) => el.hasAttribute("open"));
       const sceneButtonsCount = await moreDetails.locator("button").count();
       await snap("02-bank-gallery.png");
-      const modalCloseBtn = activeTab().locator(".lv-modal-close-btn").first();
-      if (await modalCloseBtn.isVisible().catch(() => false)) {
-        await modalCloseBtn.click();
-      } else {
-        await page.keyboard.press("Escape");
-      }
-      let focusRestoredToTrigger = false;
-      for (let i = 0; i < 30; i++) {
-        focusRestoredToTrigger = await bankHubTrigger.evaluate((el) => document.activeElement === el);
-        if (focusRestoredToTrigger) break;
-        await sleep(100);
-      }
+      // BankManagerView is an embedded page, not a modal: toggle its native <details>
+      // instead of searching unrelated modal close buttons.
+      await moreDetails.locator("summary").click();
+      const collapsedAgain = await moreDetails.evaluate((el) => !el.hasAttribute("open"));
 
       // 遍历设置弹窗
       await page.evaluate(() => {
@@ -468,13 +466,13 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       await sleep(200);
 
       record(
-        "4. 题库管理中心折叠+归还焦点，且插件设置弹窗正常打开关闭",
-        defaultCollapsed && sceneButtonsCount >= 5 && focusRestoredToTrigger && settingVisible,
-        `collapsed=${defaultCollapsed}, scenes=${sceneButtonsCount}, focusRestored=${focusRestoredToTrigger}, setting=${settingVisible}`,
+        "4. 题库管理内嵌页展开/收起示例题库，且插件设置弹窗正常打开关闭",
+        enteredBanksView && defaultCollapsed && expanded && collapsedAgain && sceneButtonsCount >= 5 && settingVisible,
+        `enteredBanks=${enteredBanksView}, collapsed=${defaultCollapsed}, expanded=${expanded}, collapsedAgain=${collapsedAgain}, scenes=${sceneButtonsCount}, setting=${settingVisible}`,
       );
 
       // ---------- 阶段 3：出题工作台（OCR 按钮 + 矢量图 + 手工录题 + 批量导入 + 资料/AI 页签遍历） ----------
-      await activeTab().locator(".lv-rail").getByRole("button", { name: "出题", exact: true }).click();
+      await activeTab().locator(".lv-rail").getByRole("button", { name: /出题/ }).click();
       await activeTab().getByRole("button", { name: /智能粘贴拆单|OCR 填单/ }).first().click();
       const ocrUploadTag = await activeTab().getByRole("button", { name: /选择试卷图片/ }).evaluate((el) => el.tagName);
       await activeTab().getByRole("button", { name: "取消", exact: true }).click();
@@ -553,15 +551,18 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
 
       let smokeCsvOk = false;
       try {
-        const csvOut = execSync(`node scripts/smoke-csv.mjs "${BASE}" "${TOKEN}"`, {
+        let smokeToken = TOKEN;
+        try { smokeToken = JSON.parse(readFileSync(join(run.wsDir, "conf/conf.json"), "utf8")).api?.token || TOKEN; } catch {}
+        const csvOut = execSync(`node scripts/smoke-csv.mjs "${BASE}" "${smokeToken}"`, {
           cwd: ROOT,
-          env: { ...process.env, SIYUAN_E2E_ALLOW_SHARED: "1", SIYUAN_BASE_URL: BASE, SIYUAN_TOKEN: TOKEN },
+          env: { ...process.env, SIYUAN_E2E_ALLOW_SHARED: "1", SIYUAN_BASE_URL: BASE, SIYUAN_TOKEN: smokeToken },
           encoding: "utf8",
         });
         smokeCsvOk = !csvOut.includes("✗ FAIL");
         record("5c. 独立内核运行 smoke:csv 往返与题库包核销", smokeCsvOk, "CSV roundtrip & zip clean");
       } catch (err) {
-        record("5c. 独立内核运行 smoke:csv 往返与题库包核销", false, String(err.message || err));
+        const detail = [err?.message, err?.stdout, err?.stderr].filter(Boolean).join(" | ").slice(0, 500);
+        record("5c. 独立内核运行 smoke:csv 往返与题库包核销", false, detail);
       }
 
       // ---------- 阶段 3.5：思源笔记提取（含 {{{row + 图片 + 公式 + 自然排版 + 判断 + 问答） ----------
