@@ -16,7 +16,8 @@ import { createServer } from "node:net";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-export const SHARED_SANDBOX_PATH = path.resolve(
+export const ENV_SHARED_SANDBOX = process.env.XIAOLV_E2E_SHARED_SANDBOX;
+const DEFAULT_SHARED_SANDBOX = path.resolve(
   import.meta.dirname,
   "..",
   "..",
@@ -26,6 +27,10 @@ export const SHARED_SANDBOX_PATH = path.resolve(
   "shared",
   "hermetic-sandbox.mjs",
 );
+const FALLBACK_SHARED_SANDBOX = path.join(process.env.XIAOLV_E2E_ROOT || "D:\\思源插件", "scripts", "e2e", "shared", "hermetic-sandbox.mjs");
+export const SHARED_SANDBOX_PATH = ENV_SHARED_SANDBOX
+    ? path.resolve(ENV_SHARED_SANDBOX)
+    : (fs.existsSync(DEFAULT_SHARED_SANDBOX) ? DEFAULT_SHARED_SANDBOX : FALLBACK_SHARED_SANDBOX);
 
 export async function loadSharedSandbox(sharedPath = SHARED_SANDBOX_PATH) {
   if (!fs.existsSync(sharedPath)) {
