@@ -1786,4 +1786,83 @@
   .lv-reason-btn:hover { transform: translateY(-1px); border-color: var(--lv-accent); }
   .lv-reason-btn:active { transform: scale(0.96); }
   .lv-reason-key { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; margin-right: 4px; font-size: 10px; font-weight: 700; font-family: ui-monospace, monospace; background: color-mix(in srgb, var(--lv-text) 10%, transparent); color: var(--lv-text-2); }
+
+  /* topic#72：手机端作答页紧凑化。桌面 >640px 不命中，保持原阅读尺度。 */
+  @media (max-width: 640px) {
+    .lv-question {
+      padding: 12px 14px !important;
+      margin-top: 2px !important;
+      padding-bottom: 14px !important;
+    }
+    .lv-stem {
+      font-size: 16.5px !important;
+      line-height: 1.5 !important;
+      margin-bottom: 10px !important;
+      letter-spacing: 0 !important;
+    }
+    .lv-qtype-guide {
+      margin: 6px 0 10px !important;
+      font-size: 11.5px !important;
+      line-height: 1.45 !important;
+    }
+    .lv-opt {
+      min-height: 44px !important;
+      height: auto !important;
+      padding: 6px 10px !important;
+      margin-bottom: 8px !important;
+      gap: 10px !important;
+      border-radius: 10px !important;
+      font-size: 14.5px !important;
+      line-height: 1.35 !important;
+    }
+    .lv-opt .key {
+      width: 26px !important;
+      height: 26px !important;
+      border-radius: 7px !important;
+      font-size: 12px !important;
+    }
+    .lv-opt-check {
+      width: 16px !important;
+      height: 16px !important;
+    }
+    .lv-opt-text {
+      line-height: 1.35 !important;
+    }
+    .lv-stage-hint-box {
+      padding: 4px 8px !important;
+      margin-bottom: 6px !important;
+    }
+    .lv-stage-hint-box .lv-btn.sm {
+      min-height: 28px !important;
+      height: 28px !important;
+      padding: 0 6px !important;
+      font-size: 11.5px !important;
+    }
+    .lv-answer-actions {
+      margin-top: 6px !important;
+      padding: 6px 8px !important;
+      gap: 6px !important;
+      flex-wrap: wrap !important;
+    }
+    .lv-answer-actions > .lv-btn,
+    .lv-answer-actions > .lv-ai-menu-wrap > .lv-btn {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      min-height: 44px !important;
+      height: 44px !important;
+      padding: 0 10px !important;
+      font-size: 12.5px !important;
+    }
+    .lv-answer-actions > .lv-btn.lv-btn--primary {
+      flex: 1.4 1 52% !important;
+      min-height: 44px !important;
+      height: 44px !important;
+    }
+    .lv-answer-actions .lv-ai-menu-wrap {
+      flex: 1 1 100% !important;
+    }
+    .lv-answer-actions .lv-ai-menu-wrap > .lv-btn {
+      width: 100% !important;
+    }
+  }
 </style>

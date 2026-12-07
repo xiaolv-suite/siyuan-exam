@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.7** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.8** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.7-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.8-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,10 +25,9 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.7 · 2026-12-05 lv-kit 通知避让版）
+## 🚀 本次更新要点（v2026.12.8 · 2026-12-07 lv-kit 通知避让版）
 
-- **全生态 `lv-kit` 通知卡片移动端避让（topic#50）**：窄屏下清理桌面端 inline right/bottom 偏移与避让标记，桌面分支仍保留避让；
-- **本地收口与构建校验**：统一升至 `2026.12.7`，完成类型检查、Svelte 检查、i18n/架构/样式校验与生产构建。
+- **手机端尺度统一（topic#75）**：390×844 下题干、选项、按钮与触控热区统一收敛，触控目标 ≥44px；紧凑布局顶栏与作答区不再挤出。
 
 ![实机演示](assets/demo-siyuan-exam.webp)
 

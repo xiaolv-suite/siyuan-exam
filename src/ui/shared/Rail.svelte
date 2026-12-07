@@ -521,11 +521,12 @@
   .lv-mobile-task {
     display: grid;
     min-width: 0;
-    min-height: 52px;
+    height: 44px;
+    min-height: 44px;
     place-items: center;
     align-content: center;
-    gap: 3px;
-    padding: 5px 2px;
+    gap: 2px;
+    padding: 2px 2px;
     border: 0;
     border-radius: 10px;
     background: transparent;

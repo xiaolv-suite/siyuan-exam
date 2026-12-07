@@ -825,7 +825,7 @@
   .lv-onboard-no { position: absolute; right: 12px; top: 8px; font-size: 26px; font-weight: var(--lv-font-weight-bold); letter-spacing: -0.02em; color: color-mix(in srgb, var(--lv-accent) 26%, transparent); }
   .lv-onboard-step b { display: block; font-size: var(--lv-font-size-body); margin: 8px 0 0; }
   .lv-onboard-step-desc { margin-top: 5px; font-size: var(--lv-font-size-caption); line-height: 1.5; }
-  @container lv-exam (max-width: 760px) { .lv-guard-steps { grid-template-columns: minmax(0, 1fr); } }
+  @container lv-exam (max-width: 760px) { .lv-guard-steps { grid-template-columns: minmax(0, 1fr); } .lv-onboard-no { font-size: 20px; } }
   .lv-mobile-folded-section {
     display: contents;
   }

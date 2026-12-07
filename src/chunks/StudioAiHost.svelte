@@ -11,6 +11,7 @@
   import { ensureAiEndpointConsent } from "@/ai/consent";
   import { AI_CHUNK_MAX_CHARS, sliceText, PROMPT_PRESETS, type GenOptions, type GenIssue } from "@/ai/gen";
   import { resolveLvAiDestinationLabel } from "@/libs/lv-notice-kit";
+  import { beginLvAiWindowSuppression } from "@/libs/ai-window-suppression";
   import { appendAiFailureGuidance } from "@/ui/practice/services/aiWorkflowService";
   import {
     fetchGleanClips,
@@ -215,15 +216,31 @@
   onMount(() => {
     gleanAvailable = !!probeGlean(window);
     applySeedIfNew(currentProps.seedPayload);
-    void restoreAiQueue();
-    if (currentProps.app) {
-      void currentProps.app
-        .aiUsage()
-        .then((u: { totalTokens: number; totalCalls: number }) => (aiUsageTotal = u))
-        .catch(() => {
-          aiUsageTotal = null;
-        });
-    }
+    let alive = true;
+    let endSuppression: (() => void) | undefined;
+    // 先启用 lv-kit 原生进度遮罩抑制，再加载队列/用量等插件存储，
+    // 避免打开 AI 窗口时的普通内核请求先弹出全屏 "Requesting..."。
+    void beginLvAiWindowSuppression().then((end) => {
+      if (!alive) {
+        end();
+        return;
+      }
+      endSuppression = end;
+      void restoreAiQueue();
+      if (currentProps.app) {
+        void currentProps.app
+          .aiUsage()
+          .then((u: { totalTokens: number; totalCalls: number }) => (aiUsageTotal = u))
+          .catch(() => {
+            aiUsageTotal = null;
+          });
+      }
+    });
+    return () => {
+      alive = false;
+      endSuppression?.();
+      endSuppression = undefined;
+    };
   });
 
   async function importGleanClips() {

@@ -15,6 +15,7 @@ import { saveAiSecretToHost } from "@/ai/secrets";
 import { SiyuanAiChannel } from "@/ai/client";
 import { AiTaskRunner, type AiTaskContext } from "@/ai/task";
 import { KernelApiClient, type KernelTransport } from "@/kernel/client";
+import { beginLvAiWindowSuppression } from "@/libs/ai-window-suppression";
 import { mountLvAiThinkingCard, withLvAiWait } from "@/libs/lv-notice-kit";
 import { processOcrImageUpload } from "@/ui/practice/services/manualOcrService";
 
@@ -221,6 +222,41 @@ describe("AI & OCR 等待体验统一与 AbortSignal 透传回归套件", () => 
       expect(res).toBe("done");
       expect(seenAborted).toBe(false);
       expect(document.querySelector(".lv-ai-wait-mask")).toBeNull();
+    });
+  });
+
+  describe("3b. suppress native Requesting overlay while custom AI window/card is active", () => {
+    function appendNativeRequestingDialog(id = "progress"): HTMLElement {
+      const dialog = document.createElement("div");
+      dialog.id = id;
+      dialog.className = "b3-dialog";
+      const message = document.createElement("div");
+      message.setAttribute("data-type", "message");
+      message.textContent = "Requesting...";
+      dialog.appendChild(message);
+      document.body.appendChild(dialog);
+      return dialog;
+    }
+
+    it("hides existing and late Requesting dialogs, restores after end", async () => {
+      const existing = appendNativeRequestingDialog("progress");
+      const end = await beginLvAiWindowSuppression();
+      await new Promise((r) => setTimeout(r, 30));
+      expect(existing.style.display).toBe("none");
+
+      const late = appendNativeRequestingDialog("progress");
+      await new Promise((r) => setTimeout(r, 30));
+      expect(late.style.display).toBe("none");
+
+      end();
+      await new Promise((r) => setTimeout(r, 30));
+      expect(existing.style.display).not.toBe("none");
+      expect(late.style.display).not.toBe("none");
+    });
+
+    it("wires the window-level suppressor into AiThinkingCard and StudioAiHost", () => {
+      expect(readSrc("src/ui/shared/AiThinkingCard.svelte")).toContain("beginLvAiWindowSuppression");
+      expect(readSrc("src/chunks/StudioAiHost.svelte")).toContain("beginLvAiWindowSuppression");
     });
   });
 

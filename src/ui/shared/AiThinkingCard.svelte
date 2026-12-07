@@ -6,6 +6,7 @@
     type LvAiStageDefinition,
     type LvAiThinkingCardHandle,
   } from "@/libs/lv-notice-kit";
+  import { beginLvAiWindowSuppression } from "@/libs/ai-window-suppression";
 
   interface Props {
     scenario?: LvAiPresetScenario;
@@ -32,7 +33,7 @@
   }: Props = $props();
 
   let hostEl = $state<HTMLElement | null>(null);
-  let cardHandle: LvAiThinkingCardHandle | null = null;
+  let cardHandle: LvAiThinkingCardHandle | null = $state(null);
 
   $effect(() => {
     const el = hostEl;
@@ -49,24 +50,38 @@
       subtitle: subtitle || undefined,
     }));
 
-    const handle = mountLvAiThinkingCard(el, {
-      scenario: sc,
-      stages: st,
-      defaultIcon: icon,
-      title: init.title,
-      subtitle: init.subtitle,
-      cancelLabel: cLabel,
-      compact: cmp,
-      extraClass: ext,
-      onCancel: () => {
-        oncancel?.();
-      },
+    let alive = true;
+    let endSuppression: (() => void) | undefined;
+    let handle: LvAiThinkingCardHandle | undefined;
+    // 先启用 lv-kit 原生 Requesting 遮罩抑制器（必要时加载共享 AI chunk），再挂载设计好的思考卡。
+    void beginLvAiWindowSuppression().then((end) => {
+      if (!alive) {
+        end();
+        return;
+      }
+      endSuppression = end;
+      handle = mountLvAiThinkingCard(el, {
+        scenario: sc,
+        stages: st,
+        defaultIcon: icon,
+        title: init.title,
+        subtitle: init.subtitle,
+        cancelLabel: cLabel,
+        compact: cmp,
+        extraClass: ext,
+        onCancel: () => {
+          oncancel?.();
+        },
+      });
+      cardHandle = handle;
     });
-    cardHandle = handle;
 
     return () => {
-      handle.destroy();
+      alive = false;
+      handle?.destroy();
       if (cardHandle === handle) cardHandle = null;
+      endSuppression?.();
+      endSuppression = undefined;
     };
   });
 
