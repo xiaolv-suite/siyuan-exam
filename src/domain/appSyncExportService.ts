@@ -377,7 +377,8 @@ export class AppSyncExportService {
   }
 
   async searchSiyuanDocs(query = "", limit = 100): Promise<Array<{ id: string; title: string; hpath: string; box: string }>> {
-    if (!this.app.kernelOnline) return [];
+    // 只读检索不信任缓存的内核在线标志：一次传输抖动（如 3.9 上 v2 闪卡写接口返回空包）
+    // 会把 kernelOnline 误置为 false 并让搜索静默返回空；这里直接尝试查询，失败再降级为空。
     const safeLimit = Math.max(1, Math.min(100, Math.floor(limit) || 100));
     const clean = query.trim().replace(/'/g, "''");
     const terms = clean.split(/\s+/).filter(Boolean);

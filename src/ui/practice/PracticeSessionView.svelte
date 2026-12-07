@@ -19,6 +19,7 @@
   import { displayedAnswerChoices } from "@/core/answerChoices";
   import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
   import { sanitizeRichHtml } from "@/libs/sanitize";
+  import { handleNumericAnswerKeydown } from "./services/practiceKeyboardService";
   import { notifyInline, notifyCapsule } from "../../libs/notice";
   import { lvLaunchpad } from "@/libs/lv-notice-kit";
   import {
@@ -906,6 +907,7 @@
                 value={feedback?.myAnswer ?? currentDraft}
                 oninput={(e) => ondraftInput((e.target as HTMLInputElement).value)}
                 onchange={(e) => ondraftChange((e.target as HTMLInputElement).value)}
+                onkeydown={(e) => handleNumericAnswerKeydown(e, canSubmitAnswer, onsubmitAnswer)}
                 disabled={!!feedback} />
               {#if curSpec.unit}<div class="lv-row" style="margin:6px 0 0"><span class="lv-chip num">{t("session.unitLabel")}：{curSpec.unit}</span></div>{/if}
             {:else if curSpec?.kind === "multiBlank"}

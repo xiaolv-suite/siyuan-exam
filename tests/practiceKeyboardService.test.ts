@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   shouldIgnoreKeyEvent,
+  handleNumericAnswerKeydown,
   resolveKeyboardAction,
   isInputTarget,
   shouldBlockGlobalHotkeys,
@@ -21,6 +22,53 @@ describe("practiceKeyboardService", () => {
       expect(shouldIgnoreKeyEvent({ key: "a", keyCode: 229 })).toBe(true);
       expect(shouldIgnoreKeyEvent({ key: "Enter", defaultPrevented: true })).toBe(true);
       expect(shouldIgnoreKeyEvent({ key: "Enter" })).toBe(false);
+    });
+  });
+
+  describe("handleNumericAnswerKeydown", () => {
+    it("数值填空按 Enter：提交一次并阻止默认行为", () => {
+      let submitted = 0;
+      let prevented = 0;
+      const consumed = handleNumericAnswerKeydown(
+        { key: "Enter", preventDefault: () => { prevented += 1; } },
+        true,
+        () => { submitted += 1; },
+      );
+      expect(consumed).toBe(true);
+      expect(submitted).toBe(1);
+      expect(prevented).toBe(1);
+    });
+
+    it("输入法组合期 Enter 不提交（isComposing / keyCode 229）", () => {
+      let submitted = 0;
+      const preventDefault = () => {};
+      expect(handleNumericAnswerKeydown({ key: "Enter", isComposing: true, preventDefault }, true, () => { submitted += 1; })).toBe(false);
+      expect(handleNumericAnswerKeydown({ key: "Enter", keyCode: 229, preventDefault }, true, () => { submitted += 1; })).toBe(false);
+      expect(submitted).toBe(0);
+    });
+
+    it("不可提交或非 Enter 时不提交", () => {
+      let submitted = 0;
+      const preventDefault = () => {};
+      expect(handleNumericAnswerKeydown({ key: "Enter", preventDefault }, false, () => { submitted += 1; })).toBe(false);
+      expect(handleNumericAnswerKeydown({ key: "a", preventDefault }, true, () => { submitted += 1; })).toBe(false);
+      expect(submitted).toBe(0);
+    });
+
+    it("DOM keydown：Enter 提交一次并 preventDefault，其他键不提交", () => {
+      const input = document.createElement("input");
+      let submitted = 0;
+      input.addEventListener("keydown", (e) => {
+        handleNumericAnswerKeydown(e, true, () => { submitted += 1; });
+      });
+      const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+      input.dispatchEvent(enter);
+      expect(submitted).toBe(1);
+      expect(enter.defaultPrevented).toBe(true);
+      const other = new KeyboardEvent("keydown", { key: "a", bubbles: true, cancelable: true });
+      input.dispatchEvent(other);
+      expect(submitted).toBe(1);
+      expect(other.defaultPrevented).toBe(false);
     });
   });
 
@@ -480,5 +528,19 @@ describe("doc#68 小驴考试快捷键与文档校准", () => {
     expect(zh).not.toContain("常驻一级导航");
     expect(en).toContain("6-item primary rail");
     expect(en).toContain("Bank → Marketplace");
+  });
+});
+
+describe("数值填空 Enter 提交接线", () => {
+  const root = resolve(import.meta.dirname, "..");
+  const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
+
+  it("PracticeSessionView 的数值输入框使用 handleNumericAnswerKeydown", () => {
+    const src = read("src/ui/practice/PracticeSessionView.svelte");
+    const start = src.indexOf('class="lv-input lv-answer-num"');
+    const end = src.indexOf('{:else if curSpec?.kind === "multiBlank"}', start);
+    expect(start).toBeGreaterThan(-1);
+    const block = src.slice(start, end > start ? end : undefined);
+    expect(block).toContain("onkeydown={(e) => handleNumericAnswerKeydown(e, canSubmitAnswer, onsubmitAnswer)}");
   });
 });

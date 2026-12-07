@@ -965,6 +965,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (view !== "session" && view !== "recite") {
         sessionSourceView = view;
       }
+      // 从题目详情抽屉的「练这道题/单题试做」进入会话时必须收起抽屉：
+      // 否则 peek 抽屉给左侧 rail 打的 inert/aria-hidden 屏障不会释放，退出会话后 rail 不可点击也不可读。
+      expandedId = "";
       resetSessionViewState(options);
       view = "session";
       if (options?.preserveSessionDone && sessionDone) {

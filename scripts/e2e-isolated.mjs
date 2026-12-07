@@ -391,6 +391,15 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       }
 
       const activeTab = () => page.locator(".layout-tab-container > div:not(.fn__none) .lv-exam-tab").first();
+      // 题库页签可能落在「题库管理中心」入口页；需要再点「进入题库」才显示题目列表（.lv-qrow）。
+      const openBankBrowse = async () => {
+        await activeTab().locator(".lv-rail").getByRole("button", { name: "题库", exact: true }).click();
+        const enterBtn = activeTab().getByRole("button", { name: /进入题库/ }).first();
+        if (await enterBtn.isVisible().catch(() => false)) {
+          await enterBtn.click();
+        }
+        await activeTab().locator(".lv-qrow").first().waitFor({ state: "visible", timeout: 15000 }).catch(() => undefined);
+      };
 
       // ---------- 阶段 1：小驴罗盘入口 / 顶栏入口打开练习台欢迎守卫 ----------
       let openedFromLaunchpad = false;
@@ -693,6 +702,13 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       await padInput.waitFor({ state: "visible" });
       await padInput.fill("真机E2E草稿：重载不能丢");
       await sleep(1500);
+      // 显式排空断点写链，避免依赖 500ms 防抖在 reload 前完成（E2E 时序，不改业务）。
+      await page.evaluate(async () => {
+        const app = window.siyuanExam?.plugin?.examApp;
+        if (!app) return;
+        await app.saveSession?.();
+        await app.flush?.();
+      });
 
       // 整页刷新验证断点续答（提示展开态 + 草稿纸完整恢复）
       await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
@@ -700,7 +716,16 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
         timeout: 30000,
       });
       await dismissHostDialogs();
-      await page.evaluate(() => window.siyuanExam.practice());
+      // 刷新后思源会恢复练习台页签并自行完成断点恢复；此时再调用 practice() 会重新聚焦页签并使续做卡消失。
+      // 仅在页签未被恢复时才手动打开。
+      await page.waitForFunction(() => document.querySelectorAll(".lv-exam-tab").length > 0, undefined, { timeout: 15000 }).catch(() => undefined);
+      if ((await page.locator(".lv-exam-tab").count()) === 0) {
+        await page.evaluate(() => window.siyuanExam.practice());
+      }
+      await page.waitForFunction(() => {
+        const p = window.siyuan?.ws?.app?.plugins?.find((x) => x.name === "siyuan-exam");
+        return Boolean(p?.examApp?.tier2Ready);
+      }, undefined, { timeout: 20000 }).catch(() => undefined);
       const resumePracticeBtn = activeTab().getByRole("button", { name: /继续做题/ });
       await resumePracticeBtn.waitFor({ state: "visible", timeout: 20000 });
       const landedOnHomeBeforeResume = !(await activeTab().locator(".lv-question").isVisible().catch(() => false));
@@ -814,7 +839,8 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       );
 
       // ---------- 阶段 4.5：校验含10行超长解析与公式题的做题折叠记忆 + data-prevent-swipe ----------
-      await activeTab().locator(".lv-rail").getByRole("button", { name: "题库", exact: true }).click();
+      await openBankBrowse();
+      await sleep(600);
       const rowMathQ = activeTab().locator(".lv-qrow").filter({ hasText: "已知函数" }).first();
       await rowMathQ.waitFor({ state: "visible", timeout: 15000 });
       await rowMathQ.locator(".lv-qrow-head").click();
@@ -844,8 +870,9 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       const foldStored = await page.evaluate(() => localStorage.getItem("lv_ui_prefs_folds_v1") || "");
       await snap("04c-long-analysis-fold.png");
       await activeTab().getByRole("button", { name: /结束练习/ }).click();
-      await sleep(250);
+      await confirmBtn.waitFor({ state: "visible", timeout: 5000 }).catch(() => undefined);
       if (await confirmBtn.isVisible().catch(() => false)) await confirmBtn.click();
+      await sleep(400);
       record(
         "8a. 超长解析 (>8行) 折叠、记忆落盘与核心推导 LaTeX 无反斜杠残余",
         collapsedInitially && expandedAfterClick && analysisLatexClean && foldStored.includes("exam:analysis_long_fold"),
@@ -853,7 +880,8 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       );
 
       // ---------- 阶段 5：错题本核验 + 原块溯源 + 首页归档 + 背诵续做 ----------
-      await activeTab().locator(".lv-rail").getByRole("button", { name: /错题本/ }).click();
+      await sleep(600);
+      await activeTab().locator(".lv-rail-btn", { hasText: "错题本" }).first().click();
       await activeTab().getByRole("tab", { name: /在册/ }).waitFor({ state: "visible" });
       const wbJumpBtnCount = await activeTab().locator(".lv-wrong-row").getByRole("button", { name: /原题/ }).count();
       const wbReflectBtnCount = await activeTab().locator('.lv-wrong-row button[title*="复盘反思"]').count();
@@ -947,7 +975,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       );
 
       // ---------- 阶段 6：题库详情抽屉「衍生变式题」+ 批量勾选打印 ----------
-      await activeTab().locator(".lv-rail").getByRole("button", { name: "题库", exact: true }).click();
+      await openBankBrowse();
       const httpRow = activeTab().locator(".lv-qrow").filter({ hasText: "HTTP 协议默认端口" }).locator(".lv-qrow-head");
       await httpRow.click();
 
@@ -962,7 +990,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       await activeTab().locator("[data-manual-form] .lv-btn--primary").first().click();
       await activeTab().locator('[data-manual-form] [role="status"]').waitFor({ state: "visible", timeout: 15000 });
 
-      await activeTab().locator(".lv-rail").getByRole("button", { name: "题库", exact: true }).click();
+      await openBankBrowse();
       await activeTab().getByRole("button", { name: /批量编辑/ }).click();
       const rowHeads = activeTab().locator(".lv-qrow-head");
       await rowHeads.nth(0).click();
@@ -1441,8 +1469,17 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       }
 
       const mktRailBtn = activeTab().locator('.lv-rail-btn[title="集市"], .lv-rail-btn[aria-label="集市"]').first();
-      await mktRailBtn.waitFor({ state: "visible", timeout: 10000 });
-      await mktRailBtn.click();
+      if (!(await mktRailBtn.isVisible().catch(() => false))) {
+        // 12.6+ 集市入口移到「题库管理中心 → 题库集市」；若当前在题目浏览先返回管理页。
+        await activeTab().locator(".lv-rail-btn", { hasText: "题库" }).first().click();
+        const backToBanks = activeTab().getByRole("button", { name: /返回题库管理/ }).first();
+        if (await backToBanks.isVisible().catch(() => false)) await backToBanks.click();
+        const marketEntry = activeTab().getByRole("button", { name: /题库集市/ }).first();
+        await marketEntry.waitFor({ state: "visible", timeout: 10000 });
+        await marketEntry.click();
+      } else {
+        await mktRailBtn.click();
+      }
 
       await activeTab().locator(".lv-marketplace-studio").waitFor({ state: "visible", timeout: 10000 });
       const mktCardsCount = await activeTab().locator(".lv-marketplace-card").count();

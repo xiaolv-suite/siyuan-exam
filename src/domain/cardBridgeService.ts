@@ -310,7 +310,16 @@ export class CardBridgeService {
       if (cachedDue && now - cachedDue.ts < 15_000) {
         return questions.filter((q) => q.blockId != null && cachedDue.due.has(q.blockId));
       }
-      const deckId = await this.ensureDeck(bankName);
+      // 只读路径不得创建卡组：卡组在「转闪卡/建卡」时才创建。此前在这里 ensureDeck
+      // 会在 SiYuan 3.9 上调用 v2 saveEntity 并因空响应把内核误判为离线，连带搜索静默失效。
+      const cachedDeck = this.deckNameCache.get(name);
+      let deckId = cachedDeck && now - cachedDeck.ts < 60_000 ? cachedDeck.id : "";
+      if (!deckId) {
+        const decks = await this.app.bridge.getRiffDecks();
+        const found = decks.find((d) => d.name === name);
+        deckId = found?.id ?? "";
+        if (deckId) this.deckNameCache.set(name, { id: deckId, ts: now });
+      }
       if (!deckId) return [];
       const cards = await this.app.bridge.getDueCards(deckId);
       const due = new Set(cards.map((c) => String((c as { blockID?: string }).blockID ?? "")).filter(Boolean));

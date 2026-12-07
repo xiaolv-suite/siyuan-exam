@@ -1,7 +1,7 @@
 // 内核客户端响应形状回归测试（2026-10-02 活内核 3.8.5 预检定案的形状锁定；
 // 内核再漂移时此处先红，避免静默失效）
 import { describe, it, expect } from "vitest";
-import { KernelApiClient, HttpTransport, parseRetryAfterMs, computeRetryDelayMs, RETRY_AFTER_MAX_MS, type KernelTransport } from "../src/kernel/client";
+import { KernelApiClient, HttpTransport, parseRetryAfterMs, computeRetryDelayMs, RETRY_AFTER_MAX_MS, SIYUAN_CONFLICT_COPY_RE, type KernelTransport } from "../src/kernel/client";
 
 type Call = { endpoint: string; payload: Record<string, unknown> };
 
@@ -485,5 +485,44 @@ describe("718 Retry-After 契约与退避（内核 429 限流恢复）", () => {
     const res = await t.post("/api/filetree/createDocWithMd", { notebook: "box1", path: "/test" });
     expect(res).toMatchObject({ code: 0, data: "doc-created-ok" });
     expect(calls).toBe(2);
+  });
+});
+
+describe("题库扫描排除思源同步冲突副本（topic#88 防复发）", () => {
+  it("SIYUAN_CONFLICT_COPY_RE 只识别「 (Conflicted yyyy-MM-dd HH:mm:ss)」后缀", () => {
+    const conflictPath = "/06-小驴考试/题库中心/基础学习题库/示例题 (Conflicted 2026-12-07 00:33:34)";
+    expect(SIYUAN_CONFLICT_COPY_RE.test(conflictPath)).toBe(true);
+    expect(SIYUAN_CONFLICT_COPY_RE.test("/06-小驴考试/题库中心/基础学习题库/示例题")).toBe(false);
+    // 普通标题里出现 (Conflicted 但不符合思源时间戳格式时不误伤
+    expect(SIYUAN_CONFLICT_COPY_RE.test("/06-小驴考试/题库中心/基础学习题库/(Conflicted 讲义)")).toBe(false);
+  });
+
+  it("listQuestions：hpath 含 (Conflicted ...) 的文档导致整篇副本不进题库", async () => {
+    const root = "/06-小驴考试/题库中心/基础学习题库";
+    const blockRows = [
+      { blockId: "blk-keep", rootId: "doc-keep", content: "正本题目", markdown: "正本题目", hpath: `${root}/示例题` },
+      {
+        blockId: "blk-conf",
+        rootId: "doc-conf",
+        content: "冲突副本题目",
+        markdown: "冲突副本题目",
+        hpath: `${root}/示例题 (Conflicted 2026-12-07 00:33:34)`,
+      },
+    ];
+    const attrRows = [
+      { blockId: "blk-keep", attrName: "custom-exam-id", attrValue: "q-keep" },
+      { blockId: "blk-keep", attrName: "custom-exam-type", attrValue: "judge" },
+      { blockId: "blk-conf", attrName: "custom-exam-id", attrValue: "q-conf" },
+      { blockId: "blk-conf", attrName: "custom-exam-type", attrValue: "judge" },
+    ];
+    const { client } = makeClient((endpoint, payload) => {
+      if (endpoint !== "/api/query/sql") return {};
+      const stmt = String(payload.stmt ?? "");
+      if (stmt.includes("a.name AS attrName")) return attrRows;
+      if (stmt.includes("b.markdown AS markdown")) return blockRows;
+      return [];
+    });
+    const questions = await client.listQuestions("box-1", root);
+    expect(questions.map((q) => q.id)).toEqual(["q-keep"]);
   });
 });

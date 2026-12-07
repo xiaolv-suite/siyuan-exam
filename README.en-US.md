@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.8** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.9** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.8-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.9-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,9 +26,10 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.8 (2026-12-07 Maintenance Release)
+## 🚀 What's New in v2026.12.9 (2026-12-08 Numeric Answer & Bank Filter Release)
 
-- **Unified mobile scale (topic#75)**: question stems, options, buttons and touch targets normalized at 390×844 with ≥44px touch targets; compact layouts no longer squeeze the header or answer area.
+- **Submit numeric answers with Enter (topic#90)**: pressing Enter now submits a numeric fill-in answer directly, without misfiring during IME composition.
+- **Exclude Conflicted copies (topic#90)**: import and bank scans skip SiYuan sync-conflict copies `(Conflicted …)`, so sample and real questions no longer duplicate.
 
 ![Live Demo](assets/demo-siyuan-exam.webp)
 

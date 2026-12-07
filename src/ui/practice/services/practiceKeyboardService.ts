@@ -77,6 +77,24 @@ export function shouldIgnoreKeyEvent(e: KeyboardEventLike): boolean {
 }
 
 /**
+ * 数值填空题的 Enter 提交处理。
+ * - 输入法组合期（isComposing / keyCode 229）不提交，交给输入法确认候选；
+ * - 只有 Enter 且 canSubmit 为 true 时才 preventDefault 并提交；
+ * - 返回 true 表示事件已被消费，避免全局快捷键重复提交。
+ */
+export function handleNumericAnswerKeydown(
+  e: KeyboardEventLike & { preventDefault: () => void },
+  canSubmit: boolean,
+  submit: () => void,
+): boolean {
+  if (shouldIgnoreKeyEvent(e)) return false;
+  if (e.key !== "Enter" || !canSubmit) return false;
+  e.preventDefault();
+  submit();
+  return true;
+}
+
+/**
  * 判定事件目标是否属于输入性交互控件（应避免快捷键劫持）
  */
 export function isInputTarget(target: EventTarget | null): boolean {

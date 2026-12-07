@@ -10,6 +10,10 @@ import { safeDocTitleFromHPath } from "../libs/lv-notice-kit";
 
 export const SIYUAN_BLOCK_ID_RE = /^\d{14}-[0-9a-z]{7}$/;
 
+/** 思源同步冲突副本：同名文档后追加「 (Conflicted yyyy-MM-dd HH:mm:ss)」。
+ * 冲突副本与正本整篇重复，进题库会重复计数/重复练习；题库扫描一律排除。 */
+export const SIYUAN_CONFLICT_COPY_RE = /\(Conflicted \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\)/;
+
 export interface KernelTransport {
   post(endpoint: string, payload: unknown, options?: RequestOptions): Promise<{ code: number; msg: string; data: unknown }>;
   /** multipart 文件上传（importSY 等；38-05 实测：JSON path 形态返回 -1）。可选：测试桩可不实现 */
@@ -842,7 +846,9 @@ export class KernelApiClient implements IHostBridge {
       p.startsWith("/学习闪卡/") ||
       p === "/AI 闪卡" ||
       p.startsWith("/AI 闪卡/");
-    return isDerived(relPath) || isDerived(hpath);
+    // 思源同步冲突副本（如「示例题 (Conflicted 2026-12-07 00:33:34)」）与正本整篇重复，不是独立题库文档
+    const isConflictCopy = (p: string): boolean => SIYUAN_CONFLICT_COPY_RE.test(p);
+    return isDerived(relPath) || isDerived(hpath) || isConflictCopy(relPath) || isConflictCopy(hpath);
   }
 
   private async fetchAttrsForBlocks(
