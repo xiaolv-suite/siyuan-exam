@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.9** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.10** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.9-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.10-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,10 +26,10 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.9 (2026-12-08 Numeric Answer & Bank Filter Release)
+## 🚀 What's New in v2026.12.10 (2026-12-09 Mock Exam Stability Release)
 
-- **Submit numeric answers with Enter (topic#90)**: pressing Enter now submits a numeric fill-in answer directly, without misfiring during IME composition.
-- **Exclude Conflicted copies (topic#90)**: import and bank scans skip SiYuan sync-conflict copies `(Conflicted …)`, so sample and real questions no longer duplicate.
+- **Short-answer responses preserved**: any non-empty text is saved, so attempt records, self-assessment, and restored snapshots keep the exam answer.
+- **Restored-exam scoring**: answers for deleted questions are dropped on restore and totals are clamped to the full score, avoiding the “cannot submit or exit” deadlock.
 
 ![Live Demo](assets/demo-siyuan-exam.webp)
 

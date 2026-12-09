@@ -383,7 +383,9 @@ export class MockSession {
     if (this.bp.lockout) {
       const flags = this.state.qids.map((id) => {
         const a = this.answers.get(id);
-        return Boolean(a && a.verdict !== "not_attempted");
+        // 主观题作答在自评前保持 not_attempted，但考生已写内容即视为已答，
+        // 否则 lockout 会把它当空题卡住无法前进。
+        return Boolean(a && (a.verdict !== "not_attempted" || (typeof a.answer === "string" && a.answer.trim() !== "")));
       });
       this.cursor = guardLockout(index, flags, this.cursor, this.lockoutFloor);
     } else {
@@ -435,8 +437,13 @@ export class MockSession {
     if (!q) return;
     let g = grade(q, answer);
     if (g.verdict === "not_attempted") {
-      this.answers.delete(qid);
-      return;
+      // 主观题（short）机器不判分，grade 恒返回 not_attempted：只要考生真的写了内容就必须保留作答，
+      // 否则交卷流水、成绩页自评面板「考生考场作答」、快照恢复都会丢失这段文本。
+      const hasText = typeof answer === "string" && answer.trim() !== "";
+      if (q.type !== "short" || !hasText) {
+        this.answers.delete(qid);
+        return;
+      }
     }
     let factor = g.verdict === "correct" ? 1 : 0;
     if (this.indefinite.has(qid)) {
@@ -450,13 +457,16 @@ export class MockSession {
         factor = mb.correctCount / spec.blanks.length;
       }
     }
+    // 「犹豫改选」只统计真实的选择类改答；文本题逐键触发 setAnswer，
+    // 若按每次输入累加会把一篇作文算成上百次改选。
+    const countsChanges = q.type === "single" || q.type === "multiple" || q.type === "judge";
     this.answers.set(qid, {
       qid,
       answer,
       verdict: g.verdict,
       timeMs: this.dwellOf(qid, now),
       answeredAt: this.elapsed(now),
-      changes: (prev?.changes ?? 0) + (prev?.answer != null ? 1 : 0),
+      changes: (prev?.changes ?? 0) + (countsChanges && prev?.answer != null ? 1 : 0),
       factor,
     });
   }
@@ -550,7 +560,10 @@ export class MockSession {
       const sec = sections.get(name)!;
       sec.full += this.scoreOf.get(qid) ?? 0;
     }
+    // 只结算仍在卷面上的题：历史/异常快照里可能残留已删题的作答，不能让它们继续得分。
+    const paperQids = new Set(this.state.qids);
     for (const [qid, a] of this.answers) {
+      if (!paperQids.has(qid)) continue;
       const name = this.sectionOf.get(qid);
       const sec = name ? sections.get(name) : undefined;
       if (!sec) continue;
@@ -691,6 +704,7 @@ export class MockSession {
     const byId = new Map(paper.map((q) => [q.id, q]));
     const found = snap.qids.map((id) => byId.get(id)).filter((q): q is Question => !!q);
     const missingQids = snap.qids.filter((id) => !byId.has(id));
+    const foundIds = new Set(found.map((q) => q.id));
     const session = new MockSession(
       snap.bp,
       found,
@@ -698,7 +712,11 @@ export class MockSession {
       snap.startedAt,
     );
     for (const a of snap.answers) {
-      if (a.verdict !== "not_attempted") session.answers.set(a.qid, a);
+      // 卷面已删除的题：作答必须一并丢弃，否则幽灵作答仍参与结算（分数虚高）。
+      if (!foundIds.has(a.qid)) continue;
+      // 主观题未自评时 verdict 仍是 not_attempted，但文本要保留给自评面板与流水。
+      const keptText = typeof a.answer === "string" && a.answer.trim() !== "";
+      if (a.verdict !== "not_attempted" || keptText) session.answers.set(a.qid, a);
     }
     for (const f of snap.flags) session.flags.add(f);
     session.cursor = Math.max(0, Math.min(found.length - 1, snap.cursor));

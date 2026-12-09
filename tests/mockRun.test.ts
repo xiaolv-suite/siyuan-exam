@@ -64,6 +64,12 @@ describe("模考运行快照（U18/U19/U20 最小切片）", () => {
     expect(back.missingQids).toEqual(["a1"]);
     expect(back.session.state.qids).toHaveLength(3);
     expect(back.session.state.qids).not.toContain("a1");
+    // E2 回归：被删题目的作答必须一并剔除，不能作为幽灵作答继续计分
+    expect(back.session.answers.has("a1")).toBe(false);
+    const sc = back.session.score();
+    expect(sc.total).toBe(0);
+    expect(sc.full).toBe(3);
+    expect(sc.percent).toBe(0);
   });
 
   it("已交卷快照恢复：submitted=true、finishedAt 回填，不重开考试（U20）", () => {

@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.9** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.10** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.9-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.10-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,10 +25,10 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.9 · 2026-12-08 数值填空与题库过滤版）
+## 🚀 本次更新要点（v2026.12.10 · 2026-12-09 模考稳定性版）
 
-- **数值填空 Enter 提交（topic#90）**：数值填空题按 Enter 直接提交答案，输入法组合态不误触。
-- **题库排除 Conflicted 副本（topic#90）**：导入与题库扫描跳过思源同步冲突副本 `(Conflicted …)`，示例题与正式题目不再重复。
+- **简答题作答保留**：模考简答有非空文本即保存，交卷流水、自评面板与恢复快照不再丢失考场作答。
+- **恢复模考计分**：恢复时剔除已删题作答并把总分夹到满分，不再卡进无法交卷也无法退出的状态。
 
 ![实机演示](assets/demo-siyuan-exam.webp)
 

@@ -406,4 +406,78 @@ describe("模考会话", () => {
     expect(updatedScore.percent).toBe(80);
     expect(updatedScore.pass).toBe(true);
   });
+
+  // E1 回归：主观题作答曾被 setAnswer 当"未作答"直接删除，交卷后文本全丢。
+  const essayQuestion = (): Question => ({
+    id: "q-essay-keep",
+    type: "short",
+    stem: "论述行政法的基本原则",
+    options: [],
+    answer: "合法行政、合理行政、程序正当",
+    score: 10,
+    hash: "h-essay-keep",
+    origin: "manual",
+  });
+  const essayBlueprint = (overrides: Partial<Blueprint> = {}): Blueprint => ({
+    id: "bp-essay-keep",
+    name: "主观题留存",
+    durationM: 60,
+    passLine: 60,
+    sections: [{ name: "主观大题", count: 1, scoreEach: 10, source: "mixed", types: ["short"] }],
+    ...overrides,
+  });
+  const essaySession = (qShort: Question, blueprint = essayBlueprint()) =>
+    new MockSession(blueprint, [qShort], {
+      sectionOf: new Map([[qShort.id, "主观大题"]]),
+      scoreOf: new Map([[qShort.id, 10]]),
+    }, 1000);
+
+  it("主观题作答保留在 answers 中，并随快照恢复（E1 回归）", () => {
+    const qShort = essayQuestion();
+    const s = essaySession(qShort);
+
+    s.setAnswer(qShort.id, "合法行政与合理行政", 2000);
+    expect(s.answers.get(qShort.id)?.answer).toBe("合法行政与合理行政");
+    expect(s.answers.get(qShort.id)?.verdict).toBe("not_attempted");
+    // 逐字输入不应累计成"犹豫改选"
+    s.setAnswer(qShort.id, "合法行政、合理行政与程序正当", 2050);
+    expect(s.answers.get(qShort.id)?.changes).toBe(0);
+    // 未自评前不计分，但作答已计入"已答"
+    expect(s.score().total).toBe(0);
+    expect(s.score().sections[0].total).toBe(1);
+
+    const snap = JSON.parse(JSON.stringify(s.toSnapshot("r-essay-keep", 2500)));
+    const back = MockSession.restore(snap, [qShort]);
+    expect(back.session.answers.get(qShort.id)?.answer).toBe("合法行政、合理行政与程序正当");
+    expect(back.session.score().total).toBe(0);
+
+    // 清空输入后应移除该作答，避免空文本占位
+    back.session.setAnswer(qShort.id, "   ", 2600);
+    expect(back.session.answers.has(qShort.id)).toBe(false);
+  });
+
+  it("lockout 蓝图把已写内容的主观题视为已答，跳题上限随之收紧（E1 回归）", () => {
+    const q1 = essayQuestion();
+    const makeChoice = (id: string): Question => ({
+      ...makeQuestion({ type: "single", stem: id, options: ["1", "2"], answer: "A" }),
+      id,
+      sourceKind: "mock",
+      kp: "主观大题",
+    });
+    const q2 = makeChoice("q-after-essay");
+    const q3 = makeChoice("q-tail");
+    const blueprint = essayBlueprint({
+      lockout: true,
+      sections: [{ name: "主观大题", count: 3, scoreEach: 10, source: "mixed", types: [] }],
+    });
+    const s = new MockSession(blueprint, [q1, q2, q3], {
+      sectionOf: new Map([[q1.id, "主观大题"], [q2.id, "主观大题"], [q3.id, "主观大题"]]),
+      scoreOf: new Map([[q1.id, 10], [q2.id, 10], [q3.id, 10]]),
+    }, 1000);
+
+    s.setAnswer(q1.id, "我的论述", 2000);
+    // 主观题已写内容 → 视为已答，只允许跳到下一题，不能跨过第 2 题
+    s.navigateTo(2, 2100);
+    expect(s.cursorIndex()).toBe(1);
+  });
 });
