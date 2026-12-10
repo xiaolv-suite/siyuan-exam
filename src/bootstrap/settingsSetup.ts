@@ -109,6 +109,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     type: "number",
     key: "eliminateStreak",
     value: 2,
+    number: { min: 1, max: 5 },
     direction: "row",
   });
   plugin.settingUtils.addItem({

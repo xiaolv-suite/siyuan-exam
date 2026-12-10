@@ -270,6 +270,7 @@ export class ExamApp {
 
   ensureDeck(bankName: string) { return this.cardBridge.ensureDeck(bankName); }
   convertToCards(bankId: string, bankName: string, questions: (Question & { blockId?: string })[]) { return this.cardBridge.convertToCards(bankId, bankName, questions); }
+  getLastCardPushOutcome() { return this.cardBridge.getLastPushOutcome(); }
   createFlashCards(bankId: string, bankName: string, cards: any[]) { return this.cardBridge.createFlashCards(bankId, bankName, cards); }
   dueQuestions(bankName: string, questions: any[]) { return this.cardBridge.dueQuestions(bankName, questions); }
   reciteAnswer(bankName: string, q: any, rating: 1 | 2 | 3 | 4, sessionId: string, timeMs = 0) { return this.cardBridge.reciteAnswer(bankName, q, rating, sessionId, timeMs); }

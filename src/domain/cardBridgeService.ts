@@ -25,7 +25,15 @@ import { PENDING_RATING_KEY } from "../constants";
 import { createCardSafely, getBridgeSafely } from "../libs/ecosystem-bridge-kit";
 import { getExamBridgeCallerProof } from "../core/bridge-caller-proof";
 
+export interface CardPushOutcome {
+  created: number;
+  reused: number;
+  unknown: number;
+  failed: number;
+}
+
 export class CardBridgeService {
+  private lastPushOutcome: CardPushOutcome = { created: 0, reused: 0, unknown: 0, failed: 0 };
   private deckNameCache = new Map<string, { id: string; ts: number }>();
   private dueCardsCache = new Map<string, { due: Set<string>; ts: number }>();
   private ensuringCardDocPromises = new Map<string, Promise<string>>();
@@ -35,6 +43,20 @@ export class CardBridgeService {
   private readonly qidCardBlockMap = new Map<string, string>();
 
   constructor(private app: AppHost) {}
+
+  getLastPushOutcome(): CardPushOutcome {
+    return { ...this.lastPushOutcome };
+  }
+
+  private finishCardPush(created: number, reused: number, unknown: number, total: number): number {
+    this.lastPushOutcome = {
+      created,
+      reused,
+      unknown,
+      failed: Math.max(0, total - created - reused - unknown),
+    };
+    return reused + created;
+  }
 
   registerCardBlockMapping(qid: string, cardBlockId: string): void {
     if (!qid || !cardBlockId) return;
@@ -149,8 +171,10 @@ export class CardBridgeService {
     const targetBoxId = bankId && typeof this.app.qualifyBankHPath === "function"
       ? this.app.qualifyBankHPath(bankId, "/").notebookId
       : bankId;
-    const pendingQuestions: (Question & { blockId?: string })[] = [];
+    let pendingQuestions: (Question & { blockId?: string })[] = [];
     let reusedCount = 0;
+    const unknownQids = new Set<string>();
+    this.lastPushOutcome = { created: 0, reused: 0, unknown: 0, failed: 0 };
     for (const q of questions) {
       const existingId = await this.findExistingCardBlockId(q.id, targetBoxId);
       if (existingId) {
@@ -160,7 +184,7 @@ export class CardBridgeService {
       pendingQuestions.push(q);
     }
     if (pendingQuestions.length === 0) {
-      return reusedCount;
+      return this.finishCardPush(0, reusedCount, 0, questions.length);
     }
 
     // 2. 优先走小驴闪卡官方网关 window.xiaolvCards.createCard（幂等键 + 原生 V2 兼容）
@@ -183,19 +207,26 @@ export class CardBridgeService {
           sourceDocId: q.rootId,
           callerProof: getExamBridgeCallerProof(),
         });
-        if (res.ok) {
+        // write-unknown 带 createdBlockID：卡可能已建，按已建计入并登记映射，绝不回退再建一份
+        const createdBlockID = res.createdBlockID || (res.ok ? q.blockId : "");
+        if (res.ok || (res.state === "unknown" && createdBlockID)) {
           gatewayCount++;
-          const blockID = res.createdBlockID || q.blockId;
-          if (blockID) {
-            this.registerCardBlockMapping(q.id, blockID);
+          if (createdBlockID) {
+            this.registerCardBlockMapping(q.id, createdBlockID);
             if (this.app.kernelOnline && typeof this.app.bridge.setExamAttrs === "function") {
-              await this.app.bridge.setExamAttrs(blockID, { "exam-card-qid": q.id, "exam-qid": q.id }).catch(() => undefined);
+              await this.app.bridge.setExamAttrs(createdBlockID, { "exam-card-qid": q.id, "exam-qid": q.id }).catch(() => undefined);
             }
           }
+        } else if (res.state === "unknown") {
+          // 结果未知且没有块 ID：不能当作失败去 Riff 再建一份，否则同题两张卡
+          unknownQids.add(q.id);
         }
       }
-      if (gatewayCount > 0) {
-        return reusedCount + gatewayCount;
+      if (unknownQids.size > 0) {
+        pendingQuestions = pendingQuestions.filter((q) => !unknownQids.has(q.id));
+      }
+      if (gatewayCount > 0 || pendingQuestions.length === 0) {
+        return this.finishCardPush(gatewayCount, reusedCount, unknownQids.size, questions.length);
       }
     }
 
@@ -255,7 +286,7 @@ export class CardBridgeService {
                 }
               }),
             );
-            return reusedCount + pendingQuestions.length;
+            return this.finishCardPush(pendingQuestions.length, reusedCount, unknownQids.size, questions.length);
           }
         } catch (e) {
           pushDiagError({ source: "小驴考试", message: `追加闪卡块失败，回退原块转卡：${e instanceof Error ? e.message : String(e)}` });
@@ -264,7 +295,7 @@ export class CardBridgeService {
     }
 
     const blockIds = pendingQuestions.map((q) => q.blockId).filter((s): s is string => !!s);
-    if (!blockIds.length) return reusedCount;
+    if (!blockIds.length) return this.finishCardPush(0, reusedCount, unknownQids.size, questions.length);
     await this.app.bridge.addRiffCards(deckId, blockIds);
     await Promise.all(
       pendingQuestions.map(async (q) => {
@@ -276,7 +307,7 @@ export class CardBridgeService {
         }
       }),
     );
-    return reusedCount + blockIds.length;
+    return this.finishCardPush(blockIds.length, reusedCount, unknownQids.size, questions.length);
   }
 
   async createFlashCards(

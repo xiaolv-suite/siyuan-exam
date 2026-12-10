@@ -10,6 +10,8 @@ export interface DrillPickOptions {
   sessionSeed: string;
   dailyGoal?: number;
   quickAvoidDays?: number;
+  /** 目标保留率（FSRS/DSR）：越高越偏向安排临近遗忘的题 */
+  desiredRetention?: number;
   dueFirst?: Question[];
 }
 
@@ -21,7 +23,7 @@ export function pickDrillQuestions(options: DrillPickOptions): {
   error?: string;
   info?: string;
 } {
-  const { app, questions, mode, sessionSeed, dailyGoal, quickAvoidDays, dueFirst } = options;
+  const { app, questions, mode, sessionSeed, dailyGoal, quickAvoidDays, desiredRetention, dueFirst } = options;
   const qs = questions.filter((q) => q.type !== "material");
   if (!qs.length) return { picked: [], info: "state.emptyBank" };
 
@@ -56,7 +58,7 @@ export function pickDrillQuestions(options: DrillPickOptions): {
     // 若有到期闪卡优先入列；无到期卡且已有作答历史时采用 DSR 记忆模型加权抽样
     const attempts = app.attempts.all();
     const picked = !dueList.length && attempts.length > 0 && typeof (app as any).dsrDailyDrill === "function"
-      ? (app as any).dsrDailyDrill(qs, goal)
+      ? (app as any).dsrDailyDrill(qs, goal, { desiredRetention })
       : app.dailyDrill(qs, dueList, goal);
     if (!picked.length) return { picked: [], error: "state.emptyBank" };
     return { picked };

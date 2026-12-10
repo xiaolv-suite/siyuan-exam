@@ -172,6 +172,8 @@ export function dsrDailyReviewQueue(
   if (!all.length || count <= 0) return [];
   const now = options?.nowMs ?? Date.now();
   const rnd = options?.rnd ?? Math.random;
+  // 目标保留率：越高，临近遗忘的题获得越大权重（此前该参数声明了但从未使用）
+  const desiredRetention = Math.min(0.99, Math.max(0.70, Number(options?.desiredRetention ?? 0.90) || 0.90));
 
   // 统计每道题目的最后作答时间、错误数与受助情况
   const statsMap = new Map<string, { lastAt: number; wrongCount: number; lastVerdict: string; helped: boolean }>();
@@ -199,10 +201,12 @@ export function dsrDailyReviewQueue(
     const baseStability = stat.lastVerdict === "wrong" ? 1.0 : Math.max(1.5, 5.0 - stat.wrongCount * 0.8);
     const r = Math.exp(-elapsedDays / baseStability);
     const forgetScore = Math.max(0, Math.min(1, 1 - r));
+    // 低于目标保留率的程度：目标越高，同一张卡的 pressure 越大 → 更早被安排复习
+    const retentionPressure = Math.max(0, Math.min(1, (desiredRetention - r) / desiredRetention));
     const wrongBonus = Math.min(1, stat.wrongCount / 4);
 
-    // 综合权重：遗忘分（60%） + 错题沉淀（30%） + 底分（10%）
-    return 0.1 + 0.6 * forgetScore + 0.3 * wrongBonus;
+    // 综合权重：遗忘分（30%）+ 目标保留压力（30%） + 错题沉淀（30%） + 底分（10%）
+    return 0.1 + 0.3 * forgetScore + 0.3 * retentionPressure + 0.3 * wrongBonus;
   });
 
   return weightedRoulettePick(all, weights, count, rnd);

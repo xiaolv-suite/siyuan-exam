@@ -225,6 +225,12 @@ export interface BrowseFilterResetState {
   filterHelp: boolean;
   filterUserTag: string;
   filterDays: number;
+  /** 生命周期状态（草稿/待审/已发布/已废弃）——此前漏清导致空态「清空筛选」无效 */
+  filterStatus: string;
+  /** 仅争议题 */
+  filterDispute: boolean;
+  /** 孤儿题靶向类型（健康面板） */
+  filterOrphanKind: string;
   sectionSel: null;
   selectedView: string;
 }
@@ -242,6 +248,9 @@ export function createEmptyBrowseFilters(): BrowseFilterResetState {
     filterHelp: false,
     filterUserTag: "",
     filterDays: 0,
+    filterStatus: "",
+    filterDispute: false,
+    filterOrphanKind: "",
     sectionSel: null,
     selectedView: "",
   };

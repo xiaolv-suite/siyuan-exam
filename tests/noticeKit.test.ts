@@ -361,7 +361,11 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
       expect(md).toContain("小驴全家桶 · 今日活动汇编");
       expect(md).toContain("[考试]");
       expect(md).toContain("完成模拟试卷交卷 (得分: 92/100)");
-      expect(md).toContain("siyuan://blocks/doc-20261103-mock-exam");
+      // 思源块引用已统一为原生语法 ((id "锚文本"))；过渡期兼容旧的 siyuan://blocks/ 形式。
+      expect(
+        /\(\(doc-20261103-mock-exam\s+"[^"]*"\)\)/.test(md)
+        || md.includes("siyuan://blocks/doc-20261103-mock-exam"),
+      ).toBe(true);
     });
   });
 

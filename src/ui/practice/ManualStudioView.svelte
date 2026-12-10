@@ -200,9 +200,6 @@
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       if (!mSaving && hasStem) {
         e.preventDefault();
-        if (!hasAnswer && mType === "single" && mOptions.length >= 2) {
-          onsetCorrectOption(0);
-        }
         void onsaveManual("published", { syncAppendToNote });
       }
     }
@@ -210,9 +207,6 @@
 
   async function handleSaveAndContinue() {
     if (mSaving || !hasStem) return;
-    if (!hasAnswer && mType === "single" && mOptions.length >= 2) {
-      onsetCorrectOption(0);
-    }
     const savedStem = mStem;
     await executeSaveAndContinueManual({
       save: async () => (await onsaveManual("published", { syncAppendToNote })) === true,
@@ -870,9 +864,6 @@
       <div class="lv-row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
         {#if manualErrorMsg}<p class="lv-error" id="manual-validation-error-bottom" role="alert" style="margin:0;display:inline-flex;align-items:center;gap:4px"><Icon name="alert-triangle" size={13} /> {manualErrorMsg}</p>{/if}
         <button class="lv-btn lv-btn--primary" onclick={() => {
-          if (!hasAnswer && mType === "single" && mOptions.length >= 2) {
-            onsetCorrectOption(0);
-          }
           onsaveManual("published", { syncAppendToNote });
         }} disabled={mSaving || !hasStem} aria-busy={mSaving} title="保存题目并直接存为思源笔记题库块 (Ctrl+Enter 连录)">
           <Icon name="save" size={14} /> {mSaving ? "正在写入思源块…" : "入库并存为思源块"} {#if !mSaving}<span class="lv-kbd">Ctrl+Enter</span>{/if}

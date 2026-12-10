@@ -16,7 +16,7 @@
   import type { SiblingItem, MaterialGroupContext } from "@/core/materialContext";
   import type { ScratchpadMode } from "@/core/scratchpad";
   import { renderOcclusionSvg } from "@/core/imageOcclusion";
-  import { displayedAnswerChoices } from "@/core/answerChoices";
+  import { displayedAnswerChoices, displayLettersForAnswer } from "@/core/answerChoices";
   import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
   import { sanitizeRichHtml } from "@/libs/sanitize";
   import { handleNumericAnswerKeydown } from "./services/practiceKeyboardService";
@@ -570,6 +570,20 @@
     }
     aiMenuOpen = true;
   }
+
+  /**
+   * 乱序模式下反馈字母必须与选项当前显示字母一致：
+   * 选项渲染用 displayedAnswerChoices 重排后的 letter，但存储/判分仍用原始 value，
+   * 因此反馈条与多选汇总需要做一次 value→display letter 映射，否则会给出错误答案键。
+   */
+  function displayChoiceAnswer(raw: string | null | undefined): string {
+    return formatDisplayAnswer(displayLettersForAnswer(curQ, raw, shuffleOptions));
+  }
+
+  function displayChoiceLetterList(raw: string): string {
+    const mapped = displayLettersForAnswer(curQ, raw, shuffleOptions);
+    return [...mapped].sort().join(", ");
+  }
 </script>
 
 <svelte:window
@@ -890,7 +904,7 @@
                   {/each}
                 </div>
                 {#if q.type === "multiple" && !feedback}
-                  {@const selLetters = selected ? [...selected].sort().join(", ") : ""}
+                  {@const selLetters = selected ? displayChoiceLetterList(selected) : ""}
                   <div class="lv-row lv-multi-indicator" style="margin:8px 0 4px;align-items:center;gap:var(--lv-space-2)">
                     <span class="lv-chip num" class:lv-chip--acc={selected.length > 0}>
                       {selected.length > 0 ? t("session.multiSelected").replace("{items}", selLetters).replace("{n}", String(selected.length)) : t("session.multiEmpty")}
@@ -1004,9 +1018,9 @@
                   {q.type === "short" && feedback.myAnswer ? t("session.shortSaved") : feedback.verdict === "correct" ? t("session.correct") : feedback.verdict === "wrong" ? t("session.wrongAns") : t("session.skipped")}
                 </span>
                 {#if feedback.verdict === "wrong"}
-                  <span class="lv-chip lv-chip--acc num" style="font-weight:var(--lv-font-weight-bold);font-size:var(--lv-font-size-md)">{formatDisplayAnswer(q.answer)}</span>
+                  <span class="lv-chip lv-chip--acc num" style="font-weight:var(--lv-font-weight-bold);font-size:var(--lv-font-size-md)">{displayChoiceAnswer(q.answer)}</span>
                   {#if feedback.myAnswer}
-                    <span class="lv-muted" style="margin-left:4px">（{t("session.myAnswer")}: <b class="num" style="color:var(--lv-red)">{formatDisplayAnswer(feedback.myAnswer)}</b>）</span>
+                    <span class="lv-muted" style="margin-left:4px">（{t("session.myAnswer")}: <b class="num" style="color:var(--lv-red)">{displayChoiceAnswer(feedback.myAnswer)}</b>）</span>
                   {/if}
                   {#if (feedback.changes ?? 0) > 0}
                     <span class="lv-chip lv-chip--amb num sm" title="作答过程曾修改过选项"><Icon name="rotate" size={11} /> 曾改选 {feedback.changes} 次</span>

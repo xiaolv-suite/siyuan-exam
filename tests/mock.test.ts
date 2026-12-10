@@ -480,4 +480,24 @@ describe("模考会话", () => {
     s.navigateTo(2, 2100);
     expect(s.cursorIndex()).toBe(1);
   });
+
+  it("蓝图段带固定 qids 时按题号出卷（错题专属卷回归）", () => {
+    const fixedBp: Blueprint = {
+      id: "bp-fixed-qids",
+      name: "错题专属卷",
+      durationM: 30,
+      passLine: 60,
+      sections: [{
+        name: "错题回炉",
+        count: 2,
+        scoreEach: 5,
+        source: "mixed",
+        types: ["single"],
+        qids: [bank[2].id, bank[0].id],
+      }],
+    };
+    const r = assemble(fixedBp, bank, () => 0.5);
+    expect(r.paper.map((x) => x.id).sort()).toEqual([bank[0].id, bank[2].id].sort());
+    expect(r.shortages).toHaveLength(0);
+  });
 });

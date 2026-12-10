@@ -246,7 +246,8 @@ export function resolveKeyboardAction(ctx: KeyboardDispatchContext): KeyboardAct
       return { type: "reveal_recite" };
     }
 
-    if (!recite.revealed && recite.hintLevel === 1 && e.key.toLowerCase() === "h" && recite.hasAnalysis) {
+    // 助记提示逐层揭示：初始 0 级也应能按 H 进入第 1 层（此前只允许 1→2，导致初始态死键）
+    if (!recite.revealed && recite.hintLevel < 2 && e.key.toLowerCase() === "h" && recite.hasAnalysis) {
       return { type: "recite_hint" };
     }
 

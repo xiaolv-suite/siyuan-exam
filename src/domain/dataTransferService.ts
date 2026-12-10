@@ -46,6 +46,31 @@ import { stripSecretsForVault } from "./snapshotVaultAdapter";
 
 export { KNOWN_STORAGE_KEYS };
 
+/** 错题自动联动载荷：必须带完整答案/选项，避免闪卡生成“见题目解析”半成品卡。 */
+export function buildWrongQuestionAutomationPayload(q: {
+  id: string;
+  title?: string;
+  stem?: string;
+  answer?: string;
+  options?: string[];
+  type?: string;
+  analysis?: string;
+  docId?: string;
+  blockId?: string;
+  rootId?: string;
+}): Record<string, unknown> {
+  return {
+    questionId: q.id,
+    question: q.stem || q.title || "",
+    answer: q.answer || "",
+    options: Array.isArray(q.options) ? [...q.options] : [],
+    examType: q.type || "",
+    analysis: q.analysis || "",
+    docId: q.docId || q.rootId || "",
+    title: q.title || (q.stem ? q.stem.slice(0, 50).trim() : ""),
+  };
+}
+
 export class DataTransferDomainService {
   private dailyReportBlockIds = new Map<string, string>();
 
@@ -390,6 +415,9 @@ export class DataTransferDomainService {
     id: string;
     title?: string;
     stem?: string;
+    answer?: string;
+    options?: string[];
+    type?: string;
     analysis?: string;
     docId?: string;
     blockId?: string;
@@ -397,12 +425,7 @@ export class DataTransferDomainService {
   }): Promise<{ triggered: number; success: number }> {
     try {
       const { lvAutomation } = await import("../libs/lv-notice-kit");
-      return await lvAutomation.trigger("siyuan-exam", "wrong-question", {
-        questionId: q.id,
-        title: q.title || (q.stem ? q.stem.slice(0, 50).trim() : ""),
-        analysis: q.analysis || "",
-        docId: q.docId || q.blockId || q.rootId || "",
-      });
+      return await lvAutomation.trigger("siyuan-exam", "wrong-question", buildWrongQuestionAutomationPayload(q));
     } catch {
       return { triggered: 0, success: 0 };
     }

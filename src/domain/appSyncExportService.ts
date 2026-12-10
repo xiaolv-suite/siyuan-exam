@@ -347,11 +347,14 @@ export class AppSyncExportService {
 
   async assembleWrongbookExam(
     bankId?: string,
-    options?: { name?: string; durationMinutes?: number },
+    options?: { name?: string; durationMinutes?: number; qids?: readonly string[] },
   ): Promise<{ blueprint: import("../core/mock").Blueprint; targetQuestions: Question[]; totalCount: number }> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const wrongItems = this.app.wrongItems();
+    const qidFilter = options?.qids && options.qids.length > 0 ? new Set(options.qids) : null;
+    const wrongItems = qidFilter
+      ? this.app.wrongItems().filter((w) => qidFilter.has(w.qid))
+      : this.app.wrongItems();
     const { convertWrongbookToMockBlueprint } = await import("../core/examPresets");
     return convertWrongbookToMockBlueprint(wrongItems, questions, options);
   }

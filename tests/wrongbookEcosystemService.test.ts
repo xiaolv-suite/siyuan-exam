@@ -30,6 +30,7 @@ describe("错题生态联动服务 (wrongbookEcosystemService)", () => {
 
     const mockApp = {
       convertToCards: vi.fn().mockResolvedValue(3),
+      getLastCardPushOutcome: () => ({ created: 3, reused: 0, unknown: 0, failed: 0 }),
     } as unknown as ExamApp;
 
     // 1. 无闪卡插件
@@ -50,11 +51,26 @@ describe("错题生态联动服务 (wrongbookEcosystemService)", () => {
 
     const mockApp = {
       convertToCards: vi.fn().mockResolvedValue(1),
+      getLastCardPushOutcome: () => ({ created: 1, reused: 0, unknown: 0, failed: 0 }),
     } as unknown as ExamApp;
 
     const ok = await pushSingleWrongToCard(mockApp, "bank-1", "演示库", fakeQuestion, true, showMessage);
     expect(ok).toBe(true);
     expect(msgs[0]).toContain("已将 1 道顽疾错题同步推送");
+  });
+
+  it("2b. pushWrongsToCards：write-unknown 时提示核对，不再谎报全部成功", async () => {
+    const msgs: string[] = [];
+    const showMessage = (m: string) => msgs.push(m);
+    const mockApp = {
+      convertToCards: vi.fn().mockResolvedValue(2),
+      getLastCardPushOutcome: () => ({ created: 2, reused: 0, unknown: 1, failed: 0 }),
+    } as unknown as ExamApp;
+
+    const n = await pushWrongsToCards(mockApp, "bank-1", "演示库", [fakeQuestion], true, showMessage);
+    expect(n).toBe(2);
+    expect(msgs[0]).toContain("写入结果未知");
+    expect(msgs[0]).not.toContain("✓");
   });
 
   it("3. pushSessionWrongsToActions：错题加入持久化行动清单", async () => {

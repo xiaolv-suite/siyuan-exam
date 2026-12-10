@@ -32,6 +32,8 @@ export interface BlueprintSection {
   kp?: string;
   /** 是否允许匹配辅助考点 secondaryKps（默认 false 仅匹配主考点 kp） */
   matchSecondaryKp?: boolean;
+  /** 固定题号清单（错题专属卷等）：非空时优先按此集合抽题，忽略来源/题型/考点筛选 */
+  qids?: string[];
   /** MathCyclus 难度梯度配比（如 7:2:1 基础/中档/压轴分桶抽样；某难度题源不足时邻档柔性平账补齐） */
   difficultyQuota?: SectionDifficultyQuota;
   indefinite?: boolean; // 不定项：少选按比例部分分、错选全扣（cbt.gradeIndefinite）
@@ -140,10 +142,14 @@ export function assemble(
   };
 
   for (const s of bp.sections) {
-    let pool = bank.filter((q) => !used.has(q.id) && !isQuestionDisputed(q) && matchesSource(q, s) && matchesTypes(q, s) && matchesKp(q, s));
+    const explicitIDs = Array.isArray(s.qids) ? s.qids.filter(Boolean) : [];
+    const hasExplicit = explicitIDs.length > 0;
+    let pool = hasExplicit
+      ? bank.filter((q) => explicitIDs.includes(q.id) && !used.has(q.id) && q.type !== "material")
+      : bank.filter((q) => !used.has(q.id) && !isQuestionDisputed(q) && matchesSource(q, s) && matchesTypes(q, s) && matchesKp(q, s));
     const strictCount = pool.length;
     // strict 不够且允许 mixed → 用其他来源补齐（考点配额仍生效；显式计数，蓝图配置器出警告）
-    if (strictCount < s.count && s.source !== "mixed") {
+    if (!hasExplicit && strictCount < s.count && s.source !== "mixed") {
       const extra = bank.filter((q) => !used.has(q.id) && !isQuestionDisputed(q) && !pool.includes(q) && matchesTypes(q, s) && matchesKp(q, s));
       pool = pool.concat(extra);
     }

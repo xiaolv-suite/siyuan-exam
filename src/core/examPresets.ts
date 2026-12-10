@@ -248,26 +248,27 @@ export function convertWrongbookToMockBlueprint(
 
   const sections: BlueprintSection[] = [];
   const scoreEach = options.scorePerQuestion ?? (count > 0 ? Math.round(100 / count) || 1 : 2);
+  const qidsOfType = (t: Question["type"]) => targetQuestions.filter((q) => q.type === t).map((q) => q.id);
 
   if (singleCount > 0) {
-    sections.push({ name: "一、单项选择题错题回炉", count: singleCount, scoreEach, source: "mixed", types: ["single"] });
+    sections.push({ name: "一、单项选择题错题回炉", count: singleCount, scoreEach, source: "mixed", types: ["single"], qids: qidsOfType("single") });
   }
   if (multiCount > 0) {
-    sections.push({ name: "二、多项选择题易错攻坚", count: multiCount, scoreEach: scoreEach * 2, source: "mixed", types: ["multiple"] });
+    sections.push({ name: "二、多项选择题易错攻坚", count: multiCount, scoreEach: scoreEach * 2, source: "mixed", types: ["multiple"], qids: qidsOfType("multiple") });
   }
   if (judgeCount > 0) {
-    sections.push({ name: "三、判断题陷阱排雷", count: judgeCount, scoreEach, source: "mixed", types: ["judge"] });
+    sections.push({ name: "三、判断题陷阱排雷", count: judgeCount, scoreEach, source: "mixed", types: ["judge"], qids: qidsOfType("judge") });
   }
   if (fillCount > 0) {
-    sections.push({ name: "四、填空题记忆唤醒", count: fillCount, scoreEach, source: "mixed", types: ["fill"] });
+    sections.push({ name: "四、填空题记忆唤醒", count: fillCount, scoreEach, source: "mixed", types: ["fill"], qids: qidsOfType("fill") });
   }
   if (shortCount > 0) {
-    sections.push({ name: "五、主观论述题要点突破", count: shortCount, scoreEach: scoreEach * 4, source: "mixed", types: ["short"] });
+    sections.push({ name: "五、主观论述题要点突破", count: shortCount, scoreEach: scoreEach * 4, source: "mixed", types: ["short"], qids: qidsOfType("short") });
   }
 
   // 兜底：若全是混合题型
   if (sections.length === 0) {
-    sections.push({ name: "全真错题集中攻坚", count: Math.max(1, count), scoreEach, source: "mixed", types: ["single", "multiple", "judge", "fill", "short"] });
+    sections.push({ name: "全真错题集中攻坚", count: Math.max(1, count), scoreEach, source: "mixed", types: ["single", "multiple", "judge", "fill", "short"], qids: targetQuestions.map((q) => q.id) });
   }
 
   const blueprint: Blueprint = {

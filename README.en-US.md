@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.10** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.11** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.10-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.11-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,10 +26,14 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.10 (2026-12-09 Mock Exam Stability Release)
+## 🚀 What's New in v2026.12.11 (2026-12-10 Cross-Plugin Zero-Copy & Hint Fix Release)
 
-- **Short-answer responses preserved**: any non-empty text is saved, so attempt records, self-assessment, and restored snapshots keep the exam answer.
-- **Restored-exam scoring**: answers for deleted questions are dropped on restore and totals are clamped to the full score, avoiding the “cannot submit or exit” deadlock.
+- **Exam→Cards zero copy (P0)**: card payloads carry the full answer/options without a blockId, ending "see the explanation" placeholder cards.
+- **write-unknown receipts**: a createdBlockID is counted as created and mapped, so no duplicate re-creation and no false "all succeeded".
+- **Shuffled letter mapping**: stored letters map to displayed letters consistently, preserving order for multi-select answers.
+- **Difficulty weighting**: `desiredRetention` now weights near-forgotten items; the setting is no longer inert.
+- **Wrong-book mock exams**: build papers from the current filtered qids; the H hint works from level 0.
+- **Ecosystem base (lv-kit)**: the daily activity digest now writes native SiYuan refs `((blockId "anchor"))` instead of raw Markdown-link text; today's activity is persisted per day so a restart does not reset it; the omnisearch provider timeout is raised to 2.5s with timeouts counted separately; the restore wizard now states that it overwrites from the chosen snapshot and backs up local data first.
 
 ![Live Demo](assets/demo-siyuan-exam.webp)
 
@@ -76,8 +80,8 @@ Join QQ Group **871707735** for tips, bug reports, and feature ideas:
 | Pain Point | Traditional Quiz Apps / Manual Notes | Lv Exam Solution |
 | :--- | :--- | :--- |
 | **Data Silos** | Questions locked in commercial apps with zero backlinks to personal notes | **Notes as Question Banks**: Every question is a native SiYuan block (`custom-exam-*`), searchable and linkable 100% locally |
-| **Illusion of Competence** | Seeing choices creates false confidence before actual retrieval | **Recall-First & Fisher-Yates Shuffle**: Options hidden by default until you recall; deterministic option shuffling breaks position memorization |
-| **Wrongbook Backlog** | Hundreds of mistakes pile up with no structured elimination path | **Stubborn Mistakes & 3D Tagging**: Track ≥2 misses, assemble targeted wrongbook mock papers, trace root concepts, and push to FSRS flashcards |
+| **Illusion of Competence** | Seeing choices creates false confidence before actual retrieval | **Recall-First & Fisher-Yates Shuffle**: Hide options per question on demand (off by default); deterministic option shuffling when enabled breaks position memorization (off by default) |
+| **Wrongbook Backlog** | Hundreds of mistakes pile up with no structured elimination path | **Stubborn Mistakes & 3D Tagging**: Track ≥3 misses with no correct streak as stubborn (sprint mode prioritizes ≥2), assemble targeted wrongbook mock papers, trace root concepts, and push to FSRS flashcards |
 | **Subjective Grading Drift** | Free-response grading lacks consistent point anchors | **Rubric Scoring & Stem Anti-Drift Fingerprint**: Point-by-point rubric grading plus stem fingerprinting against silent note edits |
 | **Painful Paper Formatting** | Pasting separated stems and answers question by question | **Whole-Paper Smart Splitter & Answer Stitching**: Paste raw unformatted exam text to auto-split stems, options, and stitched explanations |
 
@@ -87,14 +91,14 @@ Join QQ Group **871707735** for tips, bug reports, and feature ideas:
 
 | Panel | View Key | Responsibilities & Key Capabilities |
 | :--- | :--- | :--- |
-| **Today** | `today` | **Practice Cockpit** (6-item primary rail): Daily study quota card, streak trends, anti-forgetting rescue alerts, and 3-stage entry (Practice / Recite / Mock) |
+| **Today** | `today` | **Practice Cockpit** (6-item primary rail): Daily study quota card, 7-day attempt trend, anti-forgetting rescue alerts, and 3-stage entry (Practice / Recite / Mock) |
 | **Bank** | `bank` | **Bank Manager & Governance** (6-item primary rail): 15 combined filters, saved smart views, question peek drawer, topic synonym merge, health check, and **Marketplace** button |
 | **Wrongbook** | `wrongbook` | **Remediation Center** (6-item primary rail): Filter by error reason (Careless / Unmastered / Trap), track stubborn mistakes, variant drills, FSRS card sync, and custom wrongbook mock papers |
 | **Create Studio** | `create` | **Multi-Source Authoring** (6-item primary rail): Manual entry, batch import (XLSX/CSV/TSV/GIFT/Markdown/Smart Split), AI question generation with `.lv-ai-thinking` wait UX, and PDF/material annotation capture |
-| **Mock** | `mock` | **Timed CBT Exam Room** (6-item primary rail): Countdown timer, CBT question navigator sheet, unanswered guards, A/B shuffled variants, subjective rubric re-scoring, and **A4 double-column print sheets** |
-| **Report** | `report` | **Evidence & Analytics** (6-item primary rail): Independent vs. assisted vs. delayed-recall breakdown, 30-day trend, 53-week heatmap, confidence calibration, and local backup |
+| **Mock** | `mock` | **Timed CBT Exam Room** (6-item primary rail): Countdown timer, CBT question navigator sheet, pre-submit unanswered confirmation, A/B shuffled variants, subjective rubric re-scoring, and **A4 double-column print sheets** |
+| **Report** | `report` | **Evidence & Analytics** (6-item primary rail): Independent / assisted / recall-first breakdown plus a delayed-retest card, 30-day trend, 53-week heatmap, confidence calibration, and local backup |
 | **Recite** | `recite` | **Active Recall Paper Mode** (launched from Cockpit): Clean paper typography, `Space` to reveal, 4-level FSRS grading (`Again/Hard/Good/Easy`), auto-saved session progress |
-| **Market** | `market` | **Public Question & Flashcard Marketplace** (via **Bank → Marketplace** or `Ctrl+K`): 8 zero-copyright public-domain disciplines, cross-subject cart, non-destructive delta sync, and `.lvcards` (`lvcards.v1`) bi-directional sync with `siyuan-lv-cards` |
+| **Market** | `market` | **Public Question & Flashcard Marketplace** (via **Bank → Marketplace** or `Ctrl+K`): 9 zero-copyright public-domain disciplines, cross-subject cart, non-destructive delta sync, and `.lvcards` (`lvcards.v1`) bi-directional sync with `siyuan-lv-cards` |
 
 ---
 
@@ -102,7 +106,7 @@ Join QQ Group **871707735** for tips, bug reports, and feature ideas:
 
 1. **Create or Import a Bank (10s)**: Press `Ctrl+Alt+P` (`⌥⌘P` on macOS) and click **"Create Sample Question Bank (12 questions)"**, or paste raw exam text into **Create → Smart Split**.
 2. **Focused Active Recall (2m)**: Click **"Start Today's Practice"** on the cockpit; press `A`–`J` to pick options, `Enter` to submit, `1`/`2`/`3` to tag error reasons on misses, and `V` for TTS speech.
-3. **Timed Mock Exam & Report (3m)**: Switch to **Mock**, choose a blueprint preset, start the timed exam, submit, and inspect your score breakdown, topic radar, and percentile estimate.
+3. **Timed Mock Exam & Report (3m)**: Switch to **Mock**, choose a blueprint preset, start the timed exam, submit, and inspect your score breakdown, section (module) radar, and percentile estimate — topic mastery radar lives in **Report**.
 
 ---
 
@@ -122,7 +126,7 @@ Join QQ Group **871707735** for tips, bug reports, and feature ideas:
 
 ---
 
-## ⚙️ Settings Reference (22 Parameters)
+## ⚙️ Settings Reference (24 Parameters)
 
 Configure in SiYuan **Settings → Plugin Settings → Lv Exam** (reactive Svelte bindings take effect immediately):
 
@@ -143,13 +147,15 @@ Configure in SiYuan **Settings → Plugin Settings → Lv Exam** (reactive Svelt
 | **AI** | AI Endpoint | `aiEndpoint` | Text | `""` | OpenAI-compatible base URL (ignored when using SiYuan built-in AI) |
 | **AI** | AI Model | `aiModel` | Text | `gpt-4o-mini` | Model ID for custom endpoint |
 | **AI** | Custom AI Hint | `aiCustomHint` | Multiline | `""` | Extra domain prompt instructions (e.g., exam syllabus focus) |
-| **AI** | AI API Key | `aiKey` | Password | `""` | Stored locally only; stripped automatically from all exports & Vault |
+| **AI** | AI API Key | `aiKey` | Password | `""` | Stored in SiYuan's encrypted secret vault (Settings → Secrets), never in plugin config or exports; stripped from Vault snapshots |
+| **OCR** | Local OCR Endpoint | `ocrEndpoint` | Text | `""` | Optional local Umi-OCR endpoint (e.g., `http://127.0.0.1:1224`) for scanned PDFs/images when SiYuan built-in OCR is unavailable; leave empty to use built-in |
 | **Audio** | TTS Language | `ttsLang` | Select | `zh-CN` | Speech language (`zh-CN` / `zh-HK` / `en-US` / `ja-JP`) |
 | **Audio** | TTS Speed | `ttsRate` | Slider | `1.0` | Playback speed (`0.8x`–`1.5x`) |
 | **Audio** | Achievement Sound | `soundEnabled` | Toggle | `true` | Chime feedback on correct answers and cleared mistakes |
 | **Audio** | Always Show Speech Eval | `speechEvalEnabled` | Toggle | `false` | Shows pronunciation recording across all items (default language/pinyin only) |
 | **Ecosystem** | Lv Check-in Item ID | `checkinItemId` | Text | `""` | Syncs daily practice completion to `siyuan-checkin` |
 | **Ecosystem** | Lv Check-in Threshold | `checkinThreshold` | Number | `0` | Questions required to trigger check-in (`0` follows `dailyGoal`) |
+| **Data & DR** | Cross-device Snapshot Center | `snapshotVaultActions` | Action | — | Backup / diff / merge-restore buttons: compresses bank config, wrongbook, attempts and mock stats into the shared snapshot vault (API keys/tokens stripped; an empty bank never overwrites a non-empty snapshot) |
 
 ---
 

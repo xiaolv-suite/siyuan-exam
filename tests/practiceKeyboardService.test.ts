@@ -269,6 +269,22 @@ describe("practiceKeyboardService", () => {
       expect(resolveKeyboardAction({ event: { key: "4" }, view: "recite", recite: revealedRecite }))
         .toEqual({ type: "recite_rate", rating: 4 });
     });
+
+    it("H 在初始 0 级也能进入第 1 层，2 级后不再响应（回归：初始态死键）", () => {
+      const base = {
+        isDone: false,
+        hasQueue: true,
+        hasCurrentQuestion: true,
+        revealed: false,
+        hasAnalysis: true,
+      };
+      expect(resolveKeyboardAction({ event: { key: "h" }, view: "recite", recite: { ...base, hintLevel: 0 } }))
+        .toEqual({ type: "recite_hint" });
+      expect(resolveKeyboardAction({ event: { key: "h" }, view: "recite", recite: { ...base, hintLevel: 1 } }))
+        .toEqual({ type: "recite_hint" });
+      expect(resolveKeyboardAction({ event: { key: "h" }, view: "recite", recite: { ...base, hintLevel: 2 } }))
+        .toBeNull();
+    });
   });
 
   describe("isInputTarget and shouldBlockGlobalHotkeys", () => {

@@ -23,7 +23,12 @@ export async function pushWrongsToCards(
   }
   try {
     const n = await app.convertToCards(bankId, bankName, wrongQs);
-    showMessage(`[小驴考试] 已将 ${n} 道错题同步推送到小驴闪卡卡包 ✓`, 3500, "info");
+    const outcome = app.getLastCardPushOutcome?.();
+    if (outcome && outcome.unknown > 0) {
+      showMessage(`[小驴考试] 已将 ${n} 道错题同步推送到小驴闪卡；另有 ${outcome.unknown} 道写入结果未知，请稍后在闪卡中核对`, 5000, "info");
+    } else {
+      showMessage(`[小驴考试] 已将 ${n} 道错题同步推送到小驴闪卡卡包 ✓`, 3500, "info");
+    }
     return n;
   } catch (e) {
     showMessage(`[小驴考试] 推送闪卡失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
@@ -52,8 +57,13 @@ export async function pushSingleWrongToCard(
   }
   try {
     const n = await app.convertToCards(bankId, bankName, [q]);
-    showMessage(`[小驴考试] 已将 ${n} 道顽疾错题同步推送到小驴闪卡卡包 ✓`, 3500, "info");
-    return n > 0;
+    const outcome = app.getLastCardPushOutcome?.();
+    if (outcome && outcome.unknown > 0) {
+      showMessage(`[小驴考试] 该题已提交到小驴闪卡，但写入结果未知，请稍后在闪卡中核对`, 5000, "info");
+    } else {
+      showMessage(`[小驴考试] 已将 ${n} 道顽疾错题同步推送到小驴闪卡卡包 ✓`, 3500, "info");
+    }
+    return n > 0 || Boolean(outcome && outcome.unknown > 0);
   } catch (e) {
     showMessage(`[小驴考试] 推送闪卡失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
     return false;
@@ -91,9 +101,11 @@ export async function assembleAndLaunchWrongMock(
   openMock: ((blueprint?: import("@/core/mock").Blueprint) => void) | undefined,
   showMessage: MessageReporter,
   t: (k: string) => string,
+  /** 当前错题本筛选出的 qid 集合；传入后专属卷只取这批错题 */
+  qids?: readonly string[],
 ): Promise<number> {
   try {
-    const result = await app.assembleWrongbookExam(bankId);
+    const result = await app.assembleWrongbookExam(bankId, qids && qids.length > 0 ? { qids } : undefined);
     if (!result.totalCount) {
       showMessage(t("wrongbook.noFiltered"), 2500, "info");
       return 0;

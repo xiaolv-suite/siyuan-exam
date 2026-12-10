@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { removeChoiceOption, answerChoices, shuffleAnswerChoices } from "../src/core/answerChoices";
+import { removeChoiceOption, answerChoices, shuffleAnswerChoices, displayLettersForAnswer } from "../src/core/answerChoices";
 import { makeQuestion } from "../src/core/blockTemplate";
 import { grade } from "../src/core/answer";
 
@@ -102,6 +102,38 @@ describe("删除选项时迁移正确答案", () => {
       expect(targetChoice?.value).toBe("B");
       // 提交它的 value 进行判分，依然精准判定为正确！
       expect(grade(q, targetChoice!.value).verdict).toBe("correct");
+    });
+  });
+
+  describe("乱序反馈字母映射 (displayLettersForAnswer)", () => {
+    it("乱序时把存储字母映射成界面显示字母，未乱序时原样返回", () => {
+      const q = makeQuestion({
+        type: "single",
+        stem: "乱序反馈映射",
+        options: ["一", "二", "三", "四"],
+        answer: "B",
+      });
+      const choices = answerChoices(q);
+      const shuffled = shuffleAnswerChoices(choices, q.id);
+      const displayOfB = shuffled.find((c) => c.value === "B")!.letter;
+      expect(displayLettersForAnswer(q, "B", true)).toBe(displayOfB);
+      // 未开乱序 / 判断题 / 非选择题：不映射
+      expect(displayLettersForAnswer(q, "B", false)).toBe("B");
+      expect(displayLettersForAnswer({ ...q, type: "judge" }, "B", true)).toBe("B");
+      expect(displayLettersForAnswer({ ...q, type: "fill" }, "AB", true)).toBe("AB");
+      expect(displayLettersForAnswer(q, null, true)).toBe("");
+    });
+
+    it("多选答案逐字母映射，保持原顺序", () => {
+      const q = makeQuestion({
+        type: "multiple",
+        stem: "多选乱序映射",
+        options: ["一", "二", "三", "四"],
+        answer: "AC",
+      });
+      const shuffled = shuffleAnswerChoices(answerChoices(q), q.id);
+      const expected = ["A", "C"].map((v) => shuffled.find((c) => c.value === v)!.letter).join("");
+      expect(displayLettersForAnswer(q, "AC", true)).toBe(expected);
     });
   });
 });

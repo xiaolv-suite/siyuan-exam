@@ -417,7 +417,16 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     type View = "entry" | "session" | "banks" | "browse" | "import" | "siyuan" | "recite" | "manual" | "ai" | "materials" | "wrongbook" | "marketplace";
     let view: View = $state("entry");
-    let soundEnabled = $state(readLocal("lv-exam/sound") !== "0");
+    /** 设置保存后自增：让依赖设置的派生值（目标环/超时/反馈时机等）重新计算 */
+    let settingsRev = $state(0);
+    // 设置面板为唯一事实源：已保存过设置时以设置为准，localStorage 仅作旧版本/未初始化兜底。
+    // 此前先读 localStorage 再回写设置，导致面板关闭音效后被重新打开。
+    // svelte-ignore state_referenced_locally -- 宿主入口仅取初值，后续以设置保存回读为准
+    let soundEnabled = $state(
+      typeof plugin.settingUtils?.get?.("soundEnabled") === "boolean"
+        ? Boolean(plugin.settingUtils.get("soundEnabled"))
+        : readLocal("lv-exam/sound") !== "0",
+    );
     $effect(() => {
       // 容错防白屏自愈：若视图处于 session 态但 session 数据已失效脱靶，自动安全回退至 entry
       if (view === "session" && !session && !loading) {
@@ -501,7 +510,8 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     const effectiveEliminateStreak = $derived.by(() => {
       void dataRev;
-      return Math.max(1, Number(plugin.settingUtils?.get?.("eliminateStreak") ?? ELIMINATE_STREAK));
+      // 与 app-runtime 保持一致：空值/0/非法值回落到默认 2，而不是 1
+      return Math.max(1, Number(plugin.settingUtils?.get?.("eliminateStreak") ?? ELIMINATE_STREAK) || ELIMINATE_STREAK);
     });
     let loading = $state(true);
     let appliedPracticeViewRequestId = "";
@@ -668,9 +678,10 @@ import { confirmDialogSync } from "@/libs/dialog";
     let reciteCardStart = $state(0);
     let reciteAutoTts = $state(readLocal("lv-exam/recite-auto-tts") === "1");
     let ttsSlowRate = $state(readLocal("lv-exam/tts-slow") === "1");
-    const speechEvalEnabled = $derived(
-      plugin?.settingUtils?.get?.("speechEvalEnabled") === true || plugin?.settingUtils?.get?.("speechEvalEnabled") === "true",
-    );
+    const speechEvalEnabled = $derived.by(() => {
+      void settingsRev;
+      return plugin?.settingUtils?.get?.("speechEvalEnabled") === true || plugin?.settingUtils?.get?.("speechEvalEnabled") === "true";
+    });
     let speechRecording = $state(false);
     let speechEvalResult = $state<SpeechEvalResult | null>(null);
     let speechRecognitionInstance: any = null;
@@ -1157,14 +1168,15 @@ import { confirmDialogSync } from "@/libs/dialog";
       session.setDraft(q.id, draftLive);
       scheduleDebouncedDraftSave();
     }
-    const qTimeoutS = $derived(Math.max(0, Number(plugin.settingUtils?.get?.("perQuestionTimeoutS") ?? 0) || 0));
+    const qTimeoutS = $derived.by(() => { void settingsRev; return Math.max(0, Number(plugin.settingUtils?.get?.("perQuestionTimeoutS") ?? 0) || 0); });
     /** 44-01：反馈时机策略（逐题即时 / 小组延迟复盘 / 会话末尾集中复盘。作答事件完全一致） */
-    const feedbackMode = $derived(
-      resolveFeedbackTimingMode(
+    const feedbackMode = $derived.by(() => {
+      void settingsRev;
+      return resolveFeedbackTimingMode(
         plugin.settingUtils?.get?.("feedbackTiming"),
         plugin.settingUtils?.get?.("feedbackEndReview"),
-      ),
-    );
+      );
+    });
     let groupBatchModal = $state<GroupBatchSummary | null>(null);
     let diagnosisModal = $state<AdaptiveDiagnosisReport | null>(null);
     let groupBatchStart = $state(1); // 44-01 当前小组批次起始题号（1-based）
@@ -1918,6 +1930,9 @@ import { confirmDialogSync } from "@/libs/dialog";
         onExamEvent("session-ended", onDataChanged),
         onExamEvent("wrongbook-changed", onDataChanged),
         onExamEvent("date-crossed", () => { onDataChanged(); rebuildPlan(); }),
+        // 设置保存（settingsSetup callback 会 emit bank-changed）：让目标环/超时/反馈时机/计划立即重算，
+        // 兑现 README「修改确认后即时生效，无需重启插件」。
+        onExamEvent("bank-changed", () => { settingsRev++; onDataChanged(); rebuildPlan(); }),
       ];
       if (tabRoot) {
         offs.push(watchSiYuanTheme(tabRoot));
@@ -2419,9 +2434,10 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     /** 44-03 lite：材料组排序策略（设置项）——false=分块连排（默认）/ true=交错打散 */
-    const materialInterleave = $derived(
-      plugin.settingUtils?.get?.("materialInterleave") === true || plugin.settingUtils?.get?.("materialInterleave") === "true",
-    );
+    const materialInterleave = $derived.by(() => {
+      void settingsRev;
+      return plugin.settingUtils?.get?.("materialInterleave") === true || plugin.settingUtils?.get?.("materialInterleave") === "true";
+    });
 
     let sessionSeed = $state(""); // 65-05 lite：本次会话种子（结算页展示，可复现标识）
     // 应用层派生缓存（app.derived()/wrongItems()）是普通对象，Svelte 无法追踪其变化；
@@ -2447,7 +2463,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     const weekAttemptTotal = $derived(weekTrend.reduce((total, day) => total + day.attempts, 0));
     const weekAttemptMax = $derived(Math.max(1, ...weekTrend.map((day) => day.attempts)));
     const weekDayLabel = formatWeekDayLabel;
-    const dailyGoalN = $derived(Math.max(1, Number(plugin.settingUtils?.get?.("dailyGoal") ?? 10) || 10));
+    const dailyGoalN = $derived.by(() => { void settingsRev; return Math.max(1, Number(plugin.settingUtils?.get?.("dailyGoal") ?? 10) || 10); });
     const goalPct = $derived(Math.min(100, Math.round((todayDone / dailyGoalN) * 100)));
     const streakDays = $derived.by(() => {
       void dataRev;
@@ -2785,6 +2801,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         sessionSeed,
         dailyGoal: Number(plugin.settingUtils?.get?.("dailyGoal") ?? 10),
         quickAvoidDays: Number(plugin.settingUtils?.get?.("quickAvoidDays") ?? 3),
+        desiredRetention: Number(plugin.settingUtils?.get?.("desiredRetention") ?? 0.9) || 0.9,
         dueFirst,
       });
       if (res.info) { showMessage(t(res.info, res.info), 2800, "info"); return; }
@@ -3173,7 +3190,8 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     async function exitRecite() {
-      if (!reciteDone && reciteRatings.length > 0) {
+      const keepProgress = !reciteDone && reciteRatings.length > 0;
+      if (keepProgress) {
         const { confirmDialogSync } = await import("../../libs/dialog");
         const ok = await confirmDialogSync({
           title: t("recite.exit"),
@@ -3182,13 +3200,21 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (!ok) return;
       }
       disarmExamHistory();
-      await clearReciteSnapshot(app).catch(() => undefined);
+      // 文案承诺"保留进度（下次可继续）"：未完成且有自评时保留快照与内存队列，
+      // 让首页续做卡可用；已完成（adv.done 时已清快照）或零进度才真正清空。
+      if (keepProgress) {
+        await persistReciteSnapshot().catch(() => undefined);
+      } else {
+        await clearReciteSnapshot(app).catch(() => undefined);
+      }
       await app?.flush().catch(() => undefined);
       const fallbackTarget = sessionSourceView && sessionSourceView !== "session" && sessionSourceView !== "recite" ? sessionSourceView : "entry";
       view = fallbackTarget;
       sessionSourceView = "entry";
-      reciteQueue = []; reciteRevealed = false; reciteDone = false; reciteHint = 0; reciteRatings = [];
-      reciteCardStart = 0;
+      if (!keepProgress) {
+        reciteQueue = []; reciteRevealed = false; reciteDone = false; reciteHint = 0; reciteRatings = [];
+        reciteCardStart = 0;
+      }
       reciteGuard.clear(); reciteOutcome = null;
     }
 
@@ -3984,6 +4010,12 @@ import { confirmDialogSync } from "@/libs/dialog";
     let autoNextInterval: ReturnType<typeof setInterval> | null = null;
     let autoNextTimer: ReturnType<typeof setTimeout> | null = null;
     let shuffleOptions = $state(readLocal("lv-exam/shuffle-options") === "1");
+    // 三个会话偏好此前只读不写，重开页签即复位；这里补持久化。
+    $effect(() => {
+      writeLocal("lv-exam/auto-next", autoNextOnCorrect ? "1" : "0");
+      writeLocal("lv-exam/shuffle-options", shuffleOptions ? "1" : "0");
+      writeLocal("lv-exam/speed-drill", speedDrillEnabled ? "1" : "0");
+    });
 
     function clearAutoNext() {
       if (speedTimer) { clearTimeout(speedTimer); speedTimer = null; }
@@ -4511,7 +4543,9 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     async function launchWrongbookMockExam() {
       if (!filteredWrongQueue.length || !app) return;
-      await assembleAndLaunchWrongMock(app, activeBankId, (bp) => { plugin.openMock?.(bp); }, showMessage, t);
+      // 只取当前筛选出的错题：qid 集合随蓝图固定卷面，避免开考时整库重抽
+      const qids = filteredWrongQueue.map((w) => w.qid);
+      await assembleAndLaunchWrongMock(app, activeBankId, (bp) => { plugin.openMock?.(bp); }, showMessage, t, qids);
     }
 
     async function exportCheatSheet() {
@@ -4992,6 +5026,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       filterHelp = e.filterHelp;
       filterUserTag = e.filterUserTag;
       filterDays = e.filterDays;
+      filterStatus = e.filterStatus;
+      filterDispute = e.filterDispute;
+      filterOrphanKind = e.filterOrphanKind as OrphanKind | "";
       sectionSel = e.sectionSel;
       selectedView = e.selectedView;
     }
@@ -5315,7 +5352,8 @@ import { confirmDialogSync } from "@/libs/dialog";
           revealRecite();
           break;
         case "recite_hint":
-          reciteHint = 2;
+          // 逐步揭示下一层：0→1→2，而不是从初始 0 直接跳到 2
+          reciteHint = Math.min(2, reciteHint + 1);
           break;
         case "recite_rate":
           void rateSelf(action.rating);

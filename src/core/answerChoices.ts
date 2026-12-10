@@ -51,6 +51,21 @@ export function displayedAnswerChoices(
   return shuffleOptions && q.type !== "judge" ? shuffleAnswerChoices(base, q.id) : base;
 }
 
+/**
+ * 把存储用的原始字母（value）映射成乱序后界面显示的字母（letter）。
+ * 反馈条、多选汇总等"展示答案键"的地方必须走这里，否则乱序时会给出与选项不符的字母。
+ */
+export function displayLettersForAnswer(
+  q: Pick<Question, "id" | "type" | "options"> | null | undefined,
+  raw: string | null | undefined,
+  shuffleOptions: boolean,
+): string {
+  const text = String(raw ?? "");
+  if (!text || !q || !shuffleOptions || q.type === "judge" || !isChoiceQuestion(q)) return text;
+  const map = new Map(displayedAnswerChoices(q, shuffleOptions).map((c) => [c.value, c.letter] as const));
+  return text.toUpperCase().split("").map((ch) => map.get(ch) ?? ch).join("");
+}
+
 export function toggleChoice(type: Question["type"], selected: string, value: string): string {
   if (type !== "multiple") return value;
   const values = new Set(selected.split(""));

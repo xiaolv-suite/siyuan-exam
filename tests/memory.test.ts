@@ -119,6 +119,20 @@ describe("每日一练", () => {
       // 高危遗忘错题 qs[0] 具有极高权重被优先抽取
       expect(queue[0].id).toBe(qs[0].id);
     });
+
+    it("desiredRetention 越高，临近遗忘的旧题权重越大（设置不再空转）", () => {
+      const now = Date.now();
+      // 让 qs[1] 当前保留率约为 0.85（stability=5 → elapsed = -5·ln0.85 天）
+      const elapsedMs = Math.round(-5 * Math.log(0.85) * 86_400_000);
+      const attempts = [
+        { v: 1, eid: "e-dr", qid: qs[1].id, verdict: "correct" as const, ts: now - elapsedMs, seq: 1, device: "d1", sessionId: "s1", queue: "normal" as const },
+      ];
+      const at90 = dsrDailyReviewQueue([qs[0], qs[1]], attempts, 1, { nowMs: now, rnd: () => 0.74, desiredRetention: 0.9 });
+      const at99 = dsrDailyReviewQueue([qs[0], qs[1]], attempts, 1, { nowMs: now, rnd: () => 0.74, desiredRetention: 0.99 });
+      // 0.90：新题固定 0.5 权重先中；0.99：旧题权重上升，越过同一随机阈值
+      expect(at90[0].id).toBe(qs[0].id);
+      expect(at99[0].id).toBe(qs[1].id);
+    });
   });
 });
 
