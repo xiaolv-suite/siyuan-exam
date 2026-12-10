@@ -1,0 +1,211 @@
+<div align="center">
+
+<img src="icon.png" width="88" alt="Lv Exam Logo" />
+
+# 🐴 Lv Exam · 小驴考试
+
+**Local-First Question Bank & Exam Prep Workspace for SiYuan Note**
+
+Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
+
+**Current Version: v2026.12.11** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+
+[![Release](https://img.shields.io/badge/release-v2026.12.11-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
+[![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
+[![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
+[![License](https://img.shields.io/badge/license-MIT-green)](#-license)
+
+[📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [⬇️ Install](#-installation) · [🚀 Quick Start](#-3-step-quick-start) · [🖥️ Panels](#-workspace-panels--views) · [⚙️ Settings](#-settings-reference-22-parameters) · [⌨️ Shortcuts](#-keyboard-shortcuts-cheat-sheet) · [🔒 Privacy](#-privacy-ai-gate--cross-device-snapshot-vault)
+
+<br/>
+
+<img src="preview.png" alt="Lv Exam Preview" width="880" />
+
+</div>
+
+---
+
+## 🚀 What's New in v2026.12.11 (2026-12-10 Cross-Plugin Zero-Copy & Hint Fix Release)
+
+- **Exam→Cards zero copy (P0)**: card payloads carry the full answer/options without a blockId, ending "see the explanation" placeholder cards.
+- **write-unknown receipts**: a createdBlockID is counted as created and mapped, so no duplicate re-creation and no false "all succeeded".
+- **Shuffled letter mapping**: stored letters map to displayed letters consistently, preserving order for multi-select answers.
+- **Difficulty weighting**: `desiredRetention` now weights near-forgotten items; the setting is no longer inert.
+- **Wrong-book mock exams**: build papers from the current filtered qids; the H hint works from level 0.
+- **Ecosystem base (lv-kit)**: the daily activity digest now writes native SiYuan refs `((blockId "anchor"))` instead of raw Markdown-link text; today's activity is persisted per day so a restart does not reset it; the omnisearch provider timeout is raised to 2.5s with timeouts counted separately; the restore wizard now states that it overwrites from the chosen snapshot and backs up local data first.
+
+![Live Demo](assets/demo-siyuan-exam.webp)
+
+> 📺 Full interactive guides & HD video walkthroughs: [Lv Exam Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [Exam Prep Playbook](https://docs.68298100.xyz/50-备考一套通)
+
+<details>
+<summary>View Historical Release Highlights (v2026.12.3 and earlier)</summary>
+
+- **v2026.12.3 (2026-12-02)**: Ecosystem hotfix — cross-version `lv-kit` style isolation (`<style id="lv-chunk-style-...">`), monotonic version guard, and Compass CSS self-healing.
+- **v2026.12.2 (2026-12-02)**: Wave 1B — `attempt-shards` monthly sharding, SSOT zero double-write, `doc#59` minimalist notifications, and 7 Compass fixes.
+- **v2026.12.0 (2026-12-01)**: Safety hemostasis — P1 write-safety & domain hardening and `listOpenNotebooksStrict` fail-closed notebook probe.
+- **v2026.11.1 (2026-11-30)**: Ecosystem v4.1 CalVer milestone — privacy gate, single-source `KNOWN_STORAGE_KEYS`, superblock safety, and wrongbook/grading precision fixes.
+- **v0.15.13 (2026-11-30)**: Shared `lv-kit` disk persistence for toggles and `make-superblock-card` catalog entry.
+- **v0.15.12 (2026-11-30)**: Secondary deterministic IIFE chunking (`practice.js` -588 KB), SQL payload & full-scan elimination, and slimmed `lv-kit` upgrade.
+- **v0.15.11 (2026-11-30)**: SiYuan 3.9+ V2 interop, cross-plugin closure, `<=20KB` icon compliance, `lv-kit` Plan B Block Assistant, and Android/desktop-mirror fixes.
+- **v0.15.10 (2026-11-29)**: Automated question quality gate, multimodal import template v2, Ebbinghaus wrongbook loop, and `lv-kit` v210 polish.
+- **v0.15.9 (2026-11-28)**: Shared `lv-kit` v200 slimming, restored SiYuan `litheness` compass icon, Stage 2 authoring polish, `lvSnapshotVault`, and `lvAiGate`.
+- **v0.15.8 (2026-11-27)**: Full-page bank manager, 13-to-6 navigation slimming, `390×844` mobile mock exam fix, and `lv-kit` zero-Protyle-DOM-residue alignment.
+- **v0.15.7 (2026-11-26)**: Home-first landing with dual resume cards, unified `.lv-ai-thinking` AI/OCR wait UI with `AbortSignal`, shared ecosystem hubs & `#### 🐴 小驴记录` diary zone, zero `:has()` / zero heavy blur 60fps polish.
+
+</details>
+
+---
+
+## 🐴 XiaoLv Plugin Ecosystem & Community
+
+Join QQ Group **871707735** for tips, bug reports, and feature ideas:
+
+| Plugin | Core Purpose | Repository |
+| :--- | :--- | :--- |
+| **Lv Check-in** | Local-first habit tracking, countdowns, and yearly heatmaps | [`siyuan-checkin`](https://github.com/xiaolv-suite/siyuan-checkin) |
+| **Lv Home** | 1-to-1 `.sy` household archive, expiry alerts, and LifeLog sync | [`siyuan-home`](https://github.com/xiaolv-suite/siyuan-home) |
+| **Lv Contacts** | One-person-one-doc PRM, offline China map, and pre-meeting briefs | [`siyuan-contacts`](https://github.com/xiaolv-suite/siyuan-contacts) |
+| **Lv Glean** | Deep reading library, grounded library Q&A, and 4 academic citations | [`siyuan-glean`](https://github.com/xiaolv-suite/siyuan-glean) |
+| **Lv Cards** | Native FSRS flashcards, SiYuan 3.9 V2 compatibility, and authoring studio | [`siyuan-lv-cards`](https://github.com/xiaolv-suite/siyuan-lv-cards) |
+| **Lv Exam** | Timed mock exams, targeted wrongbook drills, and A4 dual-column printing | [`siyuan-exam`](https://github.com/xiaolv-suite/siyuan-exam) |
+| **Lv Common** | Native block snippets, dynamic variable forms, and safe clipboard history | [`xiaolv-common`](https://github.com/xiaolv-suite/xiaolv-common) |
+| **Lv Speed Switch** | Instant tab switcher, sequential snippet stack, snippet lab, and FAB | [`siyuan-speed-switch`](https://github.com/xiaolv-suite/siyuan-speed-switch) |
+
+---
+
+## 🎯 Why Lv Exam?
+
+| Pain Point | Traditional Quiz Apps / Manual Notes | Lv Exam Solution |
+| :--- | :--- | :--- |
+| **Data Silos** | Questions locked in commercial apps with zero backlinks to personal notes | **Notes as Question Banks**: Every question is a native SiYuan block (`custom-exam-*`), searchable and linkable 100% locally |
+| **Illusion of Competence** | Seeing choices creates false confidence before actual retrieval | **Recall-First & Fisher-Yates Shuffle**: Hide options per question on demand (off by default); deterministic option shuffling when enabled breaks position memorization (off by default) |
+| **Wrongbook Backlog** | Hundreds of mistakes pile up with no structured elimination path | **Stubborn Mistakes & 3D Tagging**: Track ≥3 misses with no correct streak as stubborn (sprint mode prioritizes ≥2), assemble targeted wrongbook mock papers, trace root concepts, and push to FSRS flashcards |
+| **Subjective Grading Drift** | Free-response grading lacks consistent point anchors | **Rubric Scoring & Stem Anti-Drift Fingerprint**: Point-by-point rubric grading plus stem fingerprinting against silent note edits |
+| **Painful Paper Formatting** | Pasting separated stems and answers question by question | **Whole-Paper Smart Splitter & Answer Stitching**: Paste raw unformatted exam text to auto-split stems, options, and stitched explanations |
+
+---
+
+## 📦 Core Exam Loop & Workspace Panels
+
+| Panel | View Key | Responsibilities & Key Capabilities |
+| :--- | :--- | :--- |
+| **Today** | `today` | **Practice Cockpit** (6-item primary rail): Daily study quota card, 7-day attempt trend, anti-forgetting rescue alerts, and 3-stage entry (Practice / Recite / Mock) |
+| **Bank** | `bank` | **Bank Manager & Governance** (6-item primary rail): 15 combined filters, saved smart views, question peek drawer, topic synonym merge, health check, and **Marketplace** button |
+| **Wrongbook** | `wrongbook` | **Remediation Center** (6-item primary rail): Filter by error reason (Careless / Unmastered / Trap), track stubborn mistakes, variant drills, FSRS card sync, and custom wrongbook mock papers |
+| **Create Studio** | `create` | **Multi-Source Authoring** (6-item primary rail): Manual entry, batch import (XLSX/CSV/TSV/GIFT/Markdown/Smart Split), AI question generation with `.lv-ai-thinking` wait UX, and PDF/material annotation capture |
+| **Mock** | `mock` | **Timed CBT Exam Room** (6-item primary rail): Countdown timer, CBT question navigator sheet, pre-submit unanswered confirmation, A/B shuffled variants, subjective rubric re-scoring, and **A4 double-column print sheets** |
+| **Report** | `report` | **Evidence & Analytics** (6-item primary rail): Independent / assisted / recall-first breakdown plus a delayed-retest card, 30-day trend, 53-week heatmap, confidence calibration, and local backup |
+| **Recite** | `recite` | **Active Recall Paper Mode** (launched from Cockpit): Clean paper typography, `Space` to reveal, 4-level FSRS grading (`Again/Hard/Good/Easy`), auto-saved session progress |
+| **Market** | `market` | **Public Question & Flashcard Marketplace** (via **Bank → Marketplace** or `Ctrl+K`): 9 zero-copyright public-domain disciplines, cross-subject cart, non-destructive delta sync, and `.lvcards` (`lvcards.v1`) bi-directional sync with `siyuan-lv-cards` |
+
+---
+
+## 🚀 3-Step Quick Start
+
+1. **Create or Import a Bank (10s)**: Press `Ctrl+Alt+P` (`⌥⌘P` on macOS) and click **"Create Sample Question Bank (12 questions)"**, or paste raw exam text into **Create → Smart Split**.
+2. **Focused Active Recall (2m)**: Click **"Start Today's Practice"** on the cockpit; press `A`–`J` to pick options, `Enter` to submit, `1`/`2`/`3` to tag error reasons on misses, and `V` for TTS speech.
+3. **Timed Mock Exam & Report (3m)**: Switch to **Mock**, choose a blueprint preset, start the timed exam, submit, and inspect your score breakdown, section (module) radar, and percentile estimate — topic mastery radar lives in **Report**.
+
+---
+
+## 📦 Installation
+
+1. **Manual Package Import (Recommended)**:
+   - Download the latest `package.zip` from [GitHub Releases](https://github.com/xiaolv-suite/siyuan-exam/releases);
+   - Import via SiYuan **Settings → Bazaar → Downloaded → Import Package** (or extract to `<Workspace>/data/plugins/siyuan-exam/`);
+   - Enable **Lv Exam / 小驴考试** in **Settings → Plugins** (`disabledInPublish: true` while pending Bazaar listing).
+2. **Build from Source**:
+   ```bash
+   git clone https://github.com/xiaolv-suite/siyuan-exam.git
+   cd siyuan-exam
+   pnpm install
+   pnpm make-link
+   ```
+
+---
+
+## ⚙️ Settings Reference (24 Parameters)
+
+Configure in SiYuan **Settings → Plugin Settings → Lv Exam** (reactive Svelte bindings take effect immediately):
+
+| Section | Option | Key | Type | Default | Impact & Guidance |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **Schedule** | Target Exam Date | `examDate` | Text | `""` | `YYYY-MM-DD` format; activates countdown & sprint mode on Home |
+| **Schedule** | Sprint Threshold (days) | `sprintDays` | Number | `14` | Prioritizes ≥2-miss stubborn questions in daily quota within N days |
+| **Schedule** | Daily Practice Goal | `dailyGoal` | Number | `10` | Recommended daily question target (due reviews + weak topics first) |
+| **Schedule** | Exam Profiles | `examProfiles` | Multiline | `""` | Multi-subject `Name:YYYY-MM-DD` lines; anchors to nearest upcoming exam |
+| **Practice** | Recite Group Size | `reciteGroupSize` | Number | `15` | Number of cards drawn per recite session (10–25 recommended) |
+| **Practice** | Per-Question Timeout (s) | `perQuestionTimeoutS` | Number | `0` (Off) | Highlights timer badge in red when exceeding N seconds |
+| **Practice** | Feedback Timing | `feedbackTiming` | Select | `immediate` | `immediate` / `group` (every 5) / `end` (review on submit) |
+| **Practice** | Material Interleave | `materialInterleave` | Toggle | `false` | Disperses sub-questions sharing a passage across the session |
+| **Practice** | Quick Practice Avoid (days) | `quickAvoidDays` | Number | `3` | Skips questions answered within the last N days (`0` disables) |
+| **Practice** | Elimination Streak | `eliminateStreak` | Number | `2` | Consecutive independent correct answers to clear from wrongbook (1–5) |
+| **Reminders** | Daily Review Reminder | `reviewReminderEnabled` | Toggle | `true` | Alerts when Ebbinghaus decay-threshold mistakes become due |
+| **FSRS** | Desired Retention | `desiredRetention` | Slider | `0.90` | Target memory retention (`0.85`–`0.97`; higher increases review load) |
+| **AI** | AI Endpoint | `aiEndpoint` | Text | `""` | OpenAI-compatible base URL (ignored when using SiYuan built-in AI) |
+| **AI** | AI Model | `aiModel` | Text | `gpt-4o-mini` | Model ID for custom endpoint |
+| **AI** | Custom AI Hint | `aiCustomHint` | Multiline | `""` | Extra domain prompt instructions (e.g., exam syllabus focus) |
+| **AI** | AI API Key | `aiKey` | Password | `""` | Stored in SiYuan's encrypted secret vault (Settings → Secrets), never in plugin config or exports; stripped from Vault snapshots |
+| **OCR** | Local OCR Endpoint | `ocrEndpoint` | Text | `""` | Optional local Umi-OCR endpoint (e.g., `http://127.0.0.1:1224`) for scanned PDFs/images when SiYuan built-in OCR is unavailable; leave empty to use built-in |
+| **Audio** | TTS Language | `ttsLang` | Select | `zh-CN` | Speech language (`zh-CN` / `zh-HK` / `en-US` / `ja-JP`) |
+| **Audio** | TTS Speed | `ttsRate` | Slider | `1.0` | Playback speed (`0.8x`–`1.5x`) |
+| **Audio** | Achievement Sound | `soundEnabled` | Toggle | `true` | Chime feedback on correct answers and cleared mistakes |
+| **Audio** | Always Show Speech Eval | `speechEvalEnabled` | Toggle | `false` | Shows pronunciation recording across all items (default language/pinyin only) |
+| **Ecosystem** | Lv Check-in Item ID | `checkinItemId` | Text | `""` | Syncs daily practice completion to `siyuan-checkin` |
+| **Ecosystem** | Lv Check-in Threshold | `checkinThreshold` | Number | `0` | Questions required to trigger check-in (`0` follows `dailyGoal`) |
+| **Data & DR** | Cross-device Snapshot Center | `snapshotVaultActions` | Action | — | Backup / diff / merge-restore buttons: compresses bank config, wrongbook, attempts and mock stats into the shared snapshot vault (API keys/tokens stripped; an empty bank never overwrites a non-empty snapshot) |
+
+---
+
+## ⌨️ Keyboard Shortcuts Cheat Sheet
+
+### 1. Global Navigation
+- `⌥⌘P` / `Ctrl+Alt+P`: Open / switch to **Practice Cockpit (Today)**
+- `⌥⌘M` / `Ctrl+Alt+M`: Open / switch to **Mock Exam Room**
+- `⌥⇧⌘R` / `Ctrl+Alt+Shift+R`: Open / switch to **Evidence Report**
+- `⌥⌘E` / `Ctrl+Alt+E`: Jump to **Wrongbook**
+- `⌘K` / `Ctrl+K`: Open **Global Command Palette**
+- `?` (`Shift + /`): Toggle **Shortcut Cheat Sheet**
+- `Esc`: Exit current session / close active drawer or modal
+
+### 2. Practice & Recite
+- `A`–`J`: Select single / multiple choice options
+- `1`/`T`, `2`/`F`: Quick-pick True / False on judge questions
+- `Enter` / `Space`: Submit answer / advance to next question
+- `J` / `K`: Next question after feedback (`J`) / previous question (`K`)
+- `1`–`3` / `G`: Tag confidence before submit (`1` Sure / `2` Vague / `3` or `G` Guess) or error reason after miss (`1` Careless / `2` Unmastered / `3` Trap)
+- `E`: Bookmark / unbookmark question
+- `Shift+S`: Toggle scratchpad drawer
+- `V`: Read stem aloud (TTS in both practice & recite)
+- `U` / `Ctrl+Z`: Undo last accidental submit (after feedback)
+- `Alt+X`: Collapse / expand AI explanation card
+- `F`: Flag uncertain question in Mock Exam
+- `Space` / `1`–`4` / `H` (Recite): Reveal answer, rate (`Again / Hard / Good / Easy`), and show next hint
+
+---
+
+## 🔒 Privacy, AI Gate & Cross-Device Snapshot Vault
+
+- **Local-First & Zero Telemetry**: Questions live inside your native SiYuan notebooks (`custom-exam-*` attributes); study logs (`attempt-shards` monthly sharding), wrongbook overlays, mock results, and smart views live locally in `data/storage/petal/siyuan-exam/`.
+- **Unified AI Privacy Gate (`lvAiGate`)**: All AI flows pass through `assertLvAiChannelAllowed` and display the exact destination label (`思源内置 AI` / custom domain / local Ollama) before sending. Enabling "SiYuan Built-in AI Only" (`aiSiyuanOnly`) or revoking shared-key access in Lv Compass hard-blocks external AI endpoints.
+- **Cross-Device Snapshot Vault (`lvSnapshotVault`)**: Incrementally backs up bank metadata, wrongbook, practice & mock records, and templates to per-device isolated shards under `/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/` (`manifest.json` + `siyuan-exam.lvsnap.gz`) with automatic secret/API-key stripping, empty-store overwrite guards, and a cross-device diff & merge restore wizard.
+
+---
+
+## 🧑‍💻 Engineering & Verification
+
+```bash
+pnpm check            # typecheck + svelte-check + i18n parity + arch assertions + style audit
+pnpm test             # vitest unit & integration suite
+pnpm guard            # full quality gate (types + svelte + i18n + arch + styles + lint + test)
+pnpm smoke:journey    # live SiYuan kernel end-to-end 5-question journey verification
+pnpm build            # production bundle & package.zip generation
+```
+
+---
+
+## 📄 License
+
+Licensed under the [MIT License](LICENSE).
