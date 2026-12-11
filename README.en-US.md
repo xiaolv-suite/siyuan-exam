@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.12** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.13** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.12-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.13-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,8 +26,9 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.12 (2026-12-11 3.9 Cards V2 Contract & AI Destination Chain Release)
+## 🚀 What's New in v2026.12.13 (2026-12-11 Unified Ecosystem Version)
 
+- **Unified 2026.12.13**: all 8 plugins in the ecosystem share this version; this repository has no feature changes and fully carries over the 2026.12.12 work (3.9 Cards V2 contract, AI destination chain and encrypted-notebook admission).
 - **3.9 Cards V2 contract**: package creation, card grouping, due cards and package scope all go through the 3.9 V2 API (entity changes, review-set preview, membership), with automatic fallback to the legacy path on 3.8.x hosts so both ends build the same result; cross-plugin sync export now includes V2 cards.
 - **3.9 AI endpoint**: probes 3.9's `/api/ai/chat` first and only falls back to the legacy `/api/ai/chatGPT` when that endpoint is missing; business failures still fail instead of being mistaken for "another endpoint would work".
 - **Encrypted-notebook admission**: creating packages, grouping cards, importing questions or writing questions into a locked notebook is skipped with a readable prompt instead of leaving half-written content.

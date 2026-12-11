@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.12** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.13** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.12-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.13-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,8 +25,9 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.12 · 2026-12-11 3.9 闪卡 V2 契约与 AI 去向链版）
+## 🚀 本次更新要点（v2026.12.13 · 2026-12-11 生态统一版本号）
 
+- **统一版本 2026.12.13**：全生态 8 款插件同步升版；本仓无功能改动，完整承接 `2026.12.12` 的 3.9 闪卡 V2 契约、AI 去向链与加密本准入。
 - **3.9 闪卡 V2 契约**：建卡包、卡片入组、到期卡与卡包范围全部改走 3.9 的 V2 接口（实体变更、复习集预览、成员关系），3.8.x 旧宿主自动回退到旧链路，两端建卡结果一致；跨插件同步导出补齐 V2 新增卡。
 - **3.9 AI 端点**：首次探测 3.9 的 `/api/ai/chat`，只有端点缺失时才回退旧 `/api/ai/chatGPT`；业务失败照常报错，不再被当成「换个端点就能成功」。
 - **加密本准入**：向加密（未解锁）笔记本建卡包、入组、导入题目与写题时直接跳过并给出可读提示，不再尽力而为地留下半截内容。
