@@ -15,6 +15,11 @@ export class CountingChannel implements AiChannel {
     this.id = inner.id;
   }
 
+  /** 透传内层通道来源标记（离线草稿等），装饰层不得吞掉 */
+  get lastChatMeta() {
+    return this.inner.lastChatMeta;
+  }
+
   async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
     const charsIn = messages.reduce((n, m) => n + m.content.length, 0);
     this.calls++;

@@ -14,6 +14,26 @@ export const SIYUAN_BLOCK_ID_RE = /^\d{14}-[0-9a-z]{7}$/;
  * 冲突副本与正本整篇重复，进题库会重复计数/重复练习；题库扫描一律排除。 */
 export const SIYUAN_CONFLICT_COPY_RE = /\(Conflicted \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\)/;
 
+/** 内核 lsNotebooks 原始条目（3.9 起带加密标记；其余字段忽略） */
+interface RawNotebookAccess {
+  id: string;
+  name: string;
+  closed?: boolean;
+  encrypted?: unknown;
+  unlocked?: unknown;
+  state?: unknown;
+}
+
+/** 笔记本准入视图（供加密本前置拦截；只保留判定所需字段） */
+export interface NotebookAccess {
+  id: string;
+  name: string;
+  encrypted?: boolean;
+  unlocked?: boolean;
+  state?: string;
+  closed?: boolean;
+}
+
 export interface KernelTransport {
   post(endpoint: string, payload: unknown, options?: RequestOptions): Promise<{ code: number; msg: string; data: unknown }>;
   /** multipart 文件上传（importSY 等；38-05 实测：JSON path 形态返回 -1）。可选：测试桩可不实现 */
@@ -349,6 +369,8 @@ export interface IHostBridge {
   importSyUpload(file: Blob, filename?: string): Promise<void>;
   listNotebooks(): Promise<{ id: string; name: string }[]>;
   listAllNotebooks(): Promise<{ id: string; name: string; closed: boolean }[]>;
+  /** 3.9+ 加密本判定：带 encrypted/unlocked/state 的笔记本清单（只读）。 */
+  listNotebookAccess?(): Promise<NotebookAccess[]>;
   openNotebook(notebook: string): Promise<void>;
   exportDocMarkdown(docId: string): Promise<{ title: string; content: string }>;
   renderMarkdown(markdown: string): Promise<string>;
@@ -377,6 +399,8 @@ export interface IHostBridge {
   deleteBlock(blockId: string): Promise<void>;
   updateBlock(blockId: string, markdown: string): Promise<void>;
   getDueCards(deckId: string): Promise<unknown[]>;
+  /** 3.9+ 闪卡 V2：已制卡源块 ID（只读）。Legacy/未激活返回空数组。 */
+  listFlashcardV2SourceBlockIDs?(limit?: number): Promise<string[]>;
   createRiffDeck(name: string): Promise<string>;
   addRiffCards(deckId: string, blockIds: string[]): Promise<void>;
   getRiffDecks(): Promise<{ id: string; name: string }[]>;
@@ -394,6 +418,8 @@ export class KernelApiClient implements IHostBridge {
   private v2EndpointMissing404 = false;
   private v2StateCache: "Legacy" | "Preparing" | "Active" | "LegacyDiverged" | "Unknown" | null = null;
   private readonly v2CardRevisionByCardId = new Map<string, string>();
+  /** 3.9+ 为 /api/ai/chat，3.8.x 为 /api/ai/chatGPT；探测成功后缓存，避免每次 AI 调用重复 404。 */
+  private aiChatEndpoint: "chat" | "legacy" | null = null;
 
   constructor(private readonly t: KernelTransport) {}
 
@@ -410,6 +436,15 @@ export class KernelApiClient implements IHostBridge {
     if (!err || typeof err !== "object") return false;
     const ke = err as { category?: string; code?: number; message?: string };
     return ke.category === "not-found" || ke.code === 404 || /\b404\b|not found/i.test(String(ke.message ?? ""));
+  }
+
+  /** 端点本身不存在（而非业务失败）：404、gin 404 文本被当 JSON 解析失败，或内核返回 -404。
+   *  3.9.0 删除了 /api/ai/chatGPT，3.8.x 没有 /api/ai/chat，用于两代宿主间探测。 */
+  private isMissingEndpointError(err: unknown): boolean {
+    if (this.isV2NotFoundError(err)) return true;
+    if (!err || typeof err !== "object") return false;
+    const ke = err as { category?: string; code?: number; message?: string };
+    return ke.code === -404 || /\b-?404\b|not found|非 JSON|non-json|unexpected token|json parse/i.test(String(ke.message ?? ""));
   }
 
   async detectFlashcardV2State(force = false): Promise<"Legacy" | "Preparing" | "Active" | "LegacyDiverged" | "Unknown" | null> {
@@ -504,14 +539,30 @@ export class KernelApiClient implements IHostBridge {
     return r;
   }
 
-  /** 思源内置 AI（/api/ai/chatGPT 单轮 msg 语义；端点 2026-10-02 实测存在）
+  /** 思源内置 AI：3.9.0+ 端点为 /api/ai/chat，3.8.x 为 /api/ai/chatGPT。
+   *  两个端点请求体与响应同构（{msg} → data:string），区别只在路由名；
+   *  首次探测后缓存命中端点，避免每次对话都为旧/新宿主多付一次 404。
    *  LLM 生成普遍需要 30~90 秒：专用 120s 超时 + 1 次自动重试。
    *  推理调用是幂等读语义（无落库副作用），重试安全；此前沿用通用 12s 写超时
    *  导致「逐步提示/苏格拉底」几乎必然报 timeout after 12000ms。
    *  affectsConnection=false：AI 慢/超时是端点级现象，不得误翻全站离线标志。 */
   async aiChat(msg: string, signal?: AbortSignal): Promise<unknown> {
-    const r = await this.writePost("/api/ai/chatGPT", { msg }, { retries: 1, retryable: true, timeoutMs: AI_CHAT_TIMEOUT_MS, affectsConnection: false, signal });
-    return r.data;
+    const options = { retries: 1, retryable: true, timeoutMs: AI_CHAT_TIMEOUT_MS, affectsConnection: false, signal };
+    if (this.aiChatEndpoint === "legacy") {
+      const legacy = await this.writePost("/api/ai/chatGPT", { msg }, options);
+      return legacy.data;
+    }
+    try {
+      const r = await this.writePost("/api/ai/chat", { msg }, options);
+      this.aiChatEndpoint = "chat";
+      return r.data;
+    } catch (err) {
+      // 3.8.x 主机：/api/ai/chat 不存在。只有「端点缺失」才回退，业务/鉴权错误照常抛。
+      if (!this.isMissingEndpointError(err)) throw err;
+      this.aiChatEndpoint = "legacy";
+      const legacy = await this.writePost("/api/ai/chatGPT", { msg }, options);
+      return legacy.data;
+    }
   }
 
   async getNotebookConf(notebookId: string): Promise<{ name: string; dailyNoteSavePath: string }> {
@@ -594,6 +645,21 @@ export class KernelApiClient implements IHostBridge {
     const r = await this.readPost("/api/notebook/lsNotebooks", {}, { requestKey: "notebook-list-all" });
     const notebooks = (r.data as { notebooks?: { id: string; name: string; closed?: boolean }[] } | null)?.notebooks ?? [];
     return notebooks.map((n) => ({ id: n.id, name: n.name, closed: Boolean(n.closed) }));
+  }
+
+  /** 笔记本准入清单（3.9 加密本判定）：带 encrypted/unlocked/state，供加密本前置拦截使用 */
+  async listNotebookAccess(): Promise<NotebookAccess[]> {
+    const r = await this.readPost("/api/notebook/lsNotebooks", {}, { requestKey: "notebook-list-access" });
+    const notebooks =
+      (r.data as { notebooks?: RawNotebookAccess[] } | null)?.notebooks ?? [];
+    return notebooks.map((n) => {
+      const out: NotebookAccess = { id: n.id, name: n.name };
+      if (n.encrypted === true) out.encrypted = true;
+      if (n.unlocked === true) out.unlocked = true;
+      if (typeof n.state === "string" && n.state.trim()) out.state = n.state.trim();
+      if (typeof n.closed === "boolean") out.closed = n.closed;
+      return out;
+    });
   }
 
   /** 打开已关闭的题库笔记本以恢复 SQLite 块索引 */
@@ -1228,26 +1294,23 @@ export class KernelApiClient implements IHostBridge {
 
   private async getV2DueCards(deckId: string): Promise<{ cardID: string; blockID: string }[]> {
     const now = Date.now();
-    const payload: Record<string, unknown> = {
-      options: {
-        now,
-        includeInactive: false,
-        includeSuspended: false,
-        includeBuried: false,
-        includePaused: false,
-        groupBySource: true,
-        limit: 500,
-        offset: 0,
-        sortBy: "due",
-      },
+    const options = {
+      now,
+      includeInactive: false,
+      includeSuspended: false,
+      includeBuried: false,
+      includePaused: false,
+      groupBySource: true,
+      limit: 500,
+      offset: 0,
+      sortBy: "due",
+      returnCards: true,
     };
-    if (deckId) {
-      payload.query = {
-        version: 1,
-        root: { operator: "predicate", field: "reviewSetID", comparator: "equal", value: deckId },
-      };
-    }
-    const r = await this.readPost("/api/flashcard/queryCards", payload, { requestKey: `v2-due:${deckId}` });
+    // 3.9.0 的 queryCards 过滤字段白名单没有 reviewSetID，卡包范围必须走 previewReviewSet；
+    // 否则整条查询会报 unsupported flashcard query field，考试拿不到任何到期卡。
+    const r = deckId
+      ? await this.readPost("/api/flashcard/previewReviewSet", { reviewSetID: deckId, options }, { requestKey: `v2-due:${deckId}` })
+      : await this.readPost("/api/flashcard/queryCards", { options }, { requestKey: "v2-due:" });
     const rawItems = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
       ? ((r.data as { cards: any[] }).cards)
       : [];
@@ -1261,8 +1324,14 @@ export class KernelApiClient implements IHostBridge {
       const isDue = String(rs?.state ?? "").toLowerCase() === "new" || !Number.isFinite(dueMs) || dueMs <= now;
       if (!isDue) continue;
       const cardID = String(card?.id ?? "");
-      const blockID = String(item?.sourceBlockID ?? card?.sourceID ?? cardID);
-      if (cardID && blockID) {
+      const source = (item?.source ?? null) as Record<string, unknown> | null;
+      /* 与 listFlashcardV2SourceBlockIDs 同序：来源块优先，其次 primaryRefID/blockID；
+         缺失时不能退回 V2 Source UUID（cardID 并非块 ID）。 */
+      const blockID = String(
+        item?.sourceBlockID ?? item?.primaryRefID ?? source?.primaryRefID
+        ?? item?.blockID ?? card?.blockID ?? "",
+      ).trim();
+      if (cardID && blockID && SIYUAN_BLOCK_ID_RE.test(blockID)) {
         if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
           this.v2CardRevisionByCardId.set(cardID, rs.stateRevisionID);
         }
@@ -1290,13 +1359,31 @@ export class KernelApiClient implements IHostBridge {
   }
 
   private async createV2ReviewSet(name: string): Promise<string> {
-    const r = await this.writePost("/api/flashcard/saveEntity", {
+    // 3.9.0 没有 /api/flashcard/saveEntity；复习集与其它 V2 实体统一走 mutateEntities。
+    const entityID = this.makeV2OpId();
+    const now = Date.now();
+    const r = await this.writePost("/api/flashcard/mutateEntities", {
       operationID: this.makeV2OpId(),
-      entityType: "reviewSet",
-      payload: { name },
+      mutations: [{
+        entityType: "reviewSet",
+        entityID,
+        requireAbsent: true,
+        updatedAt: now,
+        deleted: false,
+        payload: {
+          id: entityID,
+          name,
+          order: { mode: "priorityDue" },
+          newLimit: 20,
+          reviewLimit: 100,
+          defaultReviewMode: "normal",
+        },
+      }],
     });
-    const d = r.data as { entity?: { entityID?: string }; entityID?: string; id?: string } | null;
-    return String(d?.entity?.entityID ?? d?.entityID ?? d?.id ?? "");
+    const d = r.data as { revisions?: Array<{ entityID?: string }>; entityID?: string } | null;
+    const id = String(d?.revisions?.[0]?.entityID ?? d?.entityID ?? entityID);
+    if (!id) throw new Error("V2 mutateEntities 未返回有效卡包 ID");
+    return id;
   }
 
   async addRiffCards(deckId: string, blockIds: string[]): Promise<void> {
@@ -1317,23 +1404,29 @@ export class KernelApiClient implements IHostBridge {
   }
 
   private async addV2Cards(deckId: string, blockIds: string[]): Promise<void> {
+    // 3.9.0 契约为 createQuickSources {operationID, blockIDs, createdAt}（createdAt 必填）；
+    // 卡包归属不在创建请求里，必须随后用 setReviewSetMemberships {cardIDs, mode} 写入。
     const createRes = await this.writePost("/api/flashcard/createQuickSources", {
       operationID: this.makeV2OpId(),
       blockIDs: blockIds,
-      ...(deckId ? { reviewSetIDs: [deckId] } : {}),
+      createdAt: Date.now(),
     });
-    const sources = (createRes.data as { sources?: Array<{ id?: string; sourceID?: string }> } | null)?.sources;
-    const sourceIDs = Array.isArray(sources)
-      ? sources.map((s) => String(s?.id ?? s?.sourceID ?? "")).filter(Boolean)
+    const created = createRes.data as { cardIDs?: unknown[]; sourceIDs?: unknown[] } | null;
+    const cardIDs = Array.isArray(created?.cardIDs)
+      ? [...new Set(created.cardIDs.map((id) => String(id ?? "").trim()).filter(Boolean))]
       : [];
-    if (deckId && sourceIDs.length > 0) {
+    // 混合批次：createQuickSources 只回“新建”卡 ID，批次里已有 V2 卡的块会缺失；
+    // 必须始终按块反查并合并，否则已有卡被静默漏出卡包。
+    const existingByBlock = await this.getV2CardIDsByBlockIDs(blockIds).catch(() => new Map<string, string>());
+    const resolvedCardIDs = [...new Set([...cardIDs, ...existingByBlock.values()])];
+    if (deckId && resolvedCardIDs.length > 0) {
       await this.writePost("/api/flashcard/setReviewSetMemberships", {
         operationID: this.makeV2OpId(),
         reviewSetID: deckId,
-        sourceIDs,
-        action: "add",
+        cardIDs: resolvedCardIDs,
+        mode: "include",
         changedAt: Date.now(),
-      }).catch(() => undefined);
+      });
     }
   }
 
@@ -1418,42 +1511,103 @@ export class KernelApiClient implements IHostBridge {
 
   private async getV2CardIDsByBlockIDs(blockIds: string[], deckId?: string): Promise<Map<string, string>> {
     const map = new Map<string, string>();
+    if (!blockIds.length) return map;
     const want = new Set(blockIds);
-    const payload: Record<string, unknown> = {
-      options: {
+    const pageSize = 500;
+    const maxPages = 20;
+    // 同 getV2DueCards：卡包范围走 previewReviewSet，queryCards 不支持 reviewSetID 过滤字段。
+    // 内核 limit 上限 500 且不分页会漏掉 >500 张卡；按需翻页，命中所有目标块后提前结束。
+    for (let page = 0; page < maxPages; page += 1) {
+      const options = {
         now: Date.now(),
         includeInactive: false,
         includeSuspended: true,
         includeBuried: true,
         includePaused: true,
         groupBySource: true,
-        limit: 500,
-        offset: 0,
-      },
-    };
-    if (deckId) {
-      payload.query = {
-        version: 1,
-        root: { operator: "predicate", field: "reviewSetID", comparator: "equal", value: deckId },
+        limit: pageSize,
+        offset: page * pageSize,
+        returnCards: true,
       };
-    }
-    const r = await this.readPost("/api/flashcard/queryCards", payload);
-    const items = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
-      ? ((r.data as { cards: any[] }).cards)
-      : [];
-    for (const item of items) {
-      const card = item?.card ?? item;
-      const rs = item?.reviewState;
-      const cardID = String(card?.id ?? "");
-      const blockID = String(item?.sourceBlockID ?? card?.sourceID ?? "");
-      if (cardID && blockID && want.has(blockID) && !map.has(blockID)) {
-        if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
-          this.v2CardRevisionByCardId.set(cardID, rs.stateRevisionID);
+      const r = deckId
+        ? await this.readPost("/api/flashcard/previewReviewSet", { reviewSetID: deckId, options })
+        : await this.readPost("/api/flashcard/queryCards", { options });
+      const items = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
+        ? ((r.data as { cards: any[] }).cards)
+        : [];
+      for (const item of items) {
+        const card = item?.card ?? item;
+        const rs = item?.reviewState;
+        const source = (item?.source ?? null) as Record<string, unknown> | null;
+        const cardID = String(card?.id ?? "");
+        const blockID = String(
+          item?.sourceBlockID ?? item?.primaryRefID ?? source?.primaryRefID
+          ?? item?.blockID ?? card?.blockID ?? "",
+        ).trim();
+        if (cardID && blockID && SIYUAN_BLOCK_ID_RE.test(blockID) && want.has(blockID) && !map.has(blockID)) {
+          if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
+            this.v2CardRevisionByCardId.set(cardID, rs.stateRevisionID);
+          }
+          map.set(blockID, cardID);
         }
-        map.set(blockID, cardID);
       }
+      if (items.length < pageSize || map.size >= want.size) break;
     }
     return map;
+  }
+
+  /** 3.9+ V2：列出"已制卡"的源块 ID（只读、有界、去重）。
+   *  V2 激活后内核不再写 `custom-riff-decks` 块属性（kernel/model/flashcard.go:1110-1130），
+   *  旧 SQL 只能看到迁移前的存量卡；导入闪卡题、导出/同步快照统一用它补齐 3.9 之后新增的卡片。
+   *  Legacy / 未激活 / 端点异常返回空数组，调用方继续走旧 SQL 口径。 */
+  async listFlashcardV2SourceBlockIDs(limit = 200): Promise<string[]> {
+    if ((await this.detectFlashcardV2State()) !== "Active") return [];
+    const cap = Math.max(1, Math.min(500, Math.floor(limit) || 200));
+    const pageSize = Math.min(100, cap);
+    const maxPages = Math.ceil(cap / pageSize) + 1;
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    for (let page = 1; page <= maxPages && ids.length < cap; page += 1) {
+      let items: unknown[];
+      try {
+        // 查询字段白名单不含 reviewSetID（kernel/flashcard/query.go:66-95），这里按全局分页，
+        // 只取卡片来源块，不做卡包过滤。
+        const r = await this.readPost("/api/flashcard/queryCards", {
+          options: {
+            now: Date.now(),
+            includeInactive: false,
+            includeSuspended: true,
+            includeBuried: true,
+            includePaused: true,
+            groupBySource: true,
+            limit: pageSize,
+            offset: (page - 1) * pageSize,
+            returnCards: true,
+          },
+        }, { requestKey: "v2-source-block-ids" });
+        items = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
+          ? ((r.data as { cards: unknown[] }).cards)
+          : [];
+      } catch {
+        // V2 查询失败不阻断导入：保留已验证的存量卡结果。
+        break;
+      }
+      for (const item of items as Array<Record<string, unknown>>) {
+        const card = (item?.card ?? item) as Record<string, unknown>;
+        const source = (item?.source ?? null) as Record<string, unknown> | null;
+        // 与闪卡 src/core/v2-face-renderer.ts:resolveV2BlockID 同序：来源块优先，其次 primaryRefID/blockID。
+        const blockID = String(
+          item?.sourceBlockID ?? item?.primaryRefID ?? source?.primaryRefID
+          ?? item?.blockID ?? card?.blockID ?? card?.sourceID ?? "",
+        ).trim();
+        if (!SIYUAN_BLOCK_ID_RE.test(blockID) || seen.has(blockID)) continue;
+        seen.add(blockID);
+        ids.push(blockID);
+        if (ids.length >= cap) break;
+      }
+      if (items.length < pageSize) break;
+    }
+    return ids;
   }
 
   /** 39-01：rating 取值与 github.com/siyuan-note/riff 的 Rating 常量对齐（Again=1…Easy=4）。

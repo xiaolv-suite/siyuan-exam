@@ -60,6 +60,7 @@
     async function requireReportAiConsent(): Promise<boolean> {
       const rawEndpoint = String(plugin?.settingUtils?.get?.("aiEndpoint") ?? "");
       return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t, {
+        hasPrivateKey: Boolean(resolveAiKey(plugin)),
         onBlocked: (msg) => showMessage(msg, 4600, "error"),
       });
     }
@@ -547,10 +548,10 @@
           showMessage(t("report.aiScopeChanged", "统计范围已变化，本次 AI 结果未应用，请基于当前范围重新生成。"), 3400, "info");
           return;
         }
-        if (env.status === "ok" && env.data.text) {
+        if (env.status === "ok" && env.data.text && !env.offlineDraft) {
           explainText = env.data.text;
         } else {
-          explainError = formatEnvStatusLine(env, t);
+          explainError = env.offlineDraft ? t("ai.offlineDraftUnavailable") : formatEnvStatusLine(env, t);
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;
@@ -638,10 +639,10 @@
           showMessage(t("report.aiScopeChanged", "统计范围已变化，本次 AI 结果未应用，请基于当前范围重新生成。"), 3400, "info");
           return;
         }
-        if (env.status === "ok" && env.data.text) {
+        if (env.status === "ok" && env.data.text && !env.offlineDraft) {
           nextActionText = env.data.text;
         } else {
-          nextActionError = formatEnvStatusLine(env, t);
+          nextActionError = env.offlineDraft ? t("ai.offlineDraftUnavailable") : formatEnvStatusLine(env, t);
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;

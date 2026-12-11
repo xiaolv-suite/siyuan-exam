@@ -49,6 +49,7 @@ export function createAppServices(app: AppHost, deps: ExamAppDeps): AppServiceBu
     isKernelOnline: () => app.kernelOnline,
     questionBlockMap: app.questionBlockMap,
     now: deps.now,
+    assertNotebookWritable: (notebookId: string) => app.assertNotebookWritable(notebookId),
   });
 
   const attempts = new AttemptLog(

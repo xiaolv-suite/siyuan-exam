@@ -124,7 +124,7 @@ describe("AI & OCR 等待体验统一与 AbortSignal 透传回归套件", () => 
 
       await client.aiChat("hello", ctrl.signal);
       expect(post).toHaveBeenCalledWith(
-        "/api/ai/chatGPT",
+        "/api/ai/chat",
         { msg: "hello" },
         expect.objectContaining({ signal: ctrl.signal, affectsConnection: false }),
       );

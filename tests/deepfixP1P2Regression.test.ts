@@ -446,7 +446,8 @@ A. 1  B. 2  C. 3  D. 4  E. 5  F. 6  G. 7  H. 8  I. 9  J. 10
 
       const socraticSrc = readFileSync(resolve(ROOT, "src/ui/practice/SocraticGuidanceModal.svelte"), "utf8");
       expect(socraticSrc).toContain("{#if error}");
-      expect(socraticSrc).toContain("onsaveToNote && !error && text.trim()");
+      // 报错禁存反思；第 5 级离线规则草稿（draft=true）同样禁存：非 AI 生成内容不得写成考点反思
+      expect(socraticSrc).toContain("onsaveToNote && !error && !draft && text.trim()");
 
       const practiceSrc = readFileSync(resolve(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
       const saveExplainBlock = practiceSrc.slice(

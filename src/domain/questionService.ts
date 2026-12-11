@@ -37,6 +37,16 @@ export class QuestionDomainService {
     if (!qid || !this.app.kernelOnline || typeof this.app.bridge.setExamAttrs !== "function") return;
     const blockId = explicitBlockId || this.app.questionBlockMap.get(qid);
     if (!blockId) return;
+    // 3.9 加密本准入：题目块在加密笔记本内时内核会拒绝属性写入；
+    // 学习记录写回本就"尽力而为"，这里直接跳过，不制造内核错误、也不误伤普通本。
+    if (typeof this.app.checkEncryptedBlocks === "function") {
+      try {
+        const blocked = await this.app.checkEncryptedBlocks([blockId]);
+        if (!blocked.ok) return;
+      } catch {
+        /* 判定失败放行给内核兜底 */
+      }
+    }
     const d = this.app.derived();
     const stat = d.byQuestion.get(qid);
     const wrong = d.wrongbook.get(qid);

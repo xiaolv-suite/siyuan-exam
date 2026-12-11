@@ -11,6 +11,8 @@
     mode?: "socratic" | "explain" | "hint" | "dual-loop" | "storm";
     busy?: boolean;
     text?: string;
+    /** 本次文本为第 5 级离线规则草稿（非 AI 生成） */
+    draft?: boolean;
     error?: string;
     history?: Array<{ role: string; content: string }>;
     onclose: () => void;
@@ -27,6 +29,7 @@
     mode = "socratic",
     busy = false,
     text = "",
+    draft = false,
     error = "",
     history = [],
     onclose,
@@ -250,7 +253,14 @@
           {:else if text}
             <div class="lv-socratic-bubble is-assistant">
               <div class="lv-socratic-bubble-avatar">🦉</div>
-              <div class="lv-socratic-bubble-content">{text}</div>
+              <div class="lv-socratic-bubble-content">
+                {#if draft}
+                  <div class="lv-chip lv-chip--amb sm" role="status" style="margin-bottom:6px;display:inline-flex;align-items:center;gap:4px">
+                    ⚠️ 离线草稿 · 非 AI 生成
+                  </div>
+                {/if}
+                {text}
+              </div>
             </div>
           {/if}
           {#if error}
@@ -287,7 +297,7 @@
           </div>
         {/if}
         <div class="lv-socratic-actions">
-          {#if onsaveToNote && !error && text.trim()}
+          {#if onsaveToNote && !error && !draft && text.trim()}
             <button
               type="button"
               class="lv-btn sm lv-btn--ghost"

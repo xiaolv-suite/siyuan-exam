@@ -27,6 +27,10 @@ export class ImportCommitDomainService {
     opts?: { onProgress?: (done: number, total: number) => void; isCancelled?: () => boolean },
   ): Promise<ImportCommitResult> {
     if (!report.ok.length) return { written: 0, docs: [], readback: { confirmed: [], missing: [], verified: false } };
+    // 3.9 加密本准入：批量导入前先确认落点；否则会在写第一个文档时被内核拒绝，留下半截批次。
+    if (typeof this.app.assertBankWritable === "function") {
+      await this.app.assertBankWritable(bankId);
+    }
     const uniqueQuestions = [...new Map(report.ok.map((q) => [q.id, q])).values()];
     const expected = uniqueQuestions.map((q) => q.id);
     const knownIds = new Set<string>();

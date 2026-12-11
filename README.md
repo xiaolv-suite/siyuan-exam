@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.11** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.12** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.11-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.12-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,14 +25,13 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.11 · 2026-12-10 跨插件零拷贝与提示修复版）
+## 🚀 本次更新要点（v2026.12.12 · 2026-12-11 3.9 闪卡 V2 契约与 AI 去向链版）
 
-- **考试→闪卡零拷贝（P0）**：推卡载荷携带完整答案/选项且不带 blockId，闪卡不再生成「见题目解析」废卡。
-- **write-unknown 回执**：带 createdBlockID 时计入已建并登记映射，不再回退重复建卡，也不再谎报全部成功。
-- **乱序反馈字母映射**：存储字母与界面显示字母统一映射，多选答案保持原顺序。
-- **难度权重生效**：`desiredRetention` 真正影响临近遗忘旧题的权重，设置不再空转。
-- **错题专属模考卷**：按当前筛选的 qids 组卷；H 提示在初始 0 级也能进入第 1 层。
-- **生态底座（lv-kit）**：今日活动汇编写入日记改用思源原生块引用 `((blockId "锚文本"))`，不再显示 Markdown 链接原文；活动流按日持久化，重启后今日活动不清零；全库搜索 provider 超时放宽到 2.5s 并把超时单独计数；恢复向导如实说明「按所选快照整份覆盖、恢复前自动备份本机」。
+- **3.9 闪卡 V2 契约**：建卡包、卡片入组、到期卡与卡包范围全部改走 3.9 的 V2 接口（实体变更、复习集预览、成员关系），3.8.x 旧宿主自动回退到旧链路，两端建卡结果一致；跨插件同步导出补齐 V2 新增卡。
+- **3.9 AI 端点**：首次探测 3.9 的 `/api/ai/chat`，只有端点缺失时才回退旧 `/api/ai/chatGPT`；业务失败照常报错，不再被当成「换个端点就能成功」。
+- **加密本准入**：向加密（未解锁）笔记本建卡包、入组、导入题目与写题时直接跳过并给出可读提示，不再尽力而为地留下半截内容。
+- **AI 同意页展示真实去向链**：列出首个通道、后续降级路径与是否离开本机；AI 配置变化后需重新确认；没有可用 AI 时给第 5 级离线草稿并明确标注，「闪卡候选」「错因假设」这类不能接受草稿的任务显式拒绝。
+- **生态底座（lv-kit）**：AI 路由升级为协议 v2，同页多个插件复用同一路由实例；等待总时长改为真正的硬中断，不再出现远超预期的空白等待；新增只读去向预检，各插件统一显示真实首个通道与是否离开本机；第 5 级固定为「离线规则草稿」并如实标注；五级通道文案去掉过度承诺（T4 标注约 45 秒/次与每日 100 次上限）。
 
 ![实机演示](assets/demo-siyuan-exam.webp)
 

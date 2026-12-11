@@ -67,6 +67,8 @@ export interface BankDomainDeps {
   questionBlockMap?: Map<string, string>;
   onInvalidate?: () => void;
   now?: () => number;
+  /** 3.9 加密本准入：写文档前校验目标笔记本；缺省不校验（旧调用/测试保持放行）。 */
+  assertNotebookWritable?: (notebookId: string) => Promise<void>;
 }
 
 const sha1like = (s: string) => {
@@ -191,6 +193,7 @@ export class BankDomainService {
   async ensureDoc(bankId: string, hpath: string, markdown?: string): Promise<string> {
     const qualified = this.qualifyBankHPath(bankId, hpath);
     const notebookId = qualified.notebookId;
+    await this.deps.assertNotebookWritable?.(notebookId);
     const fullHPath = sanitizeExamDocHPath(qualified.hpath);
     const cacheKey = `${notebookId}\0${fullHPath}`;
     const cached = this.ensuredDocIds.get(cacheKey);
@@ -261,6 +264,7 @@ export class BankDomainService {
   async upsertDocWithMd(bankId: string, hpath: string, markdown: string): Promise<string> {
     const qualified = this.qualifyBankHPath(bankId, hpath);
     const notebookId = qualified.notebookId;
+    await this.deps.assertNotebookWritable?.(notebookId);
     const fullHPath = sanitizeExamDocHPath(qualified.hpath);
     const cacheKey = `${notebookId}\0${fullHPath}`;
 
@@ -349,6 +353,7 @@ export class BankDomainService {
     const hub = await this.resolveUnifiedExamHubNotebook();
     let info: BankInfo;
     if (hub) {
+      await this.deps.assertNotebookWritable?.(hub.notebookId);
       const rootHPath = sanitizeExamDocHPath(`${hub.rootPrefix}/${clean}`);
       const bankId = `bank-${sha1like(`${hub.notebookId}:${rootHPath}:${Date.now()}`).slice(0, 12)}`;
       info = { id: bankId, notebookId: hub.notebookId, rootHPath, name: clean, createdAt: Date.now(), category };

@@ -3373,6 +3373,8 @@ import { confirmDialogSync } from "@/libs/dialog";
     let explainAbortCtrl: AbortController | null = null;
     let explainText = $state("");
     let explainError = $state("");
+    /** 本次展示的文本是否为第 5 级离线规则草稿（非 AI 生成），UI 需显式标注 */
+    let explainDraft = $state(false);
     let explainBusy = $state(false);
     let explainQid = $state("");
     let explainCollapsed = $state(false);
@@ -3391,6 +3393,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       socraticModalOpen = false;
       explainText = "";
       explainError = "";
+      explainDraft = false;
       explainQid = "";
       explainBusy = false;
       explainFollowUp = "";
@@ -3442,6 +3445,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const { confirmDialogSync } = await import("../../libs/dialog");
       const rawEndpoint = String(plugin.settingUtils?.get?.("aiEndpoint") ?? "");
       return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, readLocal, writeLocal, t, {
+        hasPrivateKey: Boolean(resolveAiKey(plugin)),
         onBlocked: (msg) => {
           explainError = msg;
           showMessage(msg, 4600, "error");
@@ -3466,6 +3470,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       explainSavedQid = ""; explainSaveError = ""; explainSaveErrorQid = ""; leakPending = null;
       explainQid = q.id;
       explainError = "";
+      explainDraft = false;
       if (!app.kernelOnline) {
         explainBusy = false;
         explainText = "";
@@ -3478,7 +3483,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       abortExplainInFlight();
       const ctrl = new AbortController();
       explainAbortCtrl = ctrl;
-      explainBusy = true; explainText = ""; explainError = ""; explainQid = q.id;
+      explainBusy = true; explainText = ""; explainError = ""; explainDraft = false; explainQid = q.id;
       socraticMode = mode;
       socraticModalOpen = true;
       const submitted = !!feedback;
@@ -3500,6 +3505,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (res.env.status === "ok" && res.env.data.text) {
           explainError = "";
           explainText = res.env.data.text;
+          explainDraft = res.env.offlineDraft === true;
           explainHistory[q.id] = [...res.messages, { role: "assistant", content: res.env.data.text }];
           void persistExplainHistory().catch((e: unknown) => { explainSaveError = String(e instanceof Error ? e.message : e); });
           void app.recordAiUsage(res.ch.id, res.env.tokens, 1).catch(() => undefined);
@@ -3508,6 +3514,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         } else {
           explainText = "";
           explainError = formatEnvStatusLine(res.env, t);
+          explainDraft = false;
           showMessage("AI 响应未就绪：请查看下方解决方案指引", 3200, "info");
         }
       } catch (e) {
@@ -3516,6 +3523,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         const errMsg = String(e instanceof Error ? e.message : e);
         explainText = "";
         explainError = appendAiFailureGuidance(errMsg);
+        explainDraft = false;
         showMessage("AI 任务失败：请检查思源设置或专属模型配置", 3600, "error");
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
@@ -3535,7 +3543,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const q = session?.current;
       if (!q || !session || explainBusy) return;
       explainSavedQid = ""; explainSaveError = ""; explainSaveErrorQid = "";
-      explainQid = q.id; leakPending = null; explainError = "";
+      explainQid = q.id; leakPending = null; explainError = ""; explainDraft = false;
       if (!app.kernelOnline) { explainText = ""; explainError = t("state.offlineHint"); return; }
       if (!(await requireAiConsent())) return;
       const token = explainCoordinator.startRequest(q.id);
@@ -3544,7 +3552,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       explainAbortCtrl = ctrl;
       socraticMode = "hint";
       socraticModalOpen = true;
-      explainBusy = true; explainText = ""; explainError = "";
+      explainBusy = true; explainText = ""; explainError = ""; explainDraft = false;
       const submitted = !!feedback;
       const hintState = session.getHintState(q.id);
       const shown = hintState.level;
@@ -3582,15 +3590,18 @@ import { confirmDialogSync } from "@/libs/dialog";
           const updatedTexts = [...shownTexts, res.env.data.text];
           session.setHintState(q.id, res.step.level, updatedTexts);
           explainText = formatHintLayersDisplay(updatedTexts, t);
+          explainDraft = res.env.offlineDraft === true;
           helpShown.set(q.id, "hint");
           void app.recordAiUsage(res.ch.id, res.env.tokens, 1).catch(() => undefined);
         } else {
           explainError = formatEnvStatusLine(res.env, t);
+          explainDraft = false;
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        explainDraft = false;
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
           explainBusy = false;
@@ -3656,6 +3667,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           explainHistory[q.id] = res.updatedMessages;
           void persistExplainHistory().catch((e: unknown) => { explainSaveError = String(e instanceof Error ? e.message : e); });
           explainText = res.newExplainText;
+          explainDraft = res.env?.offlineDraft === true;
           explainFollowUp = "";
           if (res.chId && res.tokens) void app.recordAiUsage(res.chId, res.tokens, 1).catch(() => undefined);
         } else if (res.env && res.env.status !== "ok") {
@@ -3732,7 +3744,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const q = session?.current;
       const body = explainText;
       const qid = explainQid;
-      if (!q || q.id !== qid || !body.trim() || explainError || explainSaveBusy || explainSavedQid === qid) return;
+      if (!q || q.id !== qid || !body.trim() || explainError || explainSaveBusy || explainSavedQid === qid || explainDraft) return;
       explainSaveBusy = true;
       explainSaveError = ""; explainSaveErrorQid = qid;
       try {
@@ -4064,7 +4076,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       speechEvalResult = null; speechRecording = false;
       abortExplainInFlight();
       explainCoordinator.invalidate();
-      explainText = ""; explainError = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false;
+      explainText = ""; explainError = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false; explainDraft = false;
       resetRubricDraft(); // 55-05：切题/恢复不沿用上一题的自评选择
     }
     /** 55-05：重置当前题的自评 UI 草稿（选择与备注），不动已记录存档 */
@@ -4174,7 +4186,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       hideOptions = false; recallDraft = ""; leakPending = null; // 52-02：切题重置先回忆态（揭示/草稿不沿用上一题，U02 口径）；114-01 泄露待决随之作废
       abortExplainInFlight();
       explainCoordinator.invalidate();
-      explainText = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false;
+      explainText = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false; explainDraft = false;
       if (!session.next()) { void finishSession(); return; }
       restoreQuestionControls();
       sessionRev++; // 类实例非响应式：切题后刷新题面
@@ -4190,7 +4202,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       clearAutoNext();
       abortExplainInFlight();
       explainCoordinator.invalidate();
-      explainText = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false;
+      explainText = ""; explainQid = ""; explainBusy = false; explainFollowUp = ""; explainCollapsed = false; explainDraft = false;
       if (!session?.prev()) return;
       restoreQuestionControls();
       sessionRev++;
@@ -6204,6 +6216,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       {canSubmitAnswer}
       {explainBusy}
       {explainText}
+      {explainDraft}
       {explainError}
       {explainQid}
       {explainSavedQid}
@@ -7110,6 +7123,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       mode={socraticMode}
       busy={explainBusy}
       text={explainText}
+      draft={explainDraft}
       error={explainError}
       history={session?.current ? (explainHistory[session.current.id] || []) : []}
       onclose={() => (socraticModalOpen = false)}

@@ -29,6 +29,12 @@ import type { BankCategory } from "./core/bankCategory";
 import type { BatchField } from "./core/batchEdit";
 import type { DataAuditReport } from "./core/dataAudit";
 import { createAppServices } from "./domain/appServiceBundle";
+import {
+  createEncryptedNotebookGate,
+  encryptedNotebookBlockedMessage,
+  type EncryptedCheckResult,
+  type EncryptedNotebookGate,
+} from "./core/encrypted-notebook";
 import type { MockRunSnapshot } from "./core/mock";
 import type { SelfDiagnosisHistoryDoc } from "./core/selfDiagnosis";
 import type { ActionItem, ActionKind } from "./core/actions";
@@ -64,6 +70,8 @@ export class ExamApp {
   readonly syncExport: AppSyncExportService;
   readonly bridge: HostBridge;
   readonly questionBlockMap = new Map<string, string>();
+  /** 3.9 加密笔记本准入：题库/块 → 加密本统一拦截（IO 注入，便于单测）。 */
+  readonly encryptedNotebooks: EncryptedNotebookGate;
 
   get banks(): BankInfo[] { return this.bankService.banks; } set banks(b: BankInfo[]) { this.bankService.banks = b; }
   get materialsRegistry() { return this.materialService.materialsRegistry; } set materialsRegistry(v) { this.materialService.materialsRegistry = v; }
@@ -102,12 +110,76 @@ export class ExamApp {
 
   constructor(readonly deps: ExamAppDeps) {
     this.bridge = deps.bridge ?? new HostBridge(deps.client);
+    this.encryptedNotebooks = createEncryptedNotebookGate({
+      // 异步包装：宿主/测试桩缺 listNotebookAccess 时同步抛错也会变成 rejection，
+      // 由 gate 统一按“判定失败放行”处理，不让加密本判定影响旧调用。
+      listNotebooks: async () => {
+        if (typeof this.bridge.listNotebookAccess === "function") return await this.bridge.listNotebookAccess();
+        return await this.bridge.listNotebooks();
+      },
+      blockNotebooks: async (blockIDs) => {
+        const out = new Map<string, string>();
+        if (!blockIDs.length || typeof this.bridge.sql !== "function") return out;
+        const ids = blockIDs.map((id) => `'${String(id).replace(/'/g, "''")}'`).join(",");
+        const rows = await this.bridge.sql<{ id?: string; box?: string }>(
+          `SELECT id, box FROM blocks WHERE id IN (${ids})`,
+        );
+        if (!Array.isArray(rows)) return out;
+        for (const row of rows) {
+          const id = String(row?.id ?? "").trim();
+          const box = String(row?.box ?? "").trim();
+          if (id && box) out.set(id, box);
+        }
+        return out;
+      },
+      ttlMs: 30_000,
+    });
     const s = createAppServices(this, deps);
     this.storageGateway = s.storageGateway; this.saves = s.saves; this.bankService = s.bankService;
     this.attempts = s.attempts; this.sessionFlow = s.sessionFlow; this.wrongbook = s.wrongbook;
     this.mock = s.mock; this.materialService = s.materialService; this.questionService = s.questionService;
     this.actionService = s.actionService; this.lifecycle = s.lifecycle; this.importCommit = s.importCommit;
     this.cardBridge = s.cardBridge; this.dataTransfer = s.dataTransfer; this.syncExport = s.syncExport;
+  }
+
+  /** 题库 → 所属笔记本 ID（题库记录缺失时回退把 bankId 当笔记本 ID，与 qualifyBankHPath 同口径）。 */
+  bankNotebookId(bankId: string): string {
+    const id = String(bankId ?? "").trim();
+    if (!id) return "";
+    try {
+      const scope = this.bankService?.resolveBankScope?.(id);
+      if (scope?.notebookId) return scope.notebookId;
+    } catch {
+      /* 题库清单未就绪时按 ID 直查 */
+    }
+    return id;
+  }
+
+  /** 目标题库所在笔记本是否为加密本（读失败放行）。 */
+  checkEncryptedBank(bankId: string): Promise<EncryptedCheckResult> {
+    return this.encryptedNotebooks.checkNotebook(this.bankNotebookId(bankId));
+  }
+
+  /** 写入口卫兵：加密笔记本直接抛出可读错误，不等内核报 Conf.Language(313)。 */
+  async assertBankWritable(bankId: string): Promise<void> {
+    const result = await this.checkEncryptedBank(bankId);
+    if (!result.ok) throw new Error(this.encryptedNotebookBlockedText(result));
+  }
+
+  /** 写入口卫兵（已知笔记本 ID 时使用，避免多一次题库解析）。 */
+  async assertNotebookWritable(notebookID: string): Promise<void> {
+    const result = await this.encryptedNotebooks.checkNotebook(notebookID);
+    if (!result.ok) throw new Error(this.encryptedNotebookBlockedText(result));
+  }
+
+  /** 块级准入（错题转卡、学习记录写回等按块定位的写入）。 */
+  checkEncryptedBlocks(blockIDs: readonly string[]): Promise<EncryptedCheckResult> {
+    return this.encryptedNotebooks.checkBlocks(blockIDs);
+  }
+
+  /** 加密本拦截的统一提示文案（已 ok 时返回空串）。 */
+  encryptedNotebookBlockedText(result: EncryptedCheckResult): string {
+    return encryptedNotebookBlockedMessage(result);
   }
 
   async loadAux<T>(key: string): Promise<T | undefined> { return this.storageGateway.loadAux<T>(key); }

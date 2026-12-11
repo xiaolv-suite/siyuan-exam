@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.11** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.12** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.11-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.12-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,14 +26,13 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.11 (2026-12-10 Cross-Plugin Zero-Copy & Hint Fix Release)
+## 🚀 What's New in v2026.12.12 (2026-12-11 3.9 Cards V2 Contract & AI Destination Chain Release)
 
-- **Exam→Cards zero copy (P0)**: card payloads carry the full answer/options without a blockId, ending "see the explanation" placeholder cards.
-- **write-unknown receipts**: a createdBlockID is counted as created and mapped, so no duplicate re-creation and no false "all succeeded".
-- **Shuffled letter mapping**: stored letters map to displayed letters consistently, preserving order for multi-select answers.
-- **Difficulty weighting**: `desiredRetention` now weights near-forgotten items; the setting is no longer inert.
-- **Wrong-book mock exams**: build papers from the current filtered qids; the H hint works from level 0.
-- **Ecosystem base (lv-kit)**: the daily activity digest now writes native SiYuan refs `((blockId "anchor"))` instead of raw Markdown-link text; today's activity is persisted per day so a restart does not reset it; the omnisearch provider timeout is raised to 2.5s with timeouts counted separately; the restore wizard now states that it overwrites from the chosen snapshot and backs up local data first.
+- **3.9 Cards V2 contract**: package creation, card grouping, due cards and package scope all go through the 3.9 V2 API (entity changes, review-set preview, membership), with automatic fallback to the legacy path on 3.8.x hosts so both ends build the same result; cross-plugin sync export now includes V2 cards.
+- **3.9 AI endpoint**: probes 3.9's `/api/ai/chat` first and only falls back to the legacy `/api/ai/chatGPT` when that endpoint is missing; business failures still fail instead of being mistaken for "another endpoint would work".
+- **Encrypted-notebook admission**: creating packages, grouping cards, importing questions or writing questions into a locked notebook is skipped with a readable prompt instead of leaving half-written content.
+- **The AI consent page shows the real destination chain**: first hop, subsequent fallbacks and whether data leaves the device; a changed AI config requires re-consent; with no AI available you get a labelled tier-5 offline draft, and tasks that must not accept a draft (card candidates, cause hypotheses) are refused explicitly.
+- **Ecosystem base (lv-kit)**: AI routing moves to protocol v2 with one shared router instance per page; the overall wait is now a real hard budget instead of open-ended waiting; a new read-only destination preflight shows each plugin's real first hop and whether data leaves the device; tier 5 is fixed to the "offline rule draft" label; tier copy drops over-promises (tier 4 documents ~45s per call and a 100/day cap).
 
 ![Live Demo](assets/demo-siyuan-exam.webp)
 

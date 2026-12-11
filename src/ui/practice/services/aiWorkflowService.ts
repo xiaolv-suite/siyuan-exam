@@ -29,7 +29,8 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
   const apiKey = String(config.apiKey ?? "").trim();
   const model = String(config.model ?? "").trim();
 
-  // 1. 若本插件已配置专属端点与 Key，先过隐私闸门（aiSiyuanOnly=true 时硬拦截），再更新网关并使用
+  // 1. 若本插件已配置专属端点与 Key，先过隐私闸门（aiSiyuanOnly=true 时硬拦截），再使用本插件私有通道
+  //    注意：插件私有端点/Key 只用于本插件 OpenAiChannel，绝不写穿到生态共享配置（lvAi.setConfig）
   if (endpoint && apiKey) {
     assertLvAiChannelAllowed({
       pluginId: "siyuan-exam",
@@ -37,9 +38,6 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
       channel: "user_custom",
       endpoint,
     });
-    try {
-      lvAi.setConfig({ endpoint, apiKey, model: model || "gpt-4o-mini" });
-    } catch { /* ignore */ }
     return new OpenAiChannel({ endpoint, apiKey, model: model || "gpt-4o-mini" }, (u, i) => fetch(u, i));
   }
 
@@ -281,7 +279,8 @@ export async function executeAiHint(options: HintRequestOptions) {
   const env = await new AiTaskRunner(ch).run(reqCtx, messages, signal);
 
   let leakReasons = "";
-  if (env.status === "ok" && env.data.text && !submitted) {
+  // 离线草稿（规则引擎）只是原文摘录，不是 AI 泄题，不做泄露判定
+  if (env.status === "ok" && env.data.text && !submitted && !env.offlineDraft) {
     const leaks = findHintLeaks(env.data.text, q);
     if (leaks.length > 0) {
       leakReasons = leaks.map((l) => l.detail).join("、");

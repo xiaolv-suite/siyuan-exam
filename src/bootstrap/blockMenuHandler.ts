@@ -33,6 +33,51 @@ export async function handleBlockIconClick(
   if (!detail?.menu) {
     return;
   }
+  // 块菜单三级化：动作先收集，最后收进单个「小驴考试」子菜单，避免平铺塞满宿主菜单。
+  const items: BlockMenuSubmenuItem[] = [];
+  await collectBlockMenuItems(plugin, detail, (item) => items.push(item));
+  addPluginBlockSubmenu(detail.menu, items, plugin.i18n["blockMenu.submenu"] ?? "小驴考试");
+}
+
+export interface BlockMenuSubmenuItem {
+  icon?: string;
+  label?: string;
+  disabled?: boolean;
+  accelerator?: string;
+  click?: () => unknown;
+}
+
+/** 父级子菜单已显示「小驴考试」，三级条目去掉重复前缀（中英文均适用） */
+export function stripPluginMenuPrefix(label?: string): string {
+  const trimmed = (label ?? "").trim();
+  const stripped = trimmed
+    .replace(/^\s*(?:🏠|⚡|✦|🔒)\s*/u, "")
+    .replace(/^\s*(?:小驴考试|XiaoLv\s+Exam)\s*[：:]\s*/iu, "")
+    .trim();
+  return stripped || trimmed;
+}
+
+/** 追加单个插件子菜单；空列表不注入，保证宿主菜单不会出现空子菜单 */
+export function addPluginBlockSubmenu(menu: Menu, items: BlockMenuSubmenuItem[], label: string): void {
+  const children = items
+    .filter((item) => Boolean(item?.label))
+    .map((item) => ({ ...item, label: stripPluginMenuPrefix(item.label) }));
+  if (children.length === 0) {
+    return;
+  }
+  menu.addItem({
+    type: "submenu",
+    icon: "iconExam",
+    label,
+    submenu: children,
+  } as any);
+}
+
+async function collectBlockMenuItems(
+  plugin: PluginHost,
+  detail: { menu?: Menu; blockElements?: HTMLElement[]; protyle?: { disabled?: boolean } },
+  addItem: (item: BlockMenuSubmenuItem) => void,
+): Promise<void> {
   // 查询圈题（v0.2）：查询嵌入块 → 用此查询开始练习
   const el = detail.blockElements?.[0];
   if (el?.getAttribute?.("data-type") === "query_embed" && plugin.examApp) {
@@ -42,7 +87,7 @@ export async function handleBlockIconClick(
       const text = getCleanBlockText(el);
       if (/^\s*SELECT\b/i.test(text)) stmt = text;
     }
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.queryPractice"] ?? "小驴考试：用此查询开始练习",
       click: async () => {
@@ -87,7 +132,7 @@ export async function handleBlockIconClick(
     }
     const exam = plugin.examApp;
     const blockTitle = (el?.getAttribute?.("aria-label") || el?.getAttribute?.("data-type") || "当前块").trim();
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.convertToQuestion"] ?? "小驴考试：转为小驴试题（录入题库）",
       click: async () => {
@@ -121,7 +166,7 @@ export async function handleBlockIconClick(
         }
       },
     });
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: "小驴考试：划词一键制填空卡",
       click: async () => {
@@ -157,7 +202,7 @@ export async function handleBlockIconClick(
         }
       },
     });
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: "小驴考试：扫描整篇笔记高亮批量制卡",
       click: async () => {
@@ -202,7 +247,7 @@ export async function handleBlockIconClick(
         }
       },
     });
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.generateFromBlock"],
       click: async () => {
@@ -239,7 +284,7 @@ export async function handleBlockIconClick(
         }
       },
     });
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.addToPractice"],
       click: async () => {
@@ -262,7 +307,7 @@ export async function handleBlockIconClick(
         }
       },
     });
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.toCard"],
       click: async () => {
@@ -288,7 +333,7 @@ export async function handleBlockIconClick(
       },
     });
     // 标记考点（2.2）：输入框直通 setExamAttrs（SaveGate 过闸），空值=清除
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.markKp"],
       click: async () => {
@@ -323,7 +368,7 @@ export async function handleBlockIconClick(
       },
     });
     // 编辑 / 在练习台打开（2.2）：移交练习台浏览视图聚焦（qid+bankId；已开 Tab 经窗口事件补齐）
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.edit"],
       click: async () => {
@@ -342,7 +387,7 @@ export async function handleBlockIconClick(
         plugin.openPractice();
       },
     });
-    detail.menu.addItem({
+    addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.openInBrowse"],
       click: async () => {
@@ -364,7 +409,7 @@ export async function handleBlockIconClick(
     return;
   }
   // 兜底项（25-P1 移动端入口）：移动端没有插件顶栏按钮，块菜单是稳定入口
-  detail.menu.addItem({
+  addItem({
     icon: "iconExam",
     label: plugin.i18n["blockMenu.addToPractice"],
     click: () => {

@@ -507,21 +507,53 @@ export class AppSyncExportService {
       JOIN attributes a ON a.block_id = b.id
       WHERE a.name = 'custom-riff-decks' AND a.value != ''
       ORDER BY b.updated DESC LIMIT 100`;
+    const found = new Map<string, { id: string; content: string; rootId: string; hpath: string }>();
     try {
       const rows = await this.app.bridge.sql<Record<string, string>>(sql);
-      return rows.map((r) => {
-        const rawContent = String(r.content ?? "");
-        return {
-          id: String(r.id ?? ""),
-          content: rawContent,
-          displayContent: stripSiYuanInlineMarkup(rawContent),
+      for (const r of rows) {
+        const id = String(r.id ?? "");
+        if (!id) continue;
+        found.set(id, {
+          id,
+          content: String(r.content ?? ""),
           rootId: String(r.root_id ?? r.rootId ?? ""),
           hpath: String(r.hpath ?? ""),
-        };
-      });
-    } catch {
-      return [];
+        });
+      }
+    } catch { /* V2 来源仍可补齐 */ }
+
+    // 3.9 闪卡 V2 激活后内核不再写 custom-riff-decks（旧入口直接 return），
+    // 上面的 SQL 只能拿到迁移前的存量卡；这里用 V2 queryCards 补齐 3.9 之后新增的卡片来源。
+    // Legacy / 未激活 / 查询失败时该方法返回空数组，行为与旧口径一致。
+    const v2Ids = (await this.app.bridge.listFlashcardV2SourceBlockIDs?.(100)) ?? [];
+    const missing = v2Ids.filter((id) => !found.has(id)).slice(0, 100);
+    if (missing.length > 0) {
+      // 来源 ID 已由内核客户端按 SIYUAN_BLOCK_ID_RE 过滤；此处仍按字面量转义防注入。
+      const inList = missing.map((id) => `'${id.replace(/'/g, "''")}'`).join(",");
+      try {
+        const rows = await this.app.bridge.sql<Record<string, string>>(
+          `SELECT id, content, root_id, hpath FROM blocks WHERE id IN (${inList}) ORDER BY updated DESC LIMIT ${missing.length}`,
+        );
+        for (const r of rows) {
+          const id = String(r.id ?? "");
+          if (!id || found.has(id)) continue;
+          found.set(id, {
+            id,
+            content: String(r.content ?? ""),
+            rootId: String(r.root_id ?? r.rootId ?? ""),
+            hpath: String(r.hpath ?? ""),
+          });
+        }
+      } catch { /* 容错：保留存量卡 */ }
     }
+
+    return [...found.values()].map((r) => ({
+      id: r.id,
+      content: r.content,
+      displayContent: stripSiYuanInlineMarkup(r.content),
+      rootId: r.rootId,
+      hpath: r.hpath,
+    }));
   }
 
   async importFromTaggedBlocks(tag: string): Promise<import("../importer/pipeline").ImportReport> {

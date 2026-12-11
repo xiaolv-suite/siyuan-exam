@@ -50,6 +50,10 @@ export interface AiTaskEnvelope {
   durationMs: number;
   tokens: number; // 粗估（chars/4，与 CountingChannel 同口径）
   error?: string;
+  /** 第 5 级本地规则离线草稿：内容可用，但不是 AI 生成，UI 必须显式标注 */
+  offlineDraft?: boolean;
+  /** 实际生成来源（offlineDraft 时通常为 rule_fallback） */
+  provider?: string;
 }
 
 // ---------- 指纹与哈希（稳定序列化，跨端一致） ----------
@@ -156,13 +160,19 @@ export class AiTaskRunner {
     try {
       const text = await this.channel.chat(messages, signal);
       const chars = messages.reduce((n, m) => n + m.content.length, 0) + text.length;
+      // 通道如实报告来源：离线规则草稿带标记返回（status=ok 仅表示拿到文本，不等于 AI 成功）
+      const meta = this.channel.lastChatMeta;
+      const offlineDraft = meta?.offlineDraft === true;
       return {
         ...base,
         status: "ok",
-        summary: `${templateLabel(ctx.templateId)}完成`,
+        summary: offlineDraft
+          ? `离线草稿（非 AI 生成）：${templateLabel(ctx.templateId)}参考`
+          : `${templateLabel(ctx.templateId)}完成`,
         data: { text },
         tokens: Math.round(chars / 4),
         durationMs: (this.opts.now?.() ?? Date.now()) - started,
+        ...(offlineDraft ? { offlineDraft: true, provider: meta?.provider ?? "rule_fallback" } : {}),
       };
     } catch (e) {
       // 41-05：失败的调用同样已送出（输入已消耗），tokens 不再恒为 0——按通道累计用量

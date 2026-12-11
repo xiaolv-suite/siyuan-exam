@@ -162,6 +162,7 @@
     const { confirmDialogSync } = await import("@/libs/dialog");
     const rawEndpoint = String(currentProps.plugin?.settingUtils?.get?.("aiEndpoint") ?? "");
     return ensureAiEndpointConsent(rawEndpoint, confirmDialogSync, currentProps.readLocal, currentProps.writeLocal, currentProps.t, {
+      hasPrivateKey: Boolean(resolveAiKey(currentProps.plugin)),
       onBlocked: (msg) => {
         aiError = msg;
         currentProps.showMessage(msg, 4600, "error");
@@ -324,6 +325,7 @@
         currentProps.writeLocal,
         currentProps.t,
         {
+          hasPrivateKey: Boolean(resolveAiKey(currentProps.plugin)),
           onBlocked: (msg) => {
             aiError = msg;
             currentProps.showMessage(msg, 4600, "error");

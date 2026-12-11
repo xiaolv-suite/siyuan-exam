@@ -159,12 +159,19 @@ export class CardBridgeService {
     return createdId;
   }
 
+  /** 3.9 加密本准入：目标题库在加密本内时直接给出可读拒绝，避免内核 313 系统错误。 */
+  private async assertBankWritable(bankId: string): Promise<void> {
+    if (typeof this.app.assertBankWritable !== "function") return;
+    await this.app.assertBankWritable(bankId);
+  }
+
   async convertToCards(
     bankId: string,
     bankName: string,
     questions: (Question & { blockId?: string })[],
   ): Promise<number> {
     if (!questions.length) return 0;
+    await this.assertBankWritable(bankId);
     const deckName = deckNameForBank(bankName);
 
     // 1. 幂等过滤：按 qid 检查是否已推过闪卡（先查内存缓存与限定 box 的单行 SQL，失败 fail-closed）
@@ -317,6 +324,7 @@ export class CardBridgeService {
   ): Promise<{ blockIds: string[] }> {
     if (!this.app.kernelOnline) throw new Error("离线：建卡需要内核可写");
     if (!cards.length) throw new Error("无候选卡");
+    await this.assertBankWritable(bankId);
     const deckId = await this.ensureDeck(bankName);
     const { notebookId, hpath } = this.app.qualifyBankHPath(bankId, "/AI 闪卡");
     const docId = await this.ensureCardDoc(

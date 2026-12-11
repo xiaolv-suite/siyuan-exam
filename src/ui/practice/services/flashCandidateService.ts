@@ -45,6 +45,16 @@ export async function generateFlashCandidates(options: GenerateFlashOptions): Pr
   const runner = new AiTaskRunner(ch);
   const env = await runner.run(reqCtx, messages, signal);
 
+  if (env.status === "ok" && env.data.text && env.offlineDraft) {
+    // 离线草稿不适用于「闪卡候选」：避免把规则摘录当 AI 拟卡结果写入候选队列
+    return {
+      result: null,
+      error: t("ai.offlineDraftUnavailable"),
+      tokens: env.tokens,
+      channelId: ch.id,
+    };
+  }
+
   if (env.status === "ok" && env.data.text) {
     const parsed = parseFlashCandidates(env.data.text);
     const leaks = findCardLeaks(parsed.cards);

@@ -187,20 +187,21 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
         if (endpoint === "/api/flashcard/listEntities") {
           return { code: 0, msg: "", data: { entities: [{ entityID: "rs-1", payload: { name: "题库A" } }] } };
         }
-        if (endpoint === "/api/flashcard/saveEntity") {
-          return { code: 0, msg: "", data: { entityID: "rs-new" } };
+        if (endpoint === "/api/flashcard/mutateEntities") {
+          return { code: 0, msg: "", data: { revisions: [{ entityID: payload.mutations[0].entityID }] } };
         }
         if (endpoint === "/api/flashcard/createQuickSources") {
-          return { code: 0, msg: "", data: { sources: [{ id: "src-1" }] } };
+          return { code: 0, msg: "", data: { sourceIDs: ["src-1"], cardIDs: ["c-v2"] } };
         }
-        if (endpoint === "/api/flashcard/queryCards") {
+        if (endpoint === "/api/flashcard/queryCards" || endpoint === "/api/flashcard/previewReviewSet") {
           return {
             code: 0,
             msg: "",
             data: {
               cards: [{
-                card: { id: "c-v2", sourceID: "blk-1" },
+                card: { id: "c-v2", sourceID: "20260101120000-ccccccc" },
                 reviewState: { state: "new", due: Date.now() - 1000, stateRevisionID: "rev-1" },
+                sourceBlockID: "20260101120000-ccccccc",
               }],
             },
           };
@@ -210,19 +211,29 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
     });
 
     expect(await clientV2.getRiffDecks()).toEqual([{ id: "rs-1", name: "题库A" }]);
-    expect(await clientV2.createRiffDeck("新题库")).toBe("rs-new");
-    await clientV2.addRiffCards("rs-new", ["blk-1"]);
+    const createdDeckID = await clientV2.createRiffDeck("新题库");
+    const mutateCall = calls.find((c) => c.endpoint === "/api/flashcard/mutateEntities")!;
+    expect(createdDeckID).toBe(mutateCall.payload.mutations[0].entityID);
+    expect(mutateCall.payload.mutations[0].entityType).toBe("reviewSet");
+    expect(mutateCall.payload.mutations[0].payload.name).toBe("新题库");
+    await clientV2.addRiffCards(createdDeckID, ["20260101120000-ccccccc"]);
     expect(calls.some((c) => c.endpoint === "/api/flashcard/createQuickSources")).toBe(true);
-    const due = await clientV2.getDueCards("rs-new");
-    expect(due).toEqual([{ cardID: "c-v2", blockID: "blk-1" }]);
-    const idMap = await clientV2.getCardIDsByBlockIDs(["blk-1"], "rs-new");
-    expect(idMap.get("blk-1")).toBe("c-v2");
-    await clientV2.reviewRiffCard("c-v2", "rs-new", 3);
+    const membershipCall = calls.find((c) => c.endpoint === "/api/flashcard/setReviewSetMemberships")!;
+    expect(membershipCall.payload.cardIDs).toEqual(["c-v2"]);
+    expect(membershipCall.payload.mode).toBe("include");
+    const due = await clientV2.getDueCards(createdDeckID);
+    expect(due).toEqual([{ cardID: "c-v2", blockID: "20260101120000-ccccccc" }]);
+    const previewCall = calls.find((c) => c.endpoint === "/api/flashcard/previewReviewSet")!;
+    expect(previewCall.payload.reviewSetID).toBe(createdDeckID);
+    expect(previewCall.payload.options.returnCards).toBe(true);
+    const idMap = await clientV2.getCardIDsByBlockIDs(["20260101120000-ccccccc"], createdDeckID);
+    expect(idMap.get("20260101120000-ccccccc")).toBe("c-v2");
+    await clientV2.reviewRiffCard("c-v2", createdDeckID, 3);
     const revCall = calls.find((c) => c.endpoint === "/api/flashcard/reviewCard")!;
     expect(revCall.payload.rating).toBe("good");
     expect(revCall.payload.stateRevisionID).toBe("rev-1");
 
-    await clientV2.setExamAttrs("blk-1", { "custom-exam-card-qid": "q-1", "exam-kp": "考点" });
+    await clientV2.setExamAttrs("20260101120000-ccccccc", { "custom-exam-card-qid": "q-1", "exam-kp": "考点" });
     const attrCall = calls.find((c) => c.endpoint === "/api/attr/setBlockAttrs")!;
     expect(attrCall.payload.attrs).toEqual({
       "custom-exam-card-qid": "q-1",
@@ -373,13 +384,19 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
     expect(envText).not.toContain("fatal");
     expect(envText).toContain("当前未配置可用 AI 模型");
 
-    // SiyuanAiChannel 遇到 [/api/ai/chatGPT] 当前不可用 (fatal) 时不裸露内部路径
+    // SiyuanAiChannel 遇到 [/api/ai/chatGPT] 当前不可用 (fatal) 时：
+    // 现行五级降级契约是「不把用户丢进空错误」——第 5 级本地规则离线草稿原样交还并打 offlineDraft 标记，
+    // 但内容里绝不裸露内部路径 / (fatal)，也不冒充 AI 成功。
     const badKernel = {
       aiChat: vi.fn().mockRejectedValue(new Error(dirtyErr)),
     } as any;
-    await expect(new SiyuanAiChannel(badKernel).chat([{ role: "user", content: "hi" }])).rejects.toThrow(
-      /当前未配置可用 AI 模型/,
-    );
+    const badChannel = new SiyuanAiChannel(badKernel);
+    const offlineReply = await badChannel.chat([{ role: "user", content: "hi" }]);
+    expect(offlineReply).not.toContain("/api/");
+    expect(offlineReply).not.toContain("fatal");
+    expect(offlineReply.trim().length).toBeGreaterThan(0);
+    expect(badChannel.lastChatMeta?.offlineDraft).toBe(true);
+    expect(offlineReply).not.toContain(dirtyErr);
 
     // 路由配置启用 Ollama 时 createAiChannel 自动路由到统一网关/路由器
     const store = new Map<string, string>();
@@ -454,3 +471,4 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
     expect(marketSrc).toContain(".lv-keyboard-open) .lv-cart-dock");
   });
 });
+

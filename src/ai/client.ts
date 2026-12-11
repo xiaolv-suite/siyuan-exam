@@ -1,6 +1,6 @@
 // ============================================================
 // AI 双通道客户端（docs/03 决策 #3；26.2 AI 数据流约束）
-// - 通道 A（默认）：思源内置 AI —— 内核 /api/ai/chatGPT（用户已在思源配置模型）
+// - 通道 A（默认）：思源内置 AI —— 3.9+ 内核 /api/ai/chat，3.8.x 自动回退 /api/ai/chatGPT（用户已在思源配置模型）
 // - 通道 B（高级）：OpenAI 兼容端点，用户自带 key（仅存本地插件数据）
 // 数据流承诺（README/设置文案一致）：题源本地；仅用户主动调用时发送所选内容
 // ============================================================
@@ -17,18 +17,33 @@ export interface OpenAiConfig {
 
 export type AiMessage = { role: "system" | "user" | "assistant"; content: string };
 
+/** 通道来源元信息：offlineDraft=true 表示第 5 级本地规则离线草稿（非 AI 生成） */
+export interface AiChatMeta {
+  offlineDraft?: boolean;
+  provider?: string;
+}
+
 /** 统一接口：三条通道各自实现 */
 export interface AiChannel {
   readonly id: "siyuan" | "openai" | "lv-ai";
   chat(messages: AiMessage[], signal?: AbortSignal): Promise<string>;
+  /** 最近一次 chat() 的来源元信息；在线 AI 正常返回时为空 */
+  readonly lastChatMeta?: AiChatMeta;
+}
+
+/** 路由结果是否为本地规则离线草稿（第 5 级） */
+function isRuleFallbackResult(routed: { isFallback?: boolean; provider?: string } | null | undefined): boolean {
+  return Boolean(routed && (routed.isFallback === true || routed.provider === "rule_fallback"));
 }
 
 /** 通道 A：内核代理（无 key 管理、无 CORS 问题；响应 data 为字符串或 {text}） */
 export class SiyuanAiChannel implements AiChannel {
   readonly id = "siyuan" as const;
+  lastChatMeta?: AiChatMeta;
   constructor(private readonly kernel: KernelApiClient) {}
 
   async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
+    this.lastChatMeta = undefined;
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
     }
@@ -42,7 +57,7 @@ export class SiyuanAiChannel implements AiChannel {
       if (signal?.aborted || (err instanceof Error && err.name === "AbortError")) {
         throw err;
       }
-      // 思源 /api/ai/chatGPT 不可用时，尝试通过统一 lv-ai-router 调度备用模型；仍不可用则抛出友好中文提示
+      // 思源内置 AI（/api/ai/chat 或旧宿主 /api/ai/chatGPT）不可用时，尝试通过统一 lv-ai-router 调度备用模型；仍不可用则抛出友好中文提示
       try {
         const { getSharedAiRouter } = await import("@/libs/lv-ai-router");
         const routed = await getSharedAiRouter().chat({
@@ -52,6 +67,11 @@ export class SiyuanAiChannel implements AiChannel {
           signal,
         });
         if (routed.ok && !routed.isFallback && routed.content.trim()) {
+          return routed.content.trim();
+        }
+        // 第 5 级：本地规则离线草稿不丢弃，原样交还并打上来源标记（UI 显示「离线草稿，非 AI 生成」）
+        if (isRuleFallbackResult(routed) && routed.content.trim()) {
+          this.lastChatMeta = { offlineDraft: true, provider: routed.provider || "rule_fallback" };
           return routed.content.trim();
         }
       } catch {
@@ -135,12 +155,14 @@ export class OpenAiChannel implements AiChannel {
 /** 通道 C：小驴全生态统一 AI 网关 (lvAi)，支持免填 Key 继承与并发限流 */
 export class LvGatewayAiChannel implements AiChannel {
   readonly id = "lv-ai" as const;
+  lastChatMeta?: AiChatMeta;
   constructor(
     private readonly source = "考试",
     private readonly taskType: "chat" | "question_gen" | "socratic" | "summary" = "chat",
   ) {}
 
   async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
+    this.lastChatMeta = undefined;
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
     }
@@ -179,6 +201,11 @@ export class LvGatewayAiChannel implements AiChannel {
       signal,
     });
     if (routed.ok && !routed.isFallback && routed.content.trim()) {
+      return routed.content.trim();
+    }
+    // 第 5 级：本地规则离线草稿原样返回并标记来源，不当成正常 AI 成功
+    if (isRuleFallbackResult(routed) && routed.content.trim()) {
+      this.lastChatMeta = { offlineDraft: true, provider: routed.provider || "rule_fallback" };
       return routed.content.trim();
     }
     throw new Error("当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试");

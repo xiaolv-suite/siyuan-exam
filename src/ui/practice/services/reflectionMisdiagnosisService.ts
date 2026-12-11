@@ -108,6 +108,11 @@ export async function executeMisdiagnosisTask(options: MisdiagnosisOptions): Pro
 
   const env = await new AiTaskRunner(ch).run(reqCtx, messages, signal);
 
+  if (env.status === "ok" && env.data.text && env.offlineDraft) {
+    // 离线草稿不适用于「错因假设」：避免规则摘录被当作 AI 假设存档
+    return { text: "", error: t("ai.offlineDraftUnavailable"), tokens: env.tokens, channelId: ch.id };
+  }
+
   if (env.status === "ok" && env.data.text) {
     const text = env.data.text;
     void app.saveMisdiagnosis({

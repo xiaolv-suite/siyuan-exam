@@ -530,7 +530,7 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
     expect(consentDenied).toBe(false);
     expect(deniedBlocked).toHaveBeenCalledWith(expect.stringContaining("未被授权读取生态共享 AI Key"));
 
-    // 3) 恢复默认后，授权弹层明示真实目标标签（如 用户自配 api.siliconflow.cn）
+    // 3) 恢复默认后，授权弹层明示真实目标标签：专属端点单跳直连，失败不静默降级到共享路由
     setLvEcosystemToggles(createDefaultLvEcosystemToggles());
     let shownContent = "";
     const consentAllow = await ensureAiEndpointConsent(
@@ -544,7 +544,9 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
       (_k, fb) => fb || "",
     );
     expect(consentAllow).toBe(true);
-    expect(shownContent).toContain("用户自配 api.siliconflow.cn");
+    // 新文案：明示这是插件专属端点（真实 host + 全路径），且明确「失败不会自动切换到共享路由」
+    expect(shownContent).toContain("插件专属端点 https://api.siliconflow.cn");
+    expect(shownContent).toContain("失败不会自动切换到共享路由");
 
     // 4) drawerAccessibility IME 合成期放行
     const closeSpy = vi.fn();

@@ -74,6 +74,8 @@
     canSubmitAnswer: boolean;
     explainBusy: boolean;
     explainText: string;
+    /** 本次文本为第 5 级离线规则草稿（非 AI 生成） */
+    explainDraft?: boolean;
     explainError?: string;
     explainQid: string;
     explainSavedQid: string;
@@ -248,6 +250,7 @@
     canSubmitAnswer,
     explainBusy,
     explainText,
+    explainDraft = false,
     explainError = "",
     explainQid,
     explainSavedQid,
@@ -1254,13 +1257,18 @@
                 </div>
               </div>
               {#if !explainCollapsed}
+                {#if explainDraft}
+                  <div class="lv-chip lv-chip--amb sm" role="status" style="margin-bottom:6px;display:inline-flex;align-items:center;gap:4px">
+                    ⚠️ {t("ai.offlineDraftTag", "离线草稿 · 非 AI 生成")}
+                  </div>
+                {/if}
                 {explainText}
               {/if}
               {#if !explainCollapsed}
                 <div class="lv-row" style="margin-top:8px">
                   {#if explainSavedQid === q.id}
                     <span class="lv-muted" role="status" style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={12} /> {t("explain.saved")}</span>
-                  {:else if !explainError}
+                  {:else if !explainError && !explainDraft}
                     <button class="lv-btn sm" onclick={onsaveExplain} disabled={explainSaveBusy} aria-busy={explainSaveBusy}><Icon name="pin" size={13} /> {explainSaveBusy ? "…" : explainSaveError ? t("explain.retrySave") : t("explain.save")}</button>
                   {/if}
                   <button class="lv-btn sm" onclick={onrequestHint} disabled={explainBusy}><Icon name="bulb" size={14} /> {hintButtonLabel(q)}</button>

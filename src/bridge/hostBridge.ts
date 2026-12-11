@@ -8,6 +8,7 @@ import { KernelApiClient } from "../kernel/client";
 import type {
   IHostBridge,
   KernelReadOptions,
+  NotebookAccess,
   ProbeResult,
   QuestionQueryScope,
   TargetedQuestionQuery,
@@ -134,6 +135,10 @@ export class HostBridge implements IHostBridge {
 
   listAllNotebooks(): Promise<{ id: string; name: string; closed: boolean }[]> {
     return this.client.listAllNotebooks();
+  }
+
+  listNotebookAccess(): Promise<NotebookAccess[]> {
+    return this.client.listNotebookAccess();
   }
 
   openNotebook(notebook: string): Promise<void> {
@@ -272,6 +277,10 @@ export class HostBridge implements IHostBridge {
 
   getCardIDsByBlockIDs(blockIds: string[], deckId?: string): Promise<Map<string, string>> {
     return this.client.getCardIDsByBlockIDs(blockIds, deckId);
+  }
+
+  listFlashcardV2SourceBlockIDs(limit = 200): Promise<string[]> {
+    return this.client.listFlashcardV2SourceBlockIDs(limit);
   }
 
   reviewRiffCard(cardId: string, deckId: string, rating: 1 | 2 | 3 | 4): Promise<void> {
