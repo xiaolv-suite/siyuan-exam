@@ -47,14 +47,18 @@
 | --- | --- | --- |
 | `version` | `string` | 插件版本（manifest） |
 | `protocol` | `number` | 桥协议版本号（当前固定为 1） |
-| `capabilities` | `readonly string[]` | 能力清单（`open`, `practice`, `wrongbook`, `mock`, `report`, `stats`, `statsRead`, `whenReady`, `getOverview`） |
+| `capabilities` | `readonly string[]` | 能力清单（`open`, `practice`, `wrongbook`, `mock`, `report`, `stats`, `statsRead`, `getMockScores`, `whenReady`, `getOverview`） |
 | `whenReady()` | `() => Promise<boolean>` | 就绪探测（恒为 `resolve(true)`） |
 | `open()` / `practice()` | `() => void` | 打开练习台（稳定入口；等价命令 `openPractice`） |
 | `wrongbook()` | `() => void` | 打开练习台（错题本入口所在） |
 | `mock()` / `report()` | `() => void` | 打开模考场 / 报告中心 |
 | `stats()` | `() => snapshot \| null` | **同步**返回最近一次广播的脱敏快照（可能滞后；未广播过返回 null） |
 | `statsRead()` | `() => Promise<snapshot>` | **异步按需**重算脱敏快照（推荐；迟到消费者用这个） |
+| `getMockScores(options?)` | `(options?: { since?: number; limit?: number }) => Promise<{ protocol: 1; generatedAt: number; items: MockScoreDto[] }>` | **只读**模考成绩元数据；默认最近 365 天、limit 50/最大 200；不含题干/答案/知识点/题库路径；不写考试数据 |
 | `getOverview()` | `() => overview` | **同步**返回包含协议版本、版本号、能力列表与当前统计的综合概览（脱敏，无题干泄漏） |
+
+- `getMockScores` 的 `MockScoreDto` 字段：`id`（蓝图 id）、`runId?`（旧记录缺失时桥补 `legacy-<id>-<startedAt>` 稳定值）、`name`、`startedAt`、`submittedAt?`、`total`、`full`、`percent`、`pass?`、`sections?`（仅名称/得分/满分/正确数/总数）、`extraTimeS?`。
+- 无效记录（`full <= 0`、`total < 0`、`total > full`）直接过滤；按 `submittedAt ?? startedAt` 倒序，超出 limit 截断。
 
 - 兄弟插件调用示例：`window.siyuanExam?.statsRead()?.then(s => render(s))` 或 `window.lvExam?.getOverview()`。
 - 雷切条目级命令（widget protocol `command` 字段）可用：`"siyuan-exam::openPractice"` 等命令 langKey。

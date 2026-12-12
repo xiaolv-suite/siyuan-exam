@@ -8,7 +8,7 @@ import {
   SAFE_PREFERENCE_KEYS,
   VAULT_TRIGGER_STORAGE_KEYS,
 } from "../domain/snapshotVaultAdapter";
-import { isSilentQuizDraftOptions, mountLvExamBridge } from "../core/examBridge";
+import { buildMockScoresResult, isSilentQuizDraftOptions, mountLvExamBridge } from "../core/examBridge";
 import { registerExamDailySummary } from "../ecosystem/speedSwitch";
 import { startReviewReminderScheduler } from "@/core/reviewReminder";
 import { emitExamEvent } from "../core/bus";
@@ -266,6 +266,14 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       const d = plugin.examApp.derived();
       const totalQuestions = Math.max(plugin.examApp.questionBlockMap?.size ?? 0, d.byQuestion.size);
       return m.buildPublicStats(d, plugin.examApp.attempts.all(), streak(d), Date.now(), { totalQuestions });
+    },
+    getMockScores: async (options: { since?: number; limit?: number } = {}) => {
+      const generatedAt = Date.now();
+      if (!plugin.examApp) {
+        return { protocol: 1 as const, generatedAt, items: [] };
+      }
+      const list = await plugin.examApp.listMockResults();
+      return buildMockScoresResult(list, options, generatedAt);
     },
     onBridgeDisposed: () => {
       plugin.disposeLvExamBridge = undefined;

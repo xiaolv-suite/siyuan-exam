@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.14** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.15** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.14-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.15-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -25,6 +25,12 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 </div>
 
 ---
+
+## 🚀 What's New in v2026.12.15 (Read-Only Mock-Score Bridge)
+
+- **Read-only mock-score bridge**: `window.siyuanExam.getMockScores({ since?, limit? })` returns mock-score metadata (no stems, answers, knowledge points, or bank paths) while the protocol stays at 1; defaults to the last 365 days, limit 50, max 200.
+- **Legacy record compatibility**: historical mock records without `runId` get a stable `legacy-<blueprint-id>-<started-at>` value for idempotent Home imports; invalid score records are filtered instead of failing the whole batch.
+- **Capability negotiation**: `capabilities` now includes `getMockScores`; older Home versions can keep reading `statsRead`.
 
 ## 🚀 What's New in v2026.12.14 (2026-12-11 Unified Ecosystem Version)
 

@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.14** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.15** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.14-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.15-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -24,6 +24,12 @@
 </div>
 
 ---
+
+## 🚀 本次更新要点（v2026.12.15 · 模考成绩只读桥）
+
+- **模考成绩只读桥**：`window.siyuanExam.getMockScores({ since?, limit? })` 返回模考成绩元数据（无题干/答案/知识点/题库路径），协议仍为 1；默认最近 365 天、limit 50、最大 200。
+- **旧记录兼容**：缺少 `runId` 的历史模考记录由桥补稳定的 `legacy-<蓝图id>-<开始时间>`，供管家幂等导入；无效成绩记录直接过滤，不抛整批错误。
+- **能力协商**：`capabilities` 增加 `getMockScores`；旧版管家可继续只读 `statsRead`。
 
 ## 🚀 本次更新要点（v2026.12.14 · 2026-12-11 生态统一版本）
 

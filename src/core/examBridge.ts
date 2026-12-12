@@ -6,6 +6,7 @@
 
 import { emitExamEvent } from "./bus";
 import type { Question } from "./types";
+import type { MockRecord } from "../domain/mockService";
 
 export const LVEXAM_BRIDGE_PROTOCOL = 1;
 export const LVEXAM_API_NAME = "LvExam";
@@ -113,6 +114,104 @@ export interface QueryQuestionsResult {
   items: (CandidateQuestionItem | TeachingQuestionItem | EvidenceQuestionItem)[];
 }
 
+/** 模考成绩只读 DTO：只有成绩元数据，不含题干/答案/知识点/题库路径。 */
+export interface LvExamMockScoreSection {
+  name: string;
+  score: number;
+  full: number;
+  correct: number;
+  total: number;
+}
+
+export interface LvExamMockScoreDto {
+  /** 蓝图 id */
+  id: string;
+  /** 本次模考运行 id；旧记录缺失时由桥补稳定的 legacy id */
+  runId?: string;
+  name: string;
+  startedAt: number;
+  submittedAt?: number;
+  total: number;
+  full: number;
+  percent: number;
+  pass?: boolean;
+  sections?: LvExamMockScoreSection[];
+  extraTimeS?: number;
+}
+
+export interface LvExamMockScoresOptions {
+  /** ms 时间戳；默认最近 365 天 */
+  since?: number;
+  /** 默认 50，最大 200；超出截断 */
+  limit?: number;
+}
+
+export interface LvExamMockScoresResult {
+  protocol: 1;
+  generatedAt: number;
+  items: LvExamMockScoreDto[];
+}
+
+/** 过滤无效记录、补旧记录稳定 runId、按时间倒序并截断。纯函数，便于契约测试。 */
+export function buildMockScoresResult(
+  records: readonly MockRecord[],
+  options: LvExamMockScoresOptions = {},
+  now = Date.now(),
+): LvExamMockScoresResult {
+  const generatedAt = now;
+  const limitRaw = Number(options.limit ?? 50);
+  const limit = Math.max(1, Math.min(200, Number.isFinite(limitRaw) ? Math.floor(limitRaw) : 50));
+  const sinceRaw = Number(options.since);
+  const since = Number.isFinite(sinceRaw) ? sinceRaw : generatedAt - 365 * 24 * 60 * 60 * 1000;
+  const finiteOrUndefined = (value: unknown): number | undefined => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value === "string" && value.trim() === "") return undefined;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : undefined;
+  };
+  const items: LvExamMockScoreDto[] = [];
+  for (const rec of records) {
+    if (!rec || typeof rec !== "object") continue;
+    const id = String(rec.id ?? "").trim();
+    const startedAt = finiteOrUndefined(rec.startedAt);
+    const total = Number(rec.total);
+    const full = Number(rec.full);
+    if (!id || startedAt === undefined || !Number.isFinite(total) || !Number.isFinite(full)) continue;
+    if (full <= 0 || total < 0 || total > full) continue;
+    const submittedAt = finiteOrUndefined(rec.submittedAt);
+    const at = submittedAt ?? startedAt;
+    if (at < since) continue;
+    const runId = String(rec.runId ?? "").trim() || `legacy-${id}-${startedAt}`;
+    const percentRaw = Number(rec.percent);
+    const extraTimeS = finiteOrUndefined(rec.extraTimeS);
+    items.push({
+      id,
+      runId,
+      name: String(rec.name ?? ""),
+      startedAt,
+      ...(submittedAt !== undefined ? { submittedAt } : {}),
+      total,
+      full,
+      percent: Number.isFinite(percentRaw) ? percentRaw : (total / full) * 100,
+      ...(typeof rec.pass === "boolean" ? { pass: rec.pass } : {}),
+      ...(Array.isArray(rec.sections)
+        ? {
+            sections: rec.sections.map((section) => ({
+              name: String(section?.name ?? ""),
+              score: Number(section?.score ?? 0),
+              full: Number(section?.full ?? 0),
+              correct: Number(section?.correct ?? 0),
+              total: Number(section?.total ?? 0),
+            })),
+          }
+        : {}),
+      ...(extraTimeS !== undefined ? { extraTimeS } : {}),
+    });
+  }
+  items.sort((a, b) => (b.submittedAt ?? b.startedAt) - (a.submittedAt ?? a.startedAt));
+  return { protocol: 1, generatedAt, items: items.slice(0, limit) };
+}
+
 /** 按所选层级将题目对象转换为对应返回契约 */
 export function formatQuestionByProfile(
   q: Question,
@@ -174,6 +273,7 @@ export interface ExamBridgeHost {
   openReport: () => void;
   getStats: () => unknown;
   statsRead: () => Promise<unknown>;
+  getMockScores?: (options?: LvExamMockScoresOptions) => Promise<LvExamMockScoresResult> | LvExamMockScoresResult;
   extractToQuiz?: (options: ExtractToQuizOptions) => Promise<boolean> | boolean;
   queryQuestions?: (options: QueryQuestionsOptions) => Promise<QueryQuestionsResult> | QueryQuestionsResult;
   onBridgeDisposed?: () => void;
@@ -195,6 +295,7 @@ export interface LvExamBridgeApi {
   queryQuestions: (options: QueryQuestionsOptions) => Promise<QueryQuestionsResult>;
   stats: () => unknown;
   statsRead: () => Promise<unknown>;
+  getMockScores: (options?: LvExamMockScoresOptions) => Promise<LvExamMockScoresResult>;
   getOverview: () => LvExamBridgeOverview;
 }
 
@@ -217,6 +318,7 @@ export function buildLvExamBridge(host: ExamBridgeHost): LvExamBridgeApi {
     "queryQuestions",
     "stats",
     "statsRead",
+    "getMockScores",
     "whenReady",
     "hasCapability",
     "getOverview",
@@ -315,6 +417,13 @@ export function buildLvExamBridge(host: ExamBridgeHost): LvExamBridgeApi {
     },
     statsRead() {
       return host.statsRead();
+    },
+    async getMockScores(options: LvExamMockScoresOptions = {}) {
+      if (typeof host.getMockScores === "function") {
+        const result = await host.getMockScores(options);
+        if (result && result.protocol === 1 && Array.isArray(result.items)) return result;
+      }
+      return { protocol: 1, generatedAt: Date.now(), items: [] };
     },
     getOverview() {
       return {
