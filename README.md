@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.13** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.14** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.13-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.14-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,16 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.13 · 2026-12-11 生态统一版本号）
+## 🚀 本次更新要点（v2026.12.14 · 2026-12-11 生态统一版本）
+
+- **3.9 V2 主动探测加固**：冷启动探测并发识别 V2 迁移态，命中 Active 后直接走原生 `/api/flashcard/*`，不再先撞旧 `/api/riff/*` 兼容层再回退；同一源块的多张 V2 卡会全部纳入卡包成员关系。
+- **V2 评级修订自愈**：修订缓存未命中时按 cardId 补查一次 `stateRevisionID`，缓存上限 2000 条，冷启动或长会话评级不再丢修订号。
+- **AI 端点回退缓存修正**：只有旧 `/api/ai/chatGPT` 真正回退成功后才写入 legacy 缓存，临时失败不再把后续调用永久锁死。
+- **考前急救真引擎**：`mode === "cram"` 接入 `emergencyCramDrill`，按考期紧急度、顽固错题与错因加权提候选并计算时间预算；无候选时优雅回退旧 `cramDrill`。
+- **裸深链清理**：练习台与错题回溯的 4 处裸 `siyuan://blocks/` 跳转统一改走 `openSiYuanTarget`，兼容桌面与 Docker。
+- **加密本共享准入**：`src/core/encrypted-notebook.ts` 委托 lv-kit 共享实现，保持旧导出与提示不变。
+
+### v2026.12.13 原有发布内容
 
 - **统一版本 2026.12.13**：全生态 8 款插件同步升版；本仓无功能改动，完整承接 `2026.12.12` 的 3.9 闪卡 V2 契约、AI 去向链与加密本准入。
 - **3.9 闪卡 V2 契约**：建卡包、卡片入组、到期卡与卡包范围全部改走 3.9 的 V2 接口（实体变更、复习集预览、成员关系），3.8.x 旧宿主自动回退到旧链路，两端建卡结果一致；跨插件同步导出补齐 V2 新增卡。

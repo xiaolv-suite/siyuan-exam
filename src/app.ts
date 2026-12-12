@@ -45,6 +45,13 @@ import type { NoteInput, NoteLocator } from "./core/materialNotes";
 import type { MisdiagnosisRecord } from "./core/misdiagnosis";
 import type { SyllabusDoc, SyllabusMeta, SyllabusNode } from "./core/syllabus";
 import type { KpRelation, KpRelationsDoc } from "./core/kpRelations";
+import {
+  createEmergencyCramSessionSpec,
+  getExamUrgency as computeExamUrgencyForUi,
+  type CramSessionSpec,
+  type EmergencyCramOptions,
+  type ExamUrgency,
+} from "./domain/examEmergencyCramService";
 
 export * from "./app-exports";
 export type { BankInfo } from "./domain/bankService";
@@ -356,6 +363,14 @@ export class ExamApp {
   quickDrill(questions: Question[], n: number, seed?: string, opts?: any) { return this.cardBridge.quickDrill(questions, n, seed, opts); }
   sameKpDrill(all: Question[], seed: Question, n: number, excludeIds: Set<string>) { return this.cardBridge.sameKpDrill(all, seed, n, excludeIds); }
   cramDrill(questions: Question[], minWrong = 2, limit = 50) { return this.cardBridge.cramDrill(questions, minWrong, limit); }
+  /** 考前急救冲刺真引擎（实现见 domain/examEmergencyCramService）。 */
+  emergencyCramDrill(questions: Question[], opts: EmergencyCramOptions = {}): CramSessionSpec {
+    return createEmergencyCramSessionSpec(questions, opts, {
+      wrongItems: () => this.wrongItems(), wrongReasons: () => this.wrongReasonMap(),
+      archivedQids: () => new Set(this.wrongbook.listArchivedWrongs().map((w) => w.qid)), now: () => this.deps.now?.() ?? Date.now(),
+    });
+  }
+  getExamUrgency(examDate?: string, nowMs?: number): ExamUrgency { return computeExamUrgencyForUi(examDate, nowMs); }
   dailyDrill(questions: Question[], dueFirst: Question[], n: number) { return this.cardBridge.dailyDrill(questions, dueFirst, n); }
   dsrDailyDrill(questions: Question[], n: number, options?: any) { return this.cardBridge.dsrDailyDrill(questions, n, options); }
   favDrill(questions: Question[]) { return this.cardBridge.favDrill(questions); }

@@ -16,6 +16,7 @@ import {
   type RatingOutcomeView,
   type PendingRatingWrite,
 } from "../core/ratingOutcome";
+import { FlashcardStudySessionError } from "../core/flashcardSession";
 import { sha1like } from "../core/answer";
 import { sanitizeRichHtml } from "../libs/sanitize";
 import { filterEligibleQuestions } from "../core/dispute";
@@ -394,6 +395,11 @@ export class CardBridgeService {
     let hasCard = false;
     let cardId = "";
     let deckId = "";
+    /** 卡片映射反查失败：无法确认该题是否已转卡。
+     *  此时不能回落成「未转卡」终态静默跳过，必须按可重试失败如实上报。 */
+    let cardLookupUncertain = false;
+    /** 3.9 学习会话失败：保留中文可读提示（不直出内核英文原文）。 */
+    let sessionFailureNote = "";
     if (q.blockId && this.app.kernelOnline && rating != null) {
       try {
         deckId = await this.ensureDeck(bankName);
@@ -405,7 +411,22 @@ export class CardBridgeService {
           writeResult = "ok";
         }
       } catch (e) {
-        writeResult = classifyWriteError(e);
+        if (hasCard) {
+          // 评级写回请求已发出：保留超时/网络的“结果不明”语义（先核对再重放）。
+          writeResult = classifyWriteError(e);
+          if (e instanceof FlashcardStudySessionError) {
+            // 会话被拒是明确失败（内核没有写入调度），按可重试处理并可展示中文原因。
+            writeResult = "fatal";
+            sessionFailureNote = e.message;
+          }
+        } else {
+          // 评级尚未发出，失败发生在卡组/映射核对阶段：明确可重试失败。
+          cardLookupUncertain = true;
+          writeResult = "fatal";
+        }
+        console.warn(
+          `[LvExam] 背诵自评${cardLookupUncertain ? "未能核对卡片映射" : "写回评级失败"}，本次不当作「未转卡」静默跳过：${e instanceof Error ? e.message : String(e)}`,
+        );
         if (cardId || deckId) {
           await this.rememberPendingRating({
             qid: q.id,
@@ -420,12 +441,13 @@ export class CardBridgeService {
       }
     }
 
-    return ratingOutcome({
-      hasCard,
+    const outcome = ratingOutcome({
+      hasCard: hasCard || cardLookupUncertain,
       kernelOnline: this.app.kernelOnline,
       ratingValid: rating != null,
       writeResult,
     });
+    return sessionFailureNote ? { ...outcome, note: sessionFailureNote } : outcome;
   }
 
   private async rememberPendingRating(p: PendingRatingWrite): Promise<void> {

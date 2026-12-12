@@ -22,6 +22,7 @@
   import { handleNumericAnswerKeydown } from "./services/practiceKeyboardService";
   import { notifyInline, notifyCapsule } from "../../libs/notice";
   import { lvLaunchpad } from "@/libs/lv-notice-kit";
+  import { openSiYuanTarget } from "./services/backlinkNavigationService";
   import {
     getUiFoldPref,
     setUiFoldPref,
@@ -412,6 +413,12 @@
     const next = !longAnalysisCollapsed;
     longAnalysisCollapsed = next;
     setUiFoldPref(LONG_ANALYSIS_FOLD_KEY, next);
+  }
+
+  /** 无宿主回调时的兜底：统一走 openSiYuanTarget，禁止裸 siyuan:// 链接。 */
+  function openSourceFallback(blockId?: string) {
+    if (!blockId) return;
+    openSiYuanTarget({}, "", blockId);
   }
 
   function protectHorizontalScroll(node: HTMLElement, _dep?: unknown) {
@@ -1147,14 +1154,14 @@
                       {#if onopenInSiYuan}
                         <button type="button" class="lv-chip" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })} title="在思源中打开原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）">{t("session.stageSourceOpen", "打开思源原块")} ↗</button>
                       {:else}
-                        <a class="lv-chip" href={`siyuan://blocks/${q.blockId}`}>{t("session.stageSourceOpen", "打开思源原块")} ↗</a>
+                        <button type="button" class="lv-chip" onclick={() => openSourceFallback(q.blockId)}>{t("session.stageSourceOpen", "打开思源原块")} ↗</button>
                       {/if}
                     {/if}
                     {#if q.sourceBlockId && q.sourceBlockId !== q.blockId}
                       {#if onopenInSiYuan}
                         <button type="button" class="lv-chip" onclick={(e) => onopenInSiYuan("", q.sourceBlockId, { event: e })} title="跳转至来源笔记段落（按住 Ctrl/Cmd 点击可在右侧分屏打开）">📖 跳转至来源笔记段落 ↗</button>
                       {:else}
-                        <a class="lv-chip" href={`siyuan://blocks/${q.sourceBlockId}`}>📖 跳转至来源笔记段落 ↗</a>
+                        <button type="button" class="lv-chip" onclick={() => openSourceFallback(q.sourceBlockId)}>📖 跳转至来源笔记段落 ↗</button>
                       {/if}
                     {/if}
                   </div>

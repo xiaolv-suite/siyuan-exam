@@ -1,5 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import type { Question, WrongItem } from "../src/core/types";
+import { ExamApp } from "../src/app";
+import { MemoryStorage } from "../src/core/attemptLog";
 import {
   calculateDaysLeft,
   computeCompressionFactor,
@@ -301,6 +303,68 @@ describe("CramScheduler 考前急救冲刺与动态间隔压缩引擎 (53-04 / 3
       expect(res.questions.map((q) => q.id)).toContain("q-child-1");
       expect(res.questions.map((q) => q.id)).toContain("q-child-2");
       expect(res.reason).toContain("同族变式题");
+    });
+  });
+
+  describe("ExamApp.emergencyCramDrill 真引擎接线（WO-04）", () => {
+    const NOW = new Date("2026-12-15T10:00:00+08:00").getTime();
+
+    function makeApp() {
+      return new ExamApp({
+        client: {} as never,
+        storage: new MemoryStorage(),
+        now: () => NOW,
+      });
+    }
+
+    it("按考期紧急度与顽固错题加权生成 cram 会话规格（writesBack=false）", () => {
+      const app = makeApp();
+      const qStuck = createMockQuestion("q-stuck", { kp: "数学/代数" });
+      const qFresh = createMockQuestion("q-fresh", { kp: "数学/几何" });
+      const stuck: WrongItem = {
+        qid: "q-stuck",
+        firstWrongAt: 1,
+        lastWrongAt: 2,
+        wrongCount: 4,
+        streakCorrect: 0,
+        reason: "unknown",
+        myAnswer: "B",
+      };
+      vi.spyOn(app, "wrongItems").mockReturnValue([stuck]);
+      vi.spyOn(app, "wrongReasonMap").mockReturnValue(new Map([["q-stuck", "unknown"]]));
+      vi.spyOn(app.wrongbook, "listArchivedWrongs").mockReturnValue([]);
+
+      const spec = app.emergencyCramDrill([qStuck, qFresh], {
+        examDate: "2026-12-20",
+        maxQuestions: 20,
+        nowMs: NOW,
+      });
+
+      expect(spec.mode).toBe("cram");
+      expect(spec.queue).toBe("cram");
+      expect(spec.semantics.writesBack).toBe(false);
+      expect(spec.urgency.level).toBe("emergency");
+      expect(spec.urgency.daysLeft).toBe(5);
+      expect(spec.questions.map((q) => q.id)).toEqual(["q-stuck"]);
+      expect(spec.budget.recommendedCount).toBe(1);
+      expect(spec.receipt).toContain("reschedule-off");
+    });
+
+    it("无错题候选时返回空题集，交由上层优雅回退旧 cramDrill", () => {
+      const app = makeApp();
+      vi.spyOn(app, "wrongItems").mockReturnValue([]);
+      vi.spyOn(app, "wrongReasonMap").mockReturnValue(new Map());
+      vi.spyOn(app.wrongbook, "listArchivedWrongs").mockReturnValue([]);
+
+      const spec = app.emergencyCramDrill([createMockQuestion("q-only")], {
+        examDate: "2026-12-20",
+        maxQuestions: 20,
+        nowMs: NOW,
+      });
+
+      expect(spec.mode).toBe("cram");
+      expect(spec.questions).toEqual([]);
+      expect(spec.urgency.level).toBe("emergency");
     });
   });
 });

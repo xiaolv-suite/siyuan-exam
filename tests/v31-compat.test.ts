@@ -206,6 +206,16 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
             },
           };
         }
+        if (endpoint === "/api/flashcard/startSession") {
+          return {
+            code: 0,
+            msg: "",
+            data: {
+              session: { id: payload.sessionID },
+              sessionCards: [{ cardID: "c-v2", stateRevisionID: "rev-1", status: "queued" }],
+            },
+          };
+        }
         return { code: 0, msg: "", data: {} };
       },
     });

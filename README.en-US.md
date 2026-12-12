@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.13** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.14** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.13-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.14-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,16 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.13 (2026-12-11 Unified Ecosystem Version)
+## 🚀 What's New in v2026.12.14 (2026-12-11 Unified Ecosystem Version)
+
+- **3.9 V2 proactive probing**: cold-start probing detects the V2 migration state concurrently and goes straight to the native `/api/flashcard/*` once Active, instead of hitting the legacy `/api/riff/*` layer first; all V2 cards from the same source block now join the review-set membership.
+- **V2 rating revision self-heal**: on a cache miss the client re-queries `stateRevisionID` by cardId and caps the cache at 2000 entries, so cold starts and long sessions no longer lose the revision.
+- **AI endpoint fallback cache fix**: the legacy `/api/ai/chatGPT` cache is written only after a real successful fallback, so a transient failure no longer locks later calls onto the old endpoint.
+- **Real emergency cram engine**: `mode === "cram"` now calls `emergencyCramDrill`, which ranks candidates by exam urgency, stubborn wrong answers and error causes, and computes a time budget; it falls back to the old `cramDrill` when no candidate is available.
+- **Bare deep-link cleanup**: the four bare `siyuan://blocks/` jumps in the practice view and wrong-answer traceback now go through `openSiYuanTarget`, working on desktop and Docker.
+- **Shared encrypted-notebook admission**: `src/core/encrypted-notebook.ts` delegates to the lv-kit implementation while keeping its old exports and messages.
+
+### v2026.12.13 Release Content
 
 - **Unified 2026.12.13**: all 8 plugins in the ecosystem share this version; this repository has no feature changes and fully carries over the 2026.12.12 work (3.9 Cards V2 contract, AI destination chain and encrypted-notebook admission).
 - **3.9 Cards V2 contract**: package creation, card grouping, due cards and package scope all go through the 3.9 V2 API (entity changes, review-set preview, membership), with automatic fallback to the legacy path on 3.8.x hosts so both ends build the same result; cross-plugin sync export now includes V2 cards.

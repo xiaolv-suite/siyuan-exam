@@ -3,6 +3,9 @@ import {
   createEncryptedNotebookGate,
   encryptedNotebookBlockedMessage,
   isEncryptedNotebook,
+  containsSiyuanTag,
+  notebookIDOfAssetPath,
+  createBlockNotebookLookup,
 } from "../src/core/encrypted-notebook";
 import { ExamApp } from "../src/app";
 import { MemoryStorage } from "../src/core/attemptLog";
@@ -117,6 +120,20 @@ describe("加密笔记本判定（3.9 encrypted/unlocked/state）", () => {
     expect((await gate.checkNotebook(ENCRYPTED_BOX)).ok).toBe(true);
     gate.invalidate();
     expect((await gate.checkNotebook(ENCRYPTED_BOX)).ok).toBe(true);
+  });
+
+  it("薄适配器透出共享源能力：标签判定 / 资源归属 / 块查询缓存", async () => {
+    expect(containsSiyuanTag("正文 #高频错题# 结束")).toBe(true);
+    expect(containsSiyuanTag("`#代码标签#`")).toBe(false);
+    expect(notebookIDOfAssetPath("/20260101000000-encbox1/assets/a.png")).toBe(ENCRYPTED_BOX);
+    expect(notebookIDOfAssetPath("/assets/a.png?box=20260101000000-normbox")).toBe(NORMAL_BOX);
+
+    const querySql = vi.fn(async () => [{ id: "20260101000002-block001", box: ENCRYPTED_BOX }]);
+    const lookup = createBlockNotebookLookup(querySql);
+    const first = await lookup.lookup(["20260101000002-block001"]);
+    expect(first.get("20260101000002-block001")).toBe(ENCRYPTED_BOX);
+    await lookup.lookup(["20260101000002-block001"]);
+    expect(querySql).toHaveBeenCalledTimes(1);
   });
 });
 

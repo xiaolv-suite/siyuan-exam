@@ -54,7 +54,9 @@ export async function postWithTimeout(url: string, data: unknown, options: Reque
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return res.json() as Promise<{ code: number; msg: string; data: unknown }>;
         })
-      : fetchSyncPost(url, data, undefined, undefined, ctrl.signal);
+      // 第 4 参数 process=false：静默探测/降级查询不触发 fetchSyncPost 内置的宿主 toast
+      // （processMessage 会把内核 code<0 的英文 msg 原样弹成错误提示）。
+      : fetchSyncPost(url, data, undefined, options.silent === true ? false : undefined, ctrl.signal);
 
     const effectiveTimeout = isAiRequest
       ? Math.max(options.timeoutMs ?? 0, 90_000)

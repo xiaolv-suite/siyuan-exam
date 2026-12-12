@@ -7,8 +7,23 @@
 import type { Question } from "../core/types";
 import { questionToMarkdown, questionFromBlock, stripSiYuanInlineMarkup } from "../core/blockTemplate";
 import { safeDocTitleFromHPath } from "../libs/lv-notice-kit";
+import {
+  FLASHCARD_SESSION_RETRY_NOTE,
+  FlashcardStudySessionError,
+  isV2StudySessionRejection,
+} from "../core/flashcardSession";
 
 export const SIYUAN_BLOCK_ID_RE = /^\d{14}-[0-9a-z]{7}$/;
+
+/** 3.9.0 内核 flashcardSearchSortColumns 支持的 sortBy：
+ *  due / reps / interval / difficulty / stability / createdAt / priority（kernel/flashcard/query_sql.go:165-169）。
+ *  选 due 与考试“到期优先”语义一致；客户端仍会再按 due 排序一次。 */
+const V2_DUE_SORT_BY = "due";
+/** 内核拒绝排序枚举时的原文（同文件 171-181：sortBy 不在白名单或与 groupBySource 同传）。 */
+const V2_CARD_SORT_REJECTED_RE = /unsupported flashcard card sort/i;
+/** queryCards 单次 orderedCardIDs 分片上限：对齐闪卡 src/api/v2-adapter.ts:150 的 chunkSize=100，
+ *  避免大卡库一次反查超过内核单批上限被静默截断。 */
+const V2_CARD_LOOKUP_CHUNK_SIZE = 100;
 
 /** 思源同步冲突副本：同名文档后追加「 (Conflicted yyyy-MM-dd HH:mm:ss)」。
  * 冲突副本与正本整篇重复，进题库会重复计数/重复练习；题库扫描一律排除。 */
@@ -51,6 +66,9 @@ export interface RequestOptions {
   retries?: number;
   retryable?: boolean;
   affectsConnection?: boolean;
+  /** 兼容性探测/降级查询：内核返回 code<0 时不弹宿主的英文裸 toast，
+   *  由插件自己记录中文诊断并保留失败语义（3.9 排序枚举拒绝即此类）。 */
+  silent?: boolean;
 }
 
 /** Per-call controls for reads. requestKey groups changing reads for the same view;
@@ -60,6 +78,8 @@ export interface KernelReadOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   retries?: number;
+  /** 见 RequestOptions.silent：读请求的兼容性降级不弹宿主英文 toast。 */
+  silent?: boolean;
 }
 
 export type ErrKind = "retryable" | "fatal";
@@ -423,6 +443,16 @@ export class KernelApiClient implements IHostBridge {
 
   constructor(private readonly t: KernelTransport) {}
 
+  /** v2 卡片修订缓存有界化：超过 2000 条按插入顺序淘汰最旧项，避免长会话无限增长。 */
+  private cacheV2CardRevision(cardID: string, revision: string): void {
+    if (!cardID || !revision) return;
+    if (!this.v2CardRevisionByCardId.has(cardID) && this.v2CardRevisionByCardId.size >= 2000) {
+      const oldest = this.v2CardRevisionByCardId.keys().next().value;
+      if (oldest !== undefined) this.v2CardRevisionByCardId.delete(oldest);
+    }
+    this.v2CardRevisionByCardId.set(cardID, revision);
+  }
+
   private makeV2OpId(): string {
     try {
       if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -492,6 +522,7 @@ export class KernelApiClient implements IHostBridge {
           timeoutMs: options.timeoutMs,
           retries: options.retries,
           retryable: true,
+          silent: options.silent,
         });
         // Custom transports used in the host and tests may ignore AbortSignal. Do
         // not let their late response escape after this request was superseded.
@@ -532,6 +563,9 @@ export class KernelApiClient implements IHostBridge {
       this.renderMarkdown("x"),
       this.readPost("/api/query/sql", { stmt: "SELECT 1" }),
       this.readPost("/api/riff/getRiffDecks", {}),
+      // 冷启动主动识别 3.9 V2 迁移态：命中 Active 后所有闪卡读写直接走原生
+      // /api/flashcard/*，不再先撞 /api/riff/* 旧兼容层再回退。
+      this.detectFlashcardV2State(),
     ]);
     r.md2html = mdRes.status === "fulfilled";
     r.query = sqlRes.status === "fulfilled";
@@ -559,8 +593,9 @@ export class KernelApiClient implements IHostBridge {
     } catch (err) {
       // 3.8.x 主机：/api/ai/chat 不存在。只有「端点缺失」才回退，业务/鉴权错误照常抛。
       if (!this.isMissingEndpointError(err)) throw err;
-      this.aiChatEndpoint = "legacy";
       const legacy = await this.writePost("/api/ai/chatGPT", { msg }, options);
+      // 只有旧端点真正回退成功才缓存，避免 3.8 端点的临时失败把后续调用永久锁死。
+      this.aiChatEndpoint = "legacy";
       return legacy.data;
     }
   }
@@ -1294,27 +1329,44 @@ export class KernelApiClient implements IHostBridge {
 
   private async getV2DueCards(deckId: string): Promise<{ cardID: string; blockID: string }[]> {
     const now = Date.now();
-    const options = {
+    const baseOptions = {
       now,
       includeInactive: false,
       includeSuspended: false,
       includeBuried: false,
       includePaused: false,
-      groupBySource: true,
       limit: 500,
       offset: 0,
-      sortBy: "due",
       returnCards: true,
     };
     // 3.9.0 的 queryCards 过滤字段白名单没有 reviewSetID，卡包范围必须走 previewReviewSet；
     // 否则整条查询会报 unsupported flashcard query field，考试拿不到任何到期卡。
-    const r = deckId
-      ? await this.readPost("/api/flashcard/previewReviewSet", { reviewSetID: deckId, options }, { requestKey: `v2-due:${deckId}` })
-      : await this.readPost("/api/flashcard/queryCards", { options }, { requestKey: "v2-due:" });
+    // 3.9.0 的 flashcardSearchSortColumns 只接受 due/reps/interval/difficulty/stability/
+    // createdAt/priority，且 groupBySource 与 sortBy 互斥（kernel/flashcard/query_sql.go:
+    // 165-181）。同时传会被拒为 unsupported flashcard card sort，故这里不传 groupBySource，
+    // 到期过滤与排序全部在客户端完成。
+    const requestDuePage = (options: Record<string, unknown>) => deckId
+      ? this.readPost("/api/flashcard/previewReviewSet", { reviewSetID: deckId, options }, { requestKey: `v2-due:${deckId}`, silent: true })
+      : this.readPost("/api/flashcard/queryCards", { options }, { requestKey: "v2-due:", silent: true });
+    let r: { code: number; msg: string; data: unknown };
+    try {
+      r = await requestDuePage({ ...baseOptions, sortBy: V2_DUE_SORT_BY });
+    } catch (err) {
+      // 仅对“排序枚举不被接受”做一次无 sortBy 降级；其它错误保持原语义上抛。
+      if (!(err instanceof KernelError) || !V2_CARD_SORT_REJECTED_RE.test(err.message)) throw err;
+      console.warn(`[LvExam] 思源内核拒绝了 V2 到期卡排序参数（sortBy=${V2_DUE_SORT_BY}），已改为无排序参数重试，并按客户端到期时间排序。`);
+      try {
+        r = await requestDuePage({ ...baseOptions });
+      } catch (retryErr) {
+        console.warn(`[LvExam] V2 到期卡查询失败，本次按无到期卡降级：${retryErr instanceof Error ? retryErr.message : String(retryErr)}`);
+        throw retryErr;
+      }
+    }
     const rawItems = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
       ? ((r.data as { cards: any[] }).cards)
       : [];
-    const out: { cardID: string; blockID: string }[] = [];
+    const entries: { cardID: string; blockID: string; dueMs: number }[] = [];
+    const unresolved = new Set<string>();
     for (const item of rawItems) {
       const card = item?.card ?? item;
       const rs = item?.reviewState;
@@ -1324,6 +1376,7 @@ export class KernelApiClient implements IHostBridge {
       const isDue = String(rs?.state ?? "").toLowerCase() === "new" || !Number.isFinite(dueMs) || dueMs <= now;
       if (!isDue) continue;
       const cardID = String(card?.id ?? "");
+      if (!cardID) continue;
       const source = (item?.source ?? null) as Record<string, unknown> | null;
       /* 与 listFlashcardV2SourceBlockIDs 同序：来源块优先，其次 primaryRefID/blockID；
          缺失时不能退回 V2 Source UUID（cardID 并非块 ID）。 */
@@ -1331,14 +1384,75 @@ export class KernelApiClient implements IHostBridge {
         item?.sourceBlockID ?? item?.primaryRefID ?? source?.primaryRefID
         ?? item?.blockID ?? card?.blockID ?? "",
       ).trim();
-      if (cardID && blockID && SIYUAN_BLOCK_ID_RE.test(blockID)) {
-        if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
-          this.v2CardRevisionByCardId.set(cardID, rs.stateRevisionID);
-        }
-        out.push({ cardID, blockID });
+      if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
+        this.cacheV2CardRevision(cardID, rs.stateRevisionID);
+      }
+      entries.push({ cardID, blockID: SIYUAN_BLOCK_ID_RE.test(blockID) ? blockID : "", dueMs: Number.isFinite(dueMs) ? dueMs : 0 });
+      if (!SIYUAN_BLOCK_ID_RE.test(blockID)) unresolved.add(cardID);
+    }
+    if (unresolved.size > 0) {
+      // 3.9.0 的 previewReviewSet 不回 sourceBlockID（api/flashcard_contract.go 只在
+      // queryCards 转化该字段）；用 orderedCardIDs 反查一次，否则到期卡永远配不到题目块。
+      const resolved = await this.lookupV2SourceBlockIDs([...unresolved], now);
+      for (const entry of entries) {
+        if (!entry.blockID) entry.blockID = resolved.get(entry.cardID) ?? "";
       }
     }
-    return out;
+    // 客户端完成到期排序（due 升序，同 due 按 cardID），不依赖内核对 sortBy 的支持。
+    entries.sort((a, b) => (a.dueMs - b.dueMs) || a.cardID.localeCompare(b.cardID));
+    return entries
+      .filter((entry) => entry.blockID && SIYUAN_BLOCK_ID_RE.test(entry.blockID))
+      .map(({ cardID, blockID }) => ({ cardID, blockID }));
+  }
+
+  /** 3.9.0 previewReviewSet 不返回来源块 ID：按 orderedCardIDs 调 queryCards 反查。
+   *  `orderedCardIDs` 按 100 分片（对齐闪卡 src/api/v2-adapter.ts:150），防大卡库单次上限丢卡。
+   *  失败默认只降级为“这些卡无法定位到题目块”，不阻断其余到期卡；
+   *  写回路径传 throwOnError，让“确实没有卡”与“查询失败”可区分，避免空 Map 被当成未转卡静默跳过。 */
+  private async lookupV2SourceBlockIDs(
+    cardIDs: string[],
+    now: number,
+    options: { throwOnError?: boolean } = {},
+  ): Promise<Map<string, string>> {
+    const map = new Map<string, string>();
+    const want = [...new Set(cardIDs.map((id) => String(id ?? "").trim()).filter(Boolean))];
+    if (!want.length) return map;
+    const chunkTotal = Math.ceil(want.length / V2_CARD_LOOKUP_CHUNK_SIZE);
+    for (let offset = 0; offset < want.length; offset += V2_CARD_LOOKUP_CHUNK_SIZE) {
+      const chunk = want.slice(offset, offset + V2_CARD_LOOKUP_CHUNK_SIZE);
+      try {
+        const r = await this.readPost("/api/flashcard/queryCards", {
+          options: {
+            now,
+            includeInactive: true,
+            includeSuspended: true,
+            includeBuried: true,
+            includePaused: true,
+            includeConflicts: true,
+            groupBySource: false,
+            orderedCardIDs: chunk,
+            limit: chunk.length,
+            offset: 0,
+            returnCards: true,
+          },
+        }, { retries: 0, silent: true });
+        const items = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
+          ? ((r.data as { cards: any[] }).cards)
+          : [];
+        for (const item of items) {
+          const card = item?.card ?? item;
+          const cardID = String(card?.id ?? "");
+          const blockID = String(item?.sourceBlockID ?? item?.primaryRefID ?? item?.blockID ?? card?.blockID ?? "").trim();
+          if (cardID && blockID && SIYUAN_BLOCK_ID_RE.test(blockID)) map.set(cardID, blockID);
+        }
+      } catch (err) {
+        if (options.throwOnError) throw err;
+        console.warn(
+          `[LvExam] V2 到期卡的来源块反查失败（第 ${Math.floor(offset / V2_CARD_LOOKUP_CHUNK_SIZE) + 1}/${chunkTotal} 片），无法定位的卡片已跳过：${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+    return map;
   }
 
   async createRiffDeck(name: string): Promise<string> {
@@ -1416,9 +1530,9 @@ export class KernelApiClient implements IHostBridge {
       ? [...new Set(created.cardIDs.map((id) => String(id ?? "").trim()).filter(Boolean))]
       : [];
     // 混合批次：createQuickSources 只回“新建”卡 ID，批次里已有 V2 卡的块会缺失；
-    // 必须始终按块反查并合并，否则已有卡被静默漏出卡包。
-    const existingByBlock = await this.getV2CardIDsByBlockIDs(blockIds).catch(() => new Map<string, string>());
-    const resolvedCardIDs = [...new Set([...cardIDs, ...existingByBlock.values()])];
+    // 必须始终按块反查并合并全部同源卡，否则已有卡/同源多卡会被静默漏出卡包。
+    const existingByBlock = await this.getV2CardIDsByBlockIDsMulti(blockIds).catch(() => new Map<string, string[]>());
+    const resolvedCardIDs = [...new Set([...cardIDs, ...[...existingByBlock.values()].flat()])];
     if (deckId && resolvedCardIDs.length > 0) {
       await this.writePost("/api/flashcard/setReviewSetMemberships", {
         operationID: this.makeV2OpId(),
@@ -1515,8 +1629,78 @@ export class KernelApiClient implements IHostBridge {
     const want = new Set(blockIds);
     const pageSize = 500;
     const maxPages = 20;
+    const now = Date.now();
+    const unresolved: string[] = [];
+    const unresolvedSeen = new Set<string>();
     // 同 getV2DueCards：卡包范围走 previewReviewSet，queryCards 不支持 reviewSetID 过滤字段。
     // 内核 limit 上限 500 且不分页会漏掉 >500 张卡；按需翻页，命中所有目标块后提前结束。
+    for (let page = 0; page < maxPages; page += 1) {
+      const options = {
+        now,
+        includeInactive: false,
+        includeSuspended: true,
+        includeBuried: true,
+        includePaused: true,
+        groupBySource: true,
+        limit: pageSize,
+        offset: page * pageSize,
+        returnCards: true,
+      };
+      const r = deckId
+        ? await this.readPost("/api/flashcard/previewReviewSet", { reviewSetID: deckId, options })
+        : await this.readPost("/api/flashcard/queryCards", { options });
+      const items = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
+        ? ((r.data as { cards: any[] }).cards)
+        : [];
+      for (const item of items) {
+        const card = item?.card ?? item;
+        const rs = item?.reviewState;
+        const source = (item?.source ?? null) as Record<string, unknown> | null;
+        const cardID = String(card?.id ?? "");
+        if (!cardID) continue;
+        const blockID = String(
+          item?.sourceBlockID ?? item?.primaryRefID ?? source?.primaryRefID
+          ?? item?.blockID ?? card?.blockID ?? "",
+        ).trim();
+        if (blockID && SIYUAN_BLOCK_ID_RE.test(blockID)) {
+          if (want.has(blockID) && !map.has(blockID)) {
+            if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
+              this.cacheV2CardRevision(cardID, rs.stateRevisionID);
+            }
+            map.set(blockID, cardID);
+          }
+        } else if (!unresolvedSeen.has(cardID)) {
+          // 3.9.0 的 previewReviewSet 不回 sourceBlockID（api/flashcard_contract.go
+          // 只在 queryCards 转化该字段）；先记下待反查的 cardID。
+          unresolvedSeen.add(cardID);
+          unresolved.push(cardID);
+        }
+      }
+      if (unresolved.length > 0 && map.size < want.size) {
+        // 复用 getV2DueCards 的 orderedCardIDs 反查（内部按 100 分片）。
+        // throwOnError：反查失败必须上抛，空 Map 不能被调用方当成“该题未转卡”而静默跳过自评回写。
+        // 每页即时反查并清空，命中目标块即可提前结束，避免大卡库攒到 1 万张再连发上百次查询。
+        const resolved = await this.lookupV2SourceBlockIDs(unresolved, now, { throwOnError: true });
+        for (const [cardID, blockID] of resolved) {
+          if (want.has(blockID) && !map.has(blockID)) map.set(blockID, cardID);
+        }
+        unresolved.length = 0;
+      }
+      if (items.length < pageSize || map.size >= want.size) break;
+    }
+    return map;
+  }
+
+  /** 一对多变体：同一源块可能生成多张 V2 卡（正反向/挖空组），
+   *  入卡包时必须把同源全部卡 ID 都纳入 setReviewSetMemberships，
+   *  不能像 getV2CardIDsByBlockIDs 那样每个块只保留第一张。 */
+  private async getV2CardIDsByBlockIDsMulti(blockIds: string[], deckId?: string): Promise<Map<string, string[]>> {
+    const map = new Map<string, string[]>();
+    if (!blockIds.length) return map;
+    const want = new Set(blockIds);
+    const seen = new Set<string>();
+    const pageSize = 500;
+    const maxPages = 20;
     for (let page = 0; page < maxPages; page += 1) {
       const options = {
         now: Date.now(),
@@ -1544,14 +1728,18 @@ export class KernelApiClient implements IHostBridge {
           item?.sourceBlockID ?? item?.primaryRefID ?? source?.primaryRefID
           ?? item?.blockID ?? card?.blockID ?? "",
         ).trim();
-        if (cardID && blockID && SIYUAN_BLOCK_ID_RE.test(blockID) && want.has(blockID) && !map.has(blockID)) {
-          if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
-            this.v2CardRevisionByCardId.set(cardID, rs.stateRevisionID);
-          }
-          map.set(blockID, cardID);
+        if (!cardID || !blockID || !SIYUAN_BLOCK_ID_RE.test(blockID) || !want.has(blockID) || seen.has(cardID)) continue;
+        seen.add(cardID);
+        const list = map.get(blockID) ?? [];
+        list.push(cardID);
+        map.set(blockID, list);
+        if (typeof rs?.stateRevisionID === "string" && rs.stateRevisionID) {
+          this.cacheV2CardRevision(cardID, rs.stateRevisionID);
         }
       }
-      if (items.length < pageSize || map.size >= want.size) break;
+      // groupBySource 按卡源分页、返回整组卡片，items.length 不必然等于 limit；
+      // 只有空页才代表分页结束，避免漏掉同源后续卡。
+      if (items.length === 0) break;
     }
     return map;
   }
@@ -1628,6 +1816,49 @@ export class KernelApiClient implements IHostBridge {
     }
   }
 
+  /** 缓存未命中时按 cardId 反查一次最新 stateRevisionID。
+   *  典型场景：冷启动后直接评级、或缓存条目被 2000 上限淘汰。
+   *  查询失败不阻断评级：仍按空 revision 发送，由内核按无并发冲突处理。 */
+  private async fetchV2CardRevision(cardId: string): Promise<string> {
+    if (!cardId) return "";
+    try {
+      const r = await this.readPost("/api/flashcard/queryCards", {
+        options: {
+          now: Date.now(),
+          includeInactive: true,
+          includeSuspended: true,
+          includeBuried: true,
+          includePaused: true,
+          includeConflicts: true,
+          groupBySource: false,
+          orderedCardIDs: [cardId],
+          limit: 1,
+          offset: 0,
+          returnCards: true,
+        },
+      }, { requestKey: `v2-card-revision:${cardId}`, retries: 0 });
+      const items = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
+        ? ((r.data as { cards: any[] }).cards)
+        : [];
+      for (const item of items) {
+        const card = item?.card ?? item;
+        const id = String(card?.id ?? item?.cardID ?? "");
+        const rev = String(item?.reviewState?.stateRevisionID ?? "");
+        if (id === cardId && rev) {
+          this.cacheV2CardRevision(cardId, rev);
+          return rev;
+        }
+      }
+    } catch {
+      /* 反查失败保持空 revision，不阻断本次评级 */
+    }
+    return "";
+  }
+
+  /** 3.9 V2 评分必须挂在 study session 上（review.go:485-486）。
+   *  用显式 `cardIDs` 起一个单卡会话，取会话卡的 stateRevisionID，
+   *  评分成功后 finishSession(completed)，失败则 abandoned 清理。
+   *  会话被内核判定失效时自动重建一次再评，仍失败抛中文可重试错误。 */
   private async reviewV2Card(cardId: string, deckId: string, rating: 1 | 2 | 3 | 4): Promise<void> {
     const ratingNames: Record<1 | 2 | 3 | 4, "again" | "hard" | "good" | "easy"> = {
       1: "again",
@@ -1635,27 +1866,124 @@ export class KernelApiClient implements IHostBridge {
       3: "good",
       4: "easy",
     };
-    const now = Date.now();
+    let session: { sessionID: string; stateRevisionID: string } | null = null;
+
+    const submit = async (reviewedAt: number): Promise<void> => {
+      if (!session) throw new FlashcardStudySessionError(FLASHCARD_SESSION_RETRY_NOTE);
+      const startOfDay = new Date(reviewedAt);
+      startOfDay.setHours(0, 0, 0, 0);
+      const reviewDayStart = startOfDay.getTime();
+      const reviewDayEnd = reviewDayStart + 86_400_000;
+      const stateRevisionID =
+        session.stateRevisionID || this.v2CardRevisionByCardId.get(cardId) || (await this.fetchV2CardRevision(cardId));
+      const res = await this.writePost("/api/flashcard/reviewCard", {
+        operationID: this.makeV2OpId(),
+        cardID: cardId,
+        stateRevisionID,
+        rating: ratingNames[rating],
+        reviewedAt,
+        reviewDayStart,
+        reviewDayEnd,
+        buryUntil: reviewDayEnd,
+        sessionID: session.sessionID,
+        reviewSetID: deckId || undefined,
+        reviewMode: "normal",
+      });
+      const nextRev = String((res.data as { reviewState?: { stateRevisionID?: string }; stateRevisionID?: string } | null)?.reviewState?.stateRevisionID
+        ?? (res.data as { stateRevisionID?: string } | null)?.stateRevisionID ?? "");
+      if (nextRev) {
+        this.cacheV2CardRevision(cardId, nextRev);
+      }
+    };
+
+    try {
+      session = await this.startV2CardStudySession(cardId, deckId, Date.now());
+      await submit(Date.now());
+    } catch (err) {
+      const hadSession = session !== null;
+      if (session) {
+        await this.finishV2StudySession(session.sessionID, "abandoned");
+        session = null;
+      }
+      if (!hadSession || !isV2StudySessionRejection(err)) throw err;
+      // 会话丢失/失效/快照不匹配：重建一次再评（不把会话问题当成 not-a-card）。
+      try {
+        session = await this.startV2CardStudySession(cardId, deckId, Date.now());
+        await submit(Date.now());
+      } catch (retryErr) {
+        if (session) await this.finishV2StudySession(session.sessionID, "abandoned");
+        throw retryErr instanceof FlashcardStudySessionError
+          ? retryErr
+          : new FlashcardStudySessionError(FLASHCARD_SESSION_RETRY_NOTE, retryErr);
+      }
+    }
+    if (session) await this.finishV2StudySession(session.sessionID, "completed");
+  }
+
+  /** 建一个只含目标卡片的 normal 会话。3.9 的 startSession 支持显式 `cardIDs`，
+   *  并把命中的卡写入 `sessionCards[]`（含当时 stateRevisionID）。 */
+  private async startV2CardStudySession(
+    cardId: string,
+    deckId: string,
+    now: number,
+  ): Promise<{ sessionID: string; stateRevisionID: string }> {
+    const sessionID = this.makeV2OpId();
     const startOfDay = new Date(now);
     startOfDay.setHours(0, 0, 0, 0);
     const reviewDayStart = startOfDay.getTime();
-    const reviewDayEnd = reviewDayStart + 86_400_000;
-    const res = await this.writePost("/api/flashcard/reviewCard", {
-      operationID: this.makeV2OpId(),
-      cardID: cardId,
-      stateRevisionID: this.v2CardRevisionByCardId.get(cardId) ?? "",
-      rating: ratingNames[rating],
-      reviewedAt: now,
-      reviewDayStart,
-      reviewDayEnd,
-      buryUntil: reviewDayEnd,
-      reviewSetID: deckId || undefined,
-      reviewMode: "normal",
-    });
-    const nextRev = String((res.data as { reviewState?: { stateRevisionID?: string }; stateRevisionID?: string } | null)?.reviewState?.stateRevisionID
-      ?? (res.data as { stateRevisionID?: string } | null)?.stateRevisionID ?? "");
-    if (nextRev) {
-      this.v2CardRevisionByCardId.set(cardId, nextRev);
+    let res: { data: unknown };
+    try {
+      res = await this.writePost("/api/flashcard/startSession", {
+        operationID: this.makeV2OpId(),
+        sessionID,
+        now,
+        reviewDayStart,
+        reviewDayEnd: reviewDayStart + 86_400_000,
+        reviewMode: "normal",
+        includeBuried: false,
+        includeSuspended: false,
+        includePaused: false,
+        ...(deckId ? { reviewSetID: deckId } : {}),
+        cardIDs: [cardId],
+        newLimit: 1000,
+        reviewLimit: 1000,
+      });
+    } catch (err) {
+      throw new FlashcardStudySessionError(
+        "3.9 内核未能建立本次闪卡复习会话；本次自评已记录但未写回复习计划，可稍后重试。",
+        err,
+      );
+    }
+    const data = res.data as {
+      session?: { id?: string };
+      sessionCards?: Array<{ cardID?: string; stateRevisionID?: string }>;
+    } | null;
+    const id = String(data?.session?.id ?? sessionID);
+    const sessionCards = Array.isArray(data?.sessionCards) ? data.sessionCards : [];
+    const sessionCard = sessionCards.find((item) => String(item?.cardID ?? "") === cardId);
+    if (!sessionCard) {
+      await this.finishV2StudySession(id, "abandoned");
+      throw new FlashcardStudySessionError(
+        "该题卡片当前未进入 3.9 到期复习队列（未到复习时间，或被每日新卡/复习上限截断）；本次自评已记录但未写回复习计划，可稍后重试。",
+      );
+    }
+    const stateRevisionID = String(sessionCard.stateRevisionID ?? "");
+    if (stateRevisionID) this.cacheV2CardRevision(cardId, stateRevisionID);
+    return { sessionID: id, stateRevisionID };
+  }
+
+  /** 结束会话属于旁路清理：失败不覆盖本次评分结果。 */
+  private async finishV2StudySession(sessionID: string, status: "completed" | "abandoned"): Promise<void> {
+    if (!sessionID) return;
+    try {
+      await this.writePost("/api/flashcard/finishSession", {
+        operationID: this.makeV2OpId(),
+        sessionID,
+        status,
+        endedAt: Date.now(),
+      });
+    } catch {
+      /* 会话清理失败不影响已完成的评分 */
     }
   }
 

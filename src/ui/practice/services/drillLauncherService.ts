@@ -13,6 +13,8 @@ export interface DrillPickOptions {
   /** 目标保留率（FSRS/DSR）：越高越偏向安排临近遗忘的题 */
   desiredRetention?: number;
   dueFirst?: Question[];
+  /** 目标考期（YYYY-MM-DD）：考前冲刺用来计算紧急度；缺省按未设考期处理。 */
+  examDate?: string;
 }
 
 /**
@@ -23,7 +25,7 @@ export function pickDrillQuestions(options: DrillPickOptions): {
   error?: string;
   info?: string;
 } {
-  const { app, questions, mode, sessionSeed, dailyGoal, quickAvoidDays, desiredRetention, dueFirst } = options;
+  const { app, questions, mode, sessionSeed, dailyGoal, quickAvoidDays, desiredRetention, dueFirst, examDate } = options;
   const qs = questions.filter((q) => q.type !== "material");
   if (!qs.length) return { picked: [], info: "state.emptyBank" };
 
@@ -41,7 +43,19 @@ export function pickDrillQuestions(options: DrillPickOptions): {
   }
 
   if (mode === "cram") {
-    const picked = app.cramDrill(qs);
+    // 优先接入考前急救真引擎（考期紧急度 + 顽固错题/错因加权）；
+    // 无候选（或旧 ExamApp 桩无该方法）时优雅回退旧 cramDrill，保持既有行为。
+    let picked: Question[] = [];
+    const emergency = (app as any).emergencyCramDrill;
+    if (typeof emergency === "function") {
+      try {
+        const spec = emergency.call(app, qs, { examDate, maxQuestions: 20 });
+        picked = Array.isArray(spec?.questions) ? spec.questions : [];
+      } catch {
+        picked = [];
+      }
+    }
+    if (!picked.length) picked = app.cramDrill(qs);
     if (!picked.length) return { picked: [], info: "state.noCram" };
     return { picked };
   }

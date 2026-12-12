@@ -1,7 +1,7 @@
 // 内核客户端响应形状回归测试（2026-10-02 活内核 3.8.5 预检定案的形状锁定；
 // 内核再漂移时此处先红，避免静默失效）
 import { describe, it, expect } from "vitest";
-import { KernelApiClient, HttpTransport, parseRetryAfterMs, computeRetryDelayMs, RETRY_AFTER_MAX_MS, SIYUAN_CONFLICT_COPY_RE, type KernelTransport } from "../src/kernel/client";
+import { KernelApiClient, KernelError, HttpTransport, parseRetryAfterMs, computeRetryDelayMs, RETRY_AFTER_MAX_MS, SIYUAN_CONFLICT_COPY_RE, type KernelTransport } from "../src/kernel/client";
 
 type Call = { endpoint: string; payload: Record<string, unknown> };
 
@@ -485,6 +485,54 @@ describe("718 Retry-After 契约与退避（内核 429 限流恢复）", () => {
     const res = await t.post("/api/filetree/createDocWithMd", { notebook: "box1", path: "/test" });
     expect(res).toMatchObject({ code: 0, data: "doc-created-ok" });
     expect(calls).toBe(2);
+  });
+});
+
+describe("3.9 V2 主动探测与 AI 端点缓存（WO-04）", () => {
+  it("probe 非轻探并发识别 V2 Active，后续闪卡写入直接走原生端点", async () => {
+    const { client, calls } = makeClient((ep) => {
+      if (ep === "/api/system/version") return { version: "3.9.0" };
+      if (ep === "/api/flashcard/getMigrationStatus") return { state: "Active" };
+      if (ep === "/api/flashcard/mutateEntities") return { revisions: [{ entityID: "v2-set" }] };
+      return {};
+    });
+
+    const r = await client.probe();
+    expect(r.kernelOk).toBe(true);
+    expect(calls.some((c) => c.endpoint === "/api/flashcard/getMigrationStatus")).toBe(true);
+
+    await expect(client.createRiffDeck("V2 卡包")).resolves.toBe("v2-set");
+    expect(calls.some((c) => c.endpoint === "/api/flashcard/mutateEntities")).toBe(true);
+    expect(calls.some((c) => c.endpoint === "/api/riff/createRiffDeck")).toBe(false);
+  });
+
+  it("probe({light:true}) 只探版本，不触发 V2 迁移探测（冷启动零额外阻塞）", async () => {
+    const { client, calls } = makeClient((ep) =>
+      ep === "/api/system/version" ? { version: "3.8.5" } : {},
+    );
+    const r = await client.probe({ light: true });
+    expect(r.kernelOk).toBe(true);
+    expect(calls.map((c) => c.endpoint)).toEqual(["/api/system/version"]);
+  });
+
+  it("旧 AI 端点回退失败不缓存 legacy，下次仍先试 /api/ai/chat", async () => {
+    const calls: string[] = [];
+    const t: KernelTransport = {
+      async post(endpoint) {
+        calls.push(endpoint);
+        if (endpoint === "/api/ai/chat") {
+          throw new KernelError("fatal", endpoint, "HTTP 404", undefined, 404);
+        }
+        throw new KernelError("fatal", endpoint, "旧端点暂时不可用");
+      },
+    };
+    const client = new KernelApiClient(t);
+    await expect(client.aiChat("第一问")).rejects.toThrow(KernelError);
+    await expect(client.aiChat("第二问")).rejects.toThrow(KernelError);
+    expect(calls).toEqual([
+      "/api/ai/chat", "/api/ai/chatGPT",
+      "/api/ai/chat", "/api/ai/chatGPT",
+    ]);
   });
 });
 

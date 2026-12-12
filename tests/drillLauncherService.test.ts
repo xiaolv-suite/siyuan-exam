@@ -226,4 +226,51 @@ describe("练习会话调度与定向刷题服务 (drillLauncherService)", () =>
     expect(res).toHaveLength(1);
     expect(res[0].id).toBe("q-2");
   });
+
+  it("9. cram 优先走 emergencyCramDrill 真引擎，空候选/异常时回退旧 cramDrill", () => {
+    const emergencyCramDrill = vi.fn().mockReturnValue({ questions: [fakeQuestions[0]] });
+    const cramDrill = vi.fn().mockReturnValue([fakeQuestions[1]]);
+    const mockApp = {
+      emergencyCramDrill,
+      cramDrill,
+      attempts: { all: () => [] },
+    } as unknown as ExamApp;
+
+    const rEngine = pickDrillQuestions({
+      app: mockApp,
+      questions: fakeQuestions,
+      mode: "cram",
+      sessionSeed: "seed-cram",
+      examDate: "2026-12-20",
+    });
+    expect(rEngine.picked.map((q) => q.id)).toEqual(["q-1"]);
+    expect(emergencyCramDrill).toHaveBeenCalledTimes(1);
+    expect(emergencyCramDrill.mock.calls[0][0]).toEqual([fakeQuestions[0], fakeQuestions[1]]);
+    expect(emergencyCramDrill.mock.calls[0][1]).toEqual({ examDate: "2026-12-20", maxQuestions: 20 });
+    expect(cramDrill).not.toHaveBeenCalled();
+
+    // 空候选：回退旧 cramDrill
+    emergencyCramDrill.mockReturnValue({ questions: [] });
+    const rFallback = pickDrillQuestions({
+      app: mockApp,
+      questions: fakeQuestions,
+      mode: "cram",
+      sessionSeed: "seed-cram",
+    });
+    expect(rFallback.picked.map((q) => q.id)).toEqual(["q-2"]);
+    expect(cramDrill).toHaveBeenCalledTimes(1);
+
+    // 引擎异常：fail-soft 回退，不把异常抛给 UI
+    emergencyCramDrill.mockImplementation(() => {
+      throw new Error("engine boom");
+    });
+    const rThrow = pickDrillQuestions({
+      app: mockApp,
+      questions: fakeQuestions,
+      mode: "cram",
+      sessionSeed: "seed-cram",
+    });
+    expect(rThrow.picked.map((q) => q.id)).toEqual(["q-2"]);
+    expect(cramDrill).toHaveBeenCalledTimes(2);
+  });
 });

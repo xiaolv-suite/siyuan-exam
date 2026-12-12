@@ -111,6 +111,18 @@ describe("backlinkNavigationService", () => {
       );
       expect(src).not.toMatch(/import\s*\(\s*["'`]siyuan["'`]\s*\)/);
     });
+
+    it("WO-04：练习会话与错题溯源不再残留裸 siyuan://blocks 跳转，统一走 openSiYuanTarget", () => {
+      const sessionViewPath = path.resolve(__dirname, "../src/ui/practice/PracticeSessionView.svelte");
+      const tracebackPath = path.resolve(__dirname, "../src/ui/practice/services/tracebackService.ts");
+      const sessionView = fs.readFileSync(sessionViewPath, "utf8");
+      const traceback = fs.readFileSync(tracebackPath, "utf8");
+
+      expect(sessionView).not.toMatch(/siyuan:\/\/blocks\//);
+      expect(traceback).not.toMatch(/siyuan:\/\/blocks\//);
+      expect(sessionView).toContain("openSiYuanTarget");
+      expect(traceback).toContain("openSiYuanTarget");
+    });
   });
 
   describe("applyBacklinkFetchResult", () => {

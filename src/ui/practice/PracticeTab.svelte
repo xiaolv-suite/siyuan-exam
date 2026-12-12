@@ -2803,6 +2803,8 @@ import { confirmDialogSync } from "@/libs/dialog";
         quickAvoidDays: Number(plugin.settingUtils?.get?.("quickAvoidDays") ?? 3),
         desiredRetention: Number(plugin.settingUtils?.get?.("desiredRetention") ?? 0.9) || 0.9,
         dueFirst,
+        // 考前急救真引擎需要目标考期才能计算 urgency/防疲劳上限；与 rebuildPlan（L3046）同口径。
+        examDate: String(plugin.settingUtils?.get?.("examDate") ?? "").trim(),
       });
       if (res.info) { showMessage(t(res.info, res.info), 2800, "info"); return; }
       if (res.error) { errorMsg = t(res.error, res.error); return; }

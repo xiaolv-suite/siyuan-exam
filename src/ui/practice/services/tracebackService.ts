@@ -9,6 +9,7 @@
 import { openTab, openMobileFileById, type App } from "siyuan";
 import { lvNotify, lvLaunchpad } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
+import { openSiYuanTarget } from "./backlinkNavigationService";
 
 export interface TracebackOptions {
   plugin: any;
@@ -214,7 +215,7 @@ export function highlightTracePulse(blockId: string, durationMs = 2000): void {
  * 执行错题到思源笔记原块的穿透定位
  */
 export async function tracebackToSourceBlock(options: TracebackOptions): Promise<boolean> {
-  const { plugin, blockId } = options;
+  const { plugin, blockId, rootId } = options;
   if (!blockId) return false;
 
   // 1. 若内核在线，先行利用 SQL 探测原块是否存在
@@ -256,10 +257,9 @@ export async function tracebackToSourceBlock(options: TracebackOptions): Promise
         openMobileFileById(hostApp as App, blockId);
         return true;
       }
-      if (typeof window !== "undefined") {
-        window.open(`siyuan://blocks/${blockId}`);
-        return true;
-      }
+      // 无移动端 SDK 时统一交给受控导航：优先 openTab，仅在无宿主 app 时回退深链。
+      openSiYuanTarget(plugin, rootId || "", blockId);
+      return true;
     } catch (err) {
       console.warn("[LvExam] mobile traceback error:", err);
       lvNotify.capsule({
@@ -300,21 +300,18 @@ export async function tracebackToSourceBlock(options: TracebackOptions): Promise
     return false;
   }
 
-  // 兜底回退
-  if (typeof window !== "undefined") {
-    try {
-      window.open(`siyuan://blocks/${blockId}`);
-      return true;
-    } catch {
-      lvNotify.capsule({
-        source: "小驴考试",
-        message: "原笔记已移出，题目在考试库中安全保留",
-        duration: 3500,
-      });
-      return false;
-    }
+  // 兜底回退：统一受控导航（openTab 优先，无宿主 app 才回退 siyuan:// 深链）
+  try {
+    openSiYuanTarget(plugin, rootId || "", blockId);
+    return true;
+  } catch {
+    lvNotify.capsule({
+      source: "小驴考试",
+      message: "原笔记已移出，题目在考试库中安全保留",
+      duration: 3500,
+    });
+    return false;
   }
-  return false;
 }
 
 /**

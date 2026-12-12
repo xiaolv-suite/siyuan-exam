@@ -239,8 +239,9 @@ export function extractCramCandidates(options: {
         reasons.push(`错因[${reasonName}]加权×${factor}`);
       }
 
-      // 临考动态压缩加权：距考越近，高频错题紧迫度进一步放大
-      if (daysLeft <= 7) {
+      // 临考动态压缩加权：距考越近，高频错题紧迫度进一步放大。
+      // daysLeft=-1 表示未设/已过考期（computeExamUrgency 会归为 none），不能误判为临考而加分。
+      if (daysLeft >= 0 && daysLeft <= 7) {
         score += 15;
       }
 
