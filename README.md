@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.15** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.17** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.15-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.17-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -24,6 +24,14 @@
 </div>
 
 ---
+
+## 🚀 本次更新要点（v2026.12.17 · 生态兼容与稳定性收口）
+
+- **EN-wire 接入**：题库写入目标 Doctor 探针；旧反思迁移前生成快照；跨插件只读桥保持协议 1/1.1 兼容，不新增写路径。
+- **移动端（OPT-11a）**：弹层/抽屉补 `dvh` 回退，触屏主触控目标 ≥44px；输入法组合输入与本地日期按设备时区处理。
+- **i18n（OPT-11b）**：构建别名 + `plugin.json` 语言键，SiYuan locale 可直接命中；中英文键位对齐。
+- **OPT-04 残余修复**：V2 分页与主动探测、IME、fetch 超时、快捷键、模考卷面、契约 v1.1、本地日期与防重锁。
+- **门禁**：构建提到单测之前，eslint 债务清零；`check:bundle`、`verify:package`、`release:check` 全绿。
 
 ## 🚀 本次更新要点（v2026.12.15 · 模考成绩只读桥）
 

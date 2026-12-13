@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.15** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.17** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.15-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.17-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -25,6 +25,14 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 </div>
 
 ---
+
+## 🚀 What's New in v2026.12.17 (Ecosystem Compatibility & Stability)
+
+- **EN-wire**: a Doctor probe on the question-bank write target and a pre-migration snapshot for legacy reflections; the cross-plugin read-only bridge stays protocol 1/1.1 compatible with no new write paths.
+- **Mobile (OPT-11a)**: popovers and drawers gain `dvh` fallbacks and ≥44px primary touch targets; IME composition and local dates follow the device timezone.
+- **i18n (OPT-11b)**: build aliases plus `plugin.json` language keys let SiYuan locales resolve directly, with Chinese/English keys aligned.
+- **OPT-04 residue**: V2 pagination and proactive probing, IME, fetch timeouts, shortcuts, mock paper layout, contract v1.1, local dates and duplicate-write lock.
+- **Gates**: build now runs before unit tests and the eslint debt is cleared; `check:bundle`, `verify:package` and `release:check` are green.
 
 ## 🚀 What's New in v2026.12.15 (Read-Only Mock-Score Bridge)
 
