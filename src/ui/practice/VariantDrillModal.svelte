@@ -547,6 +547,7 @@
     width: 100%;
     max-width: 680px;
     max-height: 90vh;
+    max-height: 90dvh;
     overflow-y: auto;
     padding: 20px 24px;
     display: flex;

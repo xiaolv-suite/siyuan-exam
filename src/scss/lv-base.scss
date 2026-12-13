@@ -1942,6 +1942,7 @@ button.lv-chip {
 }
 .lv-palette-list {
   max-height: 48vh;
+  max-height: 48dvh;
   overflow: auto;
   padding: 8px 10px;
 }
@@ -2489,7 +2490,7 @@ button.lv-chip {
 @keyframes lv-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @container lv-exam (max-width: 759px) {
   .lv-peek-sheet-handle { display: block; }
-  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; border-radius: var(--lv-r-card, 18px) var(--lv-r-card, 18px) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
+  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card, 18px) var(--lv-r-card, 18px) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
   .lv-peek-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px; }
   .lv-peek-body { padding: 12px 14px; }
   .lv-peek-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
@@ -2497,7 +2498,7 @@ button.lv-chip {
 }
 @media (max-width: 759px) {
   .lv-peek-sheet-handle { display: block; }
-  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; border-radius: var(--lv-r-card, 18px) var(--lv-r-card, 18px) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
+  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card, 18px) var(--lv-r-card, 18px) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
   .lv-peek-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px; }
   .lv-peek-body { padding: 12px 14px; }
   .lv-peek-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
@@ -2616,6 +2617,7 @@ button.lv-chip {
   box-shadow: var(--lv-sh-pop), var(--lv-inset-card);
   padding: 24px 26px;
   max-height: 85vh;
+  max-height: 85dvh;
   overflow-y: auto;
 }
 .lv-dialog-title-wrap {
@@ -2786,6 +2788,37 @@ button.lv-chip {
     }
   }
 }
+
+/* —— OPT-11a：390 宽/触屏主触控目标 ≥44×44（主按钮 + 底部操作条），桌面鼠标环境不放大 —— */
+@media (max-width: 680px), (pointer: coarse) {
+  :where(
+    .lv-exam-tab,
+    .lv-exam-root,
+    .lv-exam-dialog,
+    .lv-exam-mobile-dialog,
+    .lv-exam-mobile-dialog-host,
+    .lv-exam-exit-dialog,
+    .lv-exam-dialog-host
+  ) {
+    .lv-btn {
+      min-height: 44px;
+    }
+    .lv-palette-foot :is(.lv-btn, .b3-button),
+    .lv-peek-footer :is(.lv-btn, .b3-button),
+    .lv-batch-action-bar :is(.lv-btn, .b3-button),
+    .lv-socratic-foot :is(.lv-btn, .b3-button),
+    .lv-bm-foot-actions :is(.lv-btn, .b3-button) {
+      min-height: 44px;
+    }
+  }
+}
+
+/* —— OPT-11a：动态视口高度回退（不识别 dvh 的浏览器仍用上一行 vh） —— */
+.lv-adaptive-diagnosis-card { max-height: 85vh; max-height: 85dvh; }
+.lv-marketplace-modal { max-height: 90vh; max-height: 90dvh; }
+.lv-marketplace-publish-card { max-height: 88vh; max-height: 88dvh; }
+.lv-assemble-card { height: 92vh; height: 92dvh; }
+.lv-session-sheet { max-height: 80vh; max-height: 80dvh; }
 
 /* —— 动效兜底 —— */
 @media (prefers-reduced-motion: reduce) {

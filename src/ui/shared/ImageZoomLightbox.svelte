@@ -289,6 +289,7 @@
   .lv-lightbox-img {
     max-width: 96%;
     max-height: 82vh;
+    max-height: 82dvh;
     object-fit: contain;
     border-radius: var(--lv-r-2);
     box-shadow: var(--lv-sh-pop);

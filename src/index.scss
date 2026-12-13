@@ -873,6 +873,7 @@
         width: min(400px, 92vw) !important;
         height: auto !important;
         max-height: min(440px, 86vh) !important;
+        max-height: min(440px, 86dvh) !important;
         overflow: hidden !important;
 
         .b3-dialog__content {

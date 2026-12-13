@@ -52,12 +52,12 @@
   <div class="lv-hotkeys-wrap">
     <div
       bind:this={dialogEl}
-      class="lv-card"
+      class="lv-card lv-session-sheet"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
       aria-label={title}
-      style="width:min(520px, 100%);max-height:80vh;overflow-y:auto;pointer-events:auto;padding:clamp(14px, 4vw, 22px);border-radius:var(--lv-r-card, 20px);box-shadow:var(--lv-sh-pop);border:1px solid var(--lv-border-subtle)"
+      style="width:min(520px, 100%);overflow-y:auto;pointer-events:auto;padding:clamp(14px, 4vw, 22px);border-radius:var(--lv-r-card, 20px);box-shadow:var(--lv-sh-pop);border:1px solid var(--lv-border-subtle)"
     >
       <div class="lv-row" style="justify-content:space-between;margin:0 0 14px">
         <div class="lv-dialog-title-wrap">

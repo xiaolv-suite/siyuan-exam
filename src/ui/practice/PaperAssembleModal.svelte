@@ -521,7 +521,7 @@ ${extractedStyle}
   >
     <div
       class="lv-modal-card lv-assemble-card"
-      style="width:96vw;max-width:1440px;height:92vh;display:flex;flex-direction:column;padding:0;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid var(--lv-border);box-shadow:var(--lv-sh-pop);overflow:hidden"
+      style="width:96vw;max-width:1440px;display:flex;flex-direction:column;padding:0;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid var(--lv-border);box-shadow:var(--lv-sh-pop);overflow:hidden"
     >
       <!-- 模态框顶部 -->
       <div style="padding:10px 20px;background:var(--lv-surface-2);border-bottom:1px solid var(--lv-border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
@@ -948,6 +948,7 @@ ${extractedStyle}
       width: 100% !important;
       min-width: 0 !important;
       max-height: 42vh !important;
+      max-height: 42dvh !important;
       border-right: none !important;
       border-bottom: 1px solid var(--lv-border) !important;
     }

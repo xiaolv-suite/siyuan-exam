@@ -135,8 +135,8 @@
     onkeydown={(e) => { if (!e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }}
   >
     <div
-      class="lv-modal-card"
-      style="max-width:680px;width:92vw;max-height:88vh;display:flex;flex-direction:column;padding:0;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid var(--lv-border);box-shadow:var(--lv-sh-pop);overflow:hidden"
+      class="lv-modal-card lv-marketplace-publish-card"
+      style="max-width:680px;width:92vw;display:flex;flex-direction:column;padding:0;background:var(--lv-surface);border-radius:var(--lv-r-2);border:1px solid var(--lv-border);box-shadow:var(--lv-sh-pop);overflow:hidden"
     >
       <!-- 模态框顶部 -->
       <div style="padding:14px 20px;background:var(--lv-surface-2);border-bottom:1px solid var(--lv-border);display:flex;justify-content:space-between;align-items:center">

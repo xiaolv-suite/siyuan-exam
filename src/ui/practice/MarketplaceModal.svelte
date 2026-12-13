@@ -190,7 +190,7 @@
       role="dialog"
       aria-modal="true"
       aria-label="题库与闪卡公共集市"
-      style="width:min(1240px, 96vw);max-height:90vh;overflow-y:auto;pointer-events:auto;padding:clamp(14px, 4vw, 26px);border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop);background:var(--lv-surface)"
+      style="width:min(1240px, 96vw);overflow-y:auto;pointer-events:auto;padding:clamp(14px, 4vw, 26px);border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop);background:var(--lv-surface)"
     >
       <!-- 头部标题区 -->
       <div class="lv-row" style="justify-content:space-between;align-items:flex-start;margin:0 0 16px;flex-wrap:wrap;gap:8px">

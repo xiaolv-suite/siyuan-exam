@@ -736,6 +736,7 @@
     .lv-crop-sidebar {
       width: 100%;
       max-height: 36vh;
+      max-height: 36dvh;
       border-left: none;
       border-top: 1px solid var(--lv-border);
       padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));

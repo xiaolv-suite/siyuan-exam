@@ -56,7 +56,7 @@
 {#if diagnosisModal}
   <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭自适应诊断弹层" onclick={onclose}></button>
   <div class="lv-hotkeys-wrap">
-    <div bind:this={dialogEl} class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="错题自适应先修根因诊断" style="width:min(620px, 94vw);max-height:85vh;overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
+    <div bind:this={dialogEl} class="lv-card lv-adaptive-diagnosis-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="错题自适应先修根因诊断" style="width:min(620px, 94vw);overflow-y:auto;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 12px">
         <div class="lv-dialog-title-wrap">
           <span class="lv-dialog-title-icon"><Icon name="compass" size={13} /></span>
