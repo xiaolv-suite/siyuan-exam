@@ -651,6 +651,13 @@ export async function appendQuestionMirrorToSourceNote(
       /* SQL 不可用时回退直接使用 sourceBlockId */
     }
   }
+  // 写任意既有笔记文档前的加密本准入（题目镜像可能落在加密本内的原笔记）
+  if (typeof app.checkEncryptedBlocks === "function") {
+    const blocked = await app.checkEncryptedBlocks([targetDocId]);
+    if (!blocked.ok) {
+      throw new Error(app.encryptedNotebookBlockedText(blocked) || "内容位于加密笔记本，暂不支持写入。");
+    }
+  }
   const md = buildFoldedQuestionNoteMarkdown(q);
   await app.bridge.appendBlock(targetDocId, md);
   return targetDocId;

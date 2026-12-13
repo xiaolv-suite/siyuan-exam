@@ -2,6 +2,7 @@ import type { ExamApp } from "@/app";
 import type { ImportReport } from "@/importer/pipeline";
 import { errorsToCsv } from "@/core/importErrorsCsv";
 import { downloadBlobFile } from "./bankExportService";
+import { localDateKeyOf } from "@/core/checkinBridge";
 import type { MessageReporter } from "./printPaperService";
 
 /**
@@ -23,7 +24,7 @@ export async function downloadImportTemplate(): Promise<void> {
 export function exportImportErrorsCsv(report: ImportReport | null): void {
   if (!report?.errors.length) return;
   const csv = errorsToCsv(report.errors);
-  downloadBlobFile(csv, `导入错误清单 ${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8");
+  downloadBlobFile(csv, `导入错误清单 ${localDateKeyOf(Date.now())}.csv`, "text/csv;charset=utf-8");
 }
 
 /**

@@ -1842,5 +1842,8 @@
   "report.openDailyTip": "打开今日战报（右键呼出原生菜单）",
   "report.openOverviewTip": "打开题库总览（右键呼出原生菜单）",
   "setting.ocrEndpoint.title": "本地 OCR 服务地址（可选 Umi-OCR）",
-  "setting.ocrEndpoint.desc": "扫描件 PDF 或图片无思源内置 OCR 时可选填写本地 Umi-OCR 接口（如 http://127.0.0.1:1224/api/ocr），留空则仅用思源内置识图与纯文本提取。"
+  "setting.ocrEndpoint.desc": "扫描件 PDF 或图片无思源内置 OCR 时可选填写本地 Umi-OCR 接口（如 http://127.0.0.1:1224/api/ocr），留空则仅用思源内置识图与纯文本提取。",
+  "mock.moreTools": "更多工具",
+  "mock.hideTools": "收起工具",
+  "mock2.subjectiveRescoreFailed": "主观大题重新结算失败：{reason}"
 }

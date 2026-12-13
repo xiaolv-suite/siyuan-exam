@@ -108,8 +108,16 @@ export class SettingUtils {
       if (!text) return "";
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
       if (!match) throw new Error("考试日期格式应为 YYYY-MM-DD");
-      const date = new Date(`${text}T00:00:00Z`);
-      if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== text) {
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const date = new Date(year, month - 1, day);
+      if (
+        Number.isNaN(date.getTime()) ||
+        date.getFullYear() !== year ||
+        date.getMonth() !== month - 1 ||
+        date.getDate() !== day
+      ) {
         throw new Error("考试日期不是有效日期");
       }
       return text;

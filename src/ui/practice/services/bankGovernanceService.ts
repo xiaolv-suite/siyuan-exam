@@ -18,6 +18,7 @@ import {
 } from "@/core/bankHealth";
 import { escapeHtml } from "@/libs/sanitize";
 import type { MessageReporter } from "./printPaperService";
+import { localDateKeyOf } from "@/core/checkinBridge";
 
 /**
  * 递归计算大纲节点总数
@@ -38,7 +39,7 @@ export function exportSyllabusGapsCsv(
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `考纲缺口清单 ${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `考纲缺口清单 ${localDateKeyOf(Date.now())}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 0);
 }
@@ -51,7 +52,7 @@ export function exportErrataTemplateCsv(questions: Question[], bankName: string)
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `勘误模板 ${bankName || "题库"} ${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `勘误模板 ${bankName || "题库"} ${localDateKeyOf(Date.now())}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 0);
 }

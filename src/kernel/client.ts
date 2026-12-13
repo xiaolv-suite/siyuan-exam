@@ -12,6 +12,7 @@ import {
   FlashcardStudySessionError,
   isV2StudySessionRejection,
 } from "../core/flashcardSession";
+import { escapeSqlLike, escapeSqlText as escapeSql } from "../core/sqlEscape";
 
 export const SIYUAN_BLOCK_ID_RE = /^\d{14}-[0-9a-z]{7}$/;
 
@@ -965,7 +966,7 @@ export class KernelApiClient implements IHostBridge {
         `SELECT a.block_id AS blockId, a.name AS attrName, a.value AS attrValue
          FROM attributes a
          WHERE a.block_id IN (${inList})
-           AND a.name LIKE 'custom-exam-%'
+           AND a.name LIKE 'custom-exam-%' ESCAPE '\\'
          ORDER BY a.block_id, a.name`,
         1000,
         { requestKey: `${requestKeyPrefix}:attrs:${i}` },
@@ -1083,7 +1084,7 @@ export class KernelApiClient implements IHostBridge {
   ): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]> {
     const cleanRoot = rootHPath ? rootHPath.replace(/\/+$/, "") : "";
     const hpathFilter = cleanRoot
-      ? ` AND (hpath='${escapeSql(cleanRoot)}' OR hpath LIKE '${escapeSql(cleanRoot)}/%')`
+      ? ` AND (hpath='${escapeSql(cleanRoot)}' OR hpath LIKE '${escapeSqlLike(cleanRoot)}/%' ESCAPE '\\')`
       : "";
     const reqKey = cleanRoot ? `questions:${notebook}:${cleanRoot}` : `questions:${notebook}`;
     // 1. 先按块拉取唯一块记录（每题 1 行 b.content / b.markdown，不 join attributes）
@@ -1091,7 +1092,7 @@ export class KernelApiClient implements IHostBridge {
       `SELECT b.id AS blockId, b.root_id AS rootId, b.content AS content, b.markdown AS markdown, b.hpath AS hpath
        FROM blocks b
        WHERE b.root_id IN (SELECT id FROM blocks WHERE box='${escapeSql(notebook)}' AND type='d'${hpathFilter})
-         AND EXISTS (SELECT 1 FROM attributes a WHERE a.block_id = b.id AND a.name LIKE 'custom-exam-%')
+         AND EXISTS (SELECT 1 FROM attributes a WHERE a.block_id = b.id AND a.name LIKE 'custom-exam-%' ESCAPE '\\')
        ORDER BY b.id`,
       1000,
       { requestKey: `${reqKey}:blocks` },
@@ -1132,7 +1133,7 @@ export class KernelApiClient implements IHostBridge {
         const box = escapeSql(s.notebookId);
         const root = cleanRoots[idx];
         return root
-          ? `(box='${box}' AND type='d' AND (hpath='${escapeSql(root)}' OR hpath LIKE '${escapeSql(root)}/%'))`
+          ? `(box='${box}' AND type='d' AND (hpath='${escapeSql(root)}' OR hpath LIKE '${escapeSqlLike(root)}/%' ESCAPE '\\'))`
           : `(box='${box}' AND type='d')`;
       })
       .join(" OR ");
@@ -1151,7 +1152,7 @@ export class KernelApiClient implements IHostBridge {
     if (targetKp) {
       const escKp = escapeSql(targetKp);
       filters.push(
-        `EXISTS (SELECT 1 FROM attributes kA WHERE kA.block_id = b.id AND ((kA.name = 'custom-exam-kp' AND (kA.value = '${escKp}' OR kA.value LIKE '${escKp}/%')) OR (kA.name = 'custom-exam-secondary-kps' AND kA.value LIKE '%${escKp}%')))`,
+        `EXISTS (SELECT 1 FROM attributes kA WHERE kA.block_id = b.id AND ((kA.name = 'custom-exam-kp' AND (kA.value = '${escKp}' OR kA.value LIKE '${escapeSqlLike(targetKp)}/%' ESCAPE '\\')) OR (kA.name = 'custom-exam-secondary-kps' AND kA.value LIKE '%${escapeSqlLike(targetKp)}%' ESCAPE '\\')))`,
       );
     }
     const filterSql = filters.length ? ` AND ${filters.join(" AND ")}` : "";
@@ -1226,7 +1227,7 @@ export class KernelApiClient implements IHostBridge {
     const box = escapeSql(notebook);
     const cleanRoot = rootHPath ? rootHPath.replace(/\/+$/, "") : "";
     const hpathFilter = cleanRoot
-      ? ` AND (hpath='${escapeSql(cleanRoot)}' OR hpath LIKE '${escapeSql(cleanRoot)}/%')`
+      ? ` AND (hpath='${escapeSql(cleanRoot)}' OR hpath LIKE '${escapeSqlLike(cleanRoot)}/%' ESCAPE '\\')`
       : "";
     const reqKeySuffix = cleanRoot ? `${notebook}:${cleanRoot}` : notebook;
     // ORDER BY 补 id 破平局：OFFSET 分页需要全序，同名标题的 hpath 可能重复
@@ -2057,8 +2058,6 @@ export class KernelApiClient implements IHostBridge {
     return null;
   }
 }
-
-const escapeSql = (s: string) => s.replace(/'/g, "''");
 
 let invalidReadSignature = 0;
 function stableJson(value: unknown): string {

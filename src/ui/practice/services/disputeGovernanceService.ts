@@ -4,6 +4,7 @@ import type { ExamApp } from "@/app";
 import { LIFECYCLE_LABELS } from "@/core/revision";
 import { exportItemAnalysisCsv, type ItemAnalysisReport } from "@/core/itemAnalysis";
 import { downloadBlobFile } from "./bankExportService";
+import { localDateKeyOf } from "@/core/checkinBridge";
 import type { MessageReporter } from "./printPaperService";
 
 /**
@@ -71,7 +72,7 @@ export async function clearQuestionDispute(
  */
 export function exportItemAnalysisReportCsv(report: ItemAnalysisReport): void {
   const csv = exportItemAnalysisCsv(report);
-  downloadBlobFile(csv, `题目分析-${report.qid}-${new Date().toISOString().slice(0, 10)}.csv`, "text/csv;charset=utf-8");
+  downloadBlobFile(csv, `题目分析-${report.qid}-${localDateKeyOf(Date.now())}.csv`, "text/csv;charset=utf-8");
 }
 
 /**

@@ -6,6 +6,7 @@ import { localDateKeyOf } from "../core/checkinBridge";
 import { withDocLock, pushDiagError, lvNotify, sanitizeFileNameSegment, sanitizeHPath } from "../libs/lv-notice-kit";
 import { resolveOrCreateTodayDailyNote, writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
 import { loadPrintPro } from "../libs/chunk-loader";
+import { escapeSqlLike } from "../core/sqlEscape";
 
 function sanitizeExamSeg(raw: unknown, fallback: string): string {
   const clean = sanitizeFileNameSegment(String(raw ?? ""), "")
@@ -15,8 +16,23 @@ function sanitizeExamSeg(raw: unknown, fallback: string): string {
   return clean || fallback;
 }
 
+/** SQLite LIKE 文本转义：单引号 + 反斜杠 + %/_，配合 ESCAPE '\' 使用。 */
+function escapeSqlLikeText(raw: string): string {
+  return escapeSqlLike(raw);
+}
+
 export class AppSyncExportService {
   constructor(private app: AppHost) {}
+
+  /** 写任意既有文档/块前的加密本准入（读失败放行，与题库写入口同口径）。 */
+  private async assertBlocksWritable(blockIDs: readonly string[]): Promise<void> {
+    const check = (this.app as { checkEncryptedBlocks?: (ids: readonly string[]) => Promise<{ ok: boolean; names?: string[] }> }).checkEncryptedBlocks;
+    if (typeof check !== "function") return;
+    const result = await check.call(this.app, blockIDs);
+    if (result?.ok) return;
+    const toText = (this.app as { encryptedNotebookBlockedText?: (r: typeof result) => string }).encryptedNotebookBlockedText;
+    throw new Error(typeof toText === "function" ? toText.call(this.app, result) : "内容位于加密笔记本，暂不支持写入。请改用普通笔记本。");
+  }
 
   async buildCompactQuestionSheet(
     title: string,
@@ -383,10 +399,9 @@ export class AppSyncExportService {
     // 只读检索不信任缓存的内核在线标志：一次传输抖动（如 3.9 上 v2 闪卡写接口返回空包）
     // 会把 kernelOnline 误置为 false 并让搜索静默返回空；这里直接尝试查询，失败再降级为空。
     const safeLimit = Math.max(1, Math.min(100, Math.floor(limit) || 100));
-    const clean = query.trim().replace(/'/g, "''");
-    const terms = clean.split(/\s+/).filter(Boolean);
+    const terms = query.trim().split(/\s+/).filter(Boolean).map(escapeSqlLikeText);
     const filterSql = terms.length > 0
-      ? terms.map((t) => `(content LIKE '%${t}%' OR hpath LIKE '%${t}%')`).join(" AND ")
+      ? terms.map((t) => `(content LIKE '%${t}%' ESCAPE '\\' OR hpath LIKE '%${t}%' ESCAPE '\\')`).join(" AND ")
       : "";
     const excludeDerived = [
       "hpath NOT LIKE '/小驴考试/%'",
@@ -479,10 +494,10 @@ export class AppSyncExportService {
 
   async searchBlocksByTag(tag: string): Promise<Array<{ id: string; content: string; displayContent?: string; rootId: string; hpath: string }>> {
     if (!this.app.kernelOnline) return [];
-    const cleanTag = tag.trim().replace(/^#|#$/g, "").replace(/'/g, "''");
+    const cleanTag = escapeSqlLikeText(tag.trim().replace(/^#|#$/g, ""));
     if (!cleanTag) return [];
     const sql = `SELECT id, content, root_id, hpath FROM blocks
-      WHERE (ial LIKE '%#${cleanTag}#%' OR ial LIKE '%#${cleanTag} %' OR content LIKE '%#${cleanTag}#%' OR content LIKE '%#${cleanTag} %')
+      WHERE (ial LIKE '%#${cleanTag}#%' ESCAPE '\\' OR ial LIKE '%#${cleanTag} %' ESCAPE '\\' OR content LIKE '%#${cleanTag}#%' ESCAPE '\\' OR content LIKE '%#${cleanTag} %' ESCAPE '\\')
       ORDER BY updated DESC LIMIT 100`;
     try {
       const rows = await this.app.bridge.sql<Record<string, string>>(sql);
@@ -565,6 +580,7 @@ export class AppSyncExportService {
 
   async appendQuestionToSiyuanDoc(docId: string, q: Question): Promise<string[]> {
     if (!this.app.kernelOnline) throw new Error("思源内核离线，无法写入文档。");
+    await this.assertBlocksWritable([docId]);
     const { formatQuestionForNoteEmbed } = await import("../core/siyuanSyncDoc");
     const md = formatQuestionForNoteEmbed(q);
     return this.app.bridge.appendBlock(docId, md);
@@ -873,6 +889,7 @@ export class AppSyncExportService {
       throw new Error("未能定位或创建今日日记文档（请确认已开启每日笔记）");
     }
     const docId = dailyResolution.docId;
+    await this.assertBlocksWritable([docId]);
     await withDocLock(docId, async () => {
       const bodySummary = markdown
         .replace(/^>\s*/gm, "")

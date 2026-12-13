@@ -57,7 +57,8 @@
 | `getMockScores(options?)` | `(options?: { since?: number; limit?: number }) => Promise<{ protocol: 1; generatedAt: number; items: MockScoreDto[] }>` | **只读**模考成绩元数据；默认最近 365 天、limit 50/最大 200；不含题干/答案/知识点/题库路径；不写考试数据 |
 | `getOverview()` | `() => overview` | **同步**返回包含协议版本、版本号、能力列表与当前统计的综合概览（脱敏，无题干泄漏） |
 
-- `getMockScores` 的 `MockScoreDto` 字段：`id`（蓝图 id）、`runId?`（旧记录缺失时桥补 `legacy-<id>-<startedAt>` 稳定值）、`name`、`startedAt`、`submittedAt?`、`total`、`full`、`percent`、`pass?`、`sections?`（仅名称/得分/满分/正确数/总数）、`extraTimeS?`。
+- `getMockScores` 的 `MockScoreDto` 字段（契约 v1.1）：`id`（蓝图 id）、`runId?`（旧记录缺失时桥补 `legacy-<id>-<startedAt>` 稳定值）、`name`、`startedAt`、`submittedAt?`、`total`、`full`、`percent`（始终由 `total/full` 重算，历史坏记录不会带出 0/NaN）、`pass?`、`subjectHint?`（可选科目提示，供管家学业导入预选科目；不含题库路径）、`sections?`（仅名称/得分/满分/正确数/总数）、`extraTimeS?`。
+- 兼容性：`subjectHint` 为 v1.1 向后兼容可选字段，`protocol` 仍为 `1`；旧消费者忽略该字段即可。
 - 无效记录（`full <= 0`、`total < 0`、`total > full`）直接过滤；按 `submittedAt ?? startedAt` 倒序，超出 limit 截断。
 
 - 兄弟插件调用示例：`window.siyuanExam?.statsRead()?.then(s => render(s))` 或 `window.lvExam?.getOverview()`。

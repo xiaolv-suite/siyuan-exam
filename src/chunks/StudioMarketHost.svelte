@@ -4,6 +4,7 @@
   import { installCartQuestionsToBank } from "@/ui/practice/services/marketplaceService";
   import type { ExamApp, BankInfo } from "@/app";
   import type { Question } from "@/core/types";
+  import { localDateKeyOf } from "@/core/checkinBridge";
 
   export interface StudioMarketHostProps {
     app: ExamApp;
@@ -28,7 +29,7 @@
   async function handleStartCartDrill(cartItems: MarketplaceCartItem[]) {
     try {
       const qs = cartItemsToQuestions(cartItems);
-      const nowStr = new Date().toISOString().slice(5, 10).replace("-", "");
+      const nowStr = localDateKeyOf(Date.now()).slice(5).replace("-", "");
       const bankTitle = `🛒 集市挑选专练-${nowStr}`;
       const existing = currentProps.banks.find((b) => b.name === bankTitle);
       let targetBankId = existing?.id;

@@ -71,12 +71,16 @@ describe("backlinkNavigationService", () => {
       expect(showMsg).toHaveBeenCalledWith("[browse.docUnavailable]", 2600, "error");
     });
 
-    it("opens siyuan protocol url when blockId is provided", () => {
-      const openMock = vi.fn();
-      vi.stubGlobal("window", { open: openMock });
-
-      openSiYuanTarget({}, "doc-1", "block-2026");
-      expect(openMock).toHaveBeenCalledWith("siyuan://blocks/block-2026");
+    it("prefers openTab when blockId is provided without host app (siyuan:// only as fallback)", () => {
+      const plugin = {};
+      openSiYuanTarget(plugin, "doc-1", "block-2026");
+      expect(openTab).toHaveBeenCalledWith({
+        app: plugin,
+        doc: {
+          id: "block-2026",
+          action: ["cb-get-hl", "cb-get-focus", "cb-get-all"],
+        },
+      });
     });
 
     it("calls static openTab on desktop when host app is present (no dynamic import('siyuan'))", () => {

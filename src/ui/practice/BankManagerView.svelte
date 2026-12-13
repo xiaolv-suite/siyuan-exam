@@ -82,6 +82,7 @@
   let createName = $state("");
   let createCategory = $state<BankCategory>("general");
   let createError = $state("");
+  let createBusy = $state(false);
 
   // 行内重命名 / 分类切换 / 更多菜单 / 编码查看
   let renamingBankId = $state("");
@@ -203,17 +204,25 @@
   }
 
   async function submitCreate(goImport = false) {
+    if (createBusy) return;
     const trimmed = createName.trim();
     if (!trimmed) {
       createError = "请输入题库名称";
       return;
     }
     createError = "";
-    const ok = await oncreateBank(trimmed, createCategory, goImport);
-    if (ok) {
-      createName = "";
-      createCategory = "general";
-      createOpen = false;
+    createBusy = true;
+    try {
+      const ok = await oncreateBank(trimmed, createCategory, goImport);
+      if (ok) {
+        createName = "";
+        createCategory = "general";
+        createOpen = false;
+      }
+    } catch (e) {
+      createError = String(e instanceof Error ? e.message : e) || "创建题库失败，请重试";
+    } finally {
+      createBusy = false;
     }
   }
 
@@ -423,10 +432,10 @@
           {/each}
         </select>
         <div class="lv-bm-create-actions">
-          <button type="button" class="lv-btn lv-btn--primary sm" disabled={creating || offline} onclick={() => void submitCreate(false)}>
+          <button type="button" class="lv-btn lv-btn--primary sm" disabled={creating || createBusy || offline} onclick={() => void submitCreate(false)}>
             {creating ? "创建中…" : "创建空题库"}
           </button>
-          <button type="button" class="lv-btn sm" disabled={creating || offline} onclick={() => void submitCreate(true)}>
+          <button type="button" class="lv-btn sm" disabled={creating || createBusy || offline} onclick={() => void submitCreate(true)}>
             创建并导入
           </button>
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { createOpen = false; createError = ""; }}>

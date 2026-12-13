@@ -32,6 +32,22 @@ export interface SiyuanDocMeta {
   notebookId?: string;
 }
 
+/**
+ * 从 hpath 推导父级知识点路径。
+ * 3.9 起文档标题本身可含 `/`，不能按最后一个 `/` 硬切；必须整段比较已知标题后缀。
+ */
+export function parentKpOfDoc(docMeta: Pick<SiyuanDocMeta, "title" | "hpath">): string {
+  const title = String(docMeta.title ?? "").trim();
+  const hpath = String(docMeta.hpath ?? "").trim().replace(/\/+$/, "");
+  if (hpath && title && hpath.endsWith(`/${title}`)) {
+    const parent = hpath.slice(0, hpath.length - title.length - 1).replace(/^\/+|\/+$/g, "");
+    if (parent) return parent;
+  }
+  // 兼容历史数据/测试夹具：hpath 末段与当前标题不一致时，仍按路径父级回退。
+  const fallback = hpath.replace(/^\/+|\/+$/g, "").replace(/\/[^/]+$/, "");
+  return fallback || title;
+}
+
 function maskDocProtectedSpans(text: string): { masked: string; restore: (s: string) => string } {
   const spans: string[] = [];
   const tokenOf = (raw: string) => {
@@ -1087,7 +1103,7 @@ export async function parseQuestionsFromSiyuanDoc(
       source: fixedQ.source && fixedQ.source !== "Markdown文档导入" ? fixedQ.source : docMeta.title,
       sourceKind: "real" as const,
       ...(docMeta.docId ? { sourceBlockId: docMeta.docId } : {}),
-      kp: fixedQ.kp || (docMeta.hpath ? docMeta.hpath.replace(/^\/|\/$/g, "").replace(/\/[^/]+$/, "") : docMeta.title),
+      kp: fixedQ.kp || parentKpOfDoc(docMeta),
     };
   });
 

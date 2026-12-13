@@ -135,6 +135,8 @@ export interface LvExamMockScoreDto {
   full: number;
   percent: number;
   pass?: boolean;
+  /** 科目提示（v1.1 可选字段；管家学业导入用于预选科目，不含题库路径/题干） */
+  subjectHint?: string;
   sections?: LvExamMockScoreSection[];
   extraTimeS?: number;
 }
@@ -182,8 +184,10 @@ export function buildMockScoresResult(
     const at = submittedAt ?? startedAt;
     if (at < since) continue;
     const runId = String(rec.runId ?? "").trim() || `legacy-${id}-${startedAt}`;
-    const percentRaw = Number(rec.percent);
     const extraTimeS = finiteOrUndefined(rec.extraTimeS);
+    const subjectHint = String(rec.subjectHint ?? "").trim();
+    // 一律由 total/full 重算，避免历史坏记录把 0 或非数值 percent 带出；full>0 已在上方保证。
+    const percent = Math.round((total / full) * 1000) / 10;
     items.push({
       id,
       runId,
@@ -192,17 +196,21 @@ export function buildMockScoresResult(
       ...(submittedAt !== undefined ? { submittedAt } : {}),
       total,
       full,
-      percent: Number.isFinite(percentRaw) ? percentRaw : (total / full) * 100,
+      percent,
       ...(typeof rec.pass === "boolean" ? { pass: rec.pass } : {}),
+      ...(subjectHint ? { subjectHint } : {}),
       ...(Array.isArray(rec.sections)
         ? {
-            sections: rec.sections.map((section) => ({
-              name: String(section?.name ?? ""),
-              score: Number(section?.score ?? 0),
-              full: Number(section?.full ?? 0),
-              correct: Number(section?.correct ?? 0),
-              total: Number(section?.total ?? 0),
-            })),
+            sections: rec.sections.map((section) => {
+              const secFull = Number(section?.full ?? 0);
+              return {
+                name: String(section?.name ?? ""),
+                score: Number.isFinite(Number(section?.score)) ? Number(section.score) : 0,
+                full: Number.isFinite(secFull) && secFull > 0 ? secFull : 0,
+                correct: Number.isFinite(Number(section?.correct)) ? Number(section.correct) : 0,
+                total: Number.isFinite(Number(section?.total)) ? Number(section.total) : 0,
+              };
+            }),
           }
         : {}),
       ...(extraTimeS !== undefined ? { extraTimeS } : {}),

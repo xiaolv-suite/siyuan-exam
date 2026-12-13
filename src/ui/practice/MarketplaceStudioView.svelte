@@ -208,7 +208,7 @@
   async function handleApplyDeltaUpdate(item: MarketplaceItem) {
     const localBank = getLocalBankForItem(item);
     const delta = deltaMap[item.id];
-    if (!localBank || !delta || !delta.hasUpdates) return;
+    if (!localBank || !delta || !delta.hasUpdates || installingId) return;
 
     installingId = item.id;
     try {
@@ -338,7 +338,7 @@
     try {
       const { cartItemsToQuestions } = await import("@/core/marketplaceCart");
       const questions = cartItemsToQuestions(cartItems);
-      const nowStr = new Date().toISOString().slice(5, 10).replace("-", "");
+      const nowStr = localDateKeyOf(Date.now()).slice(5).replace("-", "");
       const bankTitle = `🛒 集市挑选专练-${nowStr}`;
 
       if (oncloneCartToBank) {

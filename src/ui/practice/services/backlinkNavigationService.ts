@@ -112,15 +112,6 @@ export function openSiYuanTarget(
     return;
   }
 
-  if (!hostApp && blockId && typeof window !== "undefined" && !splitPosition) {
-    try {
-      window.open(`siyuan://blocks/${blockId}`);
-      return;
-    } catch {
-      // 回退到 openTab
-    }
-  }
-
   const fallbackDeepLinkOrNotify = (e: unknown) => {
     if (targetId && typeof window !== "undefined") {
       try {

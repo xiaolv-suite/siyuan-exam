@@ -267,10 +267,13 @@ describe("R2 四项缺陷修复回归套件 (r2fix-exam)", () => {
       expect(fnEnd).toBeGreaterThan(fnStart);
       const fnBody = mockSrc.slice(fnStart, fnEnd);
 
-      expect(fnBody).toContain('"card"');
-      expect(fnBody).toContain('format === "card"');
-      expect(fnBody).toContain("buildStandardAnswerCard");
-      expect(mockSrc).toContain('let mockPrintFormat = $state<"exam" | "card"');
+      // 卷面构建已抽到纯函数（只接收本次所选 questions，保证所选=所印）
+      expect(fnBody).toContain("buildMockPaperHtml");
+      expect(fnBody).toContain("questions");
+      const helperSrc = readFileSync(resolve(ROOT, "src/ui/mock/printMockPaper.ts"), "utf8");
+      expect(helperSrc).toContain('case "card"');
+      expect(helperSrc).toContain("buildStandardAnswerCardPro");
+      expect(mockSrc).toContain("let mockPrintFormat = $state<MockPrintFormat>");
       expect(mockSrc).toContain('<option value="card">');
     });
   });

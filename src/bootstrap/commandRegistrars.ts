@@ -1,4 +1,3 @@
-import { adaptHotkey } from "siyuan";
 import { showMessage } from "../libs/notice";
 import manifest from "../../plugin.json";
 import { lvLaunchpad } from "@/libs/lv-notice-kit";
@@ -64,22 +63,23 @@ export function registerLaunchpad(plugin: PluginHost): void {
 export function registerCommands(plugin: PluginHost): void {
   plugin.addCommand({
     langKey: "command.openPractice",
-    hotkey: adaptHotkey("⌥⌘P"),
+    hotkey: "⌥⌘P",
     callback: () => plugin.openExamHome(),
   });
   plugin.addCommand({
     langKey: "command.openMock",
-    hotkey: adaptHotkey("⌥⌘M"),
+    // ⌥⌘M 与思源原生「插入备注」冲突；加 Shift 避撞
+    hotkey: "⌥⇧⌘M",
     callback: () => plugin.openMock(),
   });
   plugin.addCommand({
     langKey: "command.openReport",
-    hotkey: adaptHotkey("⌥⇧⌘R"),
+    hotkey: "⌥⇧⌘R",
     callback: () => plugin.openReport(),
   });
   plugin.addCommand({
     langKey: "command.openWrongbook",
-    hotkey: adaptHotkey("⌥⌘E"),
+    hotkey: "⌥⌘E",
     callback: () => plugin.openWrongbook(),
   });
   plugin.addCommand({

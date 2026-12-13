@@ -4,6 +4,7 @@ import { exportHealthReportCsv, type BankHealthReport, type OrphanDiagnosis } fr
 import { questionsToCsv } from "@/core/bankCsv";
 import type { MessageReporter } from "./printPaperService";
 import { loadPrintPro } from "@/libs/chunk-loader";
+import { localDateKeyOf } from "@/core/checkinBridge";
 
 /**
  * 通用文本/二进制内容下载辅助函数
@@ -32,7 +33,7 @@ export async function exportCheatSheet(
     const md = await app.exportCramCheatSheetMarkdown(activeBankId);
     downloadBlobFile(
       md,
-      `考前核心高频错题急救小抄-${new Date().toISOString().slice(0, 10)}.md`,
+      `考前核心高频错题急救小抄-${localDateKeyOf(Date.now())}.md`,
       "text/markdown;charset=utf-8;",
     );
     showMessage("考前急救小抄已导出 ✓", 3000, "info");
@@ -54,7 +55,7 @@ export async function exportItemQualityReport(
     const md = await app.exportItemQualityAuditMarkdown(activeBankId);
     downloadBlobFile(
       md,
-      `题库试题质量CTT与干扰项诊断报告-${new Date().toISOString().slice(0, 10)}.md`,
+      `题库试题质量CTT与干扰项诊断报告-${localDateKeyOf(Date.now())}.md`,
       "text/markdown;charset=utf-8;",
     );
     showMessage("试题质量 CTT 诊断报告已导出 ✓", 3000, "info");
@@ -192,7 +193,7 @@ export async function exportSyllabusAudit(
     const md = await app.exportSyllabusAuditMarkdown(activeBankId);
     downloadBlobFile(
       md,
-      `考纲知识点出题缺口体检报告-${new Date().toISOString().slice(0, 10)}.md`,
+      `考纲知识点出题缺口体检报告-${localDateKeyOf(Date.now())}.md`,
       "text/markdown;charset=utf-8;",
     );
     showMessage("考纲出题缺口报告已导出 ✓", 3000, "info");
@@ -307,7 +308,7 @@ export function exportHealthCsvFile(
   const csv = exportHealthReportCsv(health, orphanDiag);
   downloadBlobFile(
     csv,
-    `题库体检清单-${new Date().toISOString().slice(0, 10)}.csv`,
+    `题库体检清单-${localDateKeyOf(Date.now())}.csv`,
     "text/csv;charset=utf-8",
   );
 }
@@ -322,7 +323,7 @@ export function exportBankQuestionsCsvFile(
   const csv = questionsToCsv(questions);
   downloadBlobFile(
     csv,
-    `${bankName || "题库"}-${new Date().toISOString().slice(0, 10)}.csv`,
+    `${bankName || "题库"}-${localDateKeyOf(Date.now())}.csv`,
     "text/csv;charset=utf-8",
   );
 }

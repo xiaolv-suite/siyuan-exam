@@ -32,6 +32,7 @@
     import { openPracticeView, type ExamPluginLike } from "@/core/pluginTab";
     import type { AttemptEvent, Question } from "@/core/types";
     import { reportWindowStart, reportDateKey } from "@/core/reportWindow";
+    import { localDateKeyOf } from "@/core/checkinBridge";
 
     let { plugin, examApp }: { plugin: ExamPluginLike; examApp?: ExamApp | null } = $props();
     let tabRoot: HTMLDivElement | undefined;
@@ -130,7 +131,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `radar-dimensions-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `radar-dimensions-${localDateKeyOf(Date.now())}.csv`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       showMessage(t("report.exportRadarCsv") + " ✓", 3000, "info");
@@ -145,7 +146,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `备考完备度体检报告-${new Date().toISOString().slice(0, 10)}.md`;
+        a.download = `备考完备度体检报告-${localDateKeyOf(Date.now())}.md`;
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         showMessage("备考完备度体检报告已导出 ✓", 3000, "info");
@@ -165,7 +166,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `考点通关路径与图谱导学案-${new Date().toISOString().slice(0, 10)}.md`;
+        a.download = `考点通关路径与图谱导学案-${localDateKeyOf(Date.now())}.md`;
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         showMessage("考点通关导学案已导出 ✓", 3000, "info");
@@ -185,7 +186,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `备考个人荣誉勋章墙-${new Date().toISOString().slice(0, 10)}.md`;
+        a.download = `备考个人荣誉勋章墙-${localDateKeyOf(Date.now())}.md`;
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         showMessage("荣誉勋章墙已导出 ✓", 3000, "info");
@@ -247,7 +248,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = `${curBankName}-全景学情诊断报告-${new Date().toISOString().slice(0, 10)}.html`;
+          a.download = `${curBankName}-全景学情诊断报告-${localDateKeyOf(Date.now())}.html`;
           a.click();
           window.setTimeout(() => URL.revokeObjectURL(url), 1000);
           showMessage("全景学情诊断报告已生成 ✓", 3000, "info");
@@ -271,7 +272,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `艾宾浩斯遗忘风险预警报告-${new Date().toISOString().slice(0, 10)}.md`;
+      a.download = `艾宾浩斯遗忘风险预警报告-${localDateKeyOf(Date.now())}.md`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       showMessage("遗忘风险预警报告已导出 ✓", 3000, "info");
@@ -1025,7 +1026,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `小驴考试-数据出库 ${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `小驴考试-数据出库 ${localDateKeyOf(Date.now())}.json`;
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         showMessage(t("data.exportDone"), 3200, "info");
@@ -1146,7 +1147,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `小驴考试-报告-${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `小驴考试-报告-${name}-${localDateKeyOf(Date.now())}.csv`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }

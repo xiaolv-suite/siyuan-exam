@@ -10,6 +10,7 @@ import { SCHEMA_VERSION } from "../core/types";
 import type { MockRunSnapshot } from "../core/mock";
 import { MOCK_RUN_KEY } from "../constants";
 import { withDocLock } from "../libs/lv-notice-kit";
+import { localDateKeyOf } from "../core/checkinBridge";
 
 export const MOCK_RESULTS_KEY = "mock/results";
 
@@ -25,6 +26,8 @@ export interface MockRecord {
   full: number;
   percent: number;
   pass?: boolean;
+  /** 科目提示（可选；供管家学业导入预选科目，旧记录缺失） */
+  subjectHint?: string;
   sections?: { name: string; score: number; full: number; correct: number; total: number }[];
   extraTimeS?: number;
 }
@@ -115,7 +118,7 @@ export class MockService {
   async writeScoreDoc(bankId: string, md: string): Promise<string> {
     return withDocLock(`${bankId}:export-score`, async () => {
       await this.deps.ensureDoc(bankId, "/导出");
-      const docId = await this.deps.ensureDoc(bankId, `/导出/模考战报-${new Date().toISOString().slice(0, 10)}`);
+      const docId = await this.deps.ensureDoc(bankId, `/导出/模考战报-${localDateKeyOf(Date.now())}`);
       await this.deps.bridge.appendBlock(docId, md);
       return docId;
     });

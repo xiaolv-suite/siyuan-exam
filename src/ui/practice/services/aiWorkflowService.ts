@@ -61,7 +61,7 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
     return new LvGatewayAiChannel(source);
   }
 
-  let hasRouterTier = false;
+  let routerTier: { channel: string; endpoint?: string } | null = null;
   try {
     const ls = typeof window !== "undefined" && window.localStorage
       ? window.localStorage
@@ -69,14 +69,23 @@ export async function createAiChannel(client: KernelApiClient, config: AiChannel
     const rawRouter = ls?.getItem("lv_ai_router_config_v1");
     if (rawRouter) {
       const parsed = JSON.parse(rawRouter) as Record<string, any>;
-      hasRouterTier = Boolean(
-        (parsed?.userCustom?.enabled && parsed?.userCustom?.baseUrl) ||
-        parsed?.ollama?.enabled ||
-        parsed?.publicFree?.enabled,
-      );
+      if (parsed?.userCustom?.enabled && parsed?.userCustom?.baseUrl) {
+        routerTier = { channel: "user_custom", endpoint: String(parsed.userCustom.baseUrl) };
+      } else if (parsed?.ollama?.enabled) {
+        routerTier = { channel: "ollama", endpoint: String(parsed?.ollama?.baseUrl ?? "") };
+      } else if (parsed?.publicFree?.enabled) {
+        routerTier = { channel: "public_free" };
+      }
     }
   } catch { /* ignore */ }
-  if (hasRouterTier) {
+  if (routerTier) {
+    // 契约要求：任何外部/共享路由出站前都必须过单一真相隐私闸门
+    assertLvAiChannelAllowed({
+      pluginId: "siyuan-exam",
+      source,
+      channel: routerTier.channel,
+      endpoint: routerTier.endpoint,
+    });
     return new LvGatewayAiChannel(source);
   }
 

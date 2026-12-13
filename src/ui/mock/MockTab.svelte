@@ -86,6 +86,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     import { ttsSpeak, ttsSupported } from "../../core/tts";
     import { renderOcclusionSvg } from "../../core/imageOcclusion";
     import { openSiYuanTarget } from "../practice/services/backlinkNavigationService";
+    import { localDateKeyOf } from "../../core/checkinBridge";
+    import { buildMockPaperHtml, type MockPrintFormat } from "./printMockPaper";
     import ScratchpadDrawer from "../practice/ScratchpadDrawer.svelte";
     import ChunkHostMount from "../shared/ChunkHostMount.svelte";
     import {
@@ -158,6 +160,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       scoringPolicy: { v: 1, kind: "standard", floorZero: true, rounding: "raw" },
       sections: []
     });
+
+    // 契约 v1.1：模考成绩附带科目提示（优先使用当前题库名，回退蓝图名），供管家学业导入预选科目。
+    const mockSubjectHint = $derived((activeBankName || bp.name || "").trim());
 
     let sampleVerifyOpen = $state(false);
     const policySimulations = $derived(simulateAllPolicySamples());
@@ -850,6 +855,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     let sprintBusy = $state(false);
     let printBusy = $state(false);
     let abBusy = $state(false);
+    let mockMobileToolsOpen = $state(false);
     let mockMiniSheetOpen = $state(false);
     let mockSweepOpen = $state(false);
     const sweepIndices = $derived(Array.from(new Set([...unansweredIndices, ...flaggedIndices])).sort((a, b) => a - b));
@@ -950,7 +956,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       if (saveMockDocBusy || !activeBankId || !app || !questions.length) return;
       saveMockDocBusy = true;
       try {
-        const title = `${bp.name || "全真模拟试卷"}-${new Date().toISOString().slice(0, 10)}`;
+        const title = `${bp.name || "全真模拟试卷"}-${localDateKeyOf(Date.now())}`;
         const res = await app.saveQuestionsToSiyuanDoc(title, questions, {
           bankId: activeBankId,
           isMock: true,
@@ -1030,7 +1036,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       }
     }
 
-    let mockPrintFormat = $state<"exam" | "card" | "answer" | "lecture" | "homework" | "interactive">("exam");
+    let mockPrintFormat = $state<MockPrintFormat>("exam");
     let reportPrintFormat = $state<"answer" | "card" | "lecture" | "exam" | "homework" | "interactive">("answer");
     let mockAssembleOpen = $state(false);
     let mockAssembleQuestions = $state<Question[]>([]);
@@ -1044,38 +1050,13 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       mockAssembleOpen = true;
     }
 
-    async function printMockByFormat(format: "exam" | "card" | "answer" | "lecture" | "homework" | "interactive") {
+    async function printMockByFormat(format: MockPrintFormat) {
       if (printBusy || !activeBankId || !questions.length) return;
       printBusy = true;
       const title = bp.name || "全真模拟试卷";
       try {
-        let html: string;
-        let suffix: string;
-        if (format === "card") {
-          if (typeof app.buildStandardAnswerCard === "function") {
-            html = await app.buildStandardAnswerCard(title, activeBankId);
-          } else {
-            const { buildStandardAnswerCardPro } = await loadPrintPro();
-            html = buildStandardAnswerCardPro(title, questions, { paperSize: "A4", columns: "single" });
-          }
-          suffix = "标准答题卡";
-        } else if (format === "interactive") {
-          const { buildInteractiveReviewSheetPro } = await loadPrintPro();
-          html = buildInteractiveReviewSheetPro(title, questions);
-          suffix = "交互式讲题自测卷";
-        } else if (format === "answer") {
-          html = await app.buildCompactAnswerSheet(title, activeBankId);
-          suffix = "独立答案册";
-        } else if (format === "lecture") {
-          html = await app.buildTeacherLectureSheet(title, activeBankId);
-          suffix = "授课讲义卷";
-        } else if (format === "homework") {
-          html = await app.buildStudentHomeworkSheet(title, activeBankId);
-          suffix = "留白作业单";
-        } else {
-          html = await app.buildCompactQuestionSheet(title, activeBankId);
-          suffix = "标准测试卷";
-        }
+        // 只打印本次模考装配出的 questions；不再按 activeBankId 回退全题库。
+        const { html, suffix } = await buildMockPaperHtml(format, title, questions);
         const win = window.open("", "_blank");
         if (win) {
           win.document.write(html);
@@ -1318,6 +1299,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
               full: score.full,
               percent: score.percent,
               pass: score.pass,
+              subjectHint: mockSubjectHint,
               sections: score.sections.map((s) => ({
                 name: s.name,
                 score: s.score,
@@ -1489,6 +1471,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         if (score && app) {
           await app.saveMockResult({
             id: bp.id, runId: effectiveRunId, name: bp.name, startedAt, submittedAt: Date.now(), total: score.total, full: score.full, percent: score.percent, pass: score.pass,
+            subjectHint: mockSubjectHint,
             sections: score.sections.map((s) => ({ name: s.name, score: s.score, full: s.full, correct: s.correct, total: s.total })),
             extraTimeS: session.state.extraTimeS,
           });
@@ -1550,7 +1533,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         const effectiveRunId = runId || "mock-" + bp.id;
         score = session.score();
         if (score) {
-          await app.saveMockResult({ id: bp.id, runId: effectiveRunId, name: bp.name, startedAt, submittedAt: Date.now(), total: score.total, full: score.full, percent: score.percent, pass: score.pass, sections: score.sections.map((s) => ({ name: s.name, score: s.score, full: s.full, correct: s.correct, total: s.total })), extraTimeS: session.state.extraTimeS });
+          await app.saveMockResult({ id: bp.id, runId: effectiveRunId, name: bp.name, startedAt, submittedAt: Date.now(), total: score.total, full: score.full, percent: score.percent, pass: score.pass, subjectHint: mockSubjectHint, sections: score.sections.map((s) => ({ name: s.name, score: s.score, full: s.full, correct: s.correct, total: s.total })), extraTimeS: session.state.extraTimeS });
           await reloadMockHistory();
         }
         await app.clearMockRun();
@@ -1777,38 +1760,48 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         : []
     );
 
+    let subjectiveRatingBusy = $state(false);
+
     async function applySubjectiveSelfRating(qid: string, factor: number) {
-      if (!session) return;
-      session.rateSubjectiveQuestion(qid, factor);
-      score = session.score();
-      const effectiveRunId = runId || "mock-" + bp.id;
-      if (score && app) {
-        await app.updateMockAttemptSelfRating(effectiveRunId, qid, factor, session.answers.get(qid)?.answer ?? null);
-        if (factor < 0.6) {
-          const sq = questionMap.get(qid);
-          if (sq) void app.triggerWrongQuestionAutomation(sq);
+      if (!session || subjectiveRatingBusy) return;
+      subjectiveRatingBusy = true;
+      try {
+        session.rateSubjectiveQuestion(qid, factor);
+        score = session.score();
+        const effectiveRunId = runId || "mock-" + bp.id;
+        if (score && app) {
+          await app.updateMockAttemptSelfRating(effectiveRunId, qid, factor, session.answers.get(qid)?.answer ?? null);
+          if (factor < 0.6) {
+            const sq = questionMap.get(qid);
+            if (sq) void app.triggerWrongQuestionAutomation(sq);
+          }
+          emitExamEvent("wrongbook-changed", { qid, status: factor >= 0.6 ? "correct" : "wrong" });
+          await app.saveMockResult({
+            id: bp.id,
+            runId: effectiveRunId,
+            name: bp.name,
+            startedAt,
+            total: score.total,
+            full: score.full,
+            percent: score.percent,
+            pass: score.pass,
+            subjectHint: mockSubjectHint,
+            sections: score.sections.map((s) => ({
+              name: s.name,
+              score: s.score,
+              full: s.full,
+              correct: s.correct,
+              total: s.total,
+            })),
+            extraTimeS: session.state.extraTimeS,
+          });
+          await reloadMockHistory();
+          showMessage(t("mock2.subjectiveRescored", "主观大题得分已重新结算！当前卷面总分：{score} / {full}（{percent}%）", {score: score.total, full: score.full, percent: score.percent}), 2200, "info");
         }
-        emitExamEvent("wrongbook-changed", { qid, status: factor >= 0.6 ? "correct" : "wrong" });
-        await app.saveMockResult({
-          id: bp.id,
-          runId: effectiveRunId,
-          name: bp.name,
-          startedAt,
-          total: score.total,
-          full: score.full,
-          percent: score.percent,
-          pass: score.pass,
-          sections: score.sections.map((s) => ({
-            name: s.name,
-            score: s.score,
-            full: s.full,
-            correct: s.correct,
-            total: s.total,
-          })),
-          extraTimeS: session.state.extraTimeS,
-        });
-        await reloadMockHistory();
-        showMessage(t("mock2.subjectiveRescored", "主观大题得分已重新结算！当前卷面总分：{score} / {full}（{percent}%）", {score: score.total, full: score.full, percent: score.percent}), 2200, "info");
+      } catch (e) {
+        showMessage(t("mock2.subjectiveRescoreFailed", "主观大题重新结算失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
+      } finally {
+        subjectiveRatingBusy = false;
       }
     }
     let mockActionNote = $state("");
@@ -2084,7 +2077,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
 
     function downloadMockCsv(csv: string, name: string) {
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-      downloadBlob(blob, `小驴考试-模考-${name}-${new Date().toISOString().slice(0, 10)}.csv`);
+      downloadBlob(blob, `小驴考试-模考-${name}-${localDateKeyOf(Date.now())}.csv`);
       showMessage(t("mock.exportReady", "已开始下载文件。"), 3000, "info");
     }
 
@@ -2392,8 +2385,11 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           </optgroup>
         </select>
         <button class="lv-btn sm" onclick={generateAdaptiveSprint} disabled={sprintBusy || !questions.length || starting} aria-busy={sprintBusy} title="基于考点盲区与高频错题自适应装配全真密卷"><Icon name="sparkles" size={14} /> {sprintBusy ? "…" : t("mock.sprintPaper")}</button>
+        <button type="button" class="lv-btn sm lv-btn--ghost lv-mock-mobile-tools-toggle" aria-expanded={mockMobileToolsOpen} aria-controls="lv-mock-desktop-toolbar" onclick={() => (mockMobileToolsOpen = !mockMobileToolsOpen)} title={t("mock.moreTools", "更多工具")}>
+          <Icon name="menu" size={14} /> {mockMobileToolsOpen ? t("mock.hideTools", "收起工具") : t("mock.moreTools", "更多工具")}
+        </button>
       </div>
-      <div class="lv-row lv-mock-desktop-toolbar" style="margin:0;gap:6px;flex-wrap:wrap">
+      <div id="lv-mock-desktop-toolbar" class="lv-row lv-mock-desktop-toolbar" class:is-open={mockMobileToolsOpen} style="margin:0;gap:6px;flex-wrap:wrap">
         <select class="lv-select sm" bind:value={mockPrintFormat} disabled={printBusy || !questions.length} aria-label="选择模考打印卷面版式">
           <option value="exam">标准测试卷</option>
           <option value="card">🗂️ 标准答题卡</option>
@@ -3765,6 +3761,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
   @keyframes lv-shim { to { background-position: -200% 0; } }
   .progress { height: 6px; border-radius: var(--lv-radius-pill); background: var(--lv-surface-2); overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--lv-accent); border-radius: var(--lv-radius-pill); }
+  .lv-mock-mobile-tools-toggle { display: none; }
   @media (prefers-reduced-motion: reduce) { .lv-skeleton { animation: none; } .lv-opt, .lv-btn { transition: none; } }
   @media (max-width: 759px) {
     .lv-pad.lv-pad--mock-exam {
@@ -3783,6 +3780,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       pointer-events: auto;
       max-width: 100%;
     }
+    .lv-mock-mobile-tools-toggle { display: inline-flex; }
+    .lv-mock-desktop-toolbar.is-open { display: flex !important; }
   }
   @container lv-exam (max-width: 759px) {
     .lv-pad.lv-pad--mock-exam {
@@ -3801,6 +3800,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       pointer-events: auto;
       max-width: 100%;
     }
+    .lv-mock-mobile-tools-toggle { display: inline-flex; }
+    .lv-mock-desktop-toolbar.is-open { display: flex !important; }
   }
   @container lv-exam (max-width: 680px) {
     .lv-bp-table {
