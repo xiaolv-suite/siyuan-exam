@@ -62,6 +62,11 @@ jobs:
 
           echo "Release version validated: $tag_version"
 
+      # guard 内含 pnpm test：部分用例直接断言 dist 产物（dist/index.js、dist/chunks/*），
+      # 必须先构建；与 check.yml 的 Build → Unit tests 顺序保持一致
+      - name: Build + package
+        run: pnpm build
+
       - name: Check source
         run: pnpm guard
 
