@@ -13,6 +13,7 @@ import {
   isV2StudySessionRejection,
 } from "../core/flashcardSession";
 import { escapeSqlLike, escapeSqlText as escapeSql } from "../core/sqlEscape";
+import { fetchWithTimeout } from "../core/fetchTimeout";
 
 export const SIYUAN_BLOCK_ID_RE = /^\d{14}-[0-9a-z]{7}$/;
 
@@ -482,7 +483,7 @@ export class KernelApiClient implements IHostBridge {
     if (!force && this.v2EndpointMissing404) return null;
     if (!force && this.v2StateCache !== null) return this.v2StateCache;
     try {
-      const r = await this.readPost("/api/flashcard/getMigrationStatus", {}, { retries: 0, timeoutMs: 3000 });
+      const r = await this.readPost("/api/flashcard/getMigrationStatus", {}, { retries: 0, timeoutMs: 3000, silent: true });
       this.v2EndpointMissing404 = false;
       const state = String((r.data as { state?: unknown } | null)?.state ?? "");
       if (state === "Legacy" || state === "Preparing" || state === "Active" || state === "LegacyDiverged") {
@@ -560,7 +561,7 @@ export class KernelApiClient implements IHostBridge {
     if (options?.light) {
       return r;
     }
-    const [mdRes, sqlRes, riffRes] = await Promise.allSettled([
+    const [mdRes, sqlRes, riffRes, v2Res] = await Promise.allSettled([
       this.renderMarkdown("x"),
       this.readPost("/api/query/sql", { stmt: "SELECT 1" }),
       this.readPost("/api/riff/getRiffDecks", {}),
@@ -570,7 +571,12 @@ export class KernelApiClient implements IHostBridge {
     ]);
     r.md2html = mdRes.status === "fulfilled";
     r.query = sqlRes.status === "fulfilled";
-    r.riff = riffRes.status === "fulfilled";
+    // probe().riff 代表“闪卡能力可用”，不能只看旧 /api/riff 端点：
+    // V2-only 宿主（3.9 Active/Preparing/LegacyDiverged）即使旧 riff 不可用也应判为可用，
+    // 反之 V2 不可用时保留 legacy riff 结果，避免把旧卡/未来 V3 一并判死。
+    const v2State = v2Res.status === "fulfilled" ? v2Res.value : null;
+    const v2RiffAvailable = v2State === "Active" || v2State === "Preparing" || v2State === "LegacyDiverged";
+    r.riff = riffRes.status === "fulfilled" || v2RiffAvailable;
     return r;
   }
 
@@ -1330,14 +1336,14 @@ export class KernelApiClient implements IHostBridge {
 
   private async getV2DueCards(deckId: string): Promise<{ cardID: string; blockID: string }[]> {
     const now = Date.now();
+    const PAGE_SIZE = 500;
+    const MAX_TOTAL = 10_000;
     const baseOptions = {
       now,
       includeInactive: false,
       includeSuspended: false,
       includeBuried: false,
       includePaused: false,
-      limit: 500,
-      offset: 0,
       returnCards: true,
     };
     // 3.9.0 的 queryCards 过滤字段白名单没有 reviewSetID，卡包范围必须走 previewReviewSet；
@@ -1346,26 +1352,44 @@ export class KernelApiClient implements IHostBridge {
     // createdAt/priority，且 groupBySource 与 sortBy 互斥（kernel/flashcard/query_sql.go:
     // 165-181）。同时传会被拒为 unsupported flashcard card sort，故这里不传 groupBySource，
     // 到期过滤与排序全部在客户端完成。
-    const requestDuePage = (options: Record<string, unknown>) => deckId
-      ? this.readPost("/api/flashcard/previewReviewSet", { reviewSetID: deckId, options }, { requestKey: `v2-due:${deckId}`, silent: true })
-      : this.readPost("/api/flashcard/queryCards", { options }, { requestKey: "v2-due:", silent: true });
-    let r: { code: number; msg: string; data: unknown };
-    try {
-      r = await requestDuePage({ ...baseOptions, sortBy: V2_DUE_SORT_BY });
-    } catch (err) {
-      // 仅对“排序枚举不被接受”做一次无 sortBy 降级；其它错误保持原语义上抛。
-      if (!(err instanceof KernelError) || !V2_CARD_SORT_REJECTED_RE.test(err.message)) throw err;
-      console.warn(`[LvExam] 思源内核拒绝了 V2 到期卡排序参数（sortBy=${V2_DUE_SORT_BY}），已改为无排序参数重试，并按客户端到期时间排序。`);
+    const requestDuePage = (options: Record<string, unknown>, pageOffset: number) => deckId
+      ? this.readPost("/api/flashcard/previewReviewSet", { reviewSetID: deckId, options }, { requestKey: `v2-due:${deckId}:${pageOffset}`, silent: true })
+      : this.readPost("/api/flashcard/queryCards", { options }, { requestKey: `v2-due::${pageOffset}`, silent: true });
+    const rawItems: any[] = [];
+    let offset = 0;
+    let useSort = true;
+    let warnedSort = false;
+    while (rawItems.length < MAX_TOTAL) {
+      let r: { code: number; msg: string; data: unknown };
       try {
-        r = await requestDuePage({ ...baseOptions });
-      } catch (retryErr) {
-        console.warn(`[LvExam] V2 到期卡查询失败，本次按无到期卡降级：${retryErr instanceof Error ? retryErr.message : String(retryErr)}`);
-        throw retryErr;
+        r = await requestDuePage({
+          ...baseOptions,
+          limit: PAGE_SIZE,
+          offset,
+          ...(useSort ? { sortBy: V2_DUE_SORT_BY } : {}),
+        }, offset);
+      } catch (err) {
+        // 仅对“排序枚举不被接受”做一次无 sortBy 降级；其它错误保持原语义上抛。
+        if (useSort && err instanceof KernelError && V2_CARD_SORT_REJECTED_RE.test(err.message)) {
+          if (!warnedSort) {
+            console.warn(`[LvExam] 思源内核拒绝了 V2 到期卡排序参数（sortBy=${V2_DUE_SORT_BY}），已改为无排序参数重试，并按客户端到期时间排序。`);
+            warnedSort = true;
+          }
+          useSort = false;
+          continue;
+        }
+        console.warn(`[LvExam] V2 到期卡查询失败，本次按无到期卡降级：${err instanceof Error ? err.message : String(err)}`);
+        throw err;
       }
+      const pageItems = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
+        ? ((r.data as { cards: any[] }).cards)
+        : [];
+      if (!pageItems.length) break;
+      rawItems.push(...pageItems);
+      // 满页才继续翻页；不足一页即已到末页，同时用 MAX_TOTAL 兜底防内核忽略 offset 时死循环。
+      if (pageItems.length < PAGE_SIZE) break;
+      offset += pageItems.length;
     }
-    const rawItems = Array.isArray((r.data as { cards?: unknown[] } | null)?.cards)
-      ? ((r.data as { cards: any[] }).cards)
-      : [];
     const entries: { cardID: string; blockID: string; dueMs: number }[] = [];
     const unresolved = new Set<string>();
     for (const item of rawItems) {
@@ -2043,11 +2067,11 @@ export class KernelApiClient implements IHostBridge {
     const rawPath = path.startsWith("/data") ? path : `/data${path.startsWith("/") ? "" : "/"}${path}`;
     try {
       if (typeof fetch === "function") {
-        const res = await fetch("/api/file/getFile", {
+        const res = await fetchWithTimeout("/api/file/getFile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ path: rawPath }),
-        });
+        }, 30_000);
         if (!res.ok) return null;
         const buf = await res.arrayBuffer();
         return new Uint8Array(buf);

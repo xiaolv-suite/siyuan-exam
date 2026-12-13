@@ -118,6 +118,7 @@
   $effect(() => {
     if (!openMoreId || typeof window === "undefined") return;
     const onWinKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         openMoreId = "";

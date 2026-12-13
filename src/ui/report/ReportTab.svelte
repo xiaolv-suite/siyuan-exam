@@ -1159,6 +1159,7 @@
     if (reportDesktopMoreOpen && reportDesktopMoreRoot && !reportDesktopMoreRoot.contains(e.target as Node)) reportDesktopMoreOpen = false;
   }}
   onkeydown={(e) => {
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
     if (reportMoreOpen && e.key === "Escape") { e.stopPropagation(); reportMoreOpen = false; }
     if (reportDesktopMoreOpen && e.key === "Escape") { e.stopPropagation(); reportDesktopMoreOpen = false; }
   }}

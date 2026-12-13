@@ -116,6 +116,59 @@ describe("3.9.0 闪卡 V2 契约", () => {
     expect(calls.some((c) => c.endpoint === "/api/flashcard/queryCards")).toBe(false);
   });
 
+  it("getDueCards：超过单页 500 张时按 limit/offset 翻页取全，不只取首屏", async () => {
+    const now = Date.now();
+    const total = 503;
+    const { client, calls } = await v2ActiveClient({
+      "/api/flashcard/previewReviewSet": (payload) => {
+        const limit = Number(payload.options.limit ?? 0);
+        const offset = Number(payload.options.offset ?? 0);
+        const count = Math.max(0, Math.min(limit, total - offset));
+        return {
+          cards: Array.from({ length: count }, (_, i) => {
+            const idx = offset + i;
+            return {
+              card: { id: `c-${idx}`, sourceID: `s-${idx}` },
+              reviewState: { state: "new", due: now - 1000 },
+              sourceBlockID: `20260101120000-${String(idx).padStart(7, "0")}`,
+            };
+          }),
+        };
+      },
+    });
+    const due = await client.getDueCards("deck-big");
+    expect(due).toHaveLength(total);
+    const previews = calls.filter((c) => c.endpoint === "/api/flashcard/previewReviewSet");
+    expect(previews).toHaveLength(2);
+    expect(previews[0].payload.options.offset).toBe(0);
+    expect(previews[0].payload.options.limit).toBe(500);
+    expect(previews[1].payload.options.offset).toBe(500);
+  });
+
+  it("detectFlashcardV2State 迁移态探测带 silent:true，3.8 缺端点不弹英文裸错", async () => {
+    const { calls } = await v2ActiveClient({});
+    const migration = calls.find((c) => c.endpoint === "/api/flashcard/getMigrationStatus")!;
+    expect(migration.options?.silent).toBe(true);
+  });
+
+  it("probe().riff 认 V2-only：V2 Active 不依赖旧 riff；V2 不可用时 legacy riff 仍保活", async () => {
+    const v2Only = makeClient({
+      "/api/system/version": () => ({ version: "3.9.0" }),
+      "/api/flashcard/getMigrationStatus": () => ({ state: "Active" }),
+      "/api/riff/getRiffDecks": () => { throw new Error("legacy riff unavailable"); },
+    });
+    const p1 = await v2Only.client.probe();
+    expect(p1.riff).toBe(true);
+
+    const legacyOnly = makeClient({
+      "/api/system/version": () => ({ version: "3.8.5" }),
+      "/api/flashcard/getMigrationStatus": () => { throw new Error("404 not found"); },
+      "/api/riff/getRiffDecks": () => ({ decks: [] }),
+    });
+    const p2 = await legacyOnly.client.probe();
+    expect(p2.riff).toBe(true);
+  });
+
   it("getDueCards：3.9 内核拒绝 groupBySource+sortBy 组合时不会发送该组合，并返回到期卡", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const now = Date.now();

@@ -2113,6 +2113,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     function onExamKey(e: KeyboardEvent) {
       // Ctrl/⌘+K 由 Palette 组件自身统一监听并按活动页签隔离，此处直接放行避免双次翻转抵消
       if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) return;
+      // 输入法组合期（Esc 取消候选词）与已被思源原生/上层弹窗处理的 Esc 一律让路。
+      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
       if (view !== "exam" || !session || !currentQ || examLocked) return;
       if (e.key === "Escape" && (mockMiniSheetOpen || mockSweepOpen)) {
         e.preventDefault();
