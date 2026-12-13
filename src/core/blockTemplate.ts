@@ -27,6 +27,8 @@ const WIN_RESERVED_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
 export function sanitizeKpDocSegment(kp: string | undefined, fallback: string): string {
   const cleanSeg = (seg: string): string => {
     let clean = seg
+      // 控制字符正是要清除的非法文件名字符，必须出现在字符类里
+      // eslint-disable-next-line no-control-regex
       .replace(/[<>:"/\\|?*\u0000-\u001f\r\n\t#~%]/g, " ")
       .replace(/\s+/g, " ")
       .trim()

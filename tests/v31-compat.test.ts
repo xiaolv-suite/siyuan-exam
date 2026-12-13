@@ -291,7 +291,7 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
     expect(setExamAttrs).toHaveBeenCalledWith("blk-card-1", { "exam-card-qid": "q-fb-1" });
 
     // 验证 V2 完成事件回流错题本
-    const listeners = new Map<string, Function>();
+    const listeners = new Map<string, (...args: unknown[]) => unknown>();
     const cleanups: Array<() => void> = [];
     const recordAttempt = vi.fn();
     const fakePlugin: any = {
@@ -304,7 +304,7 @@ describe("v3.1 小驴考试 静默草稿池、统计口径、V2回退与发布�
         addEvent: vi.fn(),
       },
       eventBus: {
-        on: (ev: string, fn: Function) => listeners.set(ev, fn),
+        on: (ev: string, fn: (...args: unknown[]) => unknown) => listeners.set(ev, fn),
         off: vi.fn(),
       },
       ensureTier2Loaded: vi.fn().mockResolvedValue(undefined),

@@ -135,9 +135,9 @@ describe("小驴考试 · 全页题库管理中心、13→6 导航瘦身与诚�
     };
 
     // 置顶与最近使用持久化
-    let pinned = togglePinnedBankId([], "b1", writeLocal);
+    const pinned = togglePinnedBankId([], "b1", writeLocal);
     expect(loadPinnedBankIds(readLocal)).toEqual(["b1"]);
-    let recent = recordBankRecentUse({}, "b4", 9999, writeLocal);
+    const recent = recordBankRecentUse({}, "b4", 9999, writeLocal);
     expect(loadBankRecentMap(readLocal)).toEqual({ b4: 9999 });
 
     saveBankViewMode(writeLocal, "list");

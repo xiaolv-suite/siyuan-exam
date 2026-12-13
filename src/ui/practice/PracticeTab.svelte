@@ -421,6 +421,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     let settingsRev = $state(0);
     // 设置面板为唯一事实源：已保存过设置时以设置为准，localStorage 仅作旧版本/未初始化兜底。
     // 此前先读 localStorage 再回写设置，导致面板关闭音效后被重新打开。
+    // eslint-disable-next-line svelte/no-unused-svelte-ignore -- 构建期 Svelte 编译器仍告警 state_referenced_locally，仅取宿主入口初值
     // svelte-ignore state_referenced_locally -- 宿主入口仅取初值，后续以设置保存回读为准
     let soundEnabled = $state(
       typeof plugin.settingUtils?.get?.("soundEnabled") === "boolean"

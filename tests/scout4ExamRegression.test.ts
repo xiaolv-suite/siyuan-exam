@@ -25,15 +25,15 @@ describe("deep-scout-hydrogen-4 实机 P0/P1/P2 全量修复回归套件", () =>
 
   it("1. [P0] StudioImportHost.svelte 外部导入与扫描回退均直接 await parseImportTextCore() 无 importBusy 自锁", () => {
     const src = readFileSync(resolve(process.cwd(), "src/chunks/StudioImportHost.svelte"), "utf8");
-    const coreMatch = src.match(/async function parseImportTextCore\(\)\s*\{[\s\S]*?\n  \}/);
+    const coreMatch = src.match(/async function parseImportTextCore\(\)\s*\{[\s\S]*?\n {2}\}/);
     expect(coreMatch).not.toBeNull();
     expect(coreMatch![0]).not.toContain("if (importBusy) return");
     expect(src).toMatch(/await parseImportTextCore\(\)/);
     // onExcelFile 的 .txt 和 .docx 分支不再无 await 调用被自锁的 doParseText()
-    const onExcelMatch = src.match(/async function onExcelFile\(e: Event\)\s*\{[\s\S]*?\n  async function doSegmentPaperText/);
+    const onExcelMatch = src.match(/async function onExcelFile\(e: Event\)\s*\{[\s\S]*?\n {2}async function doSegmentPaperText/);
     expect(onExcelMatch).not.toBeNull();
     expect(onExcelMatch![0]).not.toContain("doParseText()");
-    const segMatch = src.match(/async function doSegmentPaperText[\s\S]*?\n  function cancelPaperOcr/);
+    const segMatch = src.match(/async function doSegmentPaperText[\s\S]*?\n {2}function cancelPaperOcr/);
     expect(segMatch).not.toBeNull();
     expect(segMatch![0]).not.toContain("doParseText()");
   });

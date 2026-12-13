@@ -41,11 +41,12 @@ jobs:
       - name: Type/Svelte/i18n/arch/styles check
         run: pnpm check
 
-      - name: Unit tests
-        run: pnpm test
-
+      # 部分测试直接断言 dist 产物（dist/index.js、dist/chunks/*），必须先构建
       - name: Build + package
         run: pnpm build
+
+      - name: Unit tests
+        run: pnpm test
 
       - name: Verify package allowlist
         run: pnpm verify:package

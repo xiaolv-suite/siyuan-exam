@@ -47,10 +47,7 @@ describe("BankDomainService (S4 题库中心领域服务)", () => {
     expect(service.getBank("nb-123")?.name).toBe("2026考研政治");
 
     // 4. 移除题库
-    let removedQidsCalled = false;
-    const removed = await service.removeBank("nb-123", () => {
-      removedQidsCalled = true;
-    });
+    const removed = await service.removeBank("nb-123");
     expect(removed).toBe(true);
     expect(service.listBanks().length).toBe(0);
   });

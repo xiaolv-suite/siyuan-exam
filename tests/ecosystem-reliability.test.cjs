@@ -2000,7 +2000,7 @@ test('ECO-029: UI prefs settings section renders, persists, and disables per mas
         // 0. 生态自举：套件导入即把默认偏好写到 document 根（无接线全局生效）
         assert.equal(mockDoc.documentElement.getAttribute('data-lv-motion'), 'full', 'self-bootstrap applies global attrs on import');
         assert.equal(mockDoc.documentElement.getAttribute('data-lv-mascot'), 'on');
-        const { createLvUiPrefsSection, loadLvUiPrefs, resolveEffectiveMotion, LV_UI_PREFS_STORAGE_KEY, LV_UI_PREFS_EVENT } = c.api;
+        const { createLvUiPrefsSection, loadLvUiPrefs, resolveEffectiveMotion, LV_UI_PREFS_STORAGE_KEY } = c.api;
 
         // 1. Ruling 1 (msg#4009): 默认/单插件调用收敛为隐藏空节点；仅 scope === 'ecosystem' 渲染唯一完整卡（精简为动效总档 + 庆祝效果）
         const hiddenDefault = createLvUiPrefsSection();
@@ -2145,15 +2145,6 @@ test('ECO-031: lv-ui v1 factory renders kit components with alignment iron rule 
     };
     const headAppend = mockDoc.head.appendChild.bind(mockDoc.head);
     mockDoc.head.appendChild = child => { if (child && child.id) byId[child.id] = child; return headAppend(child); };
-    const findAll = (root, predicate) => {
-        const out = [];
-        const walk = el => {
-            if (predicate(el)) out.push(el);
-            for (const child of el.children || []) walk(child);
-        };
-        walk(root);
-        return out;
-    };
     const c = load('lv-ui.ts', {}, { document: mockDoc });
     try {
         const api = c.api;
@@ -2363,7 +2354,7 @@ test('ECO-032: 罗盘设置重构为 760×560px 独立分类窗口与 Section �
                 if (sel === '.lv-cfg-panel') return makeEl('div');
                 return null;
             },
-            querySelectorAll(sel) { return []; },
+            querySelectorAll() { return []; },
             addEventListener(t, fn) { (listeners[t] = listeners[t] || []).push(fn); },
             remove() {},
         };
@@ -2401,7 +2392,7 @@ test('ECO-032: 罗盘设置重构为 760×560px 独立分类窗口与 Section �
             title: '测试扩展',
             icon: '🧪',
             badge: '扩展',
-            render: (panel, toast) => {
+            render: () => {
                 customRendered = true;
             },
         });
@@ -2763,7 +2754,7 @@ test('DL2-GLUE: Svelte 5 胶水指令 (use:lvxAction / use:lvxAutoRoot) 与四�
             },
             getBoundingClientRect() { return { left: 0, top: 0, width: 200, height: 100 }; },
             addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
-            removeEventListener(type, fn) {},
+            removeEventListener() {},
             dispatch(type, evt) { if (typeof el[`on${type}`] === 'function') el[`on${type}`](evt || {}); for (const fn of (listeners[type] || []).slice()) fn(evt || {}); },
         };
         return el;
@@ -2875,7 +2866,6 @@ test('ECO-035: Universal block type morphing engine (extractCoreMarkdown/BLOCK_M
             extractCoreMarkdown,
             detectCurrentBlockType,
             morphBlockTypeTo,
-            openBlockTypeMorphPicker,
             lvBlockAssistant,
         } = c.api;
 
@@ -2921,7 +2911,7 @@ test('ECO-035: Universal block type morphing engine (extractCoreMarkdown/BLOCK_M
             updatedPayload = { dataType, data, id };
             return { code: 0 };
         };
-        const mockShowMessage = (msg, timeout, type) => {};
+        const mockShowMessage = () => {};
 
         // 将段落转为待办任务
         const okTask = await morphBlockTypeTo('b-test-1', 'task', {

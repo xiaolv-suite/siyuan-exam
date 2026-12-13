@@ -5,7 +5,7 @@
 // + 5 路信号中断 fail-closed（不吞 context.close() 异常，宿主 SHA-256 零变）
 // 用法：pnpm e2e:isolated（或 node scripts/e2e-isolated.mjs [--headed]）
 // ============================================================
-/* global document, window, HTMLElement, getComputedStyle */
+/* global document, window, HTMLElement, getComputedStyle, requestAnimationFrame */
 import { execSync } from "node:child_process";
 import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -211,7 +211,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
   }) => {
     hostBeforeRecord = hostBefore;
     const BASE = run.baseURL;
-    try { TOKEN = JSON.parse(readFileSync(join(run.wsDir, "conf/conf.json"), "utf8")).api?.token || TOKEN; } catch {}
+    try { TOKEN = JSON.parse(readFileSync(join(run.wsDir, "conf/conf.json"), "utf8")).api?.token || TOKEN; } catch { /* 读不到 token 就沿用启动时的 TOKEN */ }
 
     async function api(apiPath, body = {}) {
       for (let attempt = 0; attempt < 6; attempt++) {
@@ -558,10 +558,10 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
       }
       record("5b. 实载 chunks/sheetjs.js 独立分包具备表格解析能力", sheetJsLoaded, "XLSX.read is ready");
 
-      let smokeCsvOk = false;
+      let smokeCsvOk;
       try {
         let smokeToken = TOKEN;
-        try { smokeToken = JSON.parse(readFileSync(join(run.wsDir, "conf/conf.json"), "utf8")).api?.token || TOKEN; } catch {}
+        try { smokeToken = JSON.parse(readFileSync(join(run.wsDir, "conf/conf.json"), "utf8")).api?.token || TOKEN; } catch { /* 读不到 token 就沿用 TOKEN */ }
         const csvOut = execSync(`node scripts/smoke-csv.mjs "${BASE}" "${smokeToken}"`, {
           cwd: ROOT,
           env: { ...process.env, SIYUAN_E2E_ALLOW_SHARED: "1", SIYUAN_BASE_URL: BASE, SIYUAN_TOKEN: smokeToken },
@@ -1591,7 +1591,9 @@ record(
         hostBeforeRecord != null &&
         hostBeforeRecord.workspaceJson === hostAfterRecord.workspaceJson &&
         hostBeforeRecord.portJson === hostAfterRecord.portJson;
-    } catch {}
+    } catch {
+      /* 捕获失败保持 hostUnchangedOk=false，按宿主被改动处理 */
+    }
   }
   persistReport();
 }

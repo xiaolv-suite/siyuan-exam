@@ -19,7 +19,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 describe("Round 2 UX regressions: ManualStudio & WrongbookStudio", () => {
   it("1. 连录下一题端到端链路：校验失败与写入异常均完整保留用户草稿，成功才按 pinAttributes 重置并聚焦", async () => {
-    let formState = {
+    const formState = {
       type: "single" as const,
       stem: "若 f(x)=x^2，则 f'(2)=？",
       options: ["2", ""],

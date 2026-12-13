@@ -149,7 +149,9 @@ function injectScript(
       if (!sameSrc && currentSrc) {
         try {
           sameSrc = new URL(currentSrc, document.baseURI).href === new URL(src, document.baseURI).href;
-        } catch {}
+        } catch {
+          /* baseURI/URL 解析失败时按不同源处理，走重建 */
+        }
       }
       if (sameSrc && window.__lvChunks?.[name]) {
         resolve();

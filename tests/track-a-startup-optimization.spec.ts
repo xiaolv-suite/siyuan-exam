@@ -68,8 +68,6 @@ import {
   TIER1_STORE_KEYS,
   TIER2_STORE_KEYS,
   ALL_STORE_KEYS,
-  BANK_REGISTRY_KEY,
-  WRONG_REASON_KEY,
 } from "../src/constants";
 import { KernelApiClient } from "../src/kernel/client";
 

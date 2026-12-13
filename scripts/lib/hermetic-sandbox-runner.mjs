@@ -91,7 +91,7 @@ export function findChromePidsForProfile(
   const normTarget = path.resolve(browserProfileDir).toLowerCase().replace(/\\/g, "/");
   const normChrome = path.resolve(chromePath).toLowerCase().replace(/\\/g, "/");
   const cmd = `Get-CimInstance Win32_Process -Filter "Name = 'chrome.exe'" -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ pid = [int]$_.ProcessId; exe = [string]$_.ExecutablePath; cmd = [string]$_.CommandLine } } | ConvertTo-Json -Compress`;
-  let out = "";
+  let out;
   try {
     out = execSyncFn("pwsh", ["-NoProfile", "-Command", cmd], {
       encoding: "utf8",
@@ -101,6 +101,7 @@ export function findChromePidsForProfile(
   } catch (err) {
     throw new Error(
       `[SANDBOX-BROWSER-PROBE-FAILED] Cannot enumerate chrome.exe processes: ${err instanceof Error ? err.message : String(err)}`,
+      { cause: err },
     );
   }
   if (!out) return { mainPids: [], subPids: [], allPids: [] };
@@ -110,6 +111,7 @@ export function findChromePidsForProfile(
   } catch (err) {
     throw new Error(
       `[SANDBOX-BROWSER-PROBE-FAILED] Invalid JSON from chrome process probe: ${err instanceof Error ? err.message : String(err)}`,
+      { cause: err },
     );
   }
   const list = Array.isArray(parsed) ? parsed : [parsed];
@@ -145,7 +147,9 @@ function readSandboxMarkerSafe(run) {
     if (fs.existsSync(markerPath)) {
       return JSON.parse(fs.readFileSync(markerPath, "utf8"));
     }
-  } catch {}
+  } catch {
+    /* marker 缺失/损坏一律视为无标记，由调用方 fail-closed */
+  }
   return null;
 }
 
@@ -265,6 +269,7 @@ export async function launchVerifiedBrowserContext({
       throw new AggregateError(
         [probeErr, closeErr],
         `[SANDBOX-BROWSER-UNVERIFIED] Probe/ownership failed and ctx.close() also failed: ${closeErr instanceof Error ? closeErr.message : String(closeErr)}`,
+        { cause: closeErr },
       );
     }
     throw probeErr;
@@ -278,25 +283,27 @@ export async function launchVerifiedBrowserContext({
 export async function runWithVerifiedBrowserContext(opts, fn) {
   const launched = await launchVerifiedBrowserContext(opts);
   let bodyErr = null;
+  let result;
   try {
-    return await fn(launched);
+    result = await fn(launched);
   } catch (err) {
     bodyErr = err;
-    throw err;
-  } finally {
-    try {
-      await launched.ctx.close();
-    } catch (closeErr) {
-      opts.markBrowserCloseError?.(closeErr);
-      if (bodyErr) {
-        throw new AggregateError(
-          [bodyErr, closeErr],
-          `[E2E] Body failed and context.close() also failed: ${closeErr instanceof Error ? closeErr.message : String(closeErr)}`,
-        );
-      }
-      throw closeErr;
-    }
   }
+  try {
+    await launched.ctx.close();
+  } catch (closeErr) {
+    opts.markBrowserCloseError?.(closeErr);
+    if (bodyErr) {
+      throw new AggregateError(
+        [bodyErr, closeErr],
+        `[E2E] Body failed and context.close() also failed: ${closeErr instanceof Error ? closeErr.message : String(closeErr)}`,
+        { cause: closeErr },
+      );
+    }
+    throw closeErr;
+  }
+  if (bodyErr) throw bodyErr;
+  return result;
 }
 
 
@@ -374,7 +381,9 @@ export async function runInVerifiedHermeticSandbox(
   let browserUnverifiedReason = null;
   let browserCloseError = null;
   const cleanupErrors = [];
-  let dirDeleted = false;
+  let dirDeleted;
+  let exitError = null;
+  let outcome = null;
 
   const emergencyCleanup = () => {
     try {
@@ -456,7 +465,7 @@ export async function runInVerifiedHermeticSandbox(
         browserUnverifiedReason = `invalid_browser_pid:${String(p)}`;
         throw new Error(`[SANDBOX-BROWSER-UNVERIFIED] ${browserUnverifiedReason}`);
       }
-      let proc = null;
+      let proc;
       try {
         proc = shared.inspectProcessIdentity(p);
       } catch (err) {
@@ -485,7 +494,7 @@ export async function runInVerifiedHermeticSandbox(
       triggerEmergencyCleanup: emergencyCleanup,
     });
 
-    return {
+    outcome = {
       result,
       run,
       hostBefore,
@@ -494,7 +503,6 @@ export async function runInVerifiedHermeticSandbox(
   } catch (err) {
     bodyThrew = true;
     bodyErrorObj = err;
-    throw err;
   } finally {
     if (registerSignals) {
       process.removeListener("SIGINT", onSigInt);
@@ -504,7 +512,7 @@ export async function runInVerifiedHermeticSandbox(
       process.removeListener("unhandledRejection", onUnhandled);
     }
 
-    let browsersCleared = false;
+    let browsersCleared;
     try {
       const browserResults = await shared.cleanupVerifiedBrowserPids(browserEntries, run, { releaseWaitMs });
       const allReleased = browserResults.every((r) => r.released === true);
@@ -543,7 +551,7 @@ export async function runInVerifiedHermeticSandbox(
       cleanupErrors.push(e);
     }
 
-    let kernelCleared = false;
+    let kernelCleared;
     const kernelHandle = kernel || spawned;
     if (!kernelHandle) {
       kernelCleared = true;
@@ -572,7 +580,7 @@ export async function runInVerifiedHermeticSandbox(
       const kPid = kernelHandle.pid || kernelHandle.child?.pid;
       if (kPid) {
         const deadline = Date.now() + releaseWaitMs;
-        let lastProbeErr = null;
+        let lastProbeErr;
         while (true) {
           try {
             const proc = shared.inspectProcessIdentity(kPid);
@@ -600,7 +608,7 @@ export async function runInVerifiedHermeticSandbox(
         kernelProcGone = true;
       }
 
-      let portFree = false;
+      let portFree;
       try {
         portFree = await shared.waitForPortFree(run.port, 5000);
         if (!portFree) {
@@ -645,20 +653,25 @@ export async function runInVerifiedHermeticSandbox(
 
     const hostCheck = shared.assertHostUnchanged(hostBefore);
     if (!hostCheck.ok) {
-      throw new Error(`[HOST-POLLUTION] Host config changed! ${JSON.stringify(hostCheck)}`);
-    }
-    if (cleanupErrors.length > 0) {
+      exitError = new Error(`[HOST-POLLUTION] Host config changed! ${JSON.stringify(hostCheck)}`);
+    } else if (cleanupErrors.length > 0) {
       const cleanupMsg = cleanupErrors.map((e) => (e instanceof Error ? e.message : String(e))).join("; ");
       if (bodyThrew && bodyErrorObj) {
         const bodyList = bodyErrorObj instanceof AggregateError ? bodyErrorObj.errors : [bodyErrorObj];
-        throw new AggregateError(
+        exitError = new AggregateError(
           [...bodyList, ...cleanupErrors],
           `Sandbox body failed and cleanup recorded errors (dirDeleted=${dirDeleted}): ${cleanupMsg}`,
         );
+      } else {
+        exitError = cleanupErrors.length === 1
+          ? cleanupErrors[0]
+          : new AggregateError(cleanupErrors, `Sandbox cleanup failed (${cleanupErrors.length} errors): ${cleanupMsg}`);
       }
-      throw cleanupErrors.length === 1
-        ? cleanupErrors[0]
-        : new AggregateError(cleanupErrors, `Sandbox cleanup failed (${cleanupErrors.length} errors): ${cleanupMsg}`);
     }
   }
+
+  // Fail-Closed：清理/宿主污染错误优先于业务体错误（与旧 finally 内抛出的优先级一致）
+  if (exitError) throw exitError;
+  if (bodyThrew) throw bodyErrorObj;
+  return outcome;
 }

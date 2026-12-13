@@ -60,7 +60,7 @@ describe("Round 3 UX regressions: pinAttributes persistence & clearManualFormWit
     const tabSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
     const manualSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/ManualStudioView.svelte"), "utf8");
 
-    const fnMatch = tabSrc.match(/function clearManualFormWithoutConfirm\(\)\s*\{[\s\S]*?\n    \}/);
+    const fnMatch = tabSrc.match(/function clearManualFormWithoutConfirm\(\)\s*\{[\s\S]*?\n {4}\}/);
     expect(fnMatch).not.toBeNull();
     const fnBody = fnMatch![0];
 

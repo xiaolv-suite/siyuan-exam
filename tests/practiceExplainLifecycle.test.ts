@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+/* eslint-disable no-useless-assignment -- 本用例用局部变量模拟 UI 状态机（explainText/explainBusy/explainQid），
+   赋值-覆盖-断言的交错由场景脚本严格编排；规则按普通数据流判"死写"会误伤竞态模拟。 */
+import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ExplainRequestCoordinator } from "@/ui/practice/services/aiWorkflowService";
@@ -37,7 +39,7 @@ describe("Practice Explain Request Coordinator & Deferred Promise Race", () => {
   describe("Real Deferred Promise Race Scenarios", () => {
     it("Scenario 1: A in flight -> closeExplain -> A resolves; A must NOT write state or busy", async () => {
       const coordinator = new ExplainRequestCoordinator();
-      let currentQid: string | null = "q-A";
+      const currentQid: string | null = "q-A";
       let explainText = "";
       let explainBusy = false;
       let explainQid = "";
@@ -223,12 +225,14 @@ describe("Practice Explain Request Coordinator & Deferred Promise Race", () => {
 
       // 题 A 报错不得展示在题 B 上，busy 不得被重置
       expect(explainText).toBe("");
+      expect(explainQid).toBe("q-B");
       expect(explainBusy).toBe(true);
 
       deferredB.resolve({ text: "Question B answer" });
       await workflowB;
 
       expect(explainText).toBe("Question B answer");
+      expect(explainQid).toBe("q-B");
       expect(explainBusy).toBe(false);
     });
 
@@ -336,9 +340,8 @@ describe("Practice Explain Request Coordinator & Deferred Promise Race", () => {
       let explainText = "";
       let explainBusy = false;
       let explainQid = "q-A";
-      let explainCollapsed = false;
-      let answerDraft = "考生正在输入的草稿答案内容";
-      let selectedChoice = "B";
+      const answerDraft = "考生正在输入的草稿答案内容";
+      const selectedChoice = "B";
 
       // 验证关闭前 leakPending 存在
       expect(leakPending).not.toBeNull();
@@ -349,7 +352,6 @@ describe("Practice Explain Request Coordinator & Deferred Promise Race", () => {
         explainText = "";
         explainQid = "";
         explainBusy = false;
-        explainCollapsed = false;
         leakPending = null;
       };
 
@@ -419,21 +421,21 @@ describe("Practice Explain Request Coordinator & Deferred Promise Race", () => {
 
     it("PracticeTab: explainCurrent, requestHint, sendFollowUp guard both resolve and finally with isCurrent", () => {
       // explainCurrent
-      const explainMatch = practiceTabSrc.match(/async function explainCurrent\([\s\S]*?\{([\s\S]*?)\n    \}/);
+      const explainMatch = practiceTabSrc.match(/async function explainCurrent\([\s\S]*?\{([\s\S]*?)\n {4}\}/);
       expect(explainMatch).toBeTruthy();
       expect(explainMatch![1]).toContain("explainCoordinator.startRequest(q.id)");
       expect(explainMatch![1]).toContain("if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return");
       expect(explainMatch![1]).toMatch(/finally\s*\{\s*if\s*\(explainCoordinator\.isCurrent\(token,\s*session\?\.current\?\.id,\s*q\.id\)\)\s*\{\s*explainBusy = false;\s*\}/);
 
       // requestHint
-      const hintMatch = practiceTabSrc.match(/async function requestHint\(\)\s*\{([\s\S]*?)\n    \}/);
+      const hintMatch = practiceTabSrc.match(/async function requestHint\(\)\s*\{([\s\S]*?)\n {4}\}/);
       expect(hintMatch).toBeTruthy();
       expect(hintMatch![1]).toContain("explainCoordinator.startRequest(q.id)");
       expect(hintMatch![1]).toContain("if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return");
       expect(hintMatch![1]).toMatch(/finally\s*\{\s*if\s*\(explainCoordinator\.isCurrent\(token,\s*session\?\.current\?\.id,\s*q\.id\)\)\s*\{\s*explainBusy = false;\s*\}/);
 
       // sendFollowUp
-      const followUpMatch = practiceTabSrc.match(/async function sendFollowUp\(\)\s*\{([\s\S]*?)\n    \}/);
+      const followUpMatch = practiceTabSrc.match(/async function sendFollowUp\(\)\s*\{([\s\S]*?)\n {4}\}/);
       expect(followUpMatch).toBeTruthy();
       expect(followUpMatch![1]).toContain("explainCoordinator.startRequest(q.id)");
       expect(followUpMatch![1]).toContain("if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return");

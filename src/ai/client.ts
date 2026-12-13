@@ -79,7 +79,7 @@ export class SiyuanAiChannel implements AiChannel {
       }
       const rawMsg = err instanceof Error ? err.message : String(err);
       if (/\/api\/ai\/chatGPT|当前不可用|\(fatal\)/i.test(rawMsg)) {
-        throw new Error("当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试");
+        throw new Error("当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试", { cause: err });
       }
       throw err;
     }

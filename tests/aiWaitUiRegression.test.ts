@@ -295,7 +295,7 @@ describe("AI & OCR 等待体验统一与 AbortSignal 透传回归套件", () => 
       expect(sessionView).not.toContain("⏳ AI 正在深入思考中…（启发式导学处理中）");
 
       const practiceTab = readSrc("src/ui/practice/PracticeTab.svelte");
-      const hintFn = practiceTab.match(/async function requestHint\(\)\s*\{([\s\S]*?)\n    \}/);
+      const hintFn = practiceTab.match(/async function requestHint\(\)\s*\{([\s\S]*?)\n {4}\}/);
       expect(hintFn).toBeTruthy();
       const socraticOpenIdx = hintFn![1].indexOf("socraticModalOpen = true");
       const execHintIdx = hintFn![1].indexOf("executeAiHint(");

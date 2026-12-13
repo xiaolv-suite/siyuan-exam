@@ -116,6 +116,7 @@
 
   let importFileInput = $state<HTMLInputElement | null>(null);
   let importSubTab = $state<"standard" | "cloze" | "siyuan" | "tag" | "glean">(
+    // eslint-disable-next-line svelte/no-unused-svelte-ignore -- 构建期 Svelte 编译器仍告警 state_referenced_locally，仅取宿主入口初值
     // svelte-ignore state_referenced_locally
     initialProps.initialSubTab ?? "standard",
   );

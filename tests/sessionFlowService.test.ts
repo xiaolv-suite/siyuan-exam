@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect } from "vitest";
 import { SessionFlowService } from "../src/domain/sessionFlowService";
 import { StorageGateway } from "../src/storage/storageGateway";
 import { AttemptLog, type StorageAdapter } from "../src/core/attemptLog";

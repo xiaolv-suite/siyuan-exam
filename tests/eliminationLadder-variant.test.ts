@@ -4,8 +4,6 @@ import {
   getLadderProgress,
   summarizeEliminationLadder,
   transitionLadderAttempt,
-  ELIMINATION_STAGES,
-  type EliminationStage,
 } from "../src/core/eliminationLadder";
 import {
   buildVariantPrompt,
