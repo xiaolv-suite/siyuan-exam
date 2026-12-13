@@ -3,6 +3,7 @@ import { SettingUtils } from "../libs/setting-utils";
 import { resolveAiKey, saveAiSecretToHost } from "../ai/secrets";
 import { emitExamEvent } from "../core/bus";
 import { lvSnapshotVault } from "../libs/lv-notice-kit";
+import { withPreMigrationSnapshot } from "../libs/lv-en-wire";
 import type { PluginHost } from "./pluginContext";
 
 export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
@@ -341,6 +342,46 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
       wrap.appendChild(backupBtn);
       wrap.appendChild(restoreBtn);
       return wrap;
+    },
+    getEleVal: () => undefined,
+    setEleVal: () => {},
+  });
+
+  plugin.settingUtils.addItem({
+    title: "[数据与容灾] 旧版错题反思批量迁移",
+    description: "把旧版 wrongbook/reflections 与诊断记录迁入题目块下的受控反思子块；迁移前强制落一份跨机快照，备份失败即中止（0 修改）。",
+    type: "custom",
+    key: "legacyReflectionMigration",
+    value: undefined,
+    direction: "row",
+    createElement: () => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "b3-button b3-button--outline";
+      btn.textContent = "批量迁移旧反思";
+      btn.addEventListener("click", async () => {
+        const wrongbook = (plugin.examApp as { wrongbook?: { migrateLegacyReflectionsToBlocks: () => Promise<{ originalCount: number; migratedCount: number; conflictCount: number }> } } | null)?.wrongbook;
+        if (!wrongbook) {
+          showMessage("考试应用尚未就绪，请稍后重试", 3200, "error");
+          return;
+        }
+        btn.disabled = true;
+        const origText = btn.textContent;
+        btn.textContent = "迁移中…";
+        try {
+          const report = await withPreMigrationSnapshot(
+            { host: lvSnapshotVault, pluginId: "siyuan-exam", reason: "旧版错题反思迁移" },
+            () => wrongbook.migrateLegacyReflectionsToBlocks(),
+          );
+          showMessage(`旧反思迁移完成：${report.migratedCount}/${report.originalCount} 条${report.conflictCount ? `，冲突 ${report.conflictCount}` : ""}`, 4200, "info");
+        } catch (err) {
+          showMessage(`旧反思迁移失败：${String(err instanceof Error ? err.message : err)}`, 5000, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+      });
+      return btn;
     },
     getEleVal: () => undefined,
     setEleVal: () => {},

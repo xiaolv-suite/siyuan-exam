@@ -16,6 +16,36 @@ import { streak } from "../core/replayer";
 import { dispatchPublicStats } from "./quickActions";
 import type { PluginHost } from "./pluginContext";
 import { clearExamBridgeCallerProof, initExamBridgeCallerProof } from "../core/bridge-caller-proof";
+import { registerDoctorChecks, type LvDoctorCheckResult, type LvDoctorSnapshot } from "../libs/lv-en-wire";
+import { isEncryptedNotebookBlocked } from "../core/encrypted-notebook";
+
+const ENWIRE_CHECK_ID = "exam.hub-notebook";
+const ENWIRE_CHECK_TITLE = "考试 · 题库写入目标";
+const HUB_NOTEBOOK_RE = /^(🐴\s*)?小驴(生态|空间|笔记本)/;
+
+/** Wave 1b · 只读 Doctor 探针：题库统一写入的小驴空间笔记本若被加密，写入会被共享卫兵拒绝。 */
+function registerExamEnwire(): void {
+  registerDoctorChecks([
+    {
+      id: ENWIRE_CHECK_ID,
+      title: ENWIRE_CHECK_TITLE,
+      run(snapshot: LvDoctorSnapshot): LvDoctorCheckResult {
+        if (!snapshot?.notebooks) {
+          return { id: ENWIRE_CHECK_ID, title: ENWIRE_CHECK_TITLE, status: "skipped", summary: "未采集笔记本清单", safeForExport: true };
+        }
+        const hubs = (snapshot.notebooks.list || []).filter((nb) => HUB_NOTEBOOK_RE.test(String(nb?.name || "").trim()));
+        if (hubs.length === 0) {
+          return { id: ENWIRE_CHECK_ID, title: ENWIRE_CHECK_TITLE, status: "ok", summary: "未使用统一小驴空间，题库按独立笔记本写入", safeForExport: true };
+        }
+        const blocked = hubs.find((nb) => isEncryptedNotebookBlocked({ ...nb, id: String(nb?.id || "") }));
+        if (blocked) {
+          return { id: ENWIRE_CHECK_ID, title: ENWIRE_CHECK_TITLE, status: "warn", summary: `题库写入目标「${String(blocked.name || blocked.id || "")}」是加密本，写入会被拒`, safeForExport: true };
+        }
+        return { id: ENWIRE_CHECK_ID, title: ENWIRE_CHECK_TITLE, status: "ok", summary: `统一小驴空间为普通本（${hubs.length} 个候选）`, safeForExport: true };
+      },
+    },
+  ]);
+}
 
 export function cleanupExamLocalStorage(): void {
   try {
@@ -30,6 +60,7 @@ export function cleanupExamLocalStorage(): void {
 }
 
 export function setupEarlyEcosystem(plugin: PluginHost): void {
+  registerExamEnwire();
   initExamBridgeCallerProof(plugin);
   plugin.disposer.add(() => clearExamBridgeCallerProof(plugin));
   // 注册宿主思源 API，供罗盘工作台跨插件无依赖打开文档与发内核请求
