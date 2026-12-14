@@ -19,7 +19,7 @@
     PaperPreflightReport,
   } from "@/core/printPro";
   import { loadPrintPro, type PrintProModule } from "@/libs/chunk-loader";
-  import { openOrDownloadHtml, loadPrintLayoutPrefs, savePrintLayoutPrefs, type MessageReporter } from "./services/printPaperService";
+  import { openOrDownloadHtml, loadPrintLayoutPrefs, commitPrintLayoutPrefs, defaultPrintLayoutPrefs, type SavedPrintLayoutPrefs, type MessageReporter } from "./services/printPaperService";
   import { localDateKeyOf } from "@/core/checkinBridge";
 
   type PaperFormat = "exam" | "card" | "lecture" | "homework" | "answer" | "interactive";
@@ -58,15 +58,15 @@
   let paperSize = $state<PaperSize>(initialPrefs.paperSize);
   let fontSizeMode = $state<"standard" | "compact" | "large">(initialPrefs.fontSizeMode);
 
-  let autoGroupSections = $state(true);
+  let autoGroupSections = $state(initialPrefs.autoGroupSections);
   let showSealLine = $state(initialPrefs.showSealLine);
-  let showStudentInfoBar = $state(false);
-  let showScoreGrid = $state(true);
-  let showPerQuestionScoreBox = $state(true);
-  let showExamNotice = $state(true);
+  let showStudentInfoBar = $state(initialPrefs.showStudentInfoBar);
+  let showScoreGrid = $state(initialPrefs.showScoreGrid);
+  let showPerQuestionScoreBox = $state(initialPrefs.showPerQuestionScoreBox);
+  let showExamNotice = $state(initialPrefs.showExamNotice);
   let showScore = $state(true);
-  let appendSolutionsAtEnd = $state(false);
-  let shortAnswerSpaceCm = $state(5);
+  let appendSolutionsAtEnd = $state(initialPrefs.appendSolutionsAtEnd);
+  let shortAnswerSpaceCm = $state(initialPrefs.shortAnswerSpaceCm);
   let zoomLevel = $state<number>(100);
   let previewIframeHeight = $state<number>(1180);
   let dialogEl = $state<HTMLDivElement | null>(null);
@@ -178,16 +178,50 @@
     }
   });
 
-  $effect(() => {
-    if (open) {
-      savePrintLayoutPrefs({
-        columns,
-        paperSize,
-        fontSizeMode,
-        showSealLine,
-      });
-    }
-  });
+  /** KS4：当前工坊里的打印草稿（只在显式保存/打印/下载时落盘，取消关闭不写） */
+  function currentPrintPrefs(): SavedPrintLayoutPrefs {
+    return {
+      columns,
+      paperSize,
+      fontSizeMode,
+      showSealLine,
+      showStudentInfoBar,
+      showScoreGrid,
+      showPerQuestionScoreBox,
+      showExamNotice,
+      appendSolutionsAtEnd,
+      shortAnswerSpaceCm,
+      autoGroupSections,
+    };
+  }
+
+  function persistPrintPrefs() {
+    commitPrintLayoutPrefs(currentPrintPrefs());
+  }
+
+  function handleSavePrintPrefs() {
+    persistPrintPrefs();
+    showMessage("已保存打印设置；下次打开工坊会自动沿用 ✓", 2600, "info");
+  }
+
+  /** KS4：只恢复版式默认值——不重排/回填 activeQuestions，题序、题数与分值保持原样 */
+  function resetPrintPrefs() {
+    const d = defaultPrintLayoutPrefs();
+    columns = d.columns;
+    paperSize = d.paperSize;
+    fontSizeMode = d.fontSizeMode;
+    showSealLine = d.showSealLine;
+    showStudentInfoBar = d.showStudentInfoBar;
+    showScoreGrid = d.showScoreGrid;
+    showPerQuestionScoreBox = d.showPerQuestionScoreBox;
+    showExamNotice = d.showExamNotice;
+    appendSolutionsAtEnd = d.appendSolutionsAtEnd;
+    shortAnswerSpaceCm = d.shortAnswerSpaceCm;
+    autoGroupSections = d.autoGroupSections;
+    paperFormat = "exam";
+    activeQuickPreset = "standard";
+    showMessage("已恢复默认打印设置；当前试题、题序与评分保持不变 ✓", 2800, "info");
+  }
 
   $effect(() => {
     if (open && dialogEl) {
@@ -414,6 +448,7 @@
 
   function handleDirectPrint() {
     if (!previewHtml) return;
+    persistPrintPrefs();
     const win = window.open("", "_blank");
     if (win) {
       win.document.write(previewHtml);
@@ -434,6 +469,7 @@
 
   function handleDownloadHtml() {
     if (!previewHtml) return;
+    persistPrintPrefs();
     const formatSuffix =
       paperFormat === "card"
         ? "-标准答题卡"
@@ -456,6 +492,7 @@
 
   function handleExportWordDoc() {
     if (!previewHtml) return;
+    persistPrintPrefs();
     try {
       const styleMatch = previewHtml.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
       const bodyMatch = previewHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
@@ -893,12 +930,18 @@ ${extractedStyle}
       </div>
 
       <!-- 底部核心行动栏 -->
-      <div style="padding:12px 20px;background:var(--lv-surface-2);border-top:1px solid var(--lv-border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-        <div class="lv-muted" style="font-size:12px;display:flex;align-items:center;gap:6px">
+      <div class="lv-assemble-footer" style="padding:12px 20px;background:var(--lv-surface-2);border-top:1px solid var(--lv-border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div class="lv-muted lv-assemble-footer-hint" style="font-size:12px;display:flex;align-items:center;gap:6px">
           <Icon name="check" size={13} />
           <span>支持直接打印 (Ctrl+P)，或下载为单文件离线 HTML 发送给打印店 / 投影使用</span>
         </div>
-        <div class="lv-row" style="margin:0;gap:8px">
+        <div class="lv-row lv-assemble-actions" style="margin:0;gap:8px">
+          <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="print-prefs-save" onclick={handleSavePrintPrefs} title="保存当前版式设置，下次打开工坊自动沿用">
+            <Icon name="save" size={13} /> 保存设置
+          </button>
+          <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="print-prefs-reset" onclick={resetPrintPrefs} title="只恢复版式默认值，不改变当前试题、题序与分值">
+            <Icon name="rotate" size={13} /> 恢复默认
+          </button>
           <button type="button" class="lv-btn lv-btn--ghost" onclick={handleCopyHtml}>
             <Icon name="copy" size={13} /> 复制源码
           </button>
@@ -947,10 +990,34 @@ ${extractedStyle}
     .lv-assemble-sidebar {
       width: 100% !important;
       min-width: 0 !important;
-      max-height: 42vh !important;
-      max-height: 42dvh !important;
+      max-height: 32vh !important;
+      max-height: 32dvh !important;
       border-right: none !important;
       border-bottom: 1px solid var(--lv-border) !important;
+    }
+    /* KS4：390 宽下底部操作栏收成 2 列 × 3 行，给上方实时预览留出空间 */
+    .lv-assemble-footer {
+      padding: 8px 12px !important;
+      gap: 6px !important;
+    }
+    .lv-assemble-footer-hint {
+      display: none !important;
+    }
+    .lv-assemble-actions {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+      gap: 6px !important;
+    }
+    .lv-assemble-actions .lv-btn {
+      justify-content: center;
+      padding: 6px 8px;
+      font-size: 12px;
+      min-height: 34px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 </style>

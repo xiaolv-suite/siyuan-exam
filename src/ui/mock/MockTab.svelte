@@ -90,7 +90,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     import { simulateAllPolicySamples, SCORING_POLICY_LABELS, type ScoringPolicyKind } from "../../core/scoringPolicy";
     import { buildPoolModel, computePercentile, buildScoreBands, buildPercentileCurve, historyPercents, exportPercentileCsv } from "../../core/percentile";
     import { countWordsAndCharacters, generatePaperGrid } from "../../core/wordCount";
-    import { getScratchpadText, updateScratchpadText, clearCurrentScratchpad, type ScratchpadStore, type ScratchpadMode } from "../../core/scratchpad";
+    import { getScratchpadText, updateScratchpadText, clearCurrentScratchpad, scratchpadForRun, type ScratchpadStore, type ScratchpadMode } from "../../core/scratchpad";
     import { resolveCbtKeyAction, computeSectionNavigation } from "../../core/cbtKeyboard";
     import { ttsSpeak, ttsSupported } from "../../core/tts";
     import { renderOcclusionSvg } from "../../core/imageOcclusion";
@@ -181,6 +181,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     let scratchpadStore = $state<ScratchpadStore>({});
     let scratchpadShared = $state("");
     let scratchpadMode = $state<ScratchpadMode>("per_question");
+    /** KS4：草稿当前归属的运行 ID；快照落盘/恢复都按场次校验，防上场草稿串进新场 */
+    let scratchpadRunId = $state("");
 
     const currentScratchpadText = $derived.by(() => {
       const qid = current;
@@ -194,6 +196,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       const res = updateScratchpadText(scratchpadStore, qid, text, scratchpadMode, scratchpadShared);
       scratchpadStore = res.store;
       scratchpadShared = res.sharedText;
+      scratchpadRunId = runId;
       persistRun();
     }
 
@@ -203,6 +206,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       const res = clearCurrentScratchpad(scratchpadStore, qid, scratchpadMode, scratchpadShared);
       scratchpadStore = res.store;
       scratchpadShared = res.sharedText;
+      scratchpadRunId = runId;
       persistRun();
     }
 
@@ -395,7 +399,12 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         },
         onExit: async () => {
           if (timer) { clearInterval(timer); timer = null; }
-          if (session && !session.submitted && runId) await runSync.saveNow();
+          if (session && !session.submitted && runId) {
+            await runSync.saveNow();
+            // KS4：恢复卡以盘上最新场次为准，避免继续显示开考前读到的旧场快照（含旧草稿）。
+            const latest = app ? await app.loadMockRun() : null;
+            resumable = latest && !latest.finishedAt ? latest : null;
+          }
           view = "config";
         },
         confirmTitle: t("mock2.exitConfirmTitle", "退出模考？"),
@@ -407,8 +416,16 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     function buildRunSnapshot(now: number): MockRunSnapshot | null {
       if (!session || !runId) return null;
       const snap = session.toSnapshot(runId, now);
-      if (Object.keys(scratchpadStore).length > 0 || scratchpadShared || scratchpadMode !== "per_question") {
-        snap.scratchpad = { store: { ...scratchpadStore }, sharedText: scratchpadShared, mode: scratchpadMode };
+      // KS4：只有草稿确实属于本场（runId + 开考时刻）才随快照落盘，避免上一场草稿串进新卷。
+      const ownsScratchpad = scratchpadRunId === runId;
+      if (ownsScratchpad && (Object.keys(scratchpadStore).length > 0 || scratchpadShared || scratchpadMode !== "per_question")) {
+        snap.scratchpad = {
+          runId,
+          startedAt: session.state.startedAt,
+          store: { ...scratchpadStore },
+          sharedText: scratchpadShared,
+          mode: scratchpadMode,
+        };
       }
       return snap;
     }
@@ -615,6 +632,11 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       disarmExamHistory();
       session = null;
       scratchpadOpen = false;
+      // KS4：离场即释放内存里的草稿；同一场重进由快照恢复，新场从空开始，内存不残留上场内容。
+      scratchpadStore = {};
+      scratchpadShared = "";
+      scratchpadMode = "per_question";
+      scratchpadRunId = "";
       handInConfirming = false;
       submitting = false;
       if (isFullscreen) {
@@ -1272,11 +1294,16 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         scoreWriteError = "";
         runId = newRunId();
         bp = workingBp; // 本次考试使用去重/剔除后的蓝图（保存蓝图仍由用户显式操作）
+        runSync.reset();
+        // KS4：新场次显式作废旧场的恢复入口与盘上快照；即使本场第一次保存前崩溃，
+        // 重开也不会把上一场（含草稿）当成「继续上次模考」恢复。
+        resumable = null;
+        if (app) await app.clearMockRun();
         session = new MockSession(bp, r.paper, { sectionOf: r.sectionOf, scoreOf: r.scoreOf }, startedAt);
         cursor = 0; selected = ""; answeredMap = {}; score = null; attemptsRecorded = false;
         scratchpadOpen = false; scratchpadStore = {}; scratchpadShared = ""; scratchpadMode = "per_question";
+        scratchpadRunId = runId;
         session.enterSection(bp.sections[0]?.name ?? "", startedAt);
-        runSync.reset();
         persistRun();
         view = "exam";
         armMockExamHistory();
@@ -1358,9 +1385,16 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         const am: Record<string, string> = {};
         for (const a of session.answers.values()) if (a.answer != null) am[a.qid] = a.answer;
         answeredMap = am;
-        scratchpadStore = snap.scratchpad?.store ? { ...snap.scratchpad.store } : {};
-        scratchpadShared = snap.scratchpad?.sharedText ?? "";
-        scratchpadMode = snap.scratchpad?.mode ?? "per_question";
+        scratchpadStore = {};
+        scratchpadShared = "";
+        scratchpadMode = "per_question";
+        scratchpadRunId = snap.runId;
+        const restoredScratchpad = scratchpadForRun(snap, { runId: snap.runId, startedAt: snap.startedAt });
+        if (restoredScratchpad) {
+          scratchpadStore = { ...restoredScratchpad.store };
+          scratchpadShared = restoredScratchpad.sharedText;
+          scratchpadMode = restoredScratchpad.mode;
+        }
         restoreNote = r.missingQids.length ? t("mock.restoreMissing").replace("{n}", String(r.missingQids.length)) : "";
         resumable = null;
         // KS2：续考重开 Tab 后从已落盘/服务内高水位序号继续，避免新写入 seq 小于历史被拒；
@@ -1410,6 +1444,10 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         await app.clearMockRun();
         disarmExamHistory();
         resumable = null;
+        scratchpadStore = {};
+        scratchpadShared = "";
+        scratchpadMode = "per_question";
+        scratchpadRunId = "";
         errorMsg = "";
       } catch (e) {
         errorMsg = String(e instanceof Error ? e.message : e);
@@ -1541,6 +1579,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           await reloadMockHistory();
         }
         await app.clearMockRun();   // 交卷回执落定后清除运行快照
+        resumable = null;
         emitMockSessionEnded();
         view = "report";
         disarmExamHistory();
@@ -1601,6 +1640,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           await reloadMockHistory();
         }
         await app.clearMockRun();
+        resumable = null;
         submitError = "";
         emitMockSessionEnded();
         view = "report";
@@ -2736,7 +2776,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           text={currentScratchpadText}
           qid={currentQ?.id}
           {t}
-          onmodeChange={(m) => { scratchpadMode = m; persistRun(); }}
+          onmodeChange={(m) => { scratchpadMode = m; scratchpadRunId = runId; persistRun(); }}
           oninput={onScratchpadInput}
           onclear={clearScratchpad}
           oncopy={copyScratchpad}

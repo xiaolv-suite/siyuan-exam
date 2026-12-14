@@ -396,6 +396,19 @@ window.__plugin = plugin;
 window.__changeBank = (bank) => emitExamEvent("bank-changed", { bank });
 window.__settings = () => (plugin as any).setting.open("settings");
 
+// KS4 视觉回归：harness 没有 public/chunks 产物，直接注册真实工坊与印卷引擎分包，
+// 让「更多工具 → 组卷排版工坊」在 390×844 下走真实组件与真实预览。
+const PaperAssembleModal = (await import("@/ui/practice/PaperAssembleModal.svelte")).default;
+const printProModule = await import("@/core/printPro");
+window.__lvChunks = window.__lvChunks ?? {};
+window.__lvChunks["print-pro"] = printProModule;
+window.__lvChunks["paper-assemble"] = {
+  mount(target, props) {
+    const component = mount(PaperAssembleModal, { target, props });
+    return { destroy: () => unmount(component) };
+  },
+};
+
 document
   .querySelectorAll("#bar [data-tab]")
   .forEach((b) => b.addEventListener("click", () => window.__show(b.dataset.tab)));

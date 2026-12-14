@@ -812,8 +812,11 @@ export interface MockRunSnapshot {
   qVersions?: Record<string, { hash: string; answer: string }>;
   /** 55-06 lite：累计延时秒（单次条件覆盖；成绩单明示「延时 N 分钟」，旧快照缺省） */
   extraTimeS?: number;
-  /** 52-08 模考草稿纸快照（重载恢复同一场考试时不丢失草稿） */
+  /** 52-08 模考草稿纸快照（重载恢复同一场考试时不丢失草稿；KS4 起带场次归属） */
   scratchpad?: {
+    /** 归属运行 ID / 开考时刻：恢复时校验，旧快照缺省则退回顶层同名字段 */
+    runId?: string;
+    startedAt?: number;
     store: Record<string, string>;
     sharedText: string;
     mode: "per_question" | "shared";

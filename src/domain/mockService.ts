@@ -88,6 +88,17 @@ export class MockService {
       if (seq !== null && this.lastRunSave?.runId === snapshot.runId && seq < this.lastRunSave.seq) {
         throw new Error(`模考快照 saveSeq ${seq} 小于已落盘 ${this.lastRunSave.seq}，已拒绝旧快照覆盖`);
       }
+      // KS4：按开考时刻隔离场次。旧标签页/延迟回包不得用上一场（更早 startedAt）的快照
+      // 覆盖新场次，否则重开会把上场答案、计时与草稿纸一起串回新场。
+      const existing = await this.deps.storage.load<MockRunSnapshot | null>(MOCK_RUN_KEY);
+      if (
+        existing?.runId &&
+        existing.runId !== snapshot.runId &&
+        typeof existing.startedAt === "number" &&
+        existing.startedAt > snapshot.startedAt
+      ) {
+        throw new Error(`模考快照已属于更新场次 ${existing.runId}，已拒绝旧场次 ${snapshot.runId} 覆盖`);
+      }
       await this.deps.storage.save(MOCK_RUN_KEY, snapshot);
       if (seq !== null) this.lastRunSave = { runId: snapshot.runId, seq };
     });

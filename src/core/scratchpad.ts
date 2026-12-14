@@ -23,6 +23,36 @@ export const EMPTY_SCRATCHPAD_SNAPSHOT: ScratchpadSnapshot = {
   mode: "per_question",
 };
 
+/** KS4：快照里记录的草稿纸归属场次（runId / 开考时刻），旧快照可缺省 */
+export interface RunScratchpadSource {
+  runId?: string;
+  startedAt?: number;
+  scratchpad?: (Partial<ScratchpadSnapshot> & { runId?: string; startedAt?: number }) | null;
+}
+
+/**
+ * KS4 场次隔离：只认属于同一场考试（runId + 开考时刻）的草稿纸。
+ * 旧快照没有内层归属字段时，退回顶层 runId/startedAt；任何一项不符都返回 null，
+ * 调用方按空草稿进入新场，不让上一场的演算串进新卷。
+ */
+export function scratchpadForRun(
+  source: RunScratchpadSource | null | undefined,
+  run: { runId: string; startedAt: number },
+): ScratchpadSnapshot | null {
+  const pad = source?.scratchpad;
+  if (!pad || typeof pad !== "object") return null;
+  if (!run?.runId || !Number.isFinite(run.startedAt)) return null;
+  const ownerRunId = pad.runId ?? source?.runId;
+  const ownerStartedAt = pad.startedAt ?? source?.startedAt;
+  if (ownerRunId !== run.runId || ownerStartedAt !== run.startedAt) return null;
+  return {
+    v: 1,
+    store: pad.store && typeof pad.store === "object" ? { ...pad.store } : {},
+    sharedText: typeof pad.sharedText === "string" ? pad.sharedText : "",
+    mode: pad.mode === "shared" ? "shared" : "per_question",
+  };
+}
+
 /** 52-08 纯函数：根据题目与当前模式读取草稿内容 */
 export function getScratchpadText(
   store: ScratchpadStore,

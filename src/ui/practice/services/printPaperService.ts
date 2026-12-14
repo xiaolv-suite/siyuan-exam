@@ -11,42 +11,83 @@ export interface SavedPrintLayoutPrefs {
   paperSize: PaperSize;
   fontSizeMode: "standard" | "compact" | "large";
   showSealLine: boolean;
+  showStudentInfoBar: boolean;
+  showScoreGrid: boolean;
+  showPerQuestionScoreBox: boolean;
+  showExamNotice: boolean;
+  appendSolutionsAtEnd: boolean;
+  shortAnswerSpaceCm: number;
+  autoGroupSections: boolean;
+}
+
+/** KS4：打印工坊默认版式（「恢复默认」只回到这里，不碰试题、顺序与评分） */
+export const DEFAULT_PRINT_LAYOUT_PREFS: SavedPrintLayoutPrefs = {
+  columns: "single",
+  paperSize: "A4",
+  fontSizeMode: "standard",
+  showSealLine: true,
+  showStudentInfoBar: false,
+  showScoreGrid: true,
+  showPerQuestionScoreBox: true,
+  showExamNotice: true,
+  appendSolutionsAtEnd: false,
+  shortAnswerSpaceCm: 5,
+  autoGroupSections: true,
+};
+
+export function defaultPrintLayoutPrefs(): SavedPrintLayoutPrefs {
+  return { ...DEFAULT_PRINT_LAYOUT_PREFS };
 }
 
 const PRINT_PREFS_KEY = "lv-exam/print-layout-prefs-v1";
 
-export function loadPrintLayoutPrefs(): SavedPrintLayoutPrefs {
-  const defaults: SavedPrintLayoutPrefs = {
-    columns: "single",
-    paperSize: "A4",
-    fontSizeMode: "standard",
-    showSealLine: true,
+function boolPref(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function normalizePrintLayoutPrefs(input: Partial<SavedPrintLayoutPrefs> | null | undefined): SavedPrintLayoutPrefs {
+  const d = DEFAULT_PRINT_LAYOUT_PREFS;
+  const space = Number(input?.shortAnswerSpaceCm);
+  return {
+    columns: input?.columns === "double" ? "double" : "single",
+    paperSize: input?.paperSize === "Letter" ? "Letter" : "A4",
+    fontSizeMode: input?.fontSizeMode === "compact" || input?.fontSizeMode === "large" ? input.fontSizeMode : "standard",
+    showSealLine: boolPref(input?.showSealLine, d.showSealLine),
+    showStudentInfoBar: boolPref(input?.showStudentInfoBar, d.showStudentInfoBar),
+    showScoreGrid: boolPref(input?.showScoreGrid, d.showScoreGrid),
+    showPerQuestionScoreBox: boolPref(input?.showPerQuestionScoreBox, d.showPerQuestionScoreBox),
+    showExamNotice: boolPref(input?.showExamNotice, d.showExamNotice),
+    appendSolutionsAtEnd: boolPref(input?.appendSolutionsAtEnd, d.appendSolutionsAtEnd),
+    shortAnswerSpaceCm: Number.isFinite(space) ? Math.min(15, Math.max(2, Math.round(space))) : d.shortAnswerSpaceCm,
+    autoGroupSections: boolPref(input?.autoGroupSections, d.autoGroupSections),
   };
+}
+
+export function loadPrintLayoutPrefs(): SavedPrintLayoutPrefs {
   try {
-    if (typeof localStorage === "undefined") return defaults;
+    if (typeof localStorage === "undefined") return defaultPrintLayoutPrefs();
     const raw = localStorage.getItem(PRINT_PREFS_KEY);
-    if (!raw) return defaults;
-    const parsed = JSON.parse(raw) as Partial<SavedPrintLayoutPrefs>;
-    return {
-      columns: parsed.columns === "double" ? "double" : "single",
-      paperSize: parsed.paperSize === "Letter" ? "Letter" : "A4",
-      fontSizeMode: parsed.fontSizeMode === "compact" || parsed.fontSizeMode === "large" ? parsed.fontSizeMode : "standard",
-      showSealLine: typeof parsed.showSealLine === "boolean" ? parsed.showSealLine : true,
-    };
+    if (!raw) return defaultPrintLayoutPrefs();
+    return normalizePrintLayoutPrefs(JSON.parse(raw) as Partial<SavedPrintLayoutPrefs>);
   } catch {
-    return defaults;
+    return defaultPrintLayoutPrefs();
   }
 }
 
+/** 写入（合并）打印偏好。取消关闭工坊不会调用这里，原设置保持不变。 */
 export function savePrintLayoutPrefs(prefs: Partial<SavedPrintLayoutPrefs>): void {
   try {
     if (typeof localStorage === "undefined") return;
-    const cur = loadPrintLayoutPrefs();
-    const next: SavedPrintLayoutPrefs = { ...cur, ...prefs };
+    const next = normalizePrintLayoutPrefs({ ...loadPrintLayoutPrefs(), ...prefs });
     localStorage.setItem(PRINT_PREFS_KEY, JSON.stringify(next));
   } catch {
     /* ignore */
   }
+}
+
+/** 显式保存整份草稿（保存按钮 / 打印 / 下载时调用）。 */
+export function commitPrintLayoutPrefs(prefs: SavedPrintLayoutPrefs): void {
+  savePrintLayoutPrefs(prefs);
 }
 
 /**
