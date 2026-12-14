@@ -203,7 +203,9 @@ B. 0
     expect(ms.cursorIndex()).toBe(0); // 未被 lockout 锁死，可以回到第 0 题！
 
     const mockTabSrc = fs.readFileSync(path.join(ROOT, "src/ui/mock/MockTab.svelte"), "utf8");
-    expect(mockTabSrc).toContain("const existingResults = await app.listMockResults()");
+    // KS1：已交卷快照先补存/读回确认再清快照，启动路径不得直接 clearMockRun
+    expect(mockTabSrc).toContain("await app.recoverSubmittedRun(snap, record)");
+    expect(mockTabSrc).not.toContain("if (snap?.finishedAt) await app.clearMockRun();");
     expect(mockTabSrc).toContain("Math.max(0, Math.round((bp.passLine - score.percent) * 10) / 10)");
     expect(mockTabSrc).toMatch(/@media \(max-width:\s*759px\)\s*\{\s*\.lv-pad\.lv-pad--mock-exam/);
   });

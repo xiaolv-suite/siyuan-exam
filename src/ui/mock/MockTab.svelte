@@ -53,6 +53,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     import type { ExamApp } from "../../app";
     import Rail from "../shared/Rail.svelte";
     import type { Question, QuestionType } from "../../core/types";
+    import type { MockRecord } from "../../domain/mockService";
     import {
       notifyInline,
       notifyCapsule,
@@ -465,6 +466,73 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       }
     }
 
+    /** 已交卷快照的卷面：先查当前题库，再逐库补齐；读不全返回 null（宁可不写，也不写降级成绩） */
+    async function resolveRunPaper(snap: MockRunSnapshot): Promise<Question[] | null> {
+      if (!app) return null;
+      const need: Record<string, true> = {};
+      for (const id of snap.qids) need[id] = true;
+      const have: Record<string, Question> = {};
+      const take = (list: Question[]) => {
+        for (const q of list) if (Object.prototype.hasOwnProperty.call(need, q.id) && !have[q.id]) have[q.id] = q;
+      };
+      take(questions);
+      for (const bank of banksList) {
+        if (snap.qids.every((id) => !!have[id])) break;
+        try { take(await app.listQuestions(bank.id)); } catch { /* 单库读取失败：继续尝试其它题库 */ }
+      }
+      if (!snap.qids.every((id) => !!have[id])) return null;
+      return snap.qids.map((id) => have[id]);
+    }
+
+    let finishedRunNotice = "";
+
+    /** 已交卷快照：先确认成绩可读（缺失则按冻结卷面补存），读回一致后才清快照；
+     *  读不全或补存失败都保留快照，下次启动继续重试（不静默丢分）。 */
+    async function recoverFinishedRun(snap: MockRunSnapshot): Promise<"saved" | "present" | "unreadable" | "failed"> {
+      if (!app) return "failed";
+      try {
+        const paper = await resolveRunPaper(snap);
+        let record: MockRecord | null = null;
+        if (paper) {
+          const restored = MockSession.restore(snap, paper);
+          if (restored.alreadySubmitted && !restored.missingQids.length) {
+            const sc = restored.session.score();
+            record = {
+              id: snap.bp.id,
+              runId: snap.runId || `mock-${snap.bp.id}`,
+              name: snap.bp.name,
+              startedAt: snap.startedAt,
+              submittedAt: snap.finishedAt ?? Date.now(),
+              total: sc.total,
+              full: sc.full,
+              percent: sc.percent,
+              pass: sc.pass,
+              subjectHint: (snap.bp.name || activeBankName || "").trim(),
+              sections: sc.sections.map((s) => ({ name: s.name, score: s.score, full: s.full, correct: s.correct, total: s.total })),
+              extraTimeS: snap.extraTimeS,
+            };
+          }
+        }
+        const outcome = await app.recoverSubmittedRun(snap, record);
+        if (outcome === "saved") {
+          await reloadMockHistory();
+          showMessage(t("mock.recoverSaved", "已补存上次交卷成绩：{total}/{full}，历史成绩已恢复。", { total: record?.total ?? 0, full: record?.full ?? 0 }), 4200, "info");
+        } else if (outcome === "present") {
+          await reloadMockHistory();
+        } else if (finishedRunNotice !== "unreadable") {
+          finishedRunNotice = "unreadable";
+          showMessage(t("mock.recoverUnreadable", "发现已交卷的模考快照，但卷面题在题库中读不全；暂不写入成绩、也不清理快照，恢复题库后重载本页即可补存。"), 5200, "error");
+        }
+        return outcome;
+      } catch (e) {
+        if (finishedRunNotice !== "failed") {
+          finishedRunNotice = "failed";
+          showMessage(t("mock.recoverFailed", "上次交卷成绩补存失败：{message}；运行快照已保留，重载后可重试。", { message: String(e instanceof Error ? e.message : e) }), 5200, "error");
+        }
+        return "failed";
+      }
+    }
+
     /** 读取当前题库并恢复进行中的模考。索引尚未完成时允许在当前页重试。 */
     async function loadMockData(requestedId?: string) {
       if (requestedId) pendingBankId = requestedId;
@@ -517,8 +585,10 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           const snap = await app.loadMockRun();
           if (currentSeq !== mockLoadSeq) return;
           resumable = null;
-          if (snap?.finishedAt) await app.clearMockRun();
-          else if (snap && questions.length) resumable = snap;
+          if (snap?.finishedAt) {
+            // 先核对交卷成绩：缺成绩先补存并读回确认，成功才清快照（失败保留，下次启动重试）
+            await recoverFinishedRun(snap);
+          } else if (snap && questions.length) resumable = snap;
         } catch { /* 恢复快照失败不应阻断题库使用 */ }
       } catch (e) {
         if (currentSeq !== mockLoadSeq) return;
@@ -1281,39 +1351,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         restoreNote = r.missingQids.length ? t("mock.restoreMissing").replace("{n}", String(r.missingQids.length)) : "";
         resumable = null;
         if (r.alreadySubmitted) {
-          // 残留已交卷快照：先确认历史成绩单已落盘，若上次 saveMockResult 失败则先补存再清快照
-          score = session.score();
-          const effectiveRunId = runId || "mock-" + bp.id;
-          const existingResults = await app.listMockResults();
-          const alreadySaved = existingResults.some((item) =>
-            item.runId ? item.runId === effectiveRunId : (item.id === bp.id && item.startedAt === startedAt),
-          );
-          if (!alreadySaved && score) {
-            await app.saveMockResult({
-              id: bp.id,
-              runId: effectiveRunId,
-              name: bp.name,
-              startedAt,
-              submittedAt: snap.finishedAt ?? Date.now(),
-              total: score.total,
-              full: score.full,
-              percent: score.percent,
-              pass: score.pass,
-              subjectHint: mockSubjectHint,
-              sections: score.sections.map((s) => ({
-                name: s.name,
-                score: s.score,
-                full: s.full,
-                correct: s.correct,
-                total: s.total,
-              })),
-              extraTimeS: session.state.extraTimeS,
-            });
-          }
-          await reloadMockHistory();
-          await app.clearMockRun();
-          view = "report";
-          disarmExamHistory();
+          // 已交卷快照统一由启动补存处理（loadMockData）：此处只兜底确认，不重复写分、不直接清快照
+          clearRunningExamState();
+          await recoverFinishedRun(snap);
           return;
         }
         if (session.shouldAutoSubmit(Date.now())) {

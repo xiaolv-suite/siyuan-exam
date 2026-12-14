@@ -39,6 +39,26 @@ export interface MockDomainDeps {
   ensureDoc: (bankId: string, hpath: string) => Promise<string>;
 }
 
+/** 同一场考试的判定键：优先 runId；旧记录没有 runId 时退回「蓝图 + 开考时刻」 */
+export interface MockRunKey {
+  runId: string;
+  blueprintId: string;
+  startedAt: number;
+}
+
+export function mockRunKeyOf(snap: MockRunSnapshot): MockRunKey {
+  return { runId: snap.runId || `mock-${snap.bp.id}`, blueprintId: snap.bp.id, startedAt: snap.startedAt };
+}
+
+export function matchesMockRun(item: MockRecord, key: MockRunKey): boolean {
+  if (item.runId && key.runId) return item.runId === key.runId;
+  return item.id === key.blueprintId && item.startedAt === key.startedAt;
+}
+
+export function findMockRunResult(list: MockRecord[], key: MockRunKey): MockRecord | undefined {
+  return list.find((item) => matchesMockRun(item, key));
+}
+
 export class MockService {
   private mockRunSaveTail: Promise<void> = Promise.resolve();
 
@@ -102,7 +122,8 @@ export class MockService {
     this.deps.assertStorageWritable();
     await this.deps.storage.queueStorageWrite(MOCK_RESULTS_KEY, async (token) => {
       const list = await this.listMockResults();
-      const existing = rec.runId ? list.findIndex((item) => item.runId === rec.runId) : -1;
+      const key: MockRunKey = { runId: rec.runId ?? "", blueprintId: rec.id, startedAt: rec.startedAt };
+      const existing = list.findIndex((item) => matchesMockRun(item, key));
       if (existing >= 0) list[existing] = rec;
       else list.push(rec);
       while (list.length > 200) list.shift();
@@ -113,6 +134,37 @@ export class MockService {
   async listMockResults(): Promise<MockRecord[]> {
     const v = await this.deps.storage.load<MockRecord[]>(MOCK_RESULTS_KEY);
     return Array.isArray(v) ? (v as MockRecord[]) : [];
+  }
+
+  /** 已交卷快照补存：已有成绩只做读回确认；缺失才按冻结卷面写入；写后读回一致才清快照。
+   *  record=null 表示卷面读不全（不写降级成绩）；写或读回失败直接抛出，快照保留供下次启动重试。 */
+  async recoverSubmittedRun(snap: MockRunSnapshot, record: MockRecord | null): Promise<"saved" | "present" | "unreadable"> {
+    if (!snap.finishedAt) throw new Error("模考运行快照未交卷，不能补存成绩");
+    const key = mockRunKeyOf(snap);
+    const existing = findMockRunResult(await this.listMockResults(), key);
+    if (existing) {
+      // 旧记录补上 runId：之后按运行 ID 去重，不会再多记一条（升级失败不影响成绩本身）
+      if (!existing.runId) {
+        try { await this.saveMockResult({ ...existing, runId: key.runId }); } catch { /* 保持旧记录可读 */ }
+      }
+      await this.clearMockRun();
+      return "present";
+    }
+    if (!record) return "unreadable";
+    const rec: MockRecord = {
+      ...record,
+      id: key.blueprintId,
+      runId: key.runId,
+      startedAt: key.startedAt,
+      submittedAt: record.submittedAt ?? snap.finishedAt,
+    };
+    await this.saveMockResult(rec);
+    const saved = findMockRunResult(await this.listMockResults(), key);
+    if (!saved || saved.runId !== rec.runId || saved.total !== rec.total || saved.full !== rec.full || saved.percent !== rec.percent) {
+      throw new Error("模考成绩补存后读回校验失败，已保留运行快照待重试");
+    }
+    await this.clearMockRun();
+    return "saved";
   }
 
   async writeScoreDoc(bankId: string, md: string): Promise<string> {

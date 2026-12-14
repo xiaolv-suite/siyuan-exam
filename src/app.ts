@@ -346,6 +346,7 @@ export class ExamApp {
   syncBankToLocalDocs(bankId: string, bankName: string) { return this.syncExport.syncBankToLocalDocs(bankId, bankName); }
   saveMockResult(rec: MockRecord) { return this.mock.saveMockResult(rec); }
   listMockResults() { return this.mock.listMockResults(); }
+  recoverSubmittedRun(snap: MockRunSnapshot, record: MockRecord | null) { return this.mock.recoverSubmittedRun(snap, record); }
 
   ensureDeck(bankName: string) { return this.cardBridge.ensureDeck(bankName); }
   convertToCards(bankId: string, bankName: string, questions: (Question & { blockId?: string })[]) { return this.cardBridge.convertToCards(bankId, bankName, questions); }
