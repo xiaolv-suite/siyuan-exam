@@ -234,6 +234,38 @@ export class MockRunSync {
 
   private describe(error: unknown): string {
     if (this.opts.describeError) return this.opts.describeError(error);
-    return String(error instanceof Error ? error.message : error);
+    return readableError(error);
   }
+}
+
+/** 宿主/内核可能抛出普通错误对象（{message}/{msg}/{code}），避免 String() 后提示 [object Object]。 */
+function readableError(error: unknown, depth = 0): string {
+  if (typeof error === "string") return error.trim() || "未知错误";
+  if (error && typeof error === "object") {
+    const record = error as Record<string, unknown>;
+    for (const key of ["message", "msg", "reason"]) {
+      const value = record[key];
+      if (typeof value === "string" && value.trim()) return value.trim();
+    }
+    const nested = record.error;
+    if (typeof nested === "string" && nested.trim()) return nested.trim();
+    if (nested && typeof nested === "object" && nested !== error && depth < 2) {
+      const nestedText = readableError(nested, depth + 1);
+      if (nestedText !== "未知错误") return nestedText;
+    }
+    const code = record.code;
+    if (typeof code === "string" && code.trim()) return code.trim();
+    if (typeof code === "number" && Number.isFinite(code)) return `code ${code}`;
+    if (error instanceof Error && error.name) return error.name;
+    try {
+      const json = JSON.stringify(error);
+      if (json && json !== "{}" && json !== "[]") return json;
+    } catch {
+      /* 循环引用等无法序列化时退回通用文案 */
+    }
+    return "未知错误";
+  }
+  if (error === undefined || error === null) return "未知错误";
+  const text = String(error);
+  return text === "[object Object]" ? "未知错误" : text;
 }

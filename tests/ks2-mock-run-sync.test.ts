@@ -38,7 +38,7 @@ function newSession() {
   return new MockSession(bp, r.paper, { sectionOf: r.sectionOf, scoreOf: r.scoreOf }, START);
 }
 
-type Gate = { value: MockRunSnapshot; resolve: () => void; reject: (e: Error) => void };
+type Gate = { value: MockRunSnapshot; resolve: () => void; reject: (e: unknown) => void };
 
 /** mock/run 写入闸门：手动放行/失败，其余键直写；读回 JSON 副本，贴近真实存储 */
 function gatedStorage() {
@@ -66,14 +66,14 @@ function gatedStorage() {
     map,
     open() { gated = false; },
     close() { gated = true; },
-    async release(ok = true) {
+    async release(ok = true, error: unknown = new Error("网络超时")) {
       const gate = gates.shift();
       if (!gate) throw new Error("没有待放行的写入");
       if (ok) {
         map.set("mock/run", JSON.parse(JSON.stringify(gate.value)));
         gate.resolve();
       } else {
-        gate.reject(new Error("网络超时"));
+        gate.reject(error);
       }
       await tick();
     },
@@ -226,6 +226,100 @@ describe("KS2 弱网作答/加时/切后台保存协调", () => {
     store.open();
     await expect(sync.saveNow()).resolves.toBe(true);
     expect(sync.getState()).toMatchObject({ busy: false, confirmed: true, error: "" });
+  });
+
+  it("加时保存失败：宿主抛非 Error 错误对象时提示可读原因，不含 [object Object]；回滚与重试不变", async () => {
+    const store = gatedStorage();
+    const app = makeApp(store);
+    const session = newSession();
+    let now = START + 25_000;
+    const { sync, states } = makeSync(app, session, "r-extend-object", () => now);
+
+    session.setAnswer("k1", "A", now);
+    await sync.saveNow();
+    expect(sync.getState()).toMatchObject({ busy: false, confirmed: true, error: "" });
+
+    // 复现：宿主 saveData 直接抛出普通错误对象 { code, msg }，不是 Error 实例
+    const hostError = { code: 500, msg: "思源写入失败：存储目录只读" };
+    now += 1000;
+    store.close();
+    const extend = sync.extend(
+      () => {
+        const previous = session.state.extraTimeS ?? 0;
+        return session.extendTime(300) === null ? null : previous;
+      },
+      (previous) => { session.state.extraTimeS = previous > 0 ? previous : undefined; },
+    );
+    await tick();
+    expect(store.gates[0].value.extraTimeS).toBe(300);
+    await store.release(false, hostError); // S2 以普通对象失败
+    await waitForGates(store, 1); // 回滚后的 S3 已排队
+    expect(session.state.extraTimeS ?? 0).toBe(0);
+    expect(store.gates[0].value.extraTimeS).toBeUndefined();
+    await store.release(true);
+    const result = await extend;
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain("思源写入失败：存储目录只读");
+    expect(result.error).not.toContain("[object Object]");
+    expect(sync.getState()).toMatchObject({ busy: false, confirmed: true, error: "" });
+    expect(states.every((s) => !s.error.includes("[object Object]"))).toBe(true);
+    expect(states.some((s) => s.error.includes("思源写入失败：存储目录只读"))).toBe(true);
+
+    // 与 MockTab 相同的提示模板：格式保持原意，且含可读原因
+    const prompt = "加时未保存，已撤销本次调整：{message}".replace("{message}", result.error);
+    expect(prompt).toBe("加时未保存，已撤销本次调整：思源写入失败：存储目录只读");
+    expect(prompt).not.toContain("[object Object]");
+
+    // 回滚值已重新落盘，盘上没有失败却生效的 +300s
+    const rolledBack = await app.loadMockRun();
+    expect(rolledBack?.extraTimeS).toBeUndefined();
+    expect(rolledBack?.answers.find((a) => a.qid === "k1")?.answer).toBe("A");
+
+    // 成功路径不变：重试加时成功并落盘，错误状态清除
+    store.open();
+    now += 1000;
+    const retry = await sync.extend(
+      () => {
+        const previous = session.state.extraTimeS ?? 0;
+        return session.extendTime(300) === null ? null : previous;
+      },
+      (previous) => { session.state.extraTimeS = previous > 0 ? previous : undefined; },
+    );
+    expect(retry).toEqual({ ok: true, error: "" });
+    expect(session.state.extraTimeS).toBe(300);
+    expect((await app.loadMockRun())?.extraTimeS).toBe(300);
+    expect(sync.getState()).toMatchObject({ busy: false, confirmed: true, error: "" });
+  });
+
+  it("保存错误对象格式化：message/msg/code 均可读，不出现 [object Object]", async () => {
+    const cases: Array<[unknown, string]> = [
+      [{ message: "磁盘只读" }, "磁盘只读"],
+      [{ code: 500, msg: "内核拒绝写入" }, "内核拒绝写入"],
+      [{ code: 503 }, "503"],
+      [{ code: "EACCES" }, "EACCES"],
+      [new Error("网络超时"), "网络超时"],
+      ["字符串错误", "字符串错误"],
+    ];
+    for (const [thrown, expected] of cases) {
+      const session = newSession();
+      session.setAnswer("k1", "A", START);
+      const sync = new MockRunSync({
+        build: (now) => session.toSnapshot("r-error-shape", now),
+        save: async () => { throw thrown; },
+        now: () => START,
+      });
+      const result = await sync.extend(
+        () => {
+          const previous = session.state.extraTimeS ?? 0;
+          return session.extendTime(300) === null ? null : previous;
+        },
+        (previous) => { session.state.extraTimeS = previous > 0 ? previous : undefined; },
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain(expected);
+      expect(result.error).not.toContain("[object Object]");
+    }
   });
 
   it("切后台强制落盘：防抖窗口内的最后答案与题号在重进时仍在", async () => {
