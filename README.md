@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.17** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.18** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.17-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.18-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -24,6 +24,14 @@
 </div>
 
 ---
+
+## 🚀 本次更新要点（v2026.12.18 · 模考链路修复与生态同步）
+
+- **KS1 成绩快照补存**：已交卷但成绩未落盘的模考快照自动补存唯一成绩再清快照；已有成绩（含无 `runId` 旧记录）只确认并回填 `runId`，写失败保留快照、重启后续存。
+- **KS2 答题与计时**：弱网延迟旧回包不覆盖最后答案、续考续接 `saveSeq`；加时保存失败回滚可重试；切后台强制落盘游标与答案；交卷串行 finalize；失败提示给出可读原因，不再出现 `[object Object]`。
+- **KS3 组卷与管家学业**：20 题 / 100 分蓝图按大题顺序印卷、同节内随机；窄屏「更多工具」可展开全部工具；管家同一场考试成绩重复导入只留 1 条并可追溯原 `runId`。
+- **KS4 印卷与考场**：打印偏好保存/回读/恢复默认，取消不改、重置不改题与评分；草稿纸按 `runId + startedAt` 隔离场次，旧场延迟保存不覆盖新场。
+- **生态底座**：同步 `lv-kit` 与 `lv-safe-mode` 测试桩，含共享加密本 3.8 `degraded38` 降级提示能力与 Doctor 凭据脱敏；同步 LP3 Android 返回、对话框与焦点修复。
 
 ## 🚀 本次更新要点（v2026.12.17 · 生态兼容与稳定性收口）
 

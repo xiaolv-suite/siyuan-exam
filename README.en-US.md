@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.17** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.18** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.17-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.18-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -25,6 +25,14 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 </div>
 
 ---
+
+## 🚀 What's New in v2026.12.18 (Mock Exam Flow Fixes & Ecosystem Sync)
+
+- **KS1 score-snapshot recovery**: a submitted mock run without a saved score now writes exactly one score before clearing the snapshot; existing scores (including legacy records without `runId`) are confirmed and backfilled with `runId`; write failures keep the snapshot so a restart can finish recovery.
+- **KS2 answering and timing**: delayed stale responses can no longer overwrite the last answer, resumed runs continue the `saveSeq` high-water mark, failed time extensions roll back for retry, backgrounding flushes cursor and answers immediately, and submission finalizes sequentially; failure notices show a readable reason instead of `[object Object]`.
+- **KS3 paper assembly and Home study scores**: the 20-question / 100-point blueprint prints in section order with shuffled questions within each section; narrow layouts fold the toolbar into an expandable "More tools" menu; repeated Home imports of the same exam score keep one row keyed to the original `runId`.
+- **KS4 print preferences and scratchpad isolation**: the paper workshop saves and restores print preferences, cancel leaves saved values untouched, and reset does not alter questions or scoring; the scratchpad is scoped by `runId + startedAt` so a delayed save from an old run cannot overwrite a new run.
+- **Ecosystem base**: syncs `lv-kit` and the `lv-safe-mode` test stub, including the shared encrypted-notebook 3.8 `degraded38` notice capability and Doctor credential redaction, plus LP3 Android back, dialog and focus fixes.
 
 ## 🚀 What's New in v2026.12.17 (Ecosystem Compatibility & Stability)
 
