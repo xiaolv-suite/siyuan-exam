@@ -61,6 +61,15 @@ export interface PrintProOptions {
   appendSolutionsAtEnd?: boolean;
   /** 是否自动将试题按标准大题题型（单选/多选/判断/填空/解答）归类排序排版 */
   autoGroupSections?: boolean;
+  /** 按蓝图大题顺序排版（提供后忽略 autoGroupSections 的题型重排）。 */
+  sectionPlan?: readonly PrintSectionPlanItem[];
+}
+
+/** 试卷分区计划：按蓝图大题顺序输出，题序与组卷结果一致。 */
+export interface PrintSectionPlanItem {
+  title: string;
+  notice?: string;
+  questions: readonly Question[];
 }
 
 const TYPE_NAMES: Record<string, string> = {
@@ -1175,7 +1184,19 @@ export function buildCompactQuestionSheetPro(
     parts.push(`</div>`);
   };
 
-  if (sections && sections.length > 0) {
+  if (options.sectionPlan && options.sectionPlan.length > 0) {
+    for (const sec of options.sectionPlan) {
+      if (!sec.questions.length) continue;
+      parts.push(`<div class="paper-section-banner">`);
+      parts.push(`<div class="paper-section-title">${escapeHtml(sec.title)}</div>`);
+      if (sec.notice) parts.push(`<div class="paper-section-notice">${escapeHtml(sec.notice)}</div>`);
+      parts.push(`</div>`);
+      for (const sq of sec.questions) {
+        overallNo++;
+        renderSingleQuestion(sq, overallNo, false);
+      }
+    }
+  } else if (sections && sections.length > 0) {
     for (const sec of sections) {
       parts.push(`<div class="paper-section-banner">`);
       parts.push(`<div class="paper-section-title">${escapeHtml(sec.sectionTitle)}</div>`);
@@ -1195,7 +1216,9 @@ export function buildCompactQuestionSheetPro(
 
   // 如果开启卷尾附加参考答案与解析
   if (options.appendSolutionsAtEnd) {
-    const orderedForAppendix = sections ? sections.flatMap((s) => s.questions) : questions;
+    const orderedForAppendix = options.sectionPlan?.length
+      ? options.sectionPlan.flatMap((s) => s.questions)
+      : sections ? sections.flatMap((s) => s.questions) : questions;
     parts.push(`<div class="solution-appendix-divider">【参考答案与解题分析附录】</div>`);
     let solNo = 0;
     for (const sq of orderedForAppendix) {

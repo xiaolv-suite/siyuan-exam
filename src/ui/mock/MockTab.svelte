@@ -96,7 +96,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     import { renderOcclusionSvg } from "../../core/imageOcclusion";
     import { openSiYuanTarget } from "../practice/services/backlinkNavigationService";
     import { localDateKeyOf } from "../../core/checkinBridge";
-    import { buildMockPaperHtml, type MockPrintFormat } from "./printMockPaper";
+    import { buildMockPaperForBlueprint, buildMockPaperFromPaper, buildMockPaperHtml, type MockPrintFormat } from "./printMockPaper";
     import ScratchpadDrawer from "../practice/ScratchpadDrawer.svelte";
     import ChunkHostMount from "../shared/ChunkHostMount.svelte";
     import {
@@ -1129,7 +1129,17 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       const title = bp.name || "全真模拟试卷";
       try {
         // 只打印本次模考装配出的 questions；不再按 activeBankId 回退全题库。
-        const { html, suffix } = await buildMockPaperHtml(format, title, questions);
+        // 已开考/已交卷时印实际答题用的 paper；配置页则按蓝图确定性地装配预览卷。
+        const built = session
+          ? buildMockPaperFromPaper(session.bp, session.paper, (id) => session!.sectionOfQ(id), (id) => session!.scoreOfQ(id))
+          : buildMockPaperForBlueprint(bp, questions);
+        const printQuestions = built.paper.length ? built.paper : questions;
+        const { html, suffix } = await buildMockPaperHtml(
+          format,
+          title,
+          printQuestions,
+          format === "exam" && built.paper.length ? built.sectionPlan : undefined,
+        );
         const win = window.open("", "_blank");
         if (win) {
           win.document.write(html);

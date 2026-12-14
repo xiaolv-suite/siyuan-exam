@@ -88,6 +88,8 @@ export const showMessage = (msg, timeout = 3000, type = "info") => {
 export const getFrontend = () => "desktop";
 export const adaptHotkey = (k) => k;
 export const openTab = () => {};
+export const openMobileFileById = () => {};
 export const fetchSyncPost = async () => ({ code: -1, msg: "harness offline", data: null });
 export { Dialog, Setting };
 export default { Plugin, Dialog, Setting, SettingUtils, showMessage, getFrontend, adaptHotkey, openTab, fetchSyncPost };
+
