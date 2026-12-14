@@ -347,6 +347,8 @@ export class ExamApp {
   saveMockResult(rec: MockRecord) { return this.mock.saveMockResult(rec); }
   listMockResults() { return this.mock.listMockResults(); }
   recoverSubmittedRun(snap: MockRunSnapshot, record: MockRecord | null) { return this.mock.recoverSubmittedRun(snap, record); }
+  /** KS2：续考重开 Tab 时续接已落盘的 saveSeq，避免新序号小于历史序号被拒。 */
+  getLastMockRunSaveSeq(runId: string) { return this.mock.lastMockRunSaveSeq(runId); }
 
   ensureDeck(bankName: string) { return this.cardBridge.ensureDeck(bankName); }
   convertToCards(bankId: string, bankName: string, questions: (Question & { blockId?: string })[]) { return this.cardBridge.convertToCards(bankId, bankName, questions); }

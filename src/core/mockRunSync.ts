@@ -58,15 +58,17 @@ export class MockRunSync {
     return { ...this.status };
   }
 
-  /** 新考试/放弃/离开页面：作废旧回包，清空状态（在途写入仍在后台完成）。 */
-  reset() {
+  /** 新考试/放弃/离开页面：作废旧回包，清空状态（在途写入仍在后台完成）。
+   *  initialSeq：续考重开 Tab 时从已落盘/已保存序号继续，保证新写入严格大于历史序号。 */
+  reset(initialSeq = 0) {
     this.epoch++;
     this.cancelTimer();
     this.pending = false;
     this.sealed = false;
-    this.requestSeq = 0;
-    this.dispatchedSeq = 0;
-    this.savedSeq = 0;
+    const start = Number.isFinite(initialSeq) ? Math.max(0, Math.floor(initialSeq)) : 0;
+    this.requestSeq = start;
+    this.dispatchedSeq = start;
+    this.savedSeq = start;
     this.inFlight = 0;
     this.lastAt = 0;
     this.failure = null;
@@ -95,14 +97,19 @@ export class MockRunSync {
 
   /** 立即保存当前状态并等到最新序号落盘；返回最新状态是否已确认。 */
   async saveNow(): Promise<boolean> {
+    if (this.sealed) return false;
+    const epoch = this.epoch;
     this.request(true);
     for (let round = 0; round < 4; round++) {
       await this.flush();
+      // 保存期间离开考场/切到新考试/交卷封盘：本次结果不再代表当前会话，不得报成功
+      if (epoch !== this.epoch || this.sealed) return false;
       const failedLatest = this.failure !== null && this.failure.seq === this.requestSeq;
       if (!this.pending && !failedLatest && this.savedSeq === this.requestSeq) return true;
       if (failedLatest) break;
       // 等待期间又发生本地变更：继续排空，避免把最新选择留在内存
     }
+    if (epoch !== this.epoch || this.sealed) return false;
     return !this.pending && this.savedSeq === this.requestSeq;
   }
 
@@ -118,7 +125,8 @@ export class MockRunSync {
     }
   }
 
-  /** 交卷：先排空旧的进行中快照，再写一张带 finishedAt 的最终快照；重进只恢复成绩。 */
+  /** 交卷：与普通保存共用同一条 tail（并发 finalize 也不会并排写），
+   *  写一张带 finishedAt 的最终快照；重进只恢复成绩。 */
   async finalize(): Promise<boolean> {
     this.sealed = true;
     this.cancelTimer();
@@ -128,14 +136,16 @@ export class MockRunSync {
     this.failure = null;
     const epoch = this.epoch;
     const seq = this.requestSeq;
-    await this.tail;
-    if (epoch !== this.epoch) return false;
     const snap = this.opts.build(this.now());
-    if (!snap) return false;
+    if (!snap) {
+      this.emit();
+      return false;
+    }
     snap.saveSeq = seq;
     this.inFlight += 1;
     this.emit();
-    const run = this.opts.save(snap);
+    // 与 dispatch 同款串行：即使两次 finalize 同时到达，也按调用顺序逐张落盘
+    const run = this.tail.then(() => this.opts.save(snap));
     this.tail = run.catch(() => undefined);
     try {
       await run;
@@ -155,9 +165,13 @@ export class MockRunSync {
 
   /** 加时等“本地先改、保存失败要回滚”的动作：失败时回滚，并把回滚值重新写盘。 */
   async extend(change: () => number | null, rollback: (previous: number) => void): Promise<{ ok: boolean; error: string }> {
+    if (this.sealed) return { ok: false, error: "" };
+    const epoch = this.epoch;
     const previous = change();
     if (previous === null) return { ok: false, error: "" };
     if (await this.saveNow()) return { ok: true, error: "" };
+    // 保存期间已离开考场/开始新考试/交卷：不得回滚到另一个会话，也不得提示成功
+    if (epoch !== this.epoch || this.sealed) return { ok: false, error: "" };
     const error = this.getState().error;
     rollback(previous);
     await this.saveNow(); // 回滚也要落盘；若再次失败，错误与重试入口保留

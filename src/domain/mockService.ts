@@ -83,13 +83,21 @@ export class MockService {
     };
     const seq = typeof snapshot.saveSeq === "number" && Number.isFinite(snapshot.saveSeq) ? snapshot.saveSeq : null;
     const write = this.mockRunSaveTail.then(async () => {
-      // 在真正写入前比对已落盘序号：即使旧快照晚到，也不能把最后一次有效选择改回去
-      if (seq !== null && this.lastRunSave?.runId === snapshot.runId && seq < this.lastRunSave.seq) return;
+      // 在真正写入前比对已落盘序号：即使旧快照晚到，也不能把最后一次有效选择改回去。
+      // 明确抛错而不是静默丢弃，避免调用方把“未落盘”误当成“已保存”。
+      if (seq !== null && this.lastRunSave?.runId === snapshot.runId && seq < this.lastRunSave.seq) {
+        throw new Error(`模考快照 saveSeq ${seq} 小于已落盘 ${this.lastRunSave.seq}，已拒绝旧快照覆盖`);
+      }
       await this.deps.storage.save(MOCK_RUN_KEY, snapshot);
       if (seq !== null) this.lastRunSave = { runId: snapshot.runId, seq };
     });
     this.mockRunSaveTail = write.catch(() => undefined);
     await write;
+  }
+
+  /** KS2：续考重开 Tab 时取该 run 已落盘的最大保存序号，供 MockRunSync 续接。 */
+  lastMockRunSaveSeq(runId: string): number {
+    return this.lastRunSave?.runId === runId ? this.lastRunSave.seq : 0;
   }
 
   async loadMockRun(): Promise<MockRunSnapshot | null> {

@@ -1353,6 +1353,13 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         scratchpadMode = snap.scratchpad?.mode ?? "per_question";
         restoreNote = r.missingQids.length ? t("mock.restoreMissing").replace("{n}", String(r.missingQids.length)) : "";
         resumable = null;
+        // KS2：续考重开 Tab 后从已落盘/服务内高水位序号继续，避免新写入 seq 小于历史被拒；
+        // 自动交卷（finalize）与普通续考都必须在 reset 之后走同一序号。
+        const initialSaveSeq = Math.max(
+          snap.saveSeq ?? 0,
+          app?.getLastMockRunSaveSeq?.(snap.runId) ?? 0,
+        );
+        runSync.reset(initialSaveSeq);
         if (r.alreadySubmitted) {
           // 已交卷快照统一由启动补存处理（loadMockData）：此处只兜底确认，不重复写分、不直接清快照
           clearRunningExamState();
@@ -1367,7 +1374,6 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         }
         cursor = session.cursor;
         selected = answeredMap[session.state.qids[cursor]] ?? "";
-        runSync.reset();
         persistRun();
         view = "exam";
         armMockExamHistory();

@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { ExamApp } from "../src/app";
@@ -306,7 +306,7 @@ describe("KS2 弱网作答/加时/切后台保存协调", () => {
     expect(await app.listMockResults()).toHaveLength(1);
   });
 
-  it("保存序号守卫：晚到的旧 saveSeq 不覆盖已落盘的新选择", async () => {
+  it("保存序号守卫：晚到的旧 saveSeq 明确报错，不覆盖已落盘的新选择", async () => {
     const store = gatedStorage();
     const app = makeApp(store);
     const session = newSession();
@@ -320,12 +320,121 @@ describe("KS2 弱网作答/加时/切后台保存协调", () => {
     const older: MockRunSnapshot = { ...session.toSnapshot("r-seq", now + 1), saveSeq: 4 };
 
     await app.saveMockRun(newer);
-    await app.saveMockRun(older); // 晚到的旧序号：应被拒绝
+    await expect(app.saveMockRun(older)).rejects.toThrow(/saveSeq 4 小于已落盘 5/);
     expect(answerOf((await app.loadMockRun())!, "k1")).toBe("A");
 
     // 更大序号正常生效
     await app.saveMockRun({ ...older, saveSeq: 6 });
     expect(answerOf((await app.loadMockRun())!, "k1")).toBe("B");
+  });
+
+  it("P0 续考重开 Tab：reset 续接历史 saveSeq，最终快照仍真正落盘", async () => {
+    const store = gatedStorage();
+    const app = makeApp(store);
+    const session = newSession();
+    const runId = "r-resume";
+    let now = START + 80_000;
+    const first = makeSync(app, session, runId, () => now);
+
+    // 同一 ExamApp 同一 run 连续保存 5 次（模拟续考前已落盘的历史）
+    for (let i = 1; i <= 5; i++) {
+      now += 1000;
+      session.setAnswer(`k${((i - 1) % 4) + 1}`, i % 2 ? "A" : "B", now);
+      await first.sync.saveNow();
+    }
+    const persisted = await app.loadMockRun();
+    expect(persisted?.saveSeq).toBe(5);
+    expect(app.getLastMockRunSaveSeq(runId)).toBe(5);
+    expect(app.getLastMockRunSaveSeq("other-run")).toBe(0);
+
+    // 模拟关闭 Tab 后重开：新 MockRunSync，从快照恢复会话，续接序号
+    const restored = MockSession.restore(persisted!, bank);
+    expect(restored.alreadySubmitted).toBe(false);
+    const second = makeSync(app, restored.session, runId, () => now);
+    second.sync.reset(Math.max(persisted!.saveSeq ?? 0, app.getLastMockRunSaveSeq(runId)));
+
+    now += 1000;
+    restored.session.setAnswer("k4", "B", now);
+    now += 1000;
+    restored.session.submit(now);
+    await expect(second.sync.finalize()).resolves.toBe(true);
+
+    const onDisk = await app.loadMockRun();
+    expect(onDisk?.saveSeq).toBe(6); // 严格大于历史 5
+    expect(onDisk?.finishedAt).toBe(now);
+    expect(onDisk?.answers.find((a) => a.qid === "k4")?.answer).toBe("B");
+    expect(app.getLastMockRunSaveSeq(runId)).toBe(6);
+  });
+
+  it("P1 saveNow 期间 reset：不把归零状态误报为已保存", async () => {
+    const store = gatedStorage();
+    const app = makeApp(store);
+    const session = newSession();
+    let now = START + 90_000;
+    const { sync } = makeSync(app, session, "r-reset-save", () => now);
+
+    session.setAnswer("k1", "A", now);
+    await sync.saveNow();
+    store.close();
+    now += 100;
+    session.setAnswer("k2", "B", now);
+    const pending = sync.saveNow();
+    await tick();
+    expect(store.gates).toHaveLength(1);
+
+    sync.reset(); // 离开考场/新考试
+    await store.release(true);
+    await expect(pending).resolves.toBe(false);
+  });
+
+  it("P1 extend 期间 reset：不回滚另一个会话、不提示成功", async () => {
+    const store = gatedStorage();
+    const app = makeApp(store);
+    const session = newSession();
+    const now = START + 95_000;
+    const { sync } = makeSync(app, session, "r-reset-extend", () => now);
+
+    session.setAnswer("k1", "A", now);
+    await sync.saveNow();
+    store.close();
+    const rollback = vi.fn();
+    const extend = sync.extend(
+      () => {
+        const previous = session.state.extraTimeS ?? 0;
+        return session.extendTime(300) === null ? null : previous;
+      },
+      rollback,
+    );
+    await tick();
+    expect(store.gates[0].value.extraTimeS).toBe(300);
+
+    sync.reset();
+    await store.release(true);
+    await expect(extend).resolves.toEqual({ ok: false, error: "" });
+    expect(rollback).not.toHaveBeenCalled();
+  });
+
+  it("P1 并发 finalize 共用同一条 tail，不并排写", async () => {
+    const session = newSession();
+    let active = 0;
+    let maxActive = 0;
+    const done: number[] = [];
+    const sync = new MockRunSync({
+      build: () => session.toSnapshot("r-finalize-two", START),
+      save: async () => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        active -= 1;
+        done.push(active);
+      },
+      now: () => START,
+    });
+
+    const [a, b] = await Promise.all([sync.finalize(), sync.finalize()]);
+    expect([a, b]).toEqual([true, true]);
+    expect(maxActive).toBe(1);
+    expect(done).toHaveLength(2);
   });
 
   it("接线守卫：作答/计时共用协调器，hidden/pagehide 强制落盘，交卷先 finalize", () => {
@@ -339,6 +448,15 @@ describe("KS2 弱网作答/加时/切后台保存协调", () => {
     const visEnd = src.indexOf("function onPageHide", visStart);
     expect(src.slice(visStart, visEnd)).toContain("persistRun(true)");
     expect(src).toContain('window.addEventListener("pagehide", onPageHide)');
+
+    const fadeStart = src.indexOf("async function resumeExam");
+    const fadeEnd = src.indexOf("async function discardRun", fadeStart);
+    const resumeBlock = src.slice(fadeStart, fadeEnd);
+    expect(resumeBlock).toContain("getLastMockRunSaveSeq");
+    expect(resumeBlock).toContain("runSync.reset(initialSaveSeq)");
+    expect(resumeBlock.indexOf("runSync.reset(initialSaveSeq)")).toBeLessThan(resumeBlock.indexOf("finishExam(true)"));
+    expect(resumeBlock.indexOf("runSync.reset(initialSaveSeq)")).toBeLessThan(resumeBlock.indexOf("persistRun()"));
+    expect(resumeBlock).toContain("snap.saveSeq ?? 0");
 
     const extStart = src.indexOf("async function extendExamTime");
     const extEnd = src.indexOf("已交卷快照的卷面", extStart);
