@@ -794,6 +794,8 @@ export interface MockRunSnapshot {
   indefinite: string[]; // 不定项 qids
   startedAt: number; // wall clock 开考时刻
   savedAt: number; // 快照保存时刻
+  /** KS2：本地保存序号（单调递增）。回包乱序时只认更大的序号，旧快照不得覆盖新选择 */
+  saveSeq?: number;
   answers: MockAnswer[];
   flags: string[];
   cursor: number;

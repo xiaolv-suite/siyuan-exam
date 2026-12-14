@@ -61,6 +61,8 @@ export function findMockRunResult(list: MockRecord[], key: MockRunKey): MockReco
 
 export class MockService {
   private mockRunSaveTail: Promise<void> = Promise.resolve();
+  /** KS2：最近一次真正落盘的序号（按 runId 隔离），旧回包不得覆盖新选择 */
+  private lastRunSave: { runId: string; seq: number } | null = null;
 
   constructor(private readonly deps: MockDomainDeps) {}
 
@@ -79,7 +81,13 @@ export class MockService {
       currentEnter: snap.currentEnter ? { ...snap.currentEnter } : snap.currentEnter,
       qVersions: snap.qVersions ? { ...snap.qVersions } : snap.qVersions,
     };
-    const write = this.mockRunSaveTail.then(() => this.deps.storage.save(MOCK_RUN_KEY, snapshot));
+    const seq = typeof snapshot.saveSeq === "number" && Number.isFinite(snapshot.saveSeq) ? snapshot.saveSeq : null;
+    const write = this.mockRunSaveTail.then(async () => {
+      // 在真正写入前比对已落盘序号：即使旧快照晚到，也不能把最后一次有效选择改回去
+      if (seq !== null && this.lastRunSave?.runId === snapshot.runId && seq < this.lastRunSave.seq) return;
+      await this.deps.storage.save(MOCK_RUN_KEY, snapshot);
+      if (seq !== null) this.lastRunSave = { runId: snapshot.runId, seq };
+    });
     this.mockRunSaveTail = write.catch(() => undefined);
     await write;
   }
@@ -110,6 +118,7 @@ export class MockService {
     const clear = this.mockRunSaveTail.then(async () => {
       this.deps.storage.saves.clear(MOCK_RUN_KEY);
       await this.deps.storage.save(MOCK_RUN_KEY, null);
+      this.lastRunSave = null;
     });
     this.mockRunSaveTail = clear.catch(() => undefined);
     await clear;

@@ -21,9 +21,16 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     function onVisibilityChange() {
       if (document.visibilityState === "hidden") {
         recordScreenSwitch();
+        // KS2：切后台先把防抖窗口内的最后答案/题号落盘；后台定时器可能不再执行，
+        // 只靠 500ms 防抖会在移动端进程被杀时丢掉最后一次选择。
+        persistRun(true);
       } else if (document.visibilityState === "visible") {
         recomputeTimeCompensation();
       }
+    }
+    /** 页面离开（关闭/系统回收前稳定触发）：再兜底一次，不依赖 visibilitychange 的到达顺序 */
+    function onPageHide() {
+      if (view === "exam" && session && !session.submitted) persistRun(true);
     }
 
     /** 手机锁屏/切后台绝对时间戳补偿（回前台时基于绝对时间差重算剩余） */
@@ -65,6 +72,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       showExamNotice(msg, timeout, type);
     };
     import { assemble, blueprintTotals, defaultMockSections, dedupeSectionNames, MockSession, validateBlueprint, type Blueprint, type BlueprintSection, type SectionSource, type MockRunSnapshot, type MockScore } from "../../core/mock";
+    import { MockRunSync, type MockRunSaveStatus } from "../../core/mockRunSync";
     import { newRunId } from "../../core/ids";
     import { emitExamEvent, onExamEvent, computeWeakKnowledgePoints } from "../../core/bus";
     import { openPracticeView, type ExamPluginLike } from "../../core/pluginTab";
@@ -251,13 +259,10 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     let handInConfirming = $state(false);
     let resumable = $state<MockRunSnapshot | null>(null);
     let restoreNote = $state("");
-    let lastSnapAt = 0;
-    let snapshotTimer: ReturnType<typeof setTimeout> | null = null;
     let runSaveBusy = $state(false);
     let runSaveQueued = $state(false);
     let runSaveConfirmed = $state(false);
     let runSaveError = $state("");
-    let runSaveRevision = 0;
     let submitError = $state("");
     let extraTimeBusy = $state(false);
     let blueprintBusy = $state(false);
@@ -375,22 +380,22 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     onDestroy(() => {
       disarmExamHistory();
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (typeof window !== "undefined") window.removeEventListener("pagehide", onPageHide);
       if (timer) { clearInterval(timer); timer = null; }
-      // 保证 500ms 窗口内的答案也能在退出前保存
-      if (snapshotTimer) { clearTimeout(snapshotTimer); snapshotTimer = null; }
-      runSaveQueued = false;
-      persistRun(true);
+      // 保证 500ms 窗口内的答案也能在退出前保存（flush 会立刻清掉防抖并等待在途写入）
+      void runSync.flush();
     });
 
     function armMockExamHistory() {
       armExamHistory({
         isActive: () => view === "exam" && !!session && !session.submitted,
-        onSaveDraft: () => {
-          persistRun(true);
+        onSaveDraft: async () => {
+          if (!session || session.submitted || !runId) return;
+          await runSync.saveNow();
         },
-        onExit: () => {
+        onExit: async () => {
           if (timer) { clearInterval(timer); timer = null; }
-          persistRun(true);
+          if (session && !session.submitted && runId) await runSync.saveNow();
           view = "config";
         },
         confirmTitle: t("mock2.exitConfirmTitle", "退出模考？"),
@@ -398,69 +403,66 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       });
     }
 
-    /** 快照节流保存（500ms 防抖）：每答一题防抖落盘，关页/休眠后按 wall clock 恢复同一 run */
-    function buildRunSnapshot(now: number) {
-      const snap = session!.toSnapshot(runId, now);
+    /** 快照生成：普通保存与交卷最终快照共用（finishedAt 由 session.submit 写入） */
+    function buildRunSnapshot(now: number): MockRunSnapshot | null {
+      if (!session || !runId) return null;
+      const snap = session.toSnapshot(runId, now);
       if (Object.keys(scratchpadStore).length > 0 || scratchpadShared || scratchpadMode !== "per_question") {
         snap.scratchpad = { store: { ...scratchpadStore }, sharedText: scratchpadShared, mode: scratchpadMode };
       }
       return snap;
     }
 
+    // KS2：作答/计时共用一条串行保存队列；只有最新变更的回包才能确认已保存。
+    const runSync = new MockRunSync({
+      build: (now) => buildRunSnapshot(now),
+      save: async (snap) => {
+        if (!app) throw new Error(t("state.appNotReady"));
+        await app.saveMockRun(snap);
+      },
+      onStatus: (state: MockRunSaveStatus) => {
+        runSaveBusy = state.busy;
+        runSaveQueued = state.queued;
+        runSaveConfirmed = state.confirmed;
+        runSaveError = state.error
+          ? t("mock.runSaveFailed", "答题进度保存失败：{message}。当前答案仍保留在页面中，可重试保存。").replace("{message}", state.error)
+          : "";
+      },
+    });
+
+    /** 快照节流保存（500ms 防抖）：每答一题防抖落盘，关页/休眠后按 wall clock 恢复同一 run */
     function persistRun(force = false) {
       if (!session || session.submitted || !runId) return;
-      const now = Date.now();
-      if (!force && now - lastSnapAt < 500) {
-        runSaveConfirmed = false;
-        runSaveQueued = true;
-        if (!snapshotTimer) {
-          snapshotTimer = setTimeout(() => {
-            snapshotTimer = null;
-            persistRun(true);
-          }, 500 - (now - lastSnapAt));
-        }
-        return;
-      }
-      if (snapshotTimer) { clearTimeout(snapshotTimer); snapshotTimer = null; }
-      runSaveQueued = false;
-      lastSnapAt = now;
-      const revision = ++runSaveRevision;
-      runSaveBusy = true;
-      runSaveConfirmed = false;
-      runSaveError = "";
-      // ExamApp.saveMockRun serializes writes through its mockRunSaveTail. This
-      // lets a newer snapshot queue behind an older one while preserving the
-      // latest-answer-wins ordering even when storage is slow or a retry is
-      // triggered during an earlier write.
-      void app.saveMockRun(buildRunSnapshot(now)).then(() => {
-        if (revision === runSaveRevision) runSaveConfirmed = true;
-      }).catch((e) => {
-        if (revision === runSaveRevision) {
-          runSaveError = t("mock.runSaveFailed", "答题进度保存失败：{message}。当前答案仍保留在页面中，可重试保存。")
-            .replace("{message}", String(e instanceof Error ? e.message : e));
-        }
-      }).finally(() => {
-        if (revision === runSaveRevision) runSaveBusy = false;
-      });
+      runSync.request(force);
     }
 
     function retryRunSave() {
       if (runSaveBusy) return;
-      persistRun(true);
+      // 交卷后的最终快照由 finalize 负责（request 在封盘后不再受理普通作答保存）
+      if (session?.submitted) { void runSync.finalize(); return; }
+      runSync.request(true);
     }
 
     async function extendExamTime() {
       if (!session || !runId || extraTimeBusy || session.state.extraTimeS) return;
       extraTimeBusy = true;
-      const previousExtraTime = session.state.extraTimeS ?? 0;
       try {
-        session.extendTime(300);
-        await app.saveMockRun(buildRunSnapshot(Date.now()));
-        lastSnapAt = Date.now();
-        showMessage(t("mock.extraAdded"), 3000, "info");
-      } catch (e) {
-        session.state.extraTimeS = previousExtraTime;
-        showMessage(t("mock.extraSaveFailed").replace("{message}", String(e instanceof Error ? e.message : e)), 4200, "error");
+        const result = await runSync.extend(
+          () => {
+            const previous = session!.state.extraTimeS ?? 0;
+            return session!.extendTime(300) === null ? null : previous;
+          },
+          (previous) => {
+            // 失败回滚到加时前；随后由 runSync 把回滚值重新落盘，盘上倒计时与页面一致
+            if (session) session.state.extraTimeS = previous > 0 ? previous : undefined;
+          },
+        );
+        if (result.ok) {
+          showMessage(t("mock.extraAdded"), 3000, "info");
+        } else {
+          showMessage(t("mock.extraSaveFailed", "加时保存失败：{message}")
+            .replace("{message}", result.error || t("mock.runSaveFailed", "答题进度保存失败")), 4200, "error");
+        }
       } finally {
         extraTimeBusy = false;
       }
@@ -609,7 +611,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
 
     function clearRunningExamState() {
       if (timer) { clearInterval(timer); timer = null; }
-      if (snapshotTimer) { clearTimeout(snapshotTimer); snapshotTimer = null; }
+      runSync.reset(); // 作废在途回包与防抖定时器，避免离开考场后又把旧快照写回
       disarmExamHistory();
       session = null;
       scratchpadOpen = false;
@@ -677,6 +679,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       if (app) initMock();
       document.addEventListener("fullscreenchange", updateFullscreenState);
       document.addEventListener("visibilitychange", onVisibilityChange);
+      if (typeof window !== "undefined") window.addEventListener("pagehide", onPageHide);
       const offs = [
         ...(tabRoot ? [watchSiYuanTheme(tabRoot)] : []),
         onExamEvent("app-ready", () => {
@@ -724,9 +727,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
 
       return () => {
         if (timer) { clearInterval(timer); timer = null; }
-        if (snapshotTimer) { clearTimeout(snapshotTimer); snapshotTimer = null; }
         document.removeEventListener("fullscreenchange", updateFullscreenState);
         document.removeEventListener("visibilitychange", onVisibilityChange);
+        if (typeof window !== "undefined") window.removeEventListener("pagehide", onPageHide);
         applyNativeDocksForFullscreen(false);
         offs.forEach((off) => off());
       };
@@ -1263,7 +1266,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         cursor = 0; selected = ""; answeredMap = {}; score = null; attemptsRecorded = false;
         scratchpadOpen = false; scratchpadStore = {}; scratchpadShared = ""; scratchpadMode = "per_question";
         session.enterSection(bp.sections[0]?.name ?? "", startedAt);
-        lastSnapAt = 0;
+        runSync.reset();
         persistRun();
         view = "exam";
         armMockExamHistory();
@@ -1364,7 +1367,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         }
         cursor = session.cursor;
         selected = answeredMap[session.state.qids[cursor]] ?? "";
-        lastSnapAt = 0;
+        runSync.reset();
         persistRun();
         view = "exam";
         armMockExamHistory();
@@ -1387,6 +1390,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           title: t("mock.discardTitle", "放弃这场模考？"),
           content: t("mock.discardConfirm", "将删除本机恢复快照和未提交答案，无法恢复；不会生成成绩或作答记录。"),
         }))) return;
+        runSync.reset(); // 先停掉待写快照，再清存储，避免清完又被防抖写回
         await app.clearMockRun();
         disarmExamHistory();
         resumable = null;
@@ -1470,6 +1474,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         if (timer) { clearInterval(timer); timer = null; }
         const submitNow = Date.now();
         session.submit(submitNow);
+        // KS2：先把“已交卷”最终快照落定。即使随后成绩写入或清理失败，
+        // 重进也只会走 KS1 的成绩恢复（同一 runId 只留一条），不会重考或再次交卷。
+        await runSync.finalize();
         // 作答写流水（kind=mock；模考错题自动进错题本——replayer 收录）；examId=runId 与蓝图分离
         const effectiveRunId = runId || "mock-" + bp.id;
         if (!attemptsRecorded) {
@@ -1569,6 +1576,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       submitting = true;
       try {
         if (!session.submitted) session.submit(Date.now());
+        await runSync.finalize();
         await app.flush();
         const effectiveRunId = runId || "mock-" + bp.id;
         score = session.score();
