@@ -45,6 +45,16 @@
   color: var(--lv-text);
 }
 
+/* topic 116: desktop tab host above notice host z=10. `.lv-main` alone cannot escape
+   the `.lv-exam-tab` stacking context (position:relative + z-index:0), so raise the
+   actual tab root on desktop only; mobile <=640 keeps z-index:0 unchanged.
+   Must stay after the `.lv-exam-tab` base rule above so it wins the cascade. */
+@media (min-width: 641px) {
+  .lv-exam-tab {
+    z-index: 11;
+  }
+}
+
 /* A plugin tab can be narrow inside a wide SiYuan window (split panes,
    floating panels, or settings overlays). Adapt from its own width. */
 @container lv-exam (max-width: 759px) {
