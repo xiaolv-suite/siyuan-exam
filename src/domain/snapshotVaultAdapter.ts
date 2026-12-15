@@ -48,6 +48,11 @@ export const VAULT_TRIGGER_STORAGE_KEYS = new Set<string>([
   "kp/relations",
   "ai/misdiagnosis",
   "session/checkin-ledger",
+  "rubric/assessments",
+  "draft/manual",
+  "recite/active",
+  "plan/trace",
+  "checkin/bridge/pending",
 ]);
 
 const SECRET_KEY_RE =

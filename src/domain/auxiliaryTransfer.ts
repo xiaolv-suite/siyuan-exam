@@ -45,6 +45,11 @@ const auxiliaryShapes: Record<AuxiliaryKey, "object" | "list"> = {
   "batchedit/last": "object",
   [PENDING_RATING_KEY]: "list",
   [EXTERNAL_QUIZ_DRAFT_POOL_KEY]: "list",
+  "rubric/assessments": "object",
+  "draft/manual": "object",
+  "recite/active": "object",
+  "plan/trace": "object",
+  "checkin/bridge/pending": "object",
 };
 
 export const AUXILIARY_TRANSFER_KEYS = KNOWN_STORAGE_KEYS.filter((key): key is AuxiliaryKey =>

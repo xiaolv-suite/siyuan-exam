@@ -43,6 +43,7 @@ import {
 import { sanitizeSuperblockText } from "../core/blockTemplate";
 import { AUXILIARY_TRANSFER_KEYS, readAuxiliaryTransferEntries } from "./auxiliaryTransfer";
 import { stripSecretsForVault } from "./snapshotVaultAdapter";
+import { ATTEMPT_BAK_PREFIX, ATTEMPT_SHARD_PREFIX } from "../core/attempt-shards";
 
 export { KNOWN_STORAGE_KEYS };
 
@@ -435,11 +436,52 @@ export class DataTransferDomainService {
     this.app.assertStorageWritable();
     const receipts: { key: string; ok: boolean }[] = [];
     const cleared = new Set<string>();
+    await this.app.attempts?.resetAll?.();
+    const manifestShardKeys = new Set<string>();
+    try {
+      const rawLog = await this.app.storageGateway.load<{ shardKeys?: unknown }>("attempts/log");
+      if (rawLog && typeof rawLog === "object" && Array.isArray(rawLog.shardKeys)) {
+        for (const key of rawLog.shardKeys) {
+          if (typeof key === "string" && isAttemptPurgeKey(key)) manifestShardKeys.add(key);
+        }
+      }
+    } catch {
+      /* 读取失败时仍按目录清单清理 */
+    }
     for (const key of KNOWN_STORAGE_KEYS) {
       try {
         await this.app.storageGateway.save(key, null);
         receipts.push({ key, ok: true });
         cleared.add(key);
+      } catch {
+        resultsFallback(receipts, key);
+      }
+    }
+    const adapter = typeof this.app.storageGateway.createAdapter === "function"
+      ? this.app.storageGateway.createAdapter()
+      : null;
+    const attemptShardKeys = new Set<string>(manifestShardKeys);
+    if (adapter?.listKeys) {
+      try {
+        for (const key of await adapter.listKeys("attempts/")) {
+          if (isAttemptPurgeKey(key)) attemptShardKeys.add(key);
+        }
+      } catch {
+        /* 目录枚举失败时仍清理 manifest 记录的键 */
+      }
+    }
+    for (const key of [...attemptShardKeys].sort()) {
+      try {
+        if (adapter?.remove) {
+          await adapter.remove(key);
+          if (adapter.load) {
+            const still = await adapter.load(key);
+            if (still !== undefined && still !== null) throw new Error("attempt shard still present");
+          }
+        } else {
+          await this.app.storageGateway.save(key, null);
+        }
+        receipts.push({ key, ok: true });
       } catch {
         resultsFallback(receipts, key);
       }
@@ -723,4 +765,8 @@ export class DataTransferDomainService {
 
 function resultsFallback(receipts: { key: string; ok: boolean }[], key: string): void {
   receipts.push({ key, ok: false });
+}
+
+function isAttemptPurgeKey(key: string): boolean {
+  return key.startsWith(ATTEMPT_SHARD_PREFIX) || key.startsWith(ATTEMPT_BAK_PREFIX);
 }

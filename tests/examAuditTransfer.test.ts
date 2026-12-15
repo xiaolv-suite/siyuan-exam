@@ -16,6 +16,29 @@ const auxiliary = {
   "batchedit/last": { changes: [{ qid: "q1" }], bankId: "b1", at: 1 },
   "riff/pending-ratings": [{ sessionId: "session-1", qid: "q1", requestedAt: 1 }],
   "external/quiz-draft-pool": [{ text: "Sample question", queuedAt: 1 }],
+  "rubric/assessments": { q1: { qid: "q1", finalScore: 8, fullScore: 10 } },
+  "draft/manual": { v: 1, type: "short", stem: "草稿题干", answer: "草稿答案", at: 1 },
+  "recite/active": {
+    v: 1,
+    bankId: "b1",
+    qids: ["q1"],
+    cursor: 0,
+    revealed: false,
+    done: false,
+    hint: 0,
+    ratings: [],
+    sessionId: "s-recite-1",
+    updatedAt: 1,
+  },
+  "plan/trace": { date: "2026-12-15", planned: 10, done: 3, absentStreak: 0 },
+  "checkin/bridge/pending": {
+    itemId: "item-1",
+    value: 12,
+    unit: "题",
+    source: "api",
+    externalRef: "exam:item-1:2026-12-16",
+    occurredAt: "2026-12-16T01:00:00.000Z",
+  },
 };
 
 function makeApp() {

@@ -71,4 +71,9 @@ export const KNOWN_STORAGE_KEYS = Object.freeze([
   PENDING_RATING_KEY,
   EXTERNAL_QUIZ_DRAFT_POOL_KEY,
   SESSION_CHECKIN_LEDGER_KEY,
+  "rubric/assessments",
+  "draft/manual",
+  "recite/active",
+  "plan/trace",
+  "checkin/bridge/pending",
 ] as const);

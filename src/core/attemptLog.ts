@@ -544,6 +544,39 @@ export class AttemptLog {
     return this.events;
   }
 
+  /** 清除全量作答数据：取消防抖/重试定时器，等待在途 flush 结束，清空内存流水、分片队列与 manifest 状态。 */
+  async resetAll(): Promise<void> {
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    if (this.activeFlushPromise) {
+      try {
+        await this.activeFlushPromise;
+      } catch {
+        /* 清库忽略在途写失败，随后统一校验落盘 */
+      }
+    }
+    if (this.flushTimer) {
+      clearTimeout(this.flushTimer);
+      this.flushTimer = null;
+    }
+    this.events = [];
+    this.seen.clear();
+    this.seq = 0;
+    this.pendingShardOps = [];
+    this.knownShardKeys.clear();
+    this.manifestSynced = false;
+    this.bakAnchor = null;
+    this.lastMigrationReport = null;
+    this.lastFlushError = "";
+    this.retryCount = 0;
+    this.clockAnomalies = 0;
+    this.versionTooNew = false;
+    this.generation++;
+    this.dirty = false;
+  }
+
   get isDirty(): boolean {
     return this.dirty;
   }
