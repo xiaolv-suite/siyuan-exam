@@ -2390,7 +2390,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
 <div class="fn__flex-1 lv-shell" class:lv-shell-focus={view === "exam" || view === "report"} class:lv-shell-tasknav-hidden={view === "exam" || view === "report"}>
   <Rail active="mock" taskactive="mock" tasknavhidden={view === "exam" || view === "report"} ontasknavigate={onTaskNav} {plugin} open={railOpen} onclose={closeRail}
     project={{ name: railBankName || t("guard.title"), kicker: t("rail.projectKicker") }} onproject={() => plugin.openPractice?.()} />
-  <div class="lv-main" style={viewportBottomPad > 0 ? `padding-bottom: calc(${viewportBottomPad + 16}px + env(safe-area-inset-bottom, 0px));` : undefined}>
+  <div class="lv-main" class:lv-main--mock-exam={view === "exam"} style={viewportBottomPad > 0 ? `padding-bottom: calc(${viewportBottomPad + 16}px + env(safe-area-inset-bottom, 0px));` : undefined}>
   <div class="fn__flex-1 lv-pad" class:lv-pad--mock-exam={view === "exam"}>
   {#if view === "config"}
     <div class="lv-screen-head"><span class="lv-eyebrow">{t("head.mock.eyebrow")}</span><h1 class="lv-h1">{t("head.mock.title")}</h1><p>{t("head.mock.desc")}</p></div>
@@ -2730,6 +2730,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     </div>
   {:else if view === "exam" && session}
     <!-- ===== S6 全真考试 ===== -->
+    <div class="lv-mock-room">
+    <div class="lv-mock-room-scroll">
     <div class="lv-row lv-mock-exam-head">
       <span class="lv-chip">{currentSection}</span>
       {#if bp.sectionTimed}
@@ -2948,7 +2950,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       {#if sheetSectionGroups.length > 1}
         {@const isAllCollapsed = sheetSectionGroups.length > 0 && sheetSectionGroups.every((g) => collapsedSections[g.name])}
         {@const isAllExpanded = sheetSectionGroups.length > 0 && sheetSectionGroups.every((g) => !collapsedSections[g.name])}
-        <div class="lv-row" style="margin:0 0 6px;justify-content:space-between;align-items:center;font-size:11px">
+        <div class="lv-row lv-sheet-nav-head" style="margin:0 0 6px;justify-content:space-between;align-items:center;font-size:11px">
           <span class="lv-muted">分卷大题导航（{sheetSectionGroups.length} 个分部）</span>
           <div class="lv-row" style="margin:0;gap:4px">
             <button type="button" class="lv-chip sm" class:acc={isAllExpanded} onclick={() => { collapsedSections = {}; }}>全部展开</button>
@@ -3152,6 +3154,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       <!-- 位置读数：顺序作答模式下尤其需要知道当前进度 -->
       <span class="lv-muted num">{cursor + 1} / {session.state.qids.length}</span>
     </div>
+    </div>
     {#if view === "exam" && session}
       <div class="lv-mock-floating-pills" style="position:fixed;bottom:22px;right:22px;z-index:90;display:flex;gap:8px;align-items:center">
         {#if unansweredIndices.length > 0 || flaggedIndices.length > 0}
@@ -3182,6 +3185,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         </button>
       </div>
     {/if}
+    </div>
     {#if mockSweepOpen && session}
       <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭冲刺速排" onclick={() => (mockSweepOpen = false)}></button>
       <div class="lv-hotkeys-wrap">
@@ -3408,13 +3412,14 @@ import { loadPrintPro } from "@/libs/chunk-loader";
             {percentileIsPersonal ? t("mock.percentilePersonalNote").replace("{n}", String(percentileSampleCount)) : t("mock.percentileSyntheticNote")}
           </p>
           <!-- 分数段分布：模型下各档理论占比与本次所在段，同一快照供图形与数据表 -->
-          <div class="lv-row" style="margin:6px 0 0;gap:3px;align-items:flex-end;height:76px">
+          <!-- 桌面为竖列柱状图；移动端（≤680 容器）改为横向条带，12px 标签不与柱体重叠（EX-03） -->
+          <div class="lv-percentile-chart" role="list" aria-label={t("mock.percentileTitle")}>
             {#each percentileBands as band, bi (bi)}
-              <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px">
-                <span class="lv-muted num" style="font-size:9px">{band.share}</span>
-                <div style="width:100%;background:{band.mine ? 'var(--lv-data-accent)' : 'var(--lv-surface-3, var(--lv-surface-2))'};height:{(band.share / percentileBandMax) * 46}px;min-height:2px;border-radius:2px 2px 0 0;border:1px solid {band.mine ? 'var(--lv-data-accent)' : 'transparent'}"
-                  title={t("mock.percentileBandTip").replace("{label}", band.label).replace("{share}", String(band.share))}></div>
-                <span class="lv-muted num" style="font-size:9px">{band.label}</span>
+              <div class="lv-pband" class:mine={band.mine} role="listitem" data-band={band.label} data-share={band.share}
+                title={t("mock.percentileBandTip").replace("{label}", band.label).replace("{share}", String(band.share))}>
+                <span class="lv-muted num lv-pband-share">{band.share}%</span>
+                <div class="lv-pband-bar" style="background:{band.mine ? 'var(--lv-data-accent)' : 'var(--lv-surface-3, var(--lv-surface-2))'};height:{(band.share / percentileBandMax) * 46}px;border:1px solid {band.mine ? 'var(--lv-data-accent)' : 'transparent'}"></div>
+                <span class="lv-muted num lv-pband-label">{band.label}</span>
               </div>
             {/each}
           </div>
@@ -3433,7 +3438,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 <line x1={mp.x - percentileCurve!.xMin} y1="0" x2={mp.x - percentileCurve!.xMin} y2="100" stroke="var(--lv-amber)" stroke-width="1.5" vector-effect="non-scaling-stroke" />
               {/each}
             </svg>
-            <p class="lv-muted" style="margin:2px 0 6px;font-size:9px">{t("mock.percentileCurveLegend")}</p>
+            <p class="lv-muted lv-percentile-curve-legend">{t("mock.percentileCurveLegend")}</p>
           {/if}
         {/if}
         <div class="lv-row" style="margin:8px 0 0;gap:var(--lv-space-2);flex-wrap:wrap">
@@ -3868,43 +3873,128 @@ import { loadPrintPro } from "@/libs/chunk-loader";
   .progress { height: 6px; border-radius: var(--lv-radius-pill); background: var(--lv-surface-2); overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--lv-accent); border-radius: var(--lv-radius-pill); }
   .lv-mock-mobile-tools-toggle { display: none; }
+  /* EX-01 全真模考室：桌面保持滚动正文 + 右下 fixed 胶囊；移动端改为「独立滚动正文 + 底部安全区 dock」，
+     胶囊不再悬浮压住分卷表头/题号/题面，滚动时 dock 固定可用。 */
+  .lv-mock-room { display: block; }
+  .lv-mock-room-scroll { display: block; }
+  .lv-percentile-chart { display: flex; align-items: flex-end; gap: 3px; height: 76px; margin: 6px 0 0; }
+  .lv-pband { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 2px; }
+  .lv-pband-share, .lv-pband-label { font-size: 9px; line-height: 1.1; white-space: nowrap; }
+  .lv-pband-bar { width: 100%; min-height: 2px; border-radius: 2px 2px 0 0; }
+  .lv-percentile-curve-legend { margin: 2px 0 6px; font-size: 9px; }
   @media (prefers-reduced-motion: reduce) { .lv-skeleton { animation: none; } .lv-opt, .lv-btn { transition: none; } }
   @media (max-width: 759px) {
     .lv-pad.lv-pad--mock-exam {
-      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+      height: 100%;
+      max-width: none;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+    .lv-main--mock-exam { overflow: hidden !important; }
+    .lv-mock-room { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+    .lv-mock-room-scroll {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 8px 12px 20px;
     }
     .lv-mock-floating-pills {
-      right: 12px !important;
-      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-      left: 12px !important;
-      max-width: calc(100vw - 24px);
-      justify-content: flex-end;
+      position: static !important;
+      inset: auto !important;
+      right: auto !important;
+      bottom: auto !important;
+      left: auto !important;
+      z-index: auto !important;
+      display: flex !important;
+      flex: 0 0 auto;
       flex-wrap: wrap;
-      pointer-events: none;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      width: 100%;
+      max-width: none;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: var(--lv-canvas, var(--lv-surface));
+      border-top: 1px solid var(--lv-border-subtle, var(--lv-border));
+      box-shadow: 0 -6px 18px color-mix(in srgb, var(--lv-text) 8%, transparent);
+      pointer-events: auto;
     }
     .lv-mock-floating-pills > button {
       pointer-events: auto;
+      flex: 0 1 auto;
       max-width: 100%;
+      min-height: 44px;
+      height: auto;
+      justify-content: center;
+      padding: 8px 14px !important;
+      font-size: 12.5px !important;
+      line-height: 1.25;
+      white-space: normal;
     }
     .lv-mock-mobile-tools-toggle { display: inline-flex; }
     .lv-mock-desktop-toolbar.is-open { display: flex !important; }
   }
   @container lv-exam (max-width: 759px) {
+    .lv-main--mock-exam { overflow: hidden !important; }
     .lv-pad.lv-pad--mock-exam {
-      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+      height: 100%;
+      max-width: none;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+    .lv-mock-room { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+    .lv-mock-room-scroll {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 8px 12px 20px;
     }
     .lv-mock-floating-pills {
-      right: 12px !important;
-      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-      left: 12px !important;
-      max-width: calc(100vw - 24px);
-      justify-content: flex-end;
+      position: static !important;
+      inset: auto !important;
+      right: auto !important;
+      bottom: auto !important;
+      left: auto !important;
+      z-index: auto !important;
+      display: flex !important;
+      flex: 0 0 auto;
       flex-wrap: wrap;
-      pointer-events: none;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      width: 100%;
+      max-width: none;
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      background: var(--lv-canvas, var(--lv-surface));
+      border-top: 1px solid var(--lv-border-subtle, var(--lv-border));
+      box-shadow: 0 -6px 18px color-mix(in srgb, var(--lv-text) 8%, transparent);
+      pointer-events: auto;
     }
     .lv-mock-floating-pills > button {
       pointer-events: auto;
+      flex: 0 1 auto;
       max-width: 100%;
+      min-height: 44px;
+      height: auto;
+      justify-content: center;
+      padding: 8px 14px !important;
+      font-size: 12.5px !important;
+      line-height: 1.25;
+      white-space: normal;
     }
     .lv-mock-mobile-tools-toggle { display: inline-flex; }
     .lv-mock-desktop-toolbar.is-open { display: flex !important; }
@@ -3934,8 +4024,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       grid-column: 1 / -1;
       min-width: 0;
     }
-    .lv-pad.lv-pad--mock-exam {
-      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    .lv-exam-tab > .block__icons > button.lv-chip,
+    .lv-exam-tab > .block__icons > .lv-btn {
+      min-height: 44px;
     }
     .lv-mock-exam-head {
       flex-wrap: wrap;
@@ -3960,15 +4051,16 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       margin-left: auto;
     }
     .lv-mock-exam-head .lv-btn.sm {
-      min-height: 36px;
-      height: 36px;
-      padding: 0 10px;
-      font-size: 12px;
+      min-height: 44px;
+      height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      font-size: 12.5px;
       flex-shrink: 0;
     }
     .lv-bp-row:not(.head) .lv-bp-del {
-      min-width: 36px;
-      min-height: 36px;
+      min-width: 44px;
+      min-height: 44px;
       align-self: center;
       justify-self: end;
     }
@@ -3978,30 +4070,84 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     :global(.lv-exam-tab.lv-keyboard-open) .lv-mock-floating-pills {
       display: none !important;
     }
-    .lv-mock-floating-pills {
-      right: 12px !important;
-      bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
-      left: 12px !important;
-      max-width: calc(100vw - 24px);
-      justify-content: flex-end;
-      flex-wrap: wrap;
-      pointer-events: none;
+    .lv-sheet-bar .lv-chip,
+    .lv-sheet-bar .lv-btn {
+      min-height: 44px;
+      height: auto;
+      padding: 6px 12px;
+      font-size: 12.5px;
     }
-    .lv-mock-floating-pills > button {
-      pointer-events: auto;
-      font-size: 11.5px !important;
-      padding: 4px 10px !important;
-      max-width: 100%;
+    .lv-sheet-sec-header {
+      min-height: 44px;
+      padding: 8px 10px !important;
+      font-size: 12.5px !important;
+    }
+    .lv-sheet-nav-head {
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px !important;
+    }
+    .lv-sheet-nav-head .lv-chip {
+      min-height: 44px;
+      height: auto;
+      padding: 6px 12px;
+      font-size: 12.5px;
     }
     .lv-sheet {
-      grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
       gap: 6px;
       padding: 10px;
     }
+    /* EX-03：移动端分数段分布改为横向条带，所有标签/占比 12px，互不重叠且保留全部 10 档数据 */
+    .lv-percentile-chart {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      height: auto;
+      margin: 8px 0 0;
+    }
+    .lv-pband {
+      display: grid;
+      grid-template-columns: 46px minmax(0, 1fr) 52px;
+      align-items: center;
+      gap: 8px;
+      height: auto;
+      min-width: 0;
+    }
+    .lv-pband-label {
+      order: 1;
+      font-size: 12px;
+      line-height: 1.3;
+      text-align: left;
+    }
+    .lv-pband-bar {
+      order: 2;
+      width: 100%;
+      height: 10px !important;
+      min-height: 10px;
+      border: 0 !important;
+      border-radius: 4px;
+    }
+    .lv-pband-share {
+      order: 3;
+      font-size: 12px;
+      line-height: 1.3;
+      text-align: right;
+    }
+    .lv-pband.mine .lv-pband-label,
+    .lv-pband.mine .lv-pband-share {
+      color: var(--lv-data-accent);
+      font-weight: 700;
+    }
+    .lv-percentile-curve-legend {
+      margin: 6px 0 6px;
+      font-size: 12px !important;
+      line-height: 1.5;
+    }
   }
   @container lv-exam (max-width: 480px) {
-    /* 极窄屏适配：答题卡紧凑网格 */
-    .lv-sheet { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+    /* 极窄屏适配：答题卡网格仍保证 44px 触控底线 */
+    .lv-sheet { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
     .lv-btn { white-space: nowrap; }
   }
   .lv-bp-field { display: flex; flex-direction: column; min-width: 0; gap: 4px; }

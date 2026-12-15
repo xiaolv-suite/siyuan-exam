@@ -708,12 +708,12 @@
           <span class="lv-chip num"><Icon name="link" size={12} /> {t("session.groupPos")} {pos}/{sibs.length}</span>
         {/if}
         <div class="lv-session-dock" role="group" aria-label="核心学习操作">
-          <button class="lv-chip" title={ttsSupported() ? t("tts.read") : t("tts.unsupported", "当前前端不支持朗读")} aria-label={t("tts.read")} disabled={!ttsSupported()} onclick={() => onttsSpeak([q.stem, ...q.options].join(" "), { lang: q.studyMeta?.lang, rate: ttsSlowRate ? 0.85 : 1 })}><Icon name="volume" size={13} /></button>
+          <button class="lv-chip" title={ttsSupported() ? t("tts.read") : t("tts.unsupported", "当前前端不支持朗读")} aria-label={t("tts.read")} disabled={!ttsSupported()} onclick={() => onttsSpeak([q.stem, ...q.options].join(" "), { lang: q.studyMeta?.lang, rate: ttsSlowRate ? 0.85 : 1 })}><Icon name="volume" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("tts.read")}</span></button>
           <button type="button" class="lv-chip num sm" class:acc={ttsSlowRate} onclick={ontoggleTtsSlow} title="切换语音语速（0.8x 慢速磨耳朵 / 1.0x 正常）" aria-label="切换语音语速">
-            {ttsSlowRate ? "0.8x" : "1.0x"}
+            <span class="lv-dock-label lv-dock-label--mobile">语速</span> {ttsSlowRate ? "0.8x" : "1.0x"}
           </button>
           <button type="button" class="lv-chip num sm" onclick={oncycleStudyFontSize} title="切换题干字号大小（标准 16px / 大号 19px / 特大 22px）" aria-label="切换题干字号大小">
-            A{studyFontSize === "normal" ? "" : studyFontSize === "large" ? "⁺" : "²⁺"}
+            <span class="lv-dock-label lv-dock-label--mobile">字号</span> A{studyFontSize === "normal" ? "" : studyFontSize === "large" ? "⁺" : "²⁺"}
           </button>
           {#if (q.studyMeta?.lang || q.studyMeta?.phonetic || speechEvalEnabled) && onstartSpeech}
             <button type="button" class="lv-chip" class:acc={speechRecording} onclick={() => onstartSpeech(q.answer || q.stem, q.studyMeta?.lang || "zh-CN")} title="开启麦克风发音跟读测评" aria-label="开启麦克风发音跟读测评" aria-pressed={speechRecording}>
@@ -724,23 +724,23 @@
           {#if q.blockId && onopenInSiYuan}
             <button type="button" class="lv-chip" title="在思源笔记中定位并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" aria-label={t("session.stageSourceOpen", "打开思源原块")} onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("recite.jumpSource", "定位原题")}</button>
           {/if}
-          <button class="lv-chip" class:acc={!!q.fav} title="E" aria-label={t("session.kbdFav")} aria-pressed={!!q.fav} aria-busy={favBusy} disabled={favBusy} onclick={(e) => { notifyInline(e.currentTarget, !q.fav ? "已收藏" : "已取消收藏"); ontoggleFavCurrent(); }}><Icon name="star" size={13} /></button>
+          <button class="lv-chip" class:acc={!!q.fav} title="E" aria-label={t("session.kbdFav")} aria-pressed={!!q.fav} aria-busy={favBusy} disabled={favBusy} onclick={(e) => { notifyInline(e.currentTarget, !q.fav ? "已收藏" : "已取消收藏"); ontoggleFavCurrent(); }}><Icon name="star" size={13} /><span class="lv-dock-label lv-dock-label--mobile">收藏</span></button>
         </div>
         <div class="lv-session-dock" role="group" aria-label="辅助工具坞">
-          <button class="lv-chip" class:acc={scratchpadOpen} title={t("scratchpad.tip")} aria-label={t("scratchpad.tip")} aria-pressed={scratchpadOpen} onclick={ontoggleScratchpad}><Icon name="pencil" size={13} /></button>
+          <button class="lv-chip" class:acc={scratchpadOpen} title={t("scratchpad.tip")} aria-label={t("scratchpad.tip")} aria-pressed={scratchpadOpen} onclick={ontoggleScratchpad}><Icon name="pencil" size={13} /><span class="lv-dock-label lv-dock-label--mobile">草稿纸</span></button>
           <button type="button" class="lv-chip" class:acc={autoNextOnCorrect} title="⚡ 答对自动翻题（单选/判断答对后启动平滑倒计时切题，答错暂停看解析；点击题面或草稿纸即刻打断）" aria-label="答对自动翻题" onclick={() => { autoNextOnCorrect = !autoNextOnCorrect; }}><Icon name="zap" size={13} /> <span class="lv-dock-label">{autoNextOnCorrect ? "自动翻题" : "翻题关"}</span></button>
           <button type="button" class="lv-chip" class:acc={speedDrillEnabled} title="🚀 极速答题模式（答对后1.5s极速翻题，适合快节奏刷词与熟题巩固）" aria-label="极速答题模式" onclick={() => { speedDrillEnabled = !speedDrillEnabled; }}><Icon name="compass" size={13} /> <span class="lv-dock-label">{speedDrillEnabled ? "极速" : "标准"}</span></button>
           <button type="button" class="lv-chip" class:acc={shuffleOptions} title="🔀 选项随机乱序（打乱 ABCD 渲染次序，打破位置记忆）" aria-label="选项随机乱序" onclick={() => { shuffleOptions = !shuffleOptions; }}><Icon name="shuffle" size={13} /> <span class="lv-dock-label">{shuffleOptions ? "乱序" : "顺序"}</span></button>
-          <button class="lv-chip" class:acc={pureListen} title={t("tts.pureListen")} aria-label={t("tts.pureListen")} aria-pressed={pureListen} onclick={ontogglePureListen}><Icon name="eyeoff" size={13} /></button>
-          <button class="lv-chip" class:acc={soundEnabled} title={soundEnabled ? t("sound.disable") : t("sound.enable")} aria-label={soundEnabled ? t("sound.disable") : t("sound.enable")} aria-pressed={soundEnabled} onclick={() => { soundEnabled = !soundEnabled; }}><Icon name={soundEnabled ? "volume" : "volume-x"} size={13} /></button>
-          <button class="lv-chip" class:acc={hotkeysHelpOpen} title={t("hotkeys.tip")} aria-label={t("hotkeys.tip")} aria-pressed={hotkeysHelpOpen} onclick={() => (hotkeysHelpOpen = !hotkeysHelpOpen)}><Icon name="activity" size={13} /></button>
-          <button type="button" class="lv-chip" onclick={onexitSession} disabled={exitBusy} title="结束做题并退出"><Icon name="close" size={13} /></button>
+          <button class="lv-chip" class:acc={pureListen} title={t("tts.pureListen")} aria-label={t("tts.pureListen")} aria-pressed={pureListen} onclick={ontogglePureListen}><Icon name="eyeoff" size={13} /><span class="lv-dock-label lv-dock-label--mobile">纯听</span></button>
+          <button class="lv-chip" class:acc={soundEnabled} title={soundEnabled ? t("sound.disable") : t("sound.enable")} aria-label={soundEnabled ? t("sound.disable") : t("sound.enable")} aria-pressed={soundEnabled} onclick={() => { soundEnabled = !soundEnabled; }}><Icon name={soundEnabled ? "volume" : "volume-x"} size={13} /><span class="lv-dock-label lv-dock-label--mobile">{soundEnabled ? "音效开" : "音效关"}</span></button>
+          <button class="lv-chip" class:acc={hotkeysHelpOpen} title={t("hotkeys.tip")} aria-label={t("hotkeys.tip")} aria-pressed={hotkeysHelpOpen} onclick={() => (hotkeysHelpOpen = !hotkeysHelpOpen)}><Icon name="activity" size={13} /><span class="lv-dock-label lv-dock-label--mobile">快捷键</span></button>
+          <button type="button" class="lv-chip" onclick={onexitSession} disabled={exitBusy} title="结束做题并退出" aria-label="结束做题并退出"><Icon name="close" size={13} /><span class="lv-dock-label lv-dock-label--mobile">结束</span></button>
         </div>
-        <span class="lv-chip" style="gap:2px;padding:2px 4px" role="group" aria-label="试题速记标记">
-          <button class="lv-btn sm lv-btn--ghost" style="padding:1px 5px;font-size:11px" class:acc={(q.userTags || []).includes("star")} title={t("session.tagStar")} aria-label={t("session.tagStar")} aria-pressed={(q.userTags || []).includes("star")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("star"); }}><Icon name="star" size={12} /></button>
-          <button class="lv-btn sm lv-btn--ghost" style="padding:1px 5px;font-size:11px" class:acc={(q.userTags || []).includes("trap")} title={t("session.tagTrap")} aria-label={t("session.tagTrap")} aria-pressed={(q.userTags || []).includes("trap")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("trap"); }}><Icon name="alert-triangle" size={12} /></button>
-          <button class="lv-btn sm lv-btn--ghost" style="padding:1px 5px;font-size:11px" class:acc={(q.userTags || []).includes("doubt")} title={t("session.tagDoubt")} aria-label={t("session.tagDoubt")} aria-pressed={(q.userTags || []).includes("doubt")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("doubt"); }}><Icon name="help" size={12} /></button>
-          <button class="lv-btn sm lv-btn--ghost" style="padding:1px 5px;font-size:11px" class:acc={(q.userTags || []).includes("key")} title={t("session.tagKey")} aria-label={t("session.tagKey")} aria-pressed={(q.userTags || []).includes("key")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("key"); }}><Icon name="bulb" size={12} /></button>
+        <span class="lv-chip lv-session-tag-group" role="group" aria-label="试题速记标记">
+          <button class="lv-btn sm lv-btn--ghost lv-session-tag-btn" class:acc={(q.userTags || []).includes("star")} title={t("session.tagStar")} aria-label={t("session.tagStar")} aria-pressed={(q.userTags || []).includes("star")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("star"); }}><Icon name="star" size={12} /><span class="lv-dock-label lv-dock-label--mobile">{t("session.tagStar").replace(/^[^A-Za-z\u4e00-\u9fa5]+/, "")}</span></button>
+          <button class="lv-btn sm lv-btn--ghost lv-session-tag-btn" class:acc={(q.userTags || []).includes("trap")} title={t("session.tagTrap")} aria-label={t("session.tagTrap")} aria-pressed={(q.userTags || []).includes("trap")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("trap"); }}><Icon name="alert-triangle" size={12} /><span class="lv-dock-label lv-dock-label--mobile">{t("session.tagTrap").replace(/^[^A-Za-z\u4e00-\u9fa5]+/, "")}</span></button>
+          <button class="lv-btn sm lv-btn--ghost lv-session-tag-btn" class:acc={(q.userTags || []).includes("doubt")} title={t("session.tagDoubt")} aria-label={t("session.tagDoubt")} aria-pressed={(q.userTags || []).includes("doubt")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("doubt"); }}><Icon name="help" size={12} /><span class="lv-dock-label lv-dock-label--mobile">{t("session.tagDoubt").replace(/^[^A-Za-z\u4e00-\u9fa5]+/, "")}</span></button>
+          <button class="lv-btn sm lv-btn--ghost lv-session-tag-btn" class:acc={(q.userTags || []).includes("key")} title={t("session.tagKey")} aria-label={t("session.tagKey")} aria-pressed={(q.userTags || []).includes("key")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("key"); }}><Icon name="bulb" size={12} /><span class="lv-dock-label lv-dock-label--mobile">{t("session.tagKey").replace(/^[^A-Za-z\u4e00-\u9fa5]+/, "")}</span></button>
         </span>
         </div>
       </div>
@@ -1484,6 +1484,8 @@
   .lv-session-head-bar { display: contents; }
   .lv-session-tools-collapse { display: contents; }
   .lv-session-tools-toggle { display: none; }
+  .lv-session-tag-btn { padding: 1px 5px; font-size: 11px; }
+  .lv-session-tag-group .lv-dock-label--mobile { display: none; }
   @media (max-width: 900px) {
     .lv-pad { padding: 8px 12px calc(80px + env(safe-area-inset-bottom, 0px)); }
     .lv-session-grid {
@@ -1533,10 +1535,10 @@
       min-width: 0;
     }
     .lv-session-exit-btn {
-      min-height: 32px !important;
-      height: 32px !important;
-      padding: 0 8px !important;
-      font-size: 12px !important;
+      min-height: 44px !important;
+      height: 44px !important;
+      padding: 0 10px !important;
+      font-size: 12.5px !important;
       flex-shrink: 0;
     }
     .lv-session-prog-wrap {
@@ -1550,27 +1552,98 @@
     .lv-session-qtype {
       flex-shrink: 0;
       padding: 2px 7px;
-      font-size: 11.5px;
+      font-size: 12px;
     }
     .lv-session-tools-toggle {
       display: inline-flex;
       flex-shrink: 0;
-      min-height: 30px;
-      height: 30px;
-      padding: 0 8px;
-      font-size: 11.5px;
+      min-height: 44px !important;
+      height: 44px !important;
+      min-width: 44px;
+      padding: 0 10px;
+      font-size: 12.5px !important;
+    }
+    .lv-session-sheet-trigger {
+      min-height: 44px !important;
+      height: 44px !important;
+      min-width: 44px;
+      padding: 0 8px !important;
+      font-size: 12px !important;
+      justify-content: center;
     }
     .lv-session-tools-collapse {
       display: none;
     }
+    /* EX-02：展开工具面板按组占满整行、按钮不收缩不截断，主触控 ≥44×44 且保留标签 */
     .lv-session-tools-collapse.open {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding: 8px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 10px;
       background: var(--lv-surface);
       border: 1px solid var(--lv-border-subtle);
       border-radius: var(--lv-r-2);
+    }
+    .lv-session-tools-collapse.open > .lv-chip {
+      align-self: flex-start;
+      max-width: 100%;
+      white-space: normal;
+    }
+    .lv-session-tools-collapse.open .lv-session-dock {
+      display: flex;
+      flex-wrap: wrap;
+      flex: 0 0 auto;
+      width: 100%;
+      max-width: 100%;
+      gap: 6px;
+      padding: 6px;
+      background: var(--lv-surface-2);
+      border-radius: var(--lv-r-2);
+    }
+    .lv-session-tools-collapse.open .lv-session-dock .lv-chip {
+      flex: 0 0 auto;
+      min-width: 44px;
+      min-height: 44px;
+      height: auto;
+      padding: 0 12px;
+      font-size: 12.5px;
+      line-height: 1.2;
+      overflow: visible;
+      text-overflow: clip;
+      white-space: nowrap;
+      justify-content: center;
+    }
+    .lv-session-tools-collapse.open .lv-session-dock .lv-chip .lv-dock-label--mobile {
+      display: inline;
+    }
+    .lv-session-tools-collapse.open .lv-session-tag-group {
+      display: flex;
+      flex-wrap: wrap;
+      flex: 0 0 auto;
+      width: 100%;
+      height: auto;
+      gap: 6px;
+      padding: 6px;
+      background: var(--lv-surface-2);
+      border-radius: var(--lv-r-2);
+    }
+    .lv-session-tools-collapse.open .lv-session-tag-group .lv-session-tag-btn {
+      flex: 1 1 calc(25% - 6px);
+      min-width: 64px;
+      min-height: 44px !important;
+      height: 44px !important;
+      padding: 0 8px !important;
+      font-size: 12px !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow: visible;
+      white-space: nowrap;
+    }
+    .lv-session-tools-collapse.open .lv-session-tag-group .lv-dock-label--mobile {
+      display: inline;
     }
     .lv-question { margin-top: 2px; }
     .lv-stage-hint-box {
@@ -1578,9 +1651,10 @@
       margin-bottom: 6px !important;
     }
     .lv-stage-hint-box .lv-btn.sm {
-      min-height: 28px !important;
-      height: 28px !important;
-      font-size: 12px;
+      min-height: 44px !important;
+      height: 44px !important;
+      padding: 0 12px !important;
+      font-size: 12.5px;
     }
     .lv-confidence-timer-row {
       flex-wrap: nowrap !important;
@@ -1594,8 +1668,10 @@
       flex-wrap: nowrap;
     }
     .lv-confidence-timer-row .lv-session-dock .lv-chip {
-      padding: 2px 6px;
-      font-size: 11.5px;
+      padding: 0 8px;
+      min-height: 44px;
+      height: 44px;
+      font-size: 12px;
     }
     .lv-answer-actions {
       align-items: center;
@@ -1894,6 +1970,28 @@
     }
     .lv-answer-actions .lv-ai-menu-wrap > .lv-btn {
       width: 100% !important;
+    }
+  }
+  /* 手机端关键触控 ≥44：覆盖紧凑块内的 28px 快捷按钮（考点提示） */
+  @media (max-width: 759px) {
+    .lv-stage-hint-box .lv-btn.sm {
+      min-height: 44px !important;
+      height: 44px !important;
+      padding: 0 12px !important;
+      font-size: 12.5px !important;
+    }
+  }
+  /* 键盘弹起/低视口（≤620px）时让出竖向空间，保证填空输入框与确认作答条完整可见（EX-09 不回归） */
+  :global(.lv-exam-tab.lv-keyboard-open) .lv-stage-hint-box,
+  :global(.lv-exam-mobile-dialog.lv-keyboard-open) .lv-stage-hint-box {
+    display: none !important;
+  }
+  @media (max-width: 759px) and (max-height: 620px) {
+    .lv-stage-hint-box {
+      display: none !important;
+    }
+    .lv-confidence-timer-row {
+      margin: 4px 0 !important;
     }
   }
 </style>

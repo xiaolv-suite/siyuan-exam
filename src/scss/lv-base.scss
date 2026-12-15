@@ -2162,14 +2162,20 @@ button.lv-chip {
     box-shadow: var(--lv-sh-1);
   }
 
+  /* EX-02：移动端工具栏不再隐藏标签，让 13 个工具可辨认；仅桌面紧凑行内保留原形态 */
+  .lv-dock-label--mobile {
+    display: none;
+  }
   @media (max-width: 680px) {
-    .lv-dock-label {
-      display: none;
+    .lv-dock-label,
+    .lv-dock-label--mobile {
+      display: inline;
     }
   }
   @container lv-exam (max-width: 680px) {
-    .lv-dock-label {
-      display: none;
+    .lv-dock-label,
+    .lv-dock-label--mobile {
+      display: inline;
     }
   }
 }

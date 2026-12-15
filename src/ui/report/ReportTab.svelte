@@ -2278,6 +2278,40 @@
   .lv-report-topbar .lv-report-picker-group .lv-range-select { max-width: 96px !important; }
   .lv-report-topbar .lv-btn,
   .lv-report-topbar .lv-chip { white-space: nowrap; flex-shrink: 0; }
+  /* EX-04：移动端复盘顶栏分两行——第一行菜单/命令面板/更多/关闭，第二行时间范围 + 题库下拉各占满可读宽度 */
+  @container lv-exam (max-width: 680px) {
+    .lv-report-topbar { flex-wrap: wrap !important; height: auto !important; row-gap: 4px !important; }
+    .lv-report-topbar .lv-palette-btn { order: 2; margin-left: auto; }
+    .lv-report-topbar .lv-report-mobile-more { order: 3; }
+    .lv-report-topbar .lv-mobile-close-btn { order: 4; margin-left: 0 !important; }
+    .lv-report-topbar .lv-report-picker-group {
+      order: 5;
+      flex: 1 1 100% !important;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow: visible;
+      gap: 6px !important;
+    }
+    .lv-report-topbar .lv-report-picker-group .lv-select {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+      max-width: none !important;
+      height: 44px;
+    }
+    .lv-report-topbar .lv-report-picker-group .lv-select.lv-range-select {
+      flex: 0 0 auto;
+      min-width: 112px;
+      max-width: 46% !important;
+    }
+    .lv-report-topbar .lv-report-picker-group .lv-btn {
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px;
+    }
+  }
   @container lv-exam (max-width: 1320px) {
     .lv-report-topbar .lv-scope-hint,
     .lv-report-topbar .lv-report-data-chip { display: none; }
@@ -2335,6 +2369,9 @@
     }
     .lv-quad .v {
       font-size: 24px;
+    }
+    .lv-quad .l {
+      font-size: 12px;
     }
   }
   @container lv-exam (max-width: 600px) { .lv-report-tabs { width: 100%; } .lv-report-tab { flex: 1 0 auto; } .lv-report-next { align-items: flex-start; flex-direction: column; } }

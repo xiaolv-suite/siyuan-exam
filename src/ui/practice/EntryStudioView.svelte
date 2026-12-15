@@ -791,7 +791,7 @@
     .lv-home-panel { padding: 10px 12px; border-radius: 12px; width: 100% !important; box-sizing: border-box !important; }
     .lv-home-panel-head { margin-bottom: 6px; padding-bottom: 4px; }
     .lv-home-btn-group { display: flex !important; flex-direction: column !important; gap: 6px; width: 100% !important; }
-    .lv-home-btn-group .lv-btn { padding: 6px 12px; font-size: 13px; min-height: 38px; height: auto; width: 100% !important; justify-content: flex-start !important; }
+    .lv-home-btn-group .lv-btn { padding: 6px 12px; font-size: 13px; min-height: 44px; height: auto; width: 100% !important; justify-content: flex-start !important; }
     .lv-desktop-author-action { display: none !important; }
     .lv-entry-empty { padding: 14px 12px !important; margin: 4px auto 10px !important; }
     .lv-entry-empty h2 { font-size: 15px !important; }
@@ -802,7 +802,7 @@
     .lv-home-grids { display: flex !important; flex-direction: column !important; margin-top: 8px !important; gap: 10px !important; }
     .lv-home-panel { padding: 10px 12px; border-radius: 12px; width: 100% !important; box-sizing: border-box !important; }
     .lv-home-btn-group { display: flex !important; flex-direction: column !important; gap: 6px; width: 100% !important; }
-    .lv-home-btn-group .lv-btn { padding: 6px 12px; font-size: 13px; min-height: 38px; height: auto; width: 100% !important; justify-content: flex-start !important; }
+    .lv-home-btn-group .lv-btn { padding: 6px 12px; font-size: 13px; min-height: 44px; height: auto; width: 100% !important; justify-content: flex-start !important; }
   }
   .lv-guard { max-width: 460px; width: 100%; }
   .lv-guard--welcome { max-width: 760px; }

@@ -161,10 +161,10 @@
   }
 
   .lv-exam-tab > .block__icons .lv-palette-btn {
-    min-width: 36px;
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
     padding: 0;
     justify-content: center;
     flex: 0 0 auto;
@@ -188,7 +188,7 @@
     flex: 1 1 0;
     min-width: 0;
     max-width: none !important;
-    height: 34px;
+    height: 44px;
     padding-inline: 8px 24px;
   }
 
@@ -199,10 +199,10 @@
   }
 
   .lv-exam-tab > .block__icons :is(.lv-bank-picker-group, .lv-report-picker-group) .lv-btn {
-    min-width: 36px;
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
     padding: 0;
     justify-content: center;
     flex: 0 0 auto;
@@ -250,8 +250,8 @@
   }
 
   .lv-exam-tab > .block__icons.lv-focus-toolbar {
-    min-height: 46px;
-    height: 46px;
+    min-height: 48px;
+    height: auto;
   }
 
   .lv-exam-tab > .block__icons.lv-focus-toolbar .lv-focus-brand {
@@ -275,6 +275,10 @@
     --lv-font-size-display: 20px;
     --lv-font-size-kpi: 18px;
     --lv-font-size-kpi-mobile: 18px;
+    /* EX-06：移动端辅助标签/说明文字底线 12px（桌面保持 11/11.5px 密度） */
+    --lv-font-size-xs: 12px;
+    --lv-font-size-label: 12px;
+    --lv-font-size-caption: 12px;
   }
 
   .lv-exam-tab .lv-screen-head,

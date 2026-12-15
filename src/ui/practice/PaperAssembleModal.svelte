@@ -1012,12 +1012,17 @@ ${extractedStyle}
     .lv-assemble-actions .lv-btn {
       justify-content: center;
       padding: 6px 8px;
-      font-size: 12px;
-      min-height: 34px;
+      font-size: 12.5px;
+      min-height: 44px;
       min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    .lv-chip.sm {
+      min-height: 44px;
+      height: auto;
+      padding: 6px 12px;
     }
   }
 </style>
