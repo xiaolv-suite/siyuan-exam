@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.18** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.19** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.18-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.19-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -25,6 +25,16 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 </div>
 
 ---
+
+## 🚀 What's New in v2026.12.19 (Mock-Exam Purge & Flashcard Bridge Fixes, Compass Sync)
+
+> Follows `v2026.12.18`. No new features: this release fixes leftover mock-exam AttemptLog and shards when clearing data/memory (M-01), analysis leakage in wrong-question to flashcard zero-copy conversion (M-07), and `.lvcards` true/false, multi-line answer, Q&A and cloze parsing (M-08), and syncs the shared lv-kit Compass D4. LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
+
+- **Mock-exam purge and memory cleanup (M-01)**: clearing data and memory now also purges AttemptLog memory state, attempt shards, caches and backups with read-back verification; five previously missing keys are registered in the auxiliary transfer/snapshot/purge lists so old attempts no longer linger or leak into exports and snapshots.
+- **No analysis leak in wrong-question to flashcard (M-07)**: when a question has analysis, `convertToCards` skips zero-copy (no `sourceBlockId`) and creates an independent atomic card; `qid`/`requestId`/`custom-exam-*` mappings and write-unknown semantics are preserved.
+- **`.lvcards` bridge parsing (M-08)**: true/false detection accepts only strict tokens, so short answers like "correct steps" or `1/0` fill-ins are no longer misread; plain `**参考答案**` markers keep multi-line answers; `:::`, `::`, `Q: A:` and `问：答：` Q&A formats parse while ignoring code fences and inline code; native `==cloze==` reuses `parseSingleClozeSentence` to restore `____` stems, answers and multi-blank `answerSpec`.
+- **Shared base (Compass D4)**: syncs the Compass quick-bar rename and confirm, notification count and clear confirmation, and search-scope/truncation notes.
+- **Checks**: full vitest (318 files / 2,490 tests) plus ecosystem, `check`, `build`, `check:bundle` and `release:check` are green; main gzip 297,692 B against the 303,844 B ratchet.
 
 ## 🚀 What's New in v2026.12.18 (Mock Exam Flow Fixes & Ecosystem Sync)
 
