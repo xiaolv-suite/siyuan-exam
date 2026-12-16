@@ -12,6 +12,7 @@ import type { Question, QuestionType } from "./types";
 import type { MarketplaceItem } from "./marketplace";
 import { makeQuestion } from "./blockTemplate";
 import { normalizeJudge } from "./answer";
+import { parseSingleClozeSentence } from "./cloze";
 import { evaluateQuestionQuality } from "./questionQualityGate";
 import { PLUGIN_VERSION } from "../libs/const";
 
@@ -349,6 +350,60 @@ export function parseLvCardsPackage(rawJson: string): {
   }
 }
 
+/** 仅明确判断题真值/严格 token 才归一化为对/错；禁止子串匹配与 1/0 特判（避免误伤简答/填空）。 */
+function normalizeStrictJudgeAnswer(raw: string): "对" | "错" | null {
+  const clean = String(raw ?? "").trim().replace(/^\*+|\*+$/g, "").trim();
+  if (!clean) return null;
+  const stripped = clean.replace(/\s*(?:✓|✔|✕|✘|√|×)\s*$/u, "").trim();
+  const candidates = [clean, stripped];
+  const trueTokens = new Set(["对", "正确", "✓", "✔", "√", "t", "true", "y", "yes", "是"]);
+  const falseTokens = new Set(["错", "错误", "✕", "✘", "×", "f", "false", "n", "no", "否"]);
+  for (const c of candidates) {
+    if (!c) continue;
+    const lower = c.toLowerCase();
+    if (trueTokens.has(c) || trueTokens.has(lower)) return "对";
+    if (falseTokens.has(c) || falseTokens.has(lower)) return "错";
+  }
+  return null;
+}
+
+/** 从闪卡原生 QA Markdown 拆出题干/答案（::: / :: / Q: A: / 问：答：），排除代码中的分隔符。 */
+function parseCardMarkdownQa(markdown: string): { question: string; answer: string } | null {
+  const raw = String(markdown ?? "").trim();
+  if (!raw) return null;
+  const spans: string[] = [];
+  const tokenOf = (m: string) => `\uE000${spans.push(m) - 1}\uE001`;
+  const masked = raw
+    .replace(/```[\s\S]*?```/g, tokenOf)
+    .replace(/`[^`\n]+`/g, tokenOf);
+  const restore = (s: string) => s.replace(/\uE000(\d+)\uE001/g, (_m, i) => spans[Number(i)] ?? _m);
+  if (!masked.replace(/\uE000\d+\uE001/g, "").trim()) return null;
+
+  const triple = masked.match(/^([\s\S]+?)\s*:::\s*([\s\S]+)$/);
+  if (triple && triple[1].trim() && triple[2].trim()) {
+    return { question: restore(triple[1].trim()), answer: restore(triple[2].trim()) };
+  }
+  const colonRegex = /(?<![a-zA-Z0-9_])::(?![a-zA-Z0-9_])|\s+::\s+/;
+  if (colonRegex.test(masked)) {
+    const parts = masked.split(colonRegex);
+    if (parts.length >= 2 && parts[0].trim() && parts.slice(1).join(" :: ").trim()) {
+      return {
+        question: restore(parts[0].trim()),
+        answer: restore(parts.slice(1).join(" :: ").trim()),
+      };
+    }
+  }
+  const enMatch = masked.match(/(?:^|\n)\s*(?:\*{2})?(?:Q|q|Question)(?:\*{2})?[:：\s]+([\s\S]+?)(?:\n|\s{2,})(?:\*{2})?(?:A|a|Answer)(?:\*{2})?[:：\s]+([\s\S]+)$/i);
+  if (enMatch && enMatch[1].trim() && enMatch[2].trim()) {
+    return { question: restore(enMatch[1].trim()), answer: restore(enMatch[2].trim()) };
+  }
+  const zhMatch = masked.match(/(?:^|\n)\s*(?:\*{2})?(?:问|问题)(?:\*{2})?[:：\s]+([\s\S]+?)(?:\n|\s{2,})(?:\*{2})?(?:答|答案)(?:\*{2})?[:：\s]+([\s\S]+)$/);
+  if (zhMatch && zhMatch[1].trim() && zhMatch[2].trim()) {
+    return { question: restore(zhMatch[1].trim()), answer: restore(zhMatch[2].trim()) };
+  }
+  return null;
+}
+
 /**
  * 将单个小驴闪卡卡片 (LvPackageCard) 还原为小驴考试试题 (Question)
  */
@@ -357,6 +412,7 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
   let answer = "";
   let analysis: string | undefined;
   let expansion: string | undefined;
+  let clozeSpec: Question["answerSpec"] | undefined;
   const options: string[] = [];
 
   // 如果没有单独的 question 字段，尝试从 markdown 解析（兼容新单超级块 {{{row ... }}} 与旧版 ## 题目 格式）
@@ -366,31 +422,38 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
     rawMarkdownBody = superBlockMatch[1].trim();
   }
 
+  const qMatch = rawMarkdownBody.match(/## 题目\s*([\s\S]*?)(?:\n\s*---\s*\n|## 答案|$)/i);
+  const plainMarkerRe = /\*\*(?:正确答案|参考答案|判断结果)\*\*\s*[:：]/;
+  const plainMarkerIdx = (!superBlockMatch && !qMatch && rawMarkdownBody) ? rawMarkdownBody.search(plainMarkerRe) : -1;
+
   if (!stem && rawMarkdownBody) {
-    const qMatch = rawMarkdownBody.match(/## 题目\s*([\s\S]*?)(?:\n\s*---\s*\n|## 答案|$)/i);
     if (qMatch) {
       stem = qMatch[1].trim();
     } else if (superBlockMatch) {
       const sepIdx = rawMarkdownBody.indexOf("\n\n");
       stem = sepIdx >= 0 ? rawMarkdownBody.slice(0, sepIdx).trim() : rawMarkdownBody.trim();
+    } else if (plainMarkerIdx > 0) {
+      stem = rawMarkdownBody.slice(0, plainMarkerIdx).replace(/\n+\s*[-*_]{3,}\s*$/, "").trim();
     } else {
       stem = rawMarkdownBody.trim();
     }
   }
 
-  // 尝试从 markdown 提取答案与解析（如果 card.answer 未显式给出或需进一步拆分）
+  // 尝试从 markdown 提取答案与解析（支持 ## 答案、超级块、以及普通 **参考答案** 标记）
   if (rawMarkdownBody) {
     const ansMatch = rawMarkdownBody.match(/## 答案\s*([\s\S]*?)(?:\n\s*> 💡|$)/i);
     const superAnsSection = superBlockMatch && rawMarkdownBody.includes("\n\n")
       ? rawMarkdownBody.slice(rawMarkdownBody.indexOf("\n\n") + 2).replace(/\n>\s*💡[\s\S]*$/, "").trim()
       : "";
-    const ansSection = ansMatch ? ansMatch[1].trim() : superAnsSection;
+    const plainAnsSection = plainMarkerIdx >= 0 ? rawMarkdownBody.slice(plainMarkerIdx) : "";
+    const ansSection = ansMatch ? ansMatch[1].trim() : (superAnsSection || plainAnsSection);
     if (ansSection) {
-      const directAnsMatch = ansSection.match(/\*\*(?:正确答案|参考答案|判断结果)\*\*\s*[:：]\s*([^\n\r]+)/);
+      // 保留多行答案：捕获到 **解析** 或思路拓展/结尾为止（不再用 [^\n\r]+ 截断首行）。
+      const directAnsMatch = ansSection.match(/\*\*(?:正确答案|参考答案|判断结果)\*\*\s*[:：]\s*([\s\S]*?)(?=\n\s*\*\*解析\*\*\s*[:：]|\n>\s*💡|$)/);
       if (directAnsMatch) {
         answer = directAnsMatch[1].trim();
       }
-      const anaMatch = ansSection.match(/\*\*解析\*\*\s*[:：]\s*([\s\S]*)$/);
+      const anaMatch = ansSection.match(/\*\*解析\*\*\s*[:：]\s*([\s\S]*?)(?=\n>\s*💡|$)/);
       if (anaMatch) {
         analysis = anaMatch[1].trim();
       }
@@ -402,15 +465,34 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
   }
 
   if (!answer && card.answer) {
-    const directAnsMatch = card.answer.match(/\*\*(?:正确答案|参考答案|判断结果)\*\*\s*[:：]\s*([^\n\r]+)/);
+    const directAnsMatch = card.answer.match(/\*\*(?:正确答案|参考答案|判断结果)\*\*\s*[:：]\s*([\s\S]*?)(?=\n\s*\*\*解析\*\*\s*[:：]|\n>\s*💡|$)/);
     if (directAnsMatch) {
       answer = directAnsMatch[1].trim();
-      const anaMatch = card.answer.match(/\*\*解析\*\*\s*[:：]\s*([\s\S]*)$/);
+      const anaMatch = card.answer.match(/\*\*解析\*\*\s*[:：]\s*([\s\S]*?)(?=\n>\s*💡|$)/);
       if (anaMatch && !analysis) {
         analysis = anaMatch[1].trim();
       }
     } else {
       answer = card.answer.trim();
+    }
+  }
+
+  // 闪卡原生 ==挖空== Markdown（无显式 answer）：恢复 ____ 题干、答案与多空 answerSpec，跳过代码围栏/公式。
+  if (!answer && rawMarkdownBody) {
+    const cloze = parseSingleClozeSentence(rawMarkdownBody, { modes: ["highlight"] });
+    if (cloze && cloze.answers.length > 0) {
+      stem = cloze.stem;
+      answer = cloze.combinedAnswer;
+      clozeSpec = cloze.spec;
+    }
+  }
+
+  // 闪卡普通分隔 QA Markdown（:: / Q: A: / 问：答：）：仅当无显式答案且无 == 挖空时解析。
+  if (!answer && !clozeSpec && rawMarkdownBody && !/(?<!=)==(?!=)/.test(rawMarkdownBody)) {
+    const parsedQa = parseCardMarkdownQa(rawMarkdownBody);
+    if (parsedQa) {
+      if (!card.question?.trim()) stem = parsedQa.question;
+      answer = parsedQa.answer;
     }
   }
 
@@ -424,11 +506,10 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
     }
   }
 
-  // 答案清洗：如果是判断题
-  if (answer.includes("正确") || answer === "T" || answer === "true" || answer === "1" || answer.includes("✓")) {
-    answer = "对";
-  } else if (answer.includes("错误") || answer === "F" || answer === "false" || answer === "0" || answer.includes("✕")) {
-    answer = "错";
+  // 答案清洗：仅明确判断题真值/严格 token 归一化为对/错，禁止子串匹配与 1/0 特判。
+  const strictJudge = normalizeStrictJudgeAnswer(answer);
+  if (strictJudge) {
+    answer = strictJudge;
   }
 
   // 从 stem 中分离选项（A. / B. / C. / D.）
@@ -455,7 +536,9 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
 
   // 判定题型
   let type: QuestionType = "short";
-  if (answer === "对" || answer === "错") {
+  if (clozeSpec) {
+    type = "fill";
+  } else if (answer === "对" || answer === "错") {
     type = "judge";
   } else if (options.length >= 2) {
     type = answer.length > 1 ? "multiple" : "single";
@@ -479,6 +562,7 @@ export function lvPackageCardToQuestion(card: LvPackageCard, defaultDeckName?: s
     expansion,
     kp: attrKp || card.tags?.[0] || normalizedDeckName || "导入卡片",
     difficulty: card.fsrsParams?.difficulty ? Math.min(5, Math.max(1, Math.round(card.fsrsParams.difficulty / 2))) : 3,
+    ...(clozeSpec ? { answerSpec: clozeSpec } : {}),
     ...(!cleanStem || !cleanAnswer ? { status: "draft" as const } : {}),
   });
 

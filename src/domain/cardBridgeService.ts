@@ -204,9 +204,12 @@ export class CardBridgeService {
           ? "\n" + q.options.map((o, idx) => `${String.fromCharCode(65 + idx)}. ${o}`).join("\n")
           : "";
         const backText = [q.answer, q.analysis].filter(Boolean).join("\n\n");
+        // M-07：考试题块外层超级块内嵌「解析」子块，零拷贝会让闪卡 direct 题面在翻面前整块渲染泄题。
+        // 有任何解析时禁用零拷贝，改由闪卡创建独立原子卡（front/back 由参数构造，仍保留 qid 映射）。
+        const canZeroCopy = !String(q.analysis ?? "").trim();
         const res = await createCardSafely({
           requestId: `exam-wrong:${q.id}`,
-          sourceBlockId: q.blockId,
+          ...(canZeroCopy && q.blockId ? { sourceBlockId: q.blockId } : {}),
           qid: q.id,
           deckName,
           front: `${q.stem}${optsText}`.trim(),
@@ -216,7 +219,7 @@ export class CardBridgeService {
           callerProof: getExamBridgeCallerProof(),
         });
         // write-unknown 带 createdBlockID：卡可能已建，按已建计入并登记映射，绝不回退再建一份
-        const createdBlockID = res.createdBlockID || (res.ok ? q.blockId : "");
+        const createdBlockID = res.createdBlockID || (res.ok && canZeroCopy ? q.blockId : "");
         if (res.ok || (res.state === "unknown" && createdBlockID)) {
           gatewayCount++;
           if (createdBlockID) {
