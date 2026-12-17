@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.19** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.21** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.19-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.21-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,9 +26,19 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.19 (Mock-Exam Purge & Flashcard Bridge Fixes, Compass Sync)
+## 🚀 What's New in v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
 
-> Follows `v2026.12.18`. No new features: this release fixes leftover mock-exam AttemptLog and shards when clearing data/memory (M-01), analysis leakage in wrong-question to flashcard zero-copy conversion (M-07), and `.lvcards` true/false, multi-line answer, Q&A and cloze parsing (M-08), and syncs the shared lv-kit Compass D4. LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
+> Follows `v2026.12.19`. Mainly a shared lv-kit base sync; no new exam business features and user Markdown is unchanged. Per-repo business UX fixes are deferred to the next release; LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
+
+### Highlights in v2026.12.21
+
+- **Safe confirm keyboard (P0)**: danger confirmations focus Cancel first; Enter on Cancel/Close/outside the dialog does not confirm and Esc cancels.
+- **Honest "complete all today's tasks" copy/receipt**: the badge count (which may include make-up chances) is no longer presented as the number to complete; zero pending skips the continue confirmation; success offers a real "open check-in" action, failures give an error receipt and no batch undo is promised.
+- **Notices/search/quick actions/settings/recovery**: dynamic notice source filters and clear-read (keeping unread), action button font/touch sizes; clickable search relay with query restore; renamed and routed quick actions keeping legacy aliases; 9 settings sections with deduped mobile entry; M-23 restore checksum fix, export failure list entry and restore result panel.
+- **AI & block assistant**: honest AI copy on key storage/clear-key, public-pool masking scope and custom-channel masking limits; contacts multi-candidate/conflict status dispatch, de-gleaned read-only AI companion and Alt+B rebind yielding to native backlinks.
+- **Governance gates**: release-gate truth fixes, real dist-chunk smoke in check-kit, down-only artifact baselines and artifact-meta version checks.
+
+## 🚀 What's New in v2026.12.19 (Mock-Exam Purge & Flashcard Bridge Fixes, Compass Sync)
 
 - **Mock-exam purge and memory cleanup (M-01)**: clearing data and memory now also purges AttemptLog memory state, attempt shards, caches and backups with read-back verification; five previously missing keys are registered in the auxiliary transfer/snapshot/purge lists so old attempts no longer linger or leak into exports and snapshots.
 - **No analysis leak in wrong-question to flashcard (M-07)**: when a question has analysis, `convertToCards` skips zero-copy (no `sourceBlockId`) and creates an independent atomic card; `qid`/`requestId`/`custom-exam-*` mappings and write-unknown semantics are preserved.

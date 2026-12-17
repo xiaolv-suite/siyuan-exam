@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.19** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.21** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.19-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.21-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,15 +25,17 @@
 
 ---
 
+## 🚀 本次更新要点（v2026.12.21 · 共享底座同步：确认框键盘安全、通知/搜索/设置/恢复/AI 诚实文案与块助手修复）
+
+> 承接 `v2026.12.19`。本版以共享 lv-kit 底座同步为主，不新增考试业务功能，不改用户 Markdown；8 仓业务 UX 留下一版。LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
+
+- **确认框键盘安全（P0）**：危险确认初始焦点落在「取消」，焦点在取消/关闭/弹窗外按 Enter 不确认，Esc 仍取消。
+- **「完成全部今日待办」诚实口径/回执**：不拿含补卡机会的徽标数冒充将完成数，0 待办不提供继续执行；成功带真实打开打卡入口，失败给错误回执，不承诺批量撤销。
+- **通知/搜索/速记/设置/恢复**：通知来源筛选与清空已读（保留未读）、动作按钮字号/触控达标；搜索接力可点并恢复查询词；速记入口改名分流保留旧别名；设置中心 9 分区与移动端去重；恢复校验 M-23 修复、导出失败清单入口与恢复结果面板。
+- **AI 与块助手**：AI 诚实说明 Key 存储/清除 Key、公开池掩码范围与自配通道脱敏边界；块助手联系人多候选/冲突状态分派、AI 伴读去拾遗与 Alt+B 改绑让位原生反链。
+- **治理门禁**：release-gate 真话修复、check-kit 真实 dist-chunk 冒烟、全产物基线与 artifact-meta 校验。
+
 ## 🚀 本次更新要点（v2026.12.19 · 模考清库与闪卡互通修复、罗盘同步）
-
-> 承接 `v2026.12.18`。本版不新增功能：修复清库/清内存遗漏模考 AttemptLog 与分片（M-01）、考试错题转闪卡零拷贝泄漏解析（M-07）、`.lvcards` 判断题/多行答案/QA 与挖空解析误判（M-08），并同步共享 lv-kit 罗盘 D4。LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
-
-- **模考清库与内存收口（M-01）**：清空数据/清内存时同步清理 AttemptLog 内存态、答题分片、缓存与备份并回读校验；在辅助数据迁移/快照/清库清单登记 5 个遗漏键，避免旧场次状态残留或进入导出/快照。
-- **错题转闪卡不泄解析（M-07）**：题目带解析时不走零拷贝（不传 `sourceBlockId`），生成独立原子卡；仍保留 `qid`/`requestId`/`custom-exam-*` 映射与写结果未知语义。
-- **`.lvcards` 互通解析（M-08）**：判断题只认严格 token，不再把含「正确操作步骤」的简答或 `1/0` 填空误判；支持普通 `**参考答案**` 并保留多行答案；支持 `:::`/`::`/`Q: A:`/`问：答：` 问答格式；原生 `==挖空==` 恢复 `____` 题干、答案与多空 `answerSpec`。
-- **共享底座（罗盘 D4）**：同步罗盘快捷栏更名与二次确认、通知条数/清空确认、搜索范围与截断说明。
-- **验证**：全量 vitest 318 文件 / 2,490 测试通过 + ecosystem、`check`、`build`、`check:bundle`、`release:check` 全绿；主包 gzip 297,692 B / 棘轮 303,844 B。
 
 ## 🚀 本次更新要点（v2026.12.18 · 模考链路修复与生态同步）
 
