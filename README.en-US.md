@@ -28,7 +28,7 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ## 🚀 What's New in v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
 
-> Follows `v2026.12.19`. Mainly a shared lv-kit base sync; no new exam business features and user Markdown is unchanged. Per-repo business UX fixes are deferred to the next release; LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
+> Follows `v2026.12.19`. This release includes the shared lv-kit base sync; it also includes Exam mobile home UI fixes (progress ring / widget title font size and contrast, collapsible retest suggestion indicator, 16px mobile bottom safe area); user Markdown is unchanged. Other per-repo business UX refinements are deferred to the next release; LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
 
 ### Highlights in v2026.12.21
 
@@ -38,7 +38,11 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 - **AI & block assistant**: honest AI copy on key storage/clear-key, public-pool masking scope and custom-channel masking limits; contacts multi-candidate/conflict status dispatch, de-gleaned read-only AI companion and Alt+B rebind yielding to native backlinks.
 - **Governance gates**: release-gate truth fixes, real dist-chunk smoke in check-kit, down-only artifact baselines and artifact-meta version checks.
 
+- **Exam mobile home UI fixes**: `Rail.svelte` mobile bottom bar uses `padding: 6px 8px max(16px, env(safe-area-inset-bottom, 0px))`, mobile dialog footer uses `padding-bottom: max(4px, calc(16px - env(safe-area-inset-bottom, 0px))) !important` (total ≥16px, no iOS double count); progress ring 10→12px, widget title 10.5→12px without letter-spacing; `EntryStudioView` hero dot uses `background: currentColor` and retest suggestion summary gains flex + `::after` ▾/▴ indicator; no `:has(` and no JS/i18n change.
+
 ## 🚀 What's New in v2026.12.19 (Mock-Exam Purge & Flashcard Bridge Fixes, Compass Sync)
+
+> Follows `v2026.12.18`. No new features: this release fixes leftover mock-exam AttemptLog and shards when clearing data/memory (M-01), analysis leakage in wrong-question to flashcard zero-copy conversion (M-07), and `.lvcards` true/false, multi-line answer, Q&A and cloze parsing (M-08), and syncs the shared lv-kit Compass D4. LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
 
 - **Mock-exam purge and memory cleanup (M-01)**: clearing data and memory now also purges AttemptLog memory state, attempt shards, caches and backups with read-back verification; five previously missing keys are registered in the auxiliary transfer/snapshot/purge lists so old attempts no longer linger or leak into exports and snapshots.
 - **No analysis leak in wrong-question to flashcard (M-07)**: when a question has analysis, `convertToCards` skips zero-copy (no `sourceBlockId`) and creates an independent atomic card; `qid`/`requestId`/`custom-exam-*` mappings and write-unknown semantics are preserved.
