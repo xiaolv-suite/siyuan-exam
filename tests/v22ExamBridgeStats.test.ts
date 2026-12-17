@@ -456,5 +456,7 @@ describe("A-E-05 report KPI labels and practice desktop 12px floor", () => {
     expect(base).toMatch(/\.lv-eyebrow,\s*\n\s*\.eyebrow\s*\{[^}]*font-size:\s*12px;/s);
     const entry = read("src/ui/practice/EntryStudioView.svelte");
     expect(entry).toMatch(/class="lv-ecosystem-badge"\s+style="font-size:12px;/);
+    expect(entry).not.toMatch(/font-size:\s*(9|10|10\.5|11|11\.5)px/);
+    expect(entry).toMatch(/\.lv-review-suggestions summary\s*\{[^}]*min-height:\s*44px;/s);
   });
 });

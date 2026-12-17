@@ -412,7 +412,7 @@
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
                 <span class="lv-focus-label"><Icon name="calendar" size={12} /> {t("entry.today")}</span>
                 {#if planTime}
-                  <span class="lv-chip num sm" style="font-size:11px" title={planTime.sourced ? t("entry.timeSourced") : t("entry.timeDefault")}>
+                  <span class="lv-chip num sm" style="font-size:12px" title={planTime.sourced ? t("entry.timeSourced") : t("entry.timeDefault")}>
                     <Icon name="hourglass" size={11} /> ~{planTime.minutes} {t("entry.minutes")}
                   </span>
                 {/if}
@@ -529,11 +529,11 @@
           <div class="lv-home-btn-group">
             {#if session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId)}
               <button class="lv-btn sm lv-btn--primary" onclick={onResume} disabled={resumeBusy || exitBusy} style="display:flex;align-items:center;width:100%">
-                <Icon name="play" size={13} /> <span>继续上次练习</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:11px">已答 {session.answeredCount ?? session.progress.done}/{session.progress.total}</span>
+                <Icon name="play" size={13} /> <span>继续上次练习</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">已答 {session.answeredCount ?? session.progress.done}/{session.progress.total}</span>
               </button>
             {:else}
               <button class="lv-btn sm" disabled={!practiceQuestions.length} onclick={() => onstartDrill("quick")} style="display:flex;align-items:center;width:100%">
-                <Icon name="play" size={13} /> <span>快速自测</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:11px">10题</span>
+                <Icon name="play" size={13} /> <span>快速自测</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">10题</span>
               </button>
             {/if}
             <button class="lv-btn sm" disabled={!wrongList.length} onclick={() => onstartDrill("wrong")} style="display:flex;align-items:center;width:100%">
@@ -573,7 +573,7 @@
             </button>
             {#if criticalForgettingKps.length > 0}
               <button class="lv-btn sm" onclick={onrescueEbbinghausNow} style="color:var(--lv-accent-seal);display:flex;align-items:center;width:100%" title={t("entry.retestPractice")}>
-                <Icon name="flame" size={13} /> <span>独立复测</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:11px">最多10题</span>
+                <Icon name="flame" size={13} /> <span>独立复测</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">最多10题</span>
               </button>
             {/if}
           </div>
@@ -619,7 +619,7 @@
                 </div>
                 <!-- 高级分享与归档折叠 -->
                 <details class="lv-home-tools-details" style="margin-top:4px">
-                  <summary class="lv-btn sm lv-btn--ghost" style="font-size:11px;color:var(--lv-text-3);width:100%">
+                  <summary class="lv-btn sm lv-btn--ghost" style="font-size:12px;color:var(--lv-text-3);width:100%">
                     <Icon name="export" size={12} /> 更多数据与分享工具…
                   </summary>
                   <div class="lv-home-tools-pop" style="display:flex;flex-direction:column;gap:6px;padding:8px;margin-top:4px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px solid var(--lv-border-subtle)">
@@ -634,24 +634,24 @@
                       <button class="lv-btn sm lv-btn--ghost" style="flex:1" onclick={onimportChallengeCode}><Icon name="import" size={12} /> 导入挑战码</button>
                     </div>
                     {#if expKpRoots.length > 0}
-                      <div class="lv-row" style="gap:4px;font-size:11px;margin:0">
+                      <div class="lv-row" style="gap:4px;font-size:12px;margin:0">
                         <span class="lv-muted">考点:</span>
-                        <select class="lv-select sm" bind:value={expKp} style="flex:1;font-size:11px">
+                        <select class="lv-select sm" bind:value={expKp} style="flex:1;font-size:12px">
                           <option value="">全部考点</option>
                           {#each expKpRoots as k, _i (_i)}<option value={k}>{k}</option>{/each}
                         </select>
                       </div>
                     {/if}
-                    <div class="lv-row" style="gap:4px;font-size:11px;margin:0">
+                    <div class="lv-row" style="gap:4px;font-size:12px;margin:0">
                       <span class="lv-muted">错因:</span>
-                      <select class="lv-select sm" bind:value={expReason} style="flex:1;font-size:11px">
+                      <select class="lv-select sm" bind:value={expReason} style="flex:1;font-size:12px">
                         <option value="">全部</option>
                         <option value="careless">粗心</option>
                         <option value="unknown">盲区</option>
                         <option value="trap">陷阱</option>
                       </select>
                       <span class="lv-muted">范围:</span>
-                      <select class="lv-select sm" bind:value={expDays} style="flex:1;font-size:11px">
+                      <select class="lv-select sm" bind:value={expDays} style="flex:1;font-size:12px">
                         <option value={0}>全部</option>
                         <option value={7}>近7天</option>
                         <option value={30}>近30天</option>
@@ -769,13 +769,13 @@
   .lv-entry-week::after { content: ''; position: absolute; right: -25px; top: -25px; width: 100px; height: 100px; border-radius: var(--lv-radius-round); background: radial-gradient(closest-side, color-mix(in srgb, var(--lv-data-accent) 12%, transparent), transparent); pointer-events: none; }
   .lv-entry-week-head { display: flex; align-items: center; justify-content: space-between; gap: var(--lv-space-2); font-size: var(--lv-font-size-body-compact); }
   .lv-week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 12px 0 10px; }
-  .lv-week-day { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--lv-text-3); font-size: 11px; }
-  .lv-week-count { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--lv-r-2, 10px); background: var(--lv-surface-2); color: var(--lv-text-3); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; transition: transform var(--lv-dur-micro) ease, background var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, opacity var(--lv-dur-micro) ease; }
+  .lv-week-day { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--lv-text-3); font-size: 12px; }
+  .lv-week-count { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--lv-r-2, 10px); background: var(--lv-surface-2); color: var(--lv-text-3); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; transition: transform var(--lv-dur-micro) ease, background var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, opacity var(--lv-dur-micro) ease; }
   .lv-week-count.has-attempts { background: var(--lv-data-accent); color: var(--lv-on-data, #fff); }
   .lv-week-day.is-today .lv-week-count { box-shadow: 0 0 0 1.5px var(--lv-accent); }
   .lv-week-day.is-today .lv-week-count:not(.has-attempts) { background: var(--lv-accent-soft); color: var(--lv-accent); }
   .lv-week-day-label.today-text { color: var(--lv-accent); font-weight: 700; }
-  .lv-week-hint { margin: 0; font-size: 11px; line-height: 1.5; color: var(--lv-text-3); }
+  .lv-week-hint { margin: 0; font-size: 12px; line-height: 1.5; color: var(--lv-text-3); }
   @container lv-exam (max-width: 960px) { .lv-entry-overview { grid-template-columns: minmax(0, 1fr); } }
   .lv-hero-actions { margin-top: 18px; }
   .lv-hero-actions .lv-btn--primary { box-shadow: var(--lv-btn-primary-shadow); }
@@ -868,7 +868,7 @@
     }
   }
   .lv-review-suggestions { margin: 12px 0; padding: 12px 16px; }
-  .lv-review-suggestions summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; font-weight: 600; }
+  .lv-review-suggestions summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 600; }
   .lv-review-suggestions summary::after { content: "▾"; color: var(--lv-text-3); font-size: 12px; flex: none; }
   .lv-review-suggestions[open] summary::after { content: "▴"; }
   .lv-review-suggestions ul { padding-left: 20px; overflow-wrap: anywhere; }
