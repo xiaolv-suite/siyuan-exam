@@ -756,6 +756,7 @@
   .lv-entry-hero::after { display: none; }
   .lv-entry-main { min-width: 0; position: relative; z-index: 1; }
   .lv-entry-hero .lv-focus-label { color: var(--lv-darkcard-accent); }
+  .lv-entry-hero .lv-focus-label::before { background: currentColor; }
   .lv-entry-reason { font-size: 20px; font-weight: var(--lv-font-weight-semibold); letter-spacing: -.3px; line-height: 1.45; margin: 8px 0 14px; overflow-wrap: anywhere; color: var(--lv-darkcard-text); }
   .lv-entry-num { border-left: 1px solid var(--lv-darkcard-border); padding: 5px 0 5px 28px; display: flex; flex-direction: column; gap: 7px; align-self: stretch; justify-content: center; position: relative; z-index: 1; }
   .lv-entry-countwrap { display: flex; align-items: baseline; gap: var(--lv-space-2); }
@@ -867,6 +868,8 @@
     }
   }
   .lv-review-suggestions { margin: 12px 0; padding: 12px 16px; }
-  .lv-review-suggestions summary { cursor: pointer; font-weight: 600; }
+  .lv-review-suggestions summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; font-weight: 600; }
+  .lv-review-suggestions summary::after { content: "▾"; color: var(--lv-text-3); font-size: 12px; flex: none; }
+  .lv-review-suggestions[open] summary::after { content: "▴"; }
   .lv-review-suggestions ul { padding-left: 20px; overflow-wrap: anywhere; }
 </style>

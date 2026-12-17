@@ -511,7 +511,7 @@
     inset: auto 0 0;
     z-index: 10;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    padding: 6px 8px max(16px, env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--lv-border-subtle, var(--lv-border));
     background: color-mix(in srgb, var(--lv-surface) 92%, transparent);
     backdrop-filter: blur(12px);

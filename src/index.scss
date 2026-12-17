@@ -313,7 +313,7 @@
   }
 
   .lv-exam-mobile-dialog .lv-mobile-tasknav {
-    padding-bottom: 4px !important;
+    padding-bottom: max(4px, calc(16px - env(safe-area-inset-bottom, 0px))) !important;
   }
 
   .lv-exam-tab .lv-empty,
