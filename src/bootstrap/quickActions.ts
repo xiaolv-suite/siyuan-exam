@@ -3,6 +3,7 @@ import type { LvSearchResultItem } from "@/libs/lv-notice-kit";
 import { emitExamEvent } from "../core/bus";
 import { openPracticeView } from "../core/pluginTab";
 import { streak } from "../core/replayer";
+import { collectExamPublicStats } from "../core/publicStats";
 import type { PluginHost } from "./pluginContext";
 
 export function handleQuickAction(plugin: PluginHost, action: string): void {
@@ -224,25 +225,43 @@ export async function searchOmni(plugin: PluginHost, keyword: string): Promise<L
   return results;
 }
 
-export function dispatchPublicStats(plugin: PluginHost): void {
+const PUBLIC_STATS_DEBOUNCE_MS = 120;
+const statsTimers = new WeakMap<object, ReturnType<typeof setTimeout>>();
+
+function emitPublicStatsNow(plugin: PluginHost): void {
   if (!plugin.examApp || plugin.isUnloaded) return;
   try {
-    import("@/core/publicStats").then((m) => {
-      if (!plugin.examApp || plugin.isUnloaded) return;
-      const d = plugin.examApp.derived();
-      const snapshot = m.buildPublicStats(d, plugin.examApp!.attempts.all(), streak(d)) as unknown as Record<
-        string,
-        unknown
-      >;
-      plugin.lastPublicStats = snapshot;
-      emitExamEvent("stats", snapshot);
-      window.dispatchEvent(
-        new CustomEvent("lv-exam:stats", {
-          detail: snapshot,
-        }),
-      );
-    });
+    const snapshot = collectExamPublicStats(plugin.examApp, streak) as unknown as Record<string, unknown>;
+    plugin.lastPublicStats = snapshot;
+    emitExamEvent("stats", snapshot);
+    window.dispatchEvent(
+      new CustomEvent("lv-exam:stats", {
+        detail: snapshot,
+      }),
+    );
   } catch {
     /* 统计失败不影响主流程 */
   }
+}
+
+/** 去抖合并：短时间多次触发只广播一次最新统计快照 */
+export function dispatchPublicStats(plugin: PluginHost): void {
+  if (!plugin.examApp || plugin.isUnloaded) return;
+  const prev = statsTimers.get(plugin);
+  if (prev) clearTimeout(prev);
+  const timer = setTimeout(() => {
+    statsTimers.delete(plugin);
+    emitPublicStatsNow(plugin);
+  }, PUBLIC_STATS_DEBOUNCE_MS);
+  statsTimers.set(plugin, timer);
+}
+
+/** 立即刷新统计（卸载/一次性场景或测试收口） */
+export function flushPublicStats(plugin: PluginHost): void {
+  const prev = statsTimers.get(plugin);
+  if (prev) {
+    clearTimeout(prev);
+    statsTimers.delete(plugin);
+  }
+  emitPublicStatsNow(plugin);
 }

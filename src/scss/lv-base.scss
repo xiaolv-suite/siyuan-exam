@@ -787,7 +787,7 @@ button.lv-chip {
   .lv-eyebrow,
   .eyebrow {
     display: block;
-    font-size: var(--lv-font-size-xs);
+    font-size: 12px;
     letter-spacing: 1.5px;
     font-weight: var(--lv-font-weight-bold);
     color: var(--lv-brand);
@@ -825,7 +825,7 @@ button.lv-chip {
   .lv-eyebrow,
   .eyebrow {
     display: block;
-    font-size: var(--lv-font-size-xs);
+    font-size: 12px;
     letter-spacing: 1.2px;
     font-weight: var(--lv-font-weight-bold);
     color: var(--lv-brand);
@@ -1081,7 +1081,7 @@ button.lv-chip {
   justify-content: center;
   gap: 2px;
   font-family: "SF Mono", "Cascadia Code", Consolas, monospace;
-  font-size: var(--lv-font-size-label);
+  font-size: 12px;
   line-height: 1;
   padding: var(--lv-space-tight) var(--lv-space-compact);
   border-radius: 6px;
@@ -1299,7 +1299,7 @@ button.lv-chip {
       display: flex;
       align-items: center;
       gap: 6px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--lv-text-3);
       text-transform: uppercase;
@@ -2379,7 +2379,7 @@ button.lv-chip {
 .lv-done-stats > div { display: grid; gap: 3px; justify-items: center; padding: 6px 0; }
 .lv-done-stats > div + div { border-left: 1px solid var(--lv-border-subtle, var(--lv-border)); }
 .lv-done-stats strong { font-size: 36px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; color: var(--lv-data-accent); }
-.lv-done-stats span { font-size: 11px; color: var(--lv-text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.lv-done-stats span { font-size: 12px; color: var(--lv-text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .lv-done-stats .good strong { color: var(--lv-green); }
 .lv-done-stats .bad strong { color: var(--lv-red); }
 .lv-shell-grid { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: var(--lv-space-5); align-items: start; }

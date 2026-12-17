@@ -25,6 +25,8 @@ export interface LvExamBridgeOverview {
   capabilities: readonly string[];
   stats: unknown;
   updatedAt: string;
+  examDate?: string;
+  examTitle?: string;
 }
 
 export interface ExtractToQuizOptions {
@@ -281,6 +283,8 @@ export interface ExamBridgeHost {
   openReport: () => void;
   getStats: () => unknown;
   statsRead: () => Promise<unknown>;
+  /** 可选：考期与目标名称（概览/外部生态只读探测使用） */
+  getExamOverviewMeta?: () => { examDate?: string; examTitle?: string };
   getMockScores?: (options?: LvExamMockScoresOptions) => Promise<LvExamMockScoresResult> | LvExamMockScoresResult;
   extractToQuiz?: (options: ExtractToQuizOptions) => Promise<boolean> | boolean;
   queryQuestions?: (options: QueryQuestionsOptions) => Promise<QueryQuestionsResult> | QueryQuestionsResult;
@@ -434,12 +438,17 @@ export function buildLvExamBridge(host: ExamBridgeHost): LvExamBridgeApi {
       return { protocol: 1, generatedAt: Date.now(), items: [] };
     },
     getOverview() {
+      const meta = host.getExamOverviewMeta?.() ?? {};
+      const examDate = typeof meta.examDate === "string" ? meta.examDate.trim() : "";
+      const examTitle = typeof meta.examTitle === "string" ? meta.examTitle.trim() : "";
       return {
         protocol: LVEXAM_BRIDGE_PROTOCOL,
         version: host.version,
         capabilities,
         stats: host.getStats(),
         updatedAt: new Date().toISOString(),
+        ...(examDate ? { examDate } : {}),
+        ...(examTitle ? { examTitle } : {}),
       };
     },
   };

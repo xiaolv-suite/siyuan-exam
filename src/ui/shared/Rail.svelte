@@ -494,7 +494,7 @@
     min-width: 0;
   }
   .lv-brand-sub {
-    font-size: 9px;
+    font-size: 12px;
     letter-spacing: 1px;
     color: var(--lv-text-3);
     font-weight: 600;
@@ -593,7 +593,7 @@
       border-radius: 8px;
     }
     .lv-rail-btn-text {
-      font-size: 10px;
+      font-size: 12px;
       line-height: 1.15;
       font-weight: 500;
       white-space: nowrap;
@@ -688,7 +688,7 @@
     white-space: nowrap;
   }
   .lv-quick-create-chevron {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1;
     color: var(--lv-accent);
     transition: transform var(--lv-dur-micro) ease;
@@ -772,7 +772,7 @@
   .lv-project-kicker {
     display: block;
     color: var(--lv-text-3);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 400;
     letter-spacing: 0.6px;
     margin-bottom: 4px;
@@ -802,7 +802,7 @@
   }
   /* 原型 .nav-label：10px 字距分组标签 */
   .lv-nav-label {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.6px;
     font-weight: 600;
     color: var(--lv-text-3);
@@ -886,7 +886,7 @@
     color: var(--lv-text-2);
     border: 1px solid var(--lv-border);
     box-shadow: none;
-    font-size: var(--lv-font-size-caption, 11px);
+    font-size: 12px;
     line-height: 1.5;
     transition: border-color var(--lv-dur-micro, 0.15s) ease, background-color var(--lv-dur-micro) ease;
   }
@@ -895,14 +895,14 @@
     align-items: center;
     gap: 5px;
     font-weight: 600;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--lv-brand);
     margin-bottom: 4px;
     letter-spacing: 0.2px;
   }
   .lv-rail-note-desc {
     color: var(--lv-text-3);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
   }
   /* V04 抽屉件：遮罩 + 关闭钮（窄屏） */

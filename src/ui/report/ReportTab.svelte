@@ -1866,7 +1866,7 @@
                     <div class="lv-row" style="align-items:center;gap:8px">
                       <span class="lv-chip sm lv-chip--acc num" style="font-weight:700">阶段 {stg.stage}</span>
                       <b style="font-size:14px;color:var(--lv-text)">{stg.kps.map((k) => k.kp.split('/').pop()).join('、')}</b>
-                      <span class="lv-muted" style="font-size:11px">共 {stg.totalQuestions || 0} 题 · 包含 {stg.kps.length} 个考点</span>
+                      <span class="lv-muted" style="font-size:12px">共 {stg.totalQuestions || 0} 题 · 包含 {stg.kps.length} 个考点</span>
                     </div>
                     {#if stg.kps.length > 0}
                       <button class="lv-btn sm lv-btn--primary" onclick={() => startWeakDrill(stg.kps[0].kp.split('/')[0])}>
@@ -2386,7 +2386,7 @@
   .lv-quad { border: 1px solid var(--lv-border-subtle, var(--lv-border)); border-radius: var(--lv-r-card, 20px); padding: 18px 20px; background: var(--lv-surface); box-shadow: var(--lv-sh-card), var(--lv-inset-card); display: flex; flex-direction: column; gap: var(--lv-space-2); transition: transform var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out); }
   .lv-quad:hover { transform: translateY(-1px); box-shadow: var(--lv-sh-2); }
   .lv-quad .v { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
-  .lv-quad .l { font-size: 11px; color: var(--lv-text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .lv-quad .l { font-size: 12px; color: var(--lv-text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
   .lv-quad--grn { background: color-mix(in srgb, var(--lv-green-soft) 22%, var(--lv-surface)); border-color: color-mix(in srgb, var(--lv-green) 20%, var(--lv-border)); } .lv-quad--grn .v { color: var(--lv-green); }
   .lv-quad--red { background: color-mix(in srgb, var(--lv-red-soft) 22%, var(--lv-surface)); border-color: color-mix(in srgb, var(--lv-red) 20%, var(--lv-border)); } .lv-quad--red .v { color: var(--lv-red); }
   .lv-quad--amb { background: color-mix(in srgb, var(--lv-amber-soft) 22%, var(--lv-surface)); border-color: color-mix(in srgb, var(--lv-amber) 20%, var(--lv-border)); } .lv-quad--amb .v { color: var(--lv-amber); }

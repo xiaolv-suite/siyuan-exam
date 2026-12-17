@@ -588,26 +588,113 @@ export function lvCardsPackageToQuestions(pkg: LvCardsPackage): Question[] {
   return pkg.cards.map((card) => lvPackageCardToQuestion(card, pkg.deck?.name));
 }
 
+function lvQuestionContentKey(q: Question): string {
+  return [
+    q.type,
+    String(q.stem ?? "").replace(/\r\n/g, "\n").trim(),
+    (q.options ?? []).map((o) => String(o ?? "").trim()).join("\u0001"),
+    String(q.answer ?? "").trim(),
+    String(q.analysis ?? "").trim(),
+  ].join("\u0002");
+}
+
+export interface LvCardsImportConflictStats {
+  /** 命中同 qid 的总条数（含去重与重命名） */
+  conflicts: number;
+  /** 内容不同 → 已重命名并保留 sourceId 的条数 */
+  renamed: number;
+  /** 内容相同 → 已去重的条数 */
+  deduped: number;
+}
+
+/**
+ * 外部 .lvcards 导入 qid 冲突治理：
+ * - 与目标题库已有 qid 相同且内容一致 → 去重（计入 deduped，不静默丢弃）
+ * - 与目标题库已有 qid 相同但内容不同（或批内同 id 不同题）→ 重命名为 `<id>-imp-<n>`，
+ *   原 qid 记到 q.sourceId，入库时写回 custom-exam-source-id，避免串库/覆盖。
+ */
+export function resolveLvCardsImportConflicts(
+  questions: Question[],
+  existingQuestions: readonly Question[] = [],
+  options?: { idFactory?: (baseId: string, seq: number) => string; reservedIds?: Iterable<string> },
+): { questions: Question[]; stats: LvCardsImportConflictStats } {
+  const existingById = new Map<string, Question>();
+  for (const q of existingQuestions) {
+    if (q?.id) existingById.set(q.id, q);
+  }
+  /** 其它题库已占用的 qid：即使内容相同也必须重命名，避免跨库串号 */
+  const reservedIds = new Set<string>(options?.reservedIds ?? []);
+  const usedIds = new Set<string>(existingById.keys());
+  const batchById = new Map<string, Question>();
+  const out: Question[] = [];
+  let conflicts = 0;
+  let renamed = 0;
+  let deduped = 0;
+  let seq = 0;
+  for (const original of questions) {
+    const q = { ...original };
+    const id = String(q.id ?? "").trim();
+    const clash = id ? (existingById.get(id) ?? batchById.get(id)) : undefined;
+    if (id && !clash && !usedIds.has(id) && !reservedIds.has(id)) {
+      usedIds.add(id);
+      batchById.set(id, q);
+      out.push(q);
+      continue;
+    }
+    conflicts++;
+    if (clash && lvQuestionContentKey(clash) === lvQuestionContentKey(q)) {
+      deduped++;
+      continue;
+    }
+    const baseId = id || "lv-import";
+    let nextId: string;
+    do {
+      seq++;
+      nextId = options?.idFactory ? options.idFactory(baseId, seq) : `${baseId}-imp-${seq}`;
+    } while (!nextId || usedIds.has(nextId) || existingById.has(nextId) || batchById.has(nextId) || reservedIds.has(nextId));
+    q.id = nextId;
+    if (id) q.sourceId = id;
+    usedIds.add(nextId);
+    batchById.set(nextId, q);
+    out.push(q);
+    renamed++;
+  }
+  return { questions: out, stats: { conflicts, renamed, deduped } };
+}
+
 /**
  * 从 JSON 文本解析小驴闪卡包并转换为试题列表
  */
-export function parseLvCardsJsonToQuestions(rawJson: string): {
+export function parseLvCardsJsonToQuestions(
+  rawJson: string,
+  options?: { existingQuestions?: readonly Question[]; reservedIds?: Iterable<string> },
+): {
   valid: boolean;
   questions: Question[];
   count: number;
   deckName?: string;
   error?: string;
+  conflictStats?: LvCardsImportConflictStats;
 } {
   const parsed = parseLvCardsPackage(rawJson);
   if (!parsed.valid || !parsed.package) {
     return { valid: false, questions: [], count: 0, error: parsed.error };
   }
-  const questions = lvCardsPackageToQuestions(parsed.package);
+  let questions = lvCardsPackageToQuestions(parsed.package);
+  let conflictStats: LvCardsImportConflictStats | undefined;
+  if (options?.existingQuestions) {
+    const resolved = resolveLvCardsImportConflicts(questions, options.existingQuestions, {
+      reservedIds: options.reservedIds,
+    });
+    questions = resolved.questions;
+    conflictStats = resolved.stats;
+  }
   return {
     valid: true,
     questions,
     count: questions.length,
     deckName: parsed.package.deck.name,
+    ...(conflictStats ? { conflictStats } : {}),
   };
 }
 

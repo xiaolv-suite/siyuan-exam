@@ -42,6 +42,12 @@ export class CardBridgeService {
   private renderCache = new Map<string, string>();
   private readonly cardBlockQidMap = new Map<string, string>();
   private readonly qidCardBlockMap = new Map<string, string>();
+  /** 题库块 ID→qid 反向索引（按 questionBlockMap 大小惰性重建，避免每张卡 O(N) 扫描） */
+  private readonly questionBlockQidMap = new Map<string, string>();
+  private questionBlockIndexSize = -1;
+  /** SQL 未命中的块 ID 负缓存，避免无关闪卡反复打内核 */
+  private readonly negativeQidBlockCache = new Map<string, number>();
+  private static readonly NEGATIVE_QID_TTL_MS = 30_000;
 
   constructor(private app: AppHost) {}
 
@@ -63,20 +69,55 @@ export class CardBridgeService {
     if (!qid || !cardBlockId) return;
     this.cardBlockQidMap.set(cardBlockId, qid);
     this.qidCardBlockMap.set(qid, cardBlockId);
+    this.negativeQidBlockCache.delete(cardBlockId);
+  }
+
+  invalidateQuestionBlockReverseIndex(): void {
+    this.questionBlockIndexSize = -1;
+    this.questionBlockQidMap.clear();
+  }
+
+  private ensureQuestionBlockReverseIndex(): void {
+    const size = this.app.questionBlockMap?.size ?? 0;
+    if (this.questionBlockIndexSize === size) return;
+    this.questionBlockQidMap.clear();
+    if (this.app.questionBlockMap) {
+      for (const [qid, qBlockId] of this.app.questionBlockMap.entries()) {
+        if (qid && qBlockId) this.questionBlockQidMap.set(qBlockId, qid);
+      }
+    }
+    this.questionBlockIndexSize = size;
+  }
+
+  private markNegativeQidBlock(blockId: string): void {
+    const now = Date.now();
+    if (this.negativeQidBlockCache.size >= 2000) {
+      const oldest = this.negativeQidBlockCache.keys().next().value;
+      if (oldest !== undefined) this.negativeQidBlockCache.delete(oldest);
+    }
+    this.negativeQidBlockCache.set(blockId, now);
   }
 
   async resolveQidForCardBlock(blockId: string): Promise<string | null> {
     const cleanId = String(blockId ?? "").trim();
     if (!cleanId) return null;
     const direct = this.cardBlockQidMap.get(cleanId);
-    if (direct) return direct;
+    if (direct) {
+      this.negativeQidBlockCache.delete(cleanId);
+      return direct;
+    }
 
-    // 反向查题库自身块 ID 缓存（O(N) 内存查找，不扫描 SQL）
-    for (const [qid, qBlockId] of this.app.questionBlockMap.entries()) {
-      if (qBlockId === cleanId) {
-        this.registerCardBlockMapping(qid, cleanId);
-        return qid;
-      }
+    // 反向索引查题库自身块 ID（O(1) 内存查找，不扫描 SQL）
+    this.ensureQuestionBlockReverseIndex();
+    const reversedQid = this.questionBlockQidMap.get(cleanId);
+    if (reversedQid) {
+      this.registerCardBlockMapping(reversedQid, cleanId);
+      return reversedQid;
+    }
+
+    const negativeTs = this.negativeQidBlockCache.get(cleanId);
+    if (negativeTs !== undefined && Date.now() - negativeTs < CardBridgeService.NEGATIVE_QID_TTL_MS) {
+      return null;
     }
 
     // 单块轻量属性查询（仅查 1 行，替代全库 listQuestions）
@@ -92,8 +133,9 @@ export class CardBridgeService {
           this.registerCardBlockMapping(m[1], cleanId);
           return m[1];
         }
+        this.markNegativeQidBlock(cleanId);
       } catch {
-        /* 忽略 SQL 探测异常 */
+        /* 忽略 SQL 探测异常（不写负缓存，允许恢复后重试） */
       }
     }
     return null;

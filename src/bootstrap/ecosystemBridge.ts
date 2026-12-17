@@ -13,6 +13,8 @@ import { registerExamDailySummary } from "../ecosystem/speedSwitch";
 import { startReviewReminderScheduler } from "@/core/reviewReminder";
 import { emitExamEvent } from "../core/bus";
 import { streak } from "../core/replayer";
+import { collectExamPublicStats } from "../core/publicStats";
+import { getBridgeSafely } from "../libs/ecosystem-bridge-kit";
 import { dispatchPublicStats } from "./quickActions";
 import type { PluginHost } from "./pluginContext";
 import { clearExamBridgeCallerProof, initExamBridgeCallerProof } from "../core/bridge-caller-proof";
@@ -57,6 +59,43 @@ export function cleanupExamLocalStorage(): void {
     }
     for (const k of removeKeys) localStorage.removeItem(k);
   } catch { /* ignore */ }
+}
+
+/** 读取考期与目标名称（多考期取最近未来考期；无配置时标题回落为插件名） */
+export function resolveExamOverviewMeta(plugin: PluginHost): { examDate?: string; examTitle?: string } {
+  const read = (key: string): string => {
+    try {
+      return String(plugin.settingUtils?.get?.(key) ?? "").trim();
+    } catch {
+      return "";
+    }
+  };
+  let examDate = read("examDate");
+  let examTitle = read("examTitle");
+  const profilesRaw = read("examProfiles");
+  if (profilesRaw) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    let bestDays = Number.POSITIVE_INFINITY;
+    for (const line of profilesRaw.split(/\r?\n/)) {
+      const m = line.match(/^\s*(.+?)\s*[:：]\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/);
+      if (!m) continue;
+      const month = Number(m[3]);
+      const day = Number(m[4]);
+      const target = new Date(Number(m[2]), month - 1, day);
+      if (Number.isNaN(target.getTime()) || target.getMonth() !== month - 1 || target.getDate() !== day) continue;
+      const days = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+      if (days >= 0 && days < bestDays) {
+        bestDays = days;
+        examDate = `${m[2]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        examTitle = m[1].trim();
+      }
+    }
+  }
+  return {
+    ...(examDate ? { examDate } : {}),
+    examTitle: examTitle || "小驴考试",
+  };
 }
 
 export function setupEarlyEcosystem(plugin: PluginHost): void {
@@ -289,15 +328,19 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     },
     getStats: () => {
       if (!plugin.examApp) return null;
-      return plugin.lastPublicStats ?? null;
+      try {
+        const snapshot = collectExamPublicStats(plugin.examApp, streak) as unknown as Record<string, unknown>;
+        plugin.lastPublicStats = snapshot;
+        return snapshot;
+      } catch {
+        return plugin.lastPublicStats ?? null;
+      }
     },
     statsRead: async (): Promise<unknown> => {
       if (!plugin.examApp) return null;
-      const m = await import("@/core/publicStats");
-      const d = plugin.examApp.derived();
-      const totalQuestions = Math.max(plugin.examApp.questionBlockMap?.size ?? 0, d.byQuestion.size);
-      return m.buildPublicStats(d, plugin.examApp.attempts.all(), streak(d), Date.now(), { totalQuestions });
+      return collectExamPublicStats(plugin.examApp, streak);
     },
+    getExamOverviewMeta: () => resolveExamOverviewMeta(plugin),
     getMockScores: async (options: { since?: number; limit?: number } = {}) => {
       const generatedAt = Date.now();
       if (!plugin.examApp) {
@@ -314,35 +357,32 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     plugin.disposer.add(plugin.disposeLvExamBridge);
   }
 
-  const recentCardReviewMap = new Map<string, number>();
   const RECENT_CARD_REVIEW_TTL_MS = 1500;
-  const isDuplicateCardReview = (blockID: string, cardID: string, rating: number, opId?: string): boolean => {
-    const now = Date.now();
-    for (const [k, ts] of recentCardReviewMap) {
-      if (now - ts > 60_000) recentCardReviewMap.delete(k);
+  const SEEN_REVIEW_KEY_TTL_MS = 60_000;
+  const seenReviewKeys = new Map<string, number>();
+  const recentQidHits = new Map<string, number>();
+  const pruneTimedMap = (map: Map<string, number>, now: number, ttl: number): void => {
+    for (const [k, ts] of map) {
+      if (now - ts > ttl) map.delete(k);
     }
-    if (opId) {
-      const opKey = `op:${opId}`;
-      const prevOpTs = recentCardReviewMap.get(opKey);
-      if (prevOpTs !== undefined && now - prevOpTs < 60_000) return true;
-      recentCardReviewMap.set(opKey, now);
+  };
+  const hasCardsBridge = (): boolean => {
+    const bridge = getBridgeSafely<Record<string, unknown>>("cards");
+    if (!bridge) return false;
+    return (
+      typeof bridge.protocol === "number" ||
+      typeof bridge.whenReady === "function" ||
+      typeof bridge.hasCapability === "function"
+    );
+  };
+  const stableReviewKey = (detail: Record<string, unknown>): string => {
+    for (const v of [detail.operationID, detail.eventID, detail.opId, detail.idempotencyKey]) {
+      if (typeof v === "string" && v.trim()) return `id:${v.trim()}`;
     }
-    const blkKey = `blk:${blockID}|${rating}`;
-    const prevBlkTs = recentCardReviewMap.get(blkKey);
-    if (prevBlkTs !== undefined && now - prevBlkTs < RECENT_CARD_REVIEW_TTL_MS) return true;
-    recentCardReviewMap.set(blkKey, now);
-    if (cardID) {
-      const cardKey = `card:${cardID}|${rating}`;
-      const prevCardTs = recentCardReviewMap.get(cardKey);
-      if (prevCardTs !== undefined && now - prevCardTs < RECENT_CARD_REVIEW_TTL_MS) return true;
-      recentCardReviewMap.set(cardKey, now);
-    }
-    return false;
+    return "";
   };
 
   plugin.cardsReviewedHandler = async (evt: Event) => {
-    void plugin.ensureTier2Loaded().catch((err) => console.warn("[LvExam] cardsReviewedHandler ensureTier2Loaded catch:", err));
-    dispatchPublicStats(plugin);
     try {
       const custom = evt as CustomEvent<{
         cardID?: string;
@@ -350,19 +390,54 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
         blockID?: string;
         rating?: number;
         opId?: string;
+        operationID?: string;
+        eventID?: string;
+        idempotencyKey?: string;
+        qid?: string;
       }>;
       const detail = custom?.detail;
-      if (!detail || !detail.blockID || typeof detail.rating !== "number" || !plugin.examApp) return;
+      if (!detail || typeof detail.rating !== "number" || !Number.isFinite(detail.rating) || !plugin.examApp) return;
+      const blockID = String(detail.blockID ?? "").trim();
+      const qidFromEvent = typeof detail.qid === "string" ? detail.qid.trim() : "";
+      if (!blockID && !qidFromEvent) return;
 
-      const blockID = String(detail.blockID).trim();
       const cardID = String(detail.cardID ?? "").trim();
-      const opId = typeof detail.opId === "string" ? detail.opId.trim() : undefined;
-      if (isDuplicateCardReview(blockID, cardID, detail.rating, opId)) return;
-      const qid = await plugin.examApp.cardBridge.resolveQidForCardBlock(blockID);
+      const now = Date.now();
+      pruneTimedMap(seenReviewKeys, now, SEEN_REVIEW_KEY_TTL_MS);
+      pruneTimedMap(recentQidHits, now, RECENT_CARD_REVIEW_TTL_MS);
+      const stableKey = stableReviewKey(detail as unknown as Record<string, unknown>);
+      if (stableKey && seenReviewKeys.has(stableKey)) return;
+
+      void plugin.ensureTier2Loaded().catch((err) => console.warn("[LvExam] cardsReviewedHandler ensureTier2Loaded catch:", err));
+
+      let qid = qidFromEvent;
+      if (!qid) {
+        qid = (await plugin.examApp.cardBridge.resolveQidForCardBlock(blockID)) ?? "";
+      }
       if (!qid) return;
+      if (blockID) {
+        try {
+          plugin.examApp.cardBridge.registerCardBlockMapping?.(qid, blockID);
+        } catch {
+          /* 缓存登记失败不影响记账 */
+        }
+      }
 
       const wrongBefore = plugin.examApp.wrongItems().find((w) => w.qid === qid);
       if (!wrongBefore || wrongBefore.status !== "active") return;
+
+      const hitNow = Date.now();
+      pruneTimedMap(seenReviewKeys, hitNow, SEEN_REVIEW_KEY_TTL_MS);
+      if (stableKey) {
+        if (seenReviewKeys.has(stableKey)) return;
+        seenReviewKeys.set(stableKey, hitNow);
+      } else {
+        pruneTimedMap(recentQidHits, hitNow, RECENT_CARD_REVIEW_TTL_MS);
+        const legacyKey = `${qid}|${cardID}|${detail.rating}`;
+        const prevHit = recentQidHits.get(legacyKey);
+        if (prevHit !== undefined && hitNow - prevHit < RECENT_CARD_REVIEW_TTL_MS) return;
+        recentQidHits.set(legacyKey, hitNow);
+      }
 
       const isGoodOrEasy = detail.rating >= 3;
       const verdict = isGoodOrEasy ? "correct" : detail.rating === 2 ? "not_attempted" : "wrong";
@@ -379,6 +454,7 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       const wrongAfter = plugin.examApp.wrongItems().find((w) => w.qid === qid);
       const eliminated = !wrongAfter || wrongAfter.status === "eliminated";
       emitExamEvent("wrongbook-changed", { qid, status: eliminated ? "eliminated" : "active" });
+      dispatchPublicStats(plugin);
 
       if (isGoodOrEasy) {
         if (eliminated) {
@@ -406,9 +482,11 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
   };
   plugin.disposer.addEvent(window, "lv-cards:reviewed", plugin.cardsReviewedHandler);
 
-  // SiYuan 3.9+ Flashcard V2 原生复习完成事件同步回流错题本
+  // SiYuan 3.9+ Flashcard V2 原生复习完成事件：仅在无小驴闪卡桥时兜底回退；
+  // 有闪卡桥时闪卡侧 appendRevlog 已统一派发 lv-cards:reviewed，避免双路重复记账。
   const v2SourceByCard = new Map<string, string>();
   const onV2CardShown = (evt: CustomEvent<any>) => {
+    if (hasCardsBridge()) return;
     const d = evt?.detail;
     const cardID = String(d?.cardID ?? d?.card?.id ?? "").trim();
     const sourceID = String(d?.sourceID ?? d?.card?.sourceID ?? "").trim();
@@ -421,6 +499,7 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     }
   };
   const onV2RatingCompleted = (evt: CustomEvent<any>) => {
+    if (hasCardsBridge()) return;
     const d = evt?.detail;
     if (!d || d.reviewMode === "reinforcement") return;
     const cardID = String(d.cardID ?? d.card?.id ?? "").trim();
@@ -431,6 +510,8 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       ? rawRating
       : ratingMap[String(rawRating ?? "").toLowerCase()];
     if (!blockID || !rating) return;
+    const operationID = typeof d.operationID === "string" ? d.operationID.trim() : "";
+    const eventID = typeof d.eventID === "string" ? d.eventID.trim() : "";
     void plugin.cardsReviewedHandler?.(
       new CustomEvent("lv-cards:reviewed", {
         detail: {
@@ -439,6 +520,8 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
           deckID: String(d.reviewSetID ?? d.deckID ?? ""),
           rating,
           ...(typeof d.opId === "string" ? { opId: d.opId } : {}),
+          ...(operationID ? { operationID } : {}),
+          ...(eventID ? { eventID } : {}),
         },
       }),
     );

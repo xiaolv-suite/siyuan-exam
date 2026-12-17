@@ -318,6 +318,27 @@
     }
   }
 
+  async function collectLvCardsReservedIds(): Promise<string[]> {
+    const reserved: string[] = [];
+    const app = currentProps.app;
+    if (!app || typeof app.listBanks !== "function") return [];
+    try {
+      for (const bank of app.listBanks() ?? []) {
+        if (!bank || bank.id === currentProps.activeBankId) continue;
+        try {
+          for (const q of await app.listQuestions(bank.id)) {
+            if (q?.id && !reserved.includes(q.id)) reserved.push(q.id);
+          }
+        } catch {
+          /* 单个题库读取失败不阻断本次导入 */
+        }
+      }
+    } catch {
+      /* 读取题库列表失败时退化为仅按目标题库判重 */
+    }
+    return reserved;
+  }
+
   async function parseImportTextCore() {
     importError = "";
     importResult = null;
@@ -347,18 +368,30 @@
         return;
       }
       const { parseLvCardsJsonToQuestions } = await import("@/core/lvcardsBridge");
-      const lvres = parseLvCardsJsonToQuestions(trimmed);
-      if (lvres.valid && lvres.questions.length > 0) {
+      const reservedIds = await collectLvCardsReservedIds();
+      const lvres = parseLvCardsJsonToQuestions(trimmed, {
+        existingQuestions: currentProps.questions,
+        reservedIds,
+      });
+      if (lvres.valid) {
+        const conflict = lvres.conflictStats;
         importReport = {
           ok: lvres.questions,
           errors: [],
-          duplicates: 0,
+          duplicates: conflict?.deduped ?? 0,
           batch: `batch_${Date.now()}`,
+          ...(conflict && conflict.conflicts > 0 ? { lvcardsConflict: conflict } : {}),
         };
         importPreviewBankId = targetBankId;
+        const conflictNote =
+          conflict && conflict.conflicts > 0
+            ? `；同号冲突 ${conflict.conflicts} 道（重命名 ${conflict.renamed} 道、内容相同去重 ${conflict.deduped} 道）`
+            : "";
         currentProps.showMessage(
-          `已识别小驴闪卡包（.lvcards - 《${lvres.deckName || "未命名卡包"}》），成功载入 ${lvres.count} 道试题 ✓`,
-          3500,
+          lvres.questions.length > 0
+            ? `已识别小驴闪卡包（.lvcards - 《${lvres.deckName || "未命名卡包"}》），成功载入 ${lvres.count} 道试题 ✓${conflictNote}`
+            : `已识别小驴闪卡包（.lvcards - 《${lvres.deckName || "未命名卡包"}》），${conflict?.deduped ?? 0} 道与题库内容相同已去重${conflictNote}`,
+          4400,
           "info",
         );
         return;

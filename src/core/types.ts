@@ -49,6 +49,8 @@ export interface Question {
   tags?: string[];
   origin: "imported" | "ai" | "manual";
   batch?: string; // 导入批次
+  /** 外部包导入且 qid 冲突被重命名时的原始 qid（写回 custom-exam-source-id） */
+  sourceId?: string;
   review?: "pending" | "verified" | "edited" | "rejected";
   /** 题目作者生命周期状态 (43-01): draft | review | published | deprecated，缺省为 published */
   status?: QuestionLifecycleStatus;

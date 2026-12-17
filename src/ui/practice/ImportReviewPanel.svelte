@@ -401,6 +401,7 @@
       <span class="lv-chip lv-chip--grn num" style="display:inline-flex;align-items:center;gap:3px"><Icon name="check" size={11} /> {importReport.ok.length}</span>
       <span class="lv-chip lv-chip--red num" style="display:inline-flex;align-items:center;gap:3px"><Icon name="close" size={11} /> {importReport.errors.length}</span>
       {#if importReport.duplicates}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title={t("import.dupeHint")}><Icon name="copy" size={11} /> {importReport.duplicates}</span>{/if}
+      {#if importReport.lvcardsConflict?.renamed}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title="外部闪卡包同号但内容不同，已自动重命名并保留原始题号"><Icon name="edit" size={11} /> 重命名 {importReport.lvcardsConflict.renamed}</span>{/if}
     </div>
     {#if importReport.ok.length}
       <div class="lv-import-preview-section" style="margin:14px 0 12px;padding:14px 16px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 12px);border:1px solid var(--lv-border-subtle)">

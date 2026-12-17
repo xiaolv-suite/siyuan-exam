@@ -23,6 +23,24 @@ export interface PublicStats {
   daily: { date: string; attempts: number; correct: number }[]; // 最近 56 天（8 周）
 }
 
+export interface ExamPublicStatsSource {
+  questionBlockMap?: { readonly size: number } | null;
+  derived: () => ReplayResult;
+  attempts: { all: () => readonly AttemptEvent[] };
+}
+
+/** 统一统计构造器：stats() / statsRead() / dispatchPublicStats() 共用同一口径。
+ *  totalQuestions 取题库块映射与已作答题型的最大值，不再回退成已作答题数。 */
+export function collectExamPublicStats(
+  app: ExamPublicStatsSource,
+  streakOf: (d: ReplayResult) => number,
+  now: number = Date.now(),
+): PublicStats {
+  const d = app.derived();
+  const totalQuestions = Math.max(app.questionBlockMap?.size ?? 0, d.byQuestion.size);
+  return buildPublicStats(d, app.attempts.all(), streakOf(d), now, { totalQuestions });
+}
+
 export function buildPublicStats(
   d: ReplayResult,
   events: readonly AttemptEvent[],

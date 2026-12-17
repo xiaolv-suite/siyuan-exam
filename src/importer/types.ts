@@ -41,6 +41,8 @@ export interface ImportReport {
   dupeSamples?: { row: number; stem: string }[];
   /** 38-03 更新式重导：重复指纹但内容可更新答案/解析的行（duplicateStrategy="update" 时产出） */
   updates?: { row: number; q: Question }[];
+  /** 外部 .lvcards 导入回执：同 qid 冲突统计（重命名/去重），供预览与回执展示 */
+  lvcardsConflict?: { conflicts: number; renamed: number; deduped: number };
 }
 
 /** 38-04 / U08 导入断点检查点：记录中途取消、写入故障或未完成入库的批次状态 */

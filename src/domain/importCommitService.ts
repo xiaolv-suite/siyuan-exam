@@ -90,7 +90,8 @@ export class ImportCommitDomainService {
         const occlusion = pq?.occlusion;
         const family = pq?.family;
         const sourceBlockId = pq?.sourceBlockId;
-        if (!spec && !rubric && !studyMeta && !secondaryKps?.length && !occlusion && !family && !sourceBlockId) continue;
+        const sourceId = pq?.sourceId;
+        if (!spec && !rubric && !studyMeta && !secondaryKps?.length && !occlusion && !family && !sourceBlockId && !sourceId) continue;
         try {
           await this.app.bridge.setExamAttrs(blockId, {
             ...(spec ? { "exam-answer-spec": JSON.stringify(spec) } : {}),
@@ -100,6 +101,7 @@ export class ImportCommitDomainService {
             ...(occlusion ? { "exam-occlusion": JSON.stringify(occlusion) } : {}),
             ...(family ? { "exam-family": JSON.stringify(family) } : {}),
             ...(sourceBlockId ? { "exam-source-block": sourceBlockId } : {}),
+            ...(sourceId ? { "exam-source-id": sourceId } : {}),
           });
         } catch { /* spec 写失败不影响题目入库 */ }
       }
