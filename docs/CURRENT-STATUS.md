@@ -9,3 +9,8 @@
 - 本轮本地构建（Windows 快照，2026-12-17）：`dist/index.js` 886912 B（gzip 298497 B，棘轮 303,844 B）、`dist/index.css` 202280 B、`package.zip` 3228855 B / SHA-256 `7bba569445ac31f95609ce3468dc2af27e690860e92a7a95e181a066725d6f58`（`package.zip.sha256` 已按本地构建回填，正式发行以 Release 资产为准）。
 - 已知边界：候补 A-E-04 restore 事务化、A-E-06 错题行/设置分区、OBS-03 不在本版；LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
 - 下一步：等待发版授权，由 tag CI 生成正式产物与 sidecar 后再同步 6806。
+
+## 开放待办与历史归档（G0-3，2026-12-17）
+
+- 当前开放待办只在本文件维护；历史 TODO/ROADMAP/backlog 池已移至 [docs/archive/README.md](archive/README.md)，原路径（除特殊说明外）保留短指针。
+- 归档注记：已落地/历史口径：阶段 2「全量导出漏键」「草稿纸固定 z-index」等已完成；TODO-09 已落地，docs/33 为 v0.14 旧方向且与 docs/29/当前实现冲突，仅作历史留档；开放待办只在 docs/CURRENT-STATUS.md 维护。
