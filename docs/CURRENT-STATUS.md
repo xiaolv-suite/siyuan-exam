@@ -1,10 +1,11 @@
 # 小驴考试当前状态
 
-更新：2026-12-17（v2026.12.21 发布候选准备）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
+更新：2026-12-17（v2026.12.22 发布候选准备）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
 
-- 源码版本：`2026.12.21`。
+- 源码版本：`2026.12.22`。
 - 发布/安装：本版仅准备发布候选；未 tag、未 Release、未同步 6806/6807。公开 Release 与已安装版本须分别实查。
-- 本版内容：共享 lv-kit 底座同步（P0 确认框键盘安全与「完成全部今日待办」诚实口径/回执；通知/搜索/速记/设置 9 分区/恢复校验与结果面板/AI 诚实文案与清除 Key；块助手多候选与冲突处理/Alt+B 改绑；治理门禁与全产物基线）；同时包含考试手机首页 UI 修复（进度环/小组件标题字号与对比度、复测建议折叠指示、移动底栏 16px 安全区）；不改用户 Markdown。
-- 验证口径：`pnpm test`（vitest 全量 318 文件 / 2,490 测试 + ecosystem）、`pnpm check`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 全绿；主包 gzip 297,692 B / 棘轮 303,844 B（余 6,152 B）。真机边界按走查报告另行确认，本地测试不替代真实宿主验收。
-- 已知边界：闪卡侧 `custom-lv-answer` 写入多行答案时仍折叠换行为空格；其余 P2（M-25/M-29/M-30/M-31 等）留待后续批次；LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
+- 本版内容：A-E-01 有闪卡桥只走 `lv-cards:reviewed`、无桥回退 V2，稳定去重键/60s 窗口、反向 Map 与负缓存、`dispatchPublicStats` 120ms 去抖；A-E-02 统一 `collectExamPublicStats` 与 `getOverview` 补 `examDate/examTitle`；A-E-03 `.lvcards` qid 冲突重命名并记账；A-E-05 报告/练习台/侧栏小字 ≥12px；不改用户 Markdown。
+- 验证口径：`pnpm test`（vitest 全量 320 文件 / 2,505 测试 + ecosystem 72）、`pnpm check`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录；主包 gzip 298,497 B ≤ 棘轮 303,844 B。本地测试不替代真实宿主验收。
+- 本轮本地构建（Windows 快照，2026-12-17）：`dist/index.js` 886912 B（gzip 298497 B，棘轮 303,844 B）、`dist/index.css` 202280 B、`package.zip` 3228855 B / SHA-256 `7bba569445ac31f95609ce3468dc2af27e690860e92a7a95e181a066725d6f58`（`package.zip.sha256` 已按本地构建回填，正式发行以 Release 资产为准）。
+- 已知边界：候补 A-E-04 restore 事务化、A-E-06 错题行/设置分区、OBS-03 不在本版；LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
 - 下一步：等待发版授权，由 tag CI 生成正式产物与 sidecar 后再同步 6806。

@@ -93,7 +93,7 @@ describe("A-E-02 unified exam public stats & overview meta", () => {
 
   it("bridge stats()/statsRead() share the exact same snapshot and include totalQuestions", async () => {
     const host: ExamBridgeHost = {
-      version: "2026.12.21",
+      version: "2026.12.22",
       openPractice: vi.fn(),
       openWrongbook: vi.fn(),
       openMock: vi.fn(),

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.22 - 2026-12-17
+
+### 用户可读摘要 · 2026.12.22 · 闪卡评分双路单一化、统计口径统一、`.lvcards` qid 冲突重命名与字号 ≥12px
+
+> 承接 `v2026.12.21`。本版聚焦考试与闪卡的评分/统计一致性及导入安全：有闪卡桥时只消费 `lv-cards:reviewed`，无桥才回退 V2；统一统计构造与去重键；外部 `.lvcards` qid 冲突自动重命名并记账；报告/练习台/侧栏小字抬到 12px；不改用户 Markdown。LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
+
+- **A-E-01 双路评分单一化**：挂载/消费时检测闪卡桥，有桥时 `onV2RatingCompleted` 与卡片 shown 让路，只走 `lv-cards:reviewed`；无桥回退 V2 并透传 `operationID/eventID`；去重键改为稳定 `operationID || eventID || opId || idempotencyKey`（60s 窗口），无稳定键才按 `qid|cardID|rating` 1.5s 判定；仅命中 active 错题才 `recordAttempt` 与 `dispatchPublicStats`，`dispatchPublicStats` 增加 120ms 去抖与 `flushPublicStats`；新增 `questionBlockMap` 反向 Map 与 SQL miss 30s 负缓存。
+- **A-E-02 统计口径统一**：新增 `collectExamPublicStats`（`totalQuestions = max(questionBlockMap.size, byQuestion.size)`），`getStats/statsRead` 与 quickActions 共用；`getOverview` 补 `examDate/examTitle`（多考期取最近未来考期，标题回落「小驴考试」）。
+- **A-E-03 外部 `.lvcards` qid 冲突**：同号同内容去重（deduped），同号不同内容/批内同号/其它题库已占用 qid 重命名为 `<id>-imp-<n>` 并记录原 qid 到 `q.sourceId`；导入回执与 `ImportReviewPanel` 显示重命名数，入库写回 `custom-exam-source-id`。
+- **A-E-05 字号 ≥12px**：练习台、报告、侧栏与共享小标签（eyebrow/kbd/metric label 等）由 9–11px 统一提升到 12px。
+- **测试**：新增 `tests/v22ExamBridgeStats.test.ts`（12 tests）并更新版本契约；全量 vitest + ecosystem、`pnpm check`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+- **未做/边界**：候补 A-E-04 restore 事务化、A-E-06 错题行/设置分区、OBS-03 不在本版。
+
 ## 2026.12.21 - 2026-12-17
 
 ### 用户可读摘要 · 2026.12.21 · 共享底座同步（确认框键盘安全、通知/搜索/设置/恢复/AI 诚实文案与块助手修复）

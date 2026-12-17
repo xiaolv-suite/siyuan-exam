@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.21** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.22** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.21-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.22-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,19 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
+## 🚀 What's New in v2026.12.22 (Unified Flashcard Rating Path, Consistent Stats & .lvcards qid Conflict Rename)
+
+> Follows `v2026.12.21`. This release aligns Exam and Flashcard rating/stats: when the cards bridge is present only `lv-cards:reviewed` is consumed with V2 fallback otherwise; stats construction and dedupe keys are shared; external `.lvcards` qid conflicts are renamed and recorded; report/practice/sidebar small text is raised to 12px; user Markdown is unchanged. LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
+
+### Highlights in v2026.12.22
+
+- **A-E-01 single rating path**: with a cards bridge, `onV2RatingCompleted`/card shown yields and only `lv-cards:reviewed` is consumed; dedupe keys use stable `operationID/eventID/opId/idempotencyKey` (60s window), falling back to `qid|cardID|rating` 1.5s only without stable keys; only active wrongbook hits record/dispatch, with 120ms debounce on `dispatchPublicStats`; adds a `questionBlockMap` reverse map and 30s SQL-miss negative cache.
+- **A-E-02 unified stats**: new `collectExamPublicStats` backs `getStats/statsRead`/quickActions consistently; `getOverview` adds `examDate/examTitle`.
+- **A-E-03 qid conflict rename**: same-id same-content entries dedupe; same-id different-content, in-batch and cross-bank conflicts rename to `<id>-imp-<n>` keeping `sourceId`, with counts in receipts and the import review panel.
+- **A-E-05 font sizes ≥12px**: practice, report, sidebar and shared small labels are raised to 12px.
+- **Checks**: `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
+
+## 🚀 Previous Release · v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
 
 > Follows `v2026.12.19`. This release includes the shared lv-kit base sync; it also includes Exam mobile home UI fixes (progress ring / widget title font size and contrast, collapsible retest suggestion indicator, 16px mobile bottom safe area); user Markdown is unchanged. Other per-repo business UX refinements are deferred to the next release; LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
 

@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.21** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.22** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.21-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.22-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.21 · 共享底座同步：确认框键盘安全、通知/搜索/设置/恢复/AI 诚实文案与块助手修复）
+## 🚀 本次更新要点（v2026.12.22 · 闪卡评分双路单一化、统计口径统一与 .lvcards qid 冲突重命名）
+
+> 承接 `v2026.12.21`。本版聚焦考试与闪卡的评分/统计一致性及导入安全：有闪卡桥时只消费 `lv-cards:reviewed`，无桥才回退 V2；统一统计构造与去重键；外部 `.lvcards` qid 冲突自动重命名并记账；报告/练习台/侧栏小字抬到 12px；不改用户 Markdown。LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
+
+- **A-E-01 双路评分单一化**：有闪卡桥时 `onV2RatingCompleted` / 卡片 shown 让路，只走 `lv-cards:reviewed`；去重键用稳定 `operationID/eventID/opId/idempotencyKey`（60s 窗口），无稳定键才按 `qid|cardID|rating` 1.5s 判定；命中 active 错题才记录与广播，`dispatchPublicStats` 120ms 去抖；新增 `questionBlockMap` 反向 Map 与 30s 负缓存。
+- **A-E-02 统计口径统一**：新增 `collectExamPublicStats` 统一 `getStats/statsRead`/quickActions；`getOverview` 补 `examDate/examTitle`。
+- **A-E-03 qid 冲突重命名**：同号同内容去重；同号不同内容/批内冲突/其它题库占用重命名为 `<id>-imp-<n>` 并保留 `sourceId`，回执与导入复核面板展示重命名数。
+- **A-E-05 字号 ≥12px**：练习台、报告、侧栏与共享小标签统一抬到 12px。
+- **验证**：`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
+## 🚀 上一版要点（v2026.12.21 · 共享底座同步：确认框键盘安全、通知/搜索/设置/恢复/AI 诚实文案与块助手修复）
 
 > 承接 `v2026.12.19`。本版含共享 lv-kit 底座同步（P0 确认框键盘安全与「完成全部今日待办」诚实口径/回执；通知/搜索/速记/设置 9 分区/恢复校验与结果面板/AI 诚实文案与清除 Key；块助手多候选与冲突处理/Alt+B 改绑；治理门禁与全产物基线），同时包含考试手机首页 UI 修复（进度环/小组件标题字号与对比度、复测建议折叠指示、移动底栏 16px 安全区）；不改用户 Markdown。LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
 
