@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.22** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.28** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.22-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.28-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,15 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.22 · 闪卡评分双路单一化、统计口径统一与 .lvcards qid 冲突重命名）
+## 🚀 本次更新要点（v2026.12.28 · 共享底座 K-01/K-02 分包同步与发布门禁白名单对齐）
+
+> 承接 `v2026.12.22`。本版不新增功能：同步共享 lv-kit 的 K-01 通知套件零行为瘦身与 K-02 罗盘 `lv-kit-capture.js` 懒分包（备份/恢复族并入 `lv-kit-vault.js`），`verify-package` 白名单同步登记新分包；不改用户 Markdown，阶段 1 项按 cut line 顺延。
+
+- **共享底座（K-01/K-02）**：`lv-notice-kit` 零行为瘦身；罗盘拆出 `lv-kit-capture.js` 懒分包，备份/恢复族并入 `lv-kit-vault.js`；`publish.resources` 同步登记。
+- **发布门禁**：`verify-package.mjs` 白名单补 `lv-kit-capture.js`。
+- **验证**：`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
+## 🚀 上一版要点（v2026.12.22 · 闪卡评分双路单一化、统计口径统一与 .lvcards qid 冲突重命名）
 
 > 承接 `v2026.12.21`。本版聚焦考试与闪卡的评分/统计一致性及导入安全：有闪卡桥时只消费 `lv-cards:reviewed`，无桥才回退 V2；统一统计构造与去重键；外部 `.lvcards` qid 冲突自动重命名并记账；报告/练习台/侧栏小字抬到 12px；不改用户 Markdown。LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
 

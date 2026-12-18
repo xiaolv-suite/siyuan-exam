@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.22** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.28** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.22-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.28-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,15 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.22 (Unified Flashcard Rating Path, Consistent Stats & .lvcards qid Conflict Rename)
+## 🚀 What's New in v2026.12.28 (Shared Base K-01/K-02 Chunk Sync & Release Gate Whitelist Alignment)
+
+> Follows `v2026.12.22`. No new features: syncs the shared lv-kit K-01 notice-kit zero-behavior slimming and the K-02 Compass `lv-kit-capture.js` lazy chunk (backup/restore moved into `lv-kit-vault.js`), and registers the new chunk in the `verify-package` release whitelist; user Markdown is unchanged and Stage 1 items are deferred by the cut line.
+
+- **Shared base (K-01/K-02)**: zero-behavior slimming of `lv-notice-kit`; Compass splits out `lv-kit-capture.js` with backup/restore in `lv-kit-vault.js`; `publish.resources` updated.
+- **Release gate**: `verify-package.mjs` whitelist adds `lv-kit-capture.js`.
+- **Checks**: `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
+
+## 🚀 Previous Release (v2026.12.22 · Unified Flashcard Rating Path, Consistent Stats & .lvcards qid Conflict Rename)
 
 > Follows `v2026.12.21`. This release aligns Exam and Flashcard rating/stats: when the cards bridge is present only `lv-cards:reviewed` is consumed with V2 fallback otherwise; stats construction and dedupe keys are shared; external `.lvcards` qid conflicts are renamed and recorded; report/practice/sidebar small text is raised to 12px; user Markdown is unchanged. LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
 

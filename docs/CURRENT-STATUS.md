@@ -1,12 +1,13 @@
 # 小驴考试当前状态
 
-更新：2026-12-17（v2026.12.22 发布候选准备）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
+更新：2026-12-18（v2026.12.28 发布候选准备）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
 
-- 源码版本：`2026.12.22`。
+- 源码版本：`2026.12.28`。
 - 发布/安装：本版仅准备发布候选；未 tag、未 Release、未同步 6806/6807。公开 Release 与已安装版本须分别实查。
-- 本版内容：A-E-01 有闪卡桥只走 `lv-cards:reviewed`、无桥回退 V2，稳定去重键/60s 窗口、反向 Map 与负缓存、`dispatchPublicStats` 120ms 去抖；A-E-02 统一 `collectExamPublicStats` 与 `getOverview` 补 `examDate/examTitle`；A-E-03 `.lvcards` qid 冲突重命名并记账；A-E-05 报告/练习台/侧栏小字 ≥12px；不改用户 Markdown。
-- 验证口径：`pnpm test`（vitest 全量 320 文件 / 2,505 测试 + ecosystem 72）、`pnpm check`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录；主包 gzip 298,497 B ≤ 棘轮 303,844 B。本地测试不替代真实宿主验收。
-- v2026.12.22 Release 实际构建（Linux CI，2026-12-17）：`dist/index.js` 886912 B（gzip 298497 B，棘轮 303,844 B）、`dist/index.css` 202280 B、`package.zip` 3228840 B / SHA-256 `13d85f12f605f610ca8ab638e99fdcd3231155d3d8890f0be422875937c90d5e`（`package.zip.sha256` 已按 Release 回填；Release 资产另附 `SHA256SUMS` 且与实际下载 zip 的 SHA 校验一致）。
+- 本版内容：不新增功能；同步共享 lv-kit K-01 通知套件零行为瘦身与 K-02 罗盘 `lv-kit-capture.js` 懒分包（备份/恢复族并入 `lv-kit-vault.js`），`verify-package` 白名单补 `lv-kit-capture.js`；不改用户 Markdown。阶段 1 项按 cut line 顺延。
+- 验证口径：`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录；主包 gzip 以本轮实测为准。本地测试不替代真实宿主验收。
+- v2026.12.28 本地构建实测（dist/index.js 尺寸/gzip、package.zip 尺寸/SHA-256）见根仓发版记录与 `package.zip.sha256`（本地 Windows 构建字节与 Linux CI 不同，Release 后以 Release 实际资产回填）。
+- 历史：v2026.12.22 Release 实际构建（Linux CI，2026-12-17）：`dist/index.js` 886912 B（gzip 298497 B）、`dist/index.css` 202280 B、`package.zip` 3228840 B / SHA-256 `13d85f12f605f610ca8ab638e99fdcd3231155d3d8890f0be422875937c90d5e`。
 - 已知边界：候补 A-E-04 restore 事务化、A-E-06 错题行/设置分区、OBS-03 不在本版；LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
 - 下一步：等待发版授权，由 tag CI 生成正式产物与 sidecar 后再同步 6806。
 

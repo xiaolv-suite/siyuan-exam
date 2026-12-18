@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.28 - 2026-12-18
+
+### 用户可读摘要 · 2026.12.28 · 共享底座 K-01/K-02 分包同步与发布门禁白名单对齐
+
+> 承接 `v2026.12.22`。本版不新增功能：同步共享 lv-kit 本轮 K-01（通知套件零行为瘦身）与 K-02（罗盘拆出 `lv-kit-capture.js` 懒分包，备份/恢复族并入 `lv-kit-vault.js`）；发布打包白名单 `verify-package` 同步登记 `lv-kit-capture.js`；不改用户 Markdown，阶段 1 项按 cut line 顺延。
+
+- **共享底座同步（K-01/K-02）**：更新 `packages/lv-kit` 投影，`lv-notice-kit` 零行为瘦身（minified 184,122→178,050 B）；罗盘拆出 `lv-kit-capture.js` 懒分包，备份/恢复族并入 `lv-kit-vault.js`；`plugin.json publish.resources` 已登记 `lv-kit-capture.js`。
+- **发布门禁**：`scripts/verify-package.mjs` 白名单补 `lv-kit-capture.js`，避免新分包被误报为未登记产物。
+- **验证**：版本统一 `2026.12.28`；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
 ## 2026.12.22 - 2026-12-17
 
 ### 用户可读摘要 · 2026.12.22 · 闪卡评分双路单一化、统计口径统一、`.lvcards` qid 冲突重命名与字号 ≥12px
