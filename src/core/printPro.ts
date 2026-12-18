@@ -1942,7 +1942,7 @@ export function buildInteractiveReviewSheetPro(
         ${optionsMarkup}
         ${(q.type === 'short' || q.type === 'fill') ? `
           <div class="test-answer-space" style="height:${q.type === 'short' ? '120px' : '50px'}">
-            <span style="font-size:11px;color:#64748b;padding:4px 8px;display:block">✍️ 作答书写留白区（${q.type === 'short' ? '解答题' : '填空题'}）</span>
+            <span style="font-size:12px;color:#64748b;padding:4px 8px;display:block">✍️ 作答书写留白区（${q.type === 'short' ? '解答题' : '填空题'}）</span>
           </div>
         ` : ''}
         <div class="q-analysis-section">
@@ -2133,15 +2133,15 @@ export function buildInteractiveReviewSheetPro(
     .q-type-badge {
       background: var(--brand);
       color: #fff;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 700;
       padding: 2px 7px;
       border-radius: 4px;
     }
     .q-no { font-size: 14px; font-weight: 700; color: var(--text); }
-    .q-score-badge { font-size: 11px; color: var(--text-muted); }
+    .q-score-badge { font-size: 12px; color: var(--text-muted); }
     .q-kp-badge {
-      font-size: 11px;
+      font-size: 12px;
       background: var(--bg);
       border: 1px solid var(--border);
       padding: 1px 6px;

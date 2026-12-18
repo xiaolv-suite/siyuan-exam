@@ -363,12 +363,12 @@
             <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 思源原生笔记试题提取指引（本插件核心特色）：</b>
             直接读取思源笔记正文，支持单选/多选/判断/表格题、<code>==高亮划重点填空==</code>、<code>**术语定义**</code> 以及 <code>::</code> 闪卡语法。提取后的题目自动与思源原笔记段落建立双向溯源链接！
           </div>
-          <div class="lv-chip lv-chip--grn" style="font-size:11px;padding:4px 8px;margin-bottom:4px;white-space:normal;height:auto;line-height:1.4;max-width:100%;box-sizing:border-box" role="note">
+          <div class="lv-chip lv-chip--grn" style="font-size:12px;padding:4px 8px;margin-bottom:4px;white-space:normal;height:auto;line-height:1.4;max-width:100%;box-sizing:border-box" role="note">
             {t("import.siyuanDocSafety")}
           </div>
           <!-- 识别场景模式预设切换 -->
           <div class="lv-row" role="group" aria-label="识别场景模式预设" style="margin:4px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="lv-muted" style="font-size:11.5px">识别模式：</span>
+            <span class="lv-muted" style="font-size:12px">识别模式：</span>
             {#each [
               { id: "all", label: "🎯 智能全能", desc: "10大引擎全量并发，并自动排重与置信度评分" },
               { id: "paper", label: "📄 标准试卷", desc: "专精大题章节、题号与选项，屏蔽正文概念" },
@@ -380,7 +380,7 @@
                 type="button"
                 class="lv-chip sm"
                 class:acc={importDocProfile === mode.id}
-                style="{importDocProfile === mode.id ? 'background:var(--lv-brand);color:var(--lv-on-brand, #fff);font-weight:700;' : ''}font-size:11px;padding:2px 8px;cursor:pointer"
+                style="{importDocProfile === mode.id ? 'background:var(--lv-brand);color:var(--lv-on-brand, #fff);font-weight:700;' : ''}font-size:12px;padding:2px 8px;cursor:pointer"
                 title={mode.desc}
                 onclick={() => { importDocProfile = mode.id as any; }}
               >
@@ -431,7 +431,7 @@
                         <span>全选</span>
                       {/if}
                     </button>
-                    <span class="lv-muted" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
+                    <span class="lv-muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
                       {`搜索到 ${siyuanDocCandidates.length} 篇相关笔记`}
                     </span>
                   </div>
@@ -448,7 +448,7 @@
                 </div>
               {:else}
                 <div class="lv-row" style="justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:6px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 12px);border:1px solid var(--lv-border-subtle);flex-wrap:wrap;gap:6px">
-                  <span class="lv-muted" style="font-size:11px;display:inline-flex;align-items:center;gap:4px">
+                  <span class="lv-muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
                     <Icon name="clock" size={11} /> 最近编辑笔记（最多 {siyuanDocCandidates.length} 篇 · 输入关键词筛选后可批量全选）
                   </span>
                   {#if selectedDocCount > 0}
@@ -468,7 +468,7 @@
                     }} />
                     <div style="flex:1;min-width:0">
                       <b title={doc.title} style="font-size:var(--lv-font-size-sm);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{doc.title}</b>
-                      <div class="lv-muted" title={doc.hpath} style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{doc.hpath}</div>
+                      <div class="lv-muted" title={doc.hpath} style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{doc.hpath}</div>
                     </div>
                   </div>
                   <div class="lv-row" style="margin:0;gap:6px">
@@ -565,7 +565,7 @@
                 <div class="lv-row" style="justify-content:space-between;align-items:flex-start;padding:8px 10px;border-bottom:1px solid var(--lv-border-subtle);gap:8px">
                   <div style="flex:1;min-width:0">
                     <div style="font-size:12.5px;line-height:1.55;color:var(--lv-text)">{(b.displayContent ?? stripSiYuanInlineMarkup(b.content)).slice(0, 160)}</div>
-                    <div class="lv-muted" style="font-size:11px;margin-top:2px">{b.hpath}</div>
+                    <div class="lv-muted" style="font-size:12px;margin-top:2px">{b.hpath}</div>
                   </div>
                 </div>
               {/each}
@@ -612,10 +612,10 @@
                     <div style="flex:1;min-width:0">
                       <div style="font-size:12.5px;font-weight:600;color:var(--lv-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
                         《{c.title || "无标题剪藏"}》
-                        {#if c.site}<span class="lv-chip sm num" style="font-size:10px;margin-left:4px">{c.site}</span>{/if}
+                        {#if c.site}<span class="lv-chip sm num" style="font-size:12px;margin-left:4px">{c.site}</span>{/if}
                       </div>
                       {#if c.summary}
-                        <div class="lv-muted" style="font-size:11.5px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5">
+                        <div class="lv-muted" style="font-size:12px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5">
                           {c.summary}
                         </div>
                       {/if}
@@ -674,7 +674,7 @@
                 <Icon name="camera" size={13} /> {paperOcrBusy ? (paperOcrStatusText || "正在解析整卷…") : "选择 PDF 试卷 / 扫描图片"}
               </button>
               <input type="file" bind:this={paperFileInput} accept="image/*,.pdf" style="display:none" onchange={onPaperFileSelected} disabled={paperOcrBusy} />
-              <span class="lv-muted" style="font-size:11.5px">文字型 PDF 自动免费直提；扫描件按页转图调用思源 OCR 或本机 Umi-OCR：</span>
+              <span class="lv-muted" style="font-size:12px">文字型 PDF 自动免费直提；扫描件按页转图调用思源 OCR 或本机 Umi-OCR：</span>
             </div>
             {#if paperOcrBusy}
               <div style="margin:8px 0">
@@ -711,7 +711,7 @@
           </div>
         {/if}
         <div class="lv-row" style="margin:4px 0 6px;gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="lv-muted" style="font-size:11px">⚡ 快速插入格式示例：</span>
+          <span class="lv-muted" style="font-size:12px">⚡ 快速插入格式示例：</span>
           <button type="button" class="lv-chip sm" onclick={() => {
             importText = (importText ? importText.trimEnd() + "\n\n" : "") + "1. 计算机网络中 HTTP 默认使用的端口号是？\nA. 80\nB. 443\nC. 22\nD. 21\n答案：A\n解析：HTTP 协议默认运行在 TCP 80 端口上。\n考点：计算机网络/应用层";
           }}>单选题</button>
@@ -734,7 +734,7 @@
             <span class="lv-chip lv-chip--acc sm" title="当前文本粘贴导入命中的解析器">
               命中解析器：{PARSER_LABELS[activeParserKind]}{selectedTextParser === "auto" ? "（自动分流）" : "（手动指定）"}
             </span>
-            <span class="lv-muted" style="font-size:11px">一键切解析器：</span>
+            <span class="lv-muted" style="font-size:12px">一键切解析器：</span>
             <button type="button" class="lv-chip sm" class:acc={selectedTextParser === "auto"} aria-pressed={selectedTextParser === "auto"} disabled={importBusy} onclick={() => switchTextParser("auto")}>自动</button>
             {#each (["markdownExam", "examSegmenter", "gift", "aiken", "tsv"] as const) as pk (pk)}
               <button type="button" class="lv-chip sm" class:acc={selectedTextParser === pk} aria-pressed={selectedTextParser === pk} disabled={importBusy} onclick={() => switchTextParser(pk)}>

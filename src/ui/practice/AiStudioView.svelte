@@ -464,7 +464,7 @@
                 </div>
               {/if}
               {#if q.prerequisites && q.prerequisites.length > 0}
-                <div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--lv-brand)">
+                <div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--lv-brand)">
                   <Icon name="compass" size={11} /> <span>先修依赖：{q.prerequisites.join("、")}</span>
                 </div>
               {/if}

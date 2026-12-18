@@ -376,7 +376,7 @@
   }
 
   .lv-socratic-sub {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--lv-text-3, #64748b);
   }
 
@@ -415,7 +415,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--lv-text-3, #64748b);
   }
 
@@ -433,7 +433,7 @@
 
   .lv-socratic-cancel-btn {
     margin-top: 6px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .lv-socratic-conversation {

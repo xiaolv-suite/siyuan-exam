@@ -218,7 +218,7 @@
       {#if addSourceModalOpen}
         <div class="lv-card" style="margin:0 0 16px;padding:12px 16px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px dashed var(--lv-border)">
           <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:var(--lv-text)">🔗 添加第三方网络订阅源 (URL)</div>
-          <p class="lv-muted" style="font-size:11px;margin:0 0 8px">
+          <p class="lv-muted" style="font-size:12px;margin:0 0 8px">
             支持输入托管在 GitHub Gist、Gitee 或自建服务器的 <code>catalog.json</code> 订阅直链（模式同开源阅读书源），客户端在前端直接拉取。
           </p>
           <div class="lv-row" style="gap:8px;margin:0 0 8px;flex-wrap:wrap">
@@ -228,7 +228,7 @@
           </div>
           {#if customSources.length > 0}
             <div class="lv-row" style="gap:6px;align-items:center;margin:6px 0 0;flex-wrap:wrap">
-              <span class="lv-muted" style="font-size:11px">已添加源：</span>
+              <span class="lv-muted" style="font-size:12px">已添加源：</span>
               {#each customSources as src (src.id)}
                 <button
                   type="button"
@@ -321,13 +321,13 @@
             >
               <div>
                 <div class="lv-row" style="justify-content:space-between;align-items:flex-start;margin:0 0 6px">
-                  <span class="lv-chip sm lv-chip--acc" style="font-weight:600;font-size:10px">
+                  <span class="lv-chip sm lv-chip--acc" style="font-weight:600;font-size:12px">
                     {item.kind === "both" ? "题卡两用" : item.kind === "exam_bank" ? "试题库" : "记忆卡"}
                   </span>
-                  <span class="lv-chip sm" style="font-size:10px">
+                  <span class="lv-chip sm" style="font-size:12px">
                     {item.downloadUrl.startsWith("embedded:") ? "内置离线可用" : "需联网拉取"}
                   </span>
-                  <span class="lv-muted num" style="font-size:11px;font-weight:600">
+                  <span class="lv-muted num" style="font-size:12px;font-weight:600">
                     {item.itemCount} 题/卡
                   </span>
                 </div>
@@ -341,13 +341,13 @@
                 {/if}
                 <div class="lv-row" style="gap:4px;margin:6px 0;flex-wrap:wrap">
                   {#each item.tags.slice(0, 3) as tag (tag)}
-                    <span class="lv-chip sm" style="font-size:10px;padding:1px 6px">#{tag}</span>
+                    <span class="lv-chip sm" style="font-size:12px;padding:1px 6px">#{tag}</span>
                   {/each}
                 </div>
               </div>
 
               <div style="margin-top:10px;border-top:1px dashed var(--lv-border-subtle);padding-top:10px">
-                <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px;font-size:11px;color:var(--lv-text-3)">
+                <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px;font-size:12px;color:var(--lv-text-3)">
                   <span>作者: {item.author.name}</span>
                   <span class="lv-chip sm num" title="开源授权协议">{item.license}</span>
                 </div>
@@ -358,20 +358,20 @@
                     <button
                       type="button"
                       class="lv-btn sm lv-btn--ghost"
-                      style="width:100%;font-size:11px;padding:3px"
+                      style="width:100%;font-size:12px;padding:3px"
                       onclick={() => (previewItemId = previewItemId === item.id ? null : item.id)}
                     >
                       <Icon name="eye" size={11} /> {previewItemId === item.id ? "收起试看" : "👁️ 试看样题与闪卡形态"}
                     </button>
                     {#if previewItemId === item.id}
-                      <div style="margin-top:6px;padding:8px;background:var(--lv-surface);border-radius:4px;border:1px solid var(--lv-border);font-size:11px;line-height:1.5;max-height:160px;overflow-y:auto">
+                      <div style="margin-top:6px;padding:8px;background:var(--lv-surface);border-radius:4px;border:1px solid var(--lv-border);font-size:12px;line-height:1.5;max-height:160px;overflow-y:auto">
                         <div class="lv-row" style="margin:0 0 6px;gap:4px">
                           <button
                             type="button"
                             class="lv-chip sm"
                             class:acc={previewTabs[item.id] !== "flashcard"}
                             onclick={() => { previewTabs[item.id] = "question"; }}
-                            style="font-size:10px;padding:1px 5px"
+                            style="font-size:12px;padding:1px 5px"
                           >
                             📝 题库形态
                           </button>
@@ -380,7 +380,7 @@
                             class="lv-chip sm"
                             class:acc={previewTabs[item.id] === "flashcard"}
                             onclick={() => { previewTabs[item.id] = "flashcard"; }}
-                            style="font-size:10px;padding:1px 5px"
+                            style="font-size:12px;padding:1px 5px"
                           >
                             🗂️ 闪卡形态
                           </button>
@@ -424,7 +424,7 @@
                   <button
                     type="button"
                     class="lv-btn sm lv-btn--ghost"
-                    style="font-size:11px;padding:4px 8px;white-space:nowrap"
+                    style="font-size:12px;padding:4px 8px;white-space:nowrap"
                     title="导出为小驴闪卡包 (.lvcards)"
                     onclick={() => handleExportLvCards(item)}
                   >
@@ -438,7 +438,7 @@
       {/if}
 
       <!-- 底部版权合规免责声明 -->
-      <footer style="margin-top:16px;padding-top:12px;border-top:1px solid var(--lv-border-subtle);font-size:11px;color:var(--lv-text-3);line-height:1.5">
+      <footer style="margin-top:16px;padding-top:12px;border-top:1px solid var(--lv-border-subtle);font-size:12px;color:var(--lv-text-3);line-height:1.5">
         <div style="display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:2px">
           <Icon name="check" size={12} />
           <span>⚖️ 知识集市版权与免责声明</span>

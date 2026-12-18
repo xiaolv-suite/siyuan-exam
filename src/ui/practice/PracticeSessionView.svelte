@@ -958,10 +958,10 @@
                     字数统计：<strong class="num">{words.examWords}</strong> 字（中文 {words.chineseChars} · 英文 {words.englishWords} · {words.paragraphs} 段）
                   </span>
                   <div class="lv-row" style="margin:0;gap:6px">
-                    <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:11px" class:acc={shortLinedPaper} aria-pressed={shortLinedPaper} onclick={ontoggleLinedPaper} title="切换横线稿纸视觉背景">
+                    <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px" class:acc={shortLinedPaper} aria-pressed={shortLinedPaper} onclick={ontoggleLinedPaper} title="切换横线稿纸视觉背景">
                       <Icon name="file-text" size={11} /> {shortLinedPaper ? "纯白底" : "横线纸"}
                     </button>
-                    <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:11px" aria-expanded={paperGridModalOpen} onclick={ontogglePaperGridModal} title={t("session.gridPreview")}>
+                    <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px" aria-expanded={paperGridModalOpen} onclick={ontogglePaperGridModal} title={t("session.gridPreview")}>
                       <Icon name="grid" size={11} /> {t("session.gridPreview")}
                     </button>
                     {#if words.examWords >= 200}
@@ -983,7 +983,7 @@
                     <div style="display:flex;flex-direction:column;gap:2px;overflow-x:auto;padding:6px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-2, 8px);max-height:200px">
                       {#each gridModel.rows as r (r.rowNumber)}
                         <div style="display:flex;gap:2px;align-items:center">
-                          <span class="lv-muted num" style="width:24px;font-size:9px;text-align:right;flex-shrink:0">{r.rowNumber * 20}</span>
+                          <span class="lv-muted num" style="width:24px;font-size:12px;text-align:right;flex-shrink:0">{r.rowNumber * 20}</span>
                           {#each r.cells as c (c.cellIndex)}
                             <div style="width:18px;height:20px;border:1px solid color-mix(in srgb, var(--lv-red) 30%, transparent);display:flex;align-items:center;justify-content:center;font-size:12px;font-family:serif;background:var(--lv-surface)">
                               {c.char || ""}
@@ -1209,7 +1209,7 @@
               >
                 <Icon name="clock" size={12} /> {qElapsedS}s
                 {#if qTimeoutS <= 0 && qElapsedS >= 90}
-                  <span style="font-size:10px;margin-left:2px">配速预警</span>
+                  <span style="font-size:12px;margin-left:2px">配速预警</span>
                 {/if}
               </span>
             </div>
@@ -1237,7 +1237,7 @@
               />
               {#if onopenSocraticModal}
                 <div style="display:flex;justify-content:center;gap:6px;margin-top:6px">
-                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:11.5px">展开导学浮窗</button>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:12px">展开导学浮窗</button>
                 </div>
               {/if}
             </div>
@@ -1253,12 +1253,12 @@
                 <span style="font-weight:700">🦉 导学与启发</span>
                 <div style="display:inline-flex;align-items:center;gap:6px">
                   {#if onopenSocraticModal}
-                    <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:11px"><Icon name="message" size={12} /> 浮窗追问</button>
+                    <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:12px"><Icon name="message" size={12} /> 浮窗追问</button>
                   {/if}
-                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => explainCollapsed = !explainCollapsed} style="font-size:11px" title={explainCollapsed ? "展开导学与启发" : "收起导学与启发 (Alt+X)"} aria-expanded={!explainCollapsed}>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => explainCollapsed = !explainCollapsed} style="font-size:12px" title={explainCollapsed ? "展开导学与启发" : "收起导学与启发 (Alt+X)"} aria-expanded={!explainCollapsed}>
                     {explainCollapsed ? "展开" : "收起"}
                   </button>
-                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { if (oncloseExplain) oncloseExplain(); else explainCollapsed = true; }} style="font-size:11px" title="关闭导学与启发 (Esc)" aria-label="关闭导学与启发">
+                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { if (oncloseExplain) oncloseExplain(); else explainCollapsed = true; }} style="font-size:12px" title="关闭导学与启发 (Esc)" aria-label="关闭导学与启发">
                     <Icon name="close" size={12} /> {t("menu.close", "关闭")}
                   </button>
                 </div>
@@ -1325,7 +1325,7 @@
                 <button
                   type="button"
                   class="lv-btn sm lv-btn--primary"
-                  style="padding:2px 8px;font-size:11px;min-height:24px"
+                  style="padding:2px 8px;font-size:12px;min-height:24px"
                   onclick={onnextQuestion}
                   title="立即进入下一题 (快捷键 Space / Enter / →)"
                 >
@@ -1334,7 +1334,7 @@
                 <button
                   type="button"
                   class="lv-btn sm lv-btn--ghost"
-                  style="padding:2px 8px;font-size:11px;min-height:24px;color:var(--lv-text)"
+                  style="padding:2px 8px;font-size:12px;min-height:24px;color:var(--lv-text)"
                   onclick={oncancelAutoNext}
                   title="取消自动翻题，停留在此题细看考点与解析"
                 >
@@ -1484,7 +1484,7 @@
   .lv-session-head-bar { display: contents; }
   .lv-session-tools-collapse { display: contents; }
   .lv-session-tools-toggle { display: none; }
-  .lv-session-tag-btn { padding: 1px 5px; font-size: 11px; }
+  .lv-session-tag-btn { padding: 1px 5px; font-size: 12px; }
   .lv-session-tag-group .lv-dock-label--mobile { display: none; }
   @media (max-width: 900px) {
     .lv-pad { padding: 8px 12px calc(80px + env(safe-area-inset-bottom, 0px)); }
@@ -1892,7 +1892,7 @@
   .lv-reason-btn { padding: 4px 10px; border-radius: var(--lv-r-1); cursor: pointer; touch-action: manipulation; transition: transform var(--lv-dur-micro) ease, background-color var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease; }
   .lv-reason-btn:hover { transform: translateY(-1px); border-color: var(--lv-accent); }
   .lv-reason-btn:active { transform: scale(0.96); }
-  .lv-reason-key { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; margin-right: 4px; font-size: 10px; font-weight: 700; font-family: ui-monospace, monospace; background: color-mix(in srgb, var(--lv-text) 10%, transparent); color: var(--lv-text-2); }
+  .lv-reason-key { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px; margin-right: 4px; font-size: 12px; font-weight: 700; font-family: ui-monospace, monospace; background: color-mix(in srgb, var(--lv-text) 10%, transparent); color: var(--lv-text-2); }
 
   /* topic#72：手机端作答页紧凑化。桌面 >640px 不命中，保持原阅读尺度。 */
   @media (max-width: 640px) {
@@ -1909,7 +1909,7 @@
     }
     .lv-qtype-guide {
       margin: 6px 0 10px !important;
-      font-size: 11.5px !important;
+      font-size: 12px !important;
       line-height: 1.45 !important;
     }
     .lv-opt {
@@ -1943,7 +1943,7 @@
       min-height: 28px !important;
       height: 28px !important;
       padding: 0 6px !important;
-      font-size: 11.5px !important;
+      font-size: 12px !important;
     }
     .lv-answer-actions {
       margin-top: 6px !important;

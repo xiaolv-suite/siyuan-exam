@@ -359,8 +359,32 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
 
   const RECENT_CARD_REVIEW_TTL_MS = 1500;
   const SEEN_REVIEW_KEY_TTL_MS = 60_000;
+  const CARD_REVIEW_RETRY_MS = 80;
+  const MAX_PENDING_CARD_REVIEWS = 64;
   const seenReviewKeys = new Map<string, number>();
   const recentQidHits = new Map<string, number>();
+  type CardReviewDetail = {
+    cardID?: string;
+    deckID?: string;
+    blockID?: string;
+    rating?: number;
+    opId?: string;
+    operationID?: string;
+    eventID?: string;
+    idempotencyKey?: string;
+    qid?: string;
+  };
+  type PendingCardReview = {
+    detail: CardReviewDetail & { rating: number };
+    stableKey: string;
+    legacyKey: string;
+    blockID: string;
+    qidFromEvent: string;
+    attempts: number;
+  };
+  const pendingCardReviews: PendingCardReview[] = [];
+  let cardReviewRetryTimer: ReturnType<typeof setTimeout> | undefined;
+  let cardReviewFlushing = false;
   const pruneTimedMap = (map: Map<string, number>, now: number, ttl: number): void => {
     for (const [k, ts] of map) {
       if (now - ts > ttl) map.delete(k);
@@ -381,67 +405,68 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     }
     return "";
   };
+  const releaseCardReviewReservation = (item: PendingCardReview): void => {
+    if (item.stableKey) seenReviewKeys.delete(item.stableKey);
+    if (item.legacyKey) recentQidHits.delete(item.legacyKey);
+  };
+  const scheduleCardReviewFlush = (delay: number): void => {
+    if (cardReviewRetryTimer !== undefined) return;
+    cardReviewRetryTimer = setTimeout(() => {
+      cardReviewRetryTimer = undefined;
+      void flushPendingCardReviews();
+    }, delay);
+  };
+  const enqueueCardReview = (item: PendingCardReview): void => {
+    if (pendingCardReviews.length >= MAX_PENDING_CARD_REVIEWS) {
+      const dropped = pendingCardReviews.shift();
+      if (dropped) releaseCardReviewReservation(dropped);
+    }
+    pendingCardReviews.push(item);
+    scheduleCardReviewFlush(CARD_REVIEW_RETRY_MS);
+  };
 
-  plugin.cardsReviewedHandler = async (evt: Event) => {
+  const processCardReview = async (item: PendingCardReview): Promise<"done" | "dropped" | "not-ready"> => {
     try {
-      const custom = evt as CustomEvent<{
-        cardID?: string;
-        deckID?: string;
-        blockID?: string;
-        rating?: number;
-        opId?: string;
-        operationID?: string;
-        eventID?: string;
-        idempotencyKey?: string;
-        qid?: string;
-      }>;
-      const detail = custom?.detail;
-      if (!detail || typeof detail.rating !== "number" || !Number.isFinite(detail.rating) || !plugin.examApp) return;
-      const blockID = String(detail.blockID ?? "").trim();
-      const qidFromEvent = typeof detail.qid === "string" ? detail.qid.trim() : "";
-      if (!blockID && !qidFromEvent) return;
-
-      const cardID = String(detail.cardID ?? "").trim();
-      const now = Date.now();
-      pruneTimedMap(seenReviewKeys, now, SEEN_REVIEW_KEY_TTL_MS);
-      pruneTimedMap(recentQidHits, now, RECENT_CARD_REVIEW_TTL_MS);
-      const stableKey = stableReviewKey(detail as unknown as Record<string, unknown>);
-      if (stableKey && seenReviewKeys.has(stableKey)) return;
-
-      void plugin.ensureTier2Loaded().catch((err) => console.warn("[LvExam] cardsReviewedHandler ensureTier2Loaded catch:", err));
-
-      let qid = qidFromEvent;
-      if (!qid) {
-        qid = (await plugin.examApp.cardBridge.resolveQidForCardBlock(blockID)) ?? "";
+      if (typeof plugin.ensureTier2Loaded === "function") {
+        await plugin.ensureTier2Loaded();
       }
-      if (!qid) return;
-      if (blockID) {
+    } catch (err) {
+      console.warn("[LvExam] cardsReviewedHandler ensureTier2Loaded catch:", err);
+      return "not-ready";
+    }
+    let recordedAttempt = false;
+    try {
+      const app = plugin.examApp;
+      if (!app) return "not-ready";
+      let qid = item.qidFromEvent;
+      if (!qid) {
+        qid = (await app.cardBridge.resolveQidForCardBlock(item.blockID)) ?? "";
+      }
+      if (!qid) {
+        releaseCardReviewReservation(item);
+        return "dropped";
+      }
+      if (item.blockID) {
         try {
-          plugin.examApp.cardBridge.registerCardBlockMapping?.(qid, blockID);
+          app.cardBridge.registerCardBlockMapping?.(qid, item.blockID);
         } catch {
           /* 缓存登记失败不影响记账 */
         }
       }
-
-      const wrongBefore = plugin.examApp.wrongItems().find((w) => w.qid === qid);
-      if (!wrongBefore || wrongBefore.status !== "active") return;
-
-      const hitNow = Date.now();
-      pruneTimedMap(seenReviewKeys, hitNow, SEEN_REVIEW_KEY_TTL_MS);
-      if (stableKey) {
-        if (seenReviewKeys.has(stableKey)) return;
-        seenReviewKeys.set(stableKey, hitNow);
-      } else {
-        pruneTimedMap(recentQidHits, hitNow, RECENT_CARD_REVIEW_TTL_MS);
-        const legacyKey = `${qid}|${cardID}|${detail.rating}`;
-        const prevHit = recentQidHits.get(legacyKey);
-        if (prevHit !== undefined && hitNow - prevHit < RECENT_CARD_REVIEW_TTL_MS) return;
-        recentQidHits.set(legacyKey, hitNow);
+      const wrongBefore = app.wrongItems().find((w) => w.qid === qid);
+      if (!wrongBefore || wrongBefore.status !== "active") {
+        releaseCardReviewReservation(item);
+        return "dropped";
       }
 
+      const hitNow = Date.now();
+      if (item.stableKey) seenReviewKeys.set(item.stableKey, hitNow);
+      if (item.legacyKey) recentQidHits.set(item.legacyKey, hitNow);
+
+      const detail = item.detail;
       const isGoodOrEasy = detail.rating >= 3;
       const verdict = isGoodOrEasy ? "correct" : detail.rating === 2 ? "not_attempted" : "wrong";
-      plugin.examApp.recordAttempt({
+      app.recordAttempt({
         qid,
         kind: "card",
         mode: "flashcard",
@@ -451,7 +476,8 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
         sessionId: `lv-cards-${detail.deckID || "sync"}`,
         queue: "wrong",
       });
-      const wrongAfter = plugin.examApp.wrongItems().find((w) => w.qid === qid);
+      recordedAttempt = true;
+      const wrongAfter = app.wrongItems().find((w) => w.qid === qid);
       const eliminated = !wrongAfter || wrongAfter.status === "eliminated";
       emitExamEvent("wrongbook-changed", { qid, status: eliminated ? "eliminated" : "active" });
       dispatchPublicStats(plugin);
@@ -476,10 +502,89 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
           );
         }
       }
+      return "done";
+    } catch (err) {
+      console.warn("[LvExam] cardsReviewedHandler error:", err);
+      if (!recordedAttempt) releaseCardReviewReservation(item);
+      return recordedAttempt ? "done" : "dropped";
+    }
+  };
+
+  async function flushPendingCardReviews(): Promise<void> {
+    if (cardReviewFlushing || pendingCardReviews.length === 0) return;
+    cardReviewFlushing = true;
+    try {
+      while (pendingCardReviews.length > 0) {
+        const item = pendingCardReviews[0]!;
+        const outcome = await processCardReview(item);
+        if (outcome !== "not-ready") {
+          pendingCardReviews.shift();
+          continue;
+        }
+        item.attempts += 1;
+        if (item.attempts >= 6) {
+          pendingCardReviews.shift();
+          releaseCardReviewReservation(item);
+          continue;
+        }
+        if (item.legacyKey) recentQidHits.set(item.legacyKey, Date.now());
+        scheduleCardReviewFlush(CARD_REVIEW_RETRY_MS * item.attempts);
+        break;
+      }
+    } finally {
+      cardReviewFlushing = false;
+    }
+  }
+
+  plugin.cardsReviewedHandler = async (evt: Event) => {
+    try {
+      const custom = evt as CustomEvent<CardReviewDetail>;
+      const detail = custom?.detail;
+      if (!detail || typeof detail.rating !== "number" || !Number.isFinite(detail.rating)) return;
+      const blockID = String(detail.blockID ?? "").trim();
+      const qidFromEvent = typeof detail.qid === "string" ? detail.qid.trim() : "";
+      if (!blockID && !qidFromEvent) return;
+
+      const cardID = String(detail.cardID ?? "").trim();
+      const now = Date.now();
+      pruneTimedMap(seenReviewKeys, now, SEEN_REVIEW_KEY_TTL_MS);
+      pruneTimedMap(recentQidHits, now, RECENT_CARD_REVIEW_TTL_MS);
+      const stableKey = stableReviewKey(detail as unknown as Record<string, unknown>);
+      let legacyKey = "";
+      if (stableKey) {
+        if (seenReviewKeys.has(stableKey)) return;
+        // 去重键在任何 await 之前同步占位，避免并发双派发重复记账/重复回落
+        seenReviewKeys.set(stableKey, now);
+      } else {
+        legacyKey = `${qidFromEvent || `blk:${blockID}`}|${cardID}|${detail.rating}`;
+        const prevHit = recentQidHits.get(legacyKey);
+        if (prevHit !== undefined && now - prevHit < RECENT_CARD_REVIEW_TTL_MS) return;
+        recentQidHits.set(legacyKey, now);
+      }
+
+      const item: PendingCardReview = {
+        detail: detail as CardReviewDetail & { rating: number },
+        stableKey,
+        legacyKey,
+        blockID,
+        qidFromEvent,
+        attempts: 0,
+      };
+      const outcome = await processCardReview(item);
+      if (outcome === "not-ready") {
+        enqueueCardReview(item);
+      }
     } catch (err) {
       console.warn("[LvExam] cardsReviewedHandler error:", err);
     }
   };
+  plugin.disposer.add(() => {
+    if (cardReviewRetryTimer !== undefined) {
+      clearTimeout(cardReviewRetryTimer);
+      cardReviewRetryTimer = undefined;
+    }
+    pendingCardReviews.length = 0;
+  });
   plugin.disposer.addEvent(window, "lv-cards:reviewed", plugin.cardsReviewedHandler);
 
   // SiYuan 3.9+ Flashcard V2 原生复习完成事件：仅在无小驴闪卡桥时兜底回退；

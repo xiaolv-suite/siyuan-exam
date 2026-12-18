@@ -1764,7 +1764,7 @@
                   x={axis.labelPoint.x}
                   y={axis.labelPoint.y}
                   text-anchor={axis.anchor}
-                  font-size="11"
+                  font-size="12"
                   fill="var(--lv-text)"
                   font-weight="var(--lv-font-weight-medium)"
                 >

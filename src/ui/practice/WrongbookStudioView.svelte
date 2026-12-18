@@ -336,7 +336,7 @@
               <span style="font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px">
                 <Icon name="layers" size={12} /> 错题消除阶梯
               </span>
-              <span class="lv-muted" style="font-size:11px">综合攻克度 {ladderSummary.weightedProgress}%</span>
+              <span class="lv-muted" style="font-size:12px">综合攻克度 {ladderSummary.weightedProgress}%</span>
             </div>
             <div style="display:flex;height:8px;border-radius:var(--lv-radius-pill);overflow:hidden;background:var(--lv-border-subtle);margin:6px 0 8px;gap:2px">
               {#if ladderSummary.toConquerCount > 0}
@@ -349,7 +349,7 @@
                 <div style="flex:{eliminatedCount};background:var(--lv-green);border-radius:var(--lv-radius-pill)" title={`🟢 已掌握出库: ${eliminatedCount} 题`}></div>
               {/if}
             </div>
-            <div class="lv-row" style="justify-content:space-between;font-size:11px;margin:0">
+            <div class="lv-row" style="justify-content:space-between;font-size:12px;margin:0">
               <span style="color:var(--lv-red);font-weight:600">🔴 待攻克 {ladderSummary.toConquerCount}</span>
               <span style="color:var(--lv-amber);font-weight:600">🟡 强化中 {ladderSummary.strengtheningCount}</span>
               <span style="color:var(--lv-green);font-weight:600">🟢 已掌握 {eliminatedCount}</span>
@@ -527,7 +527,7 @@
                 </button>
               {/if}
               <div class="lv-row" style="margin:0 0 0 auto;gap:6px;align-items:center">
-                <span class="lv-muted" style="font-size:11px">排序:</span>
+                <span class="lv-muted" style="font-size:12px">排序:</span>
                 <select
                   class="lv-select sm"
                   style="max-width:130px"
@@ -880,7 +880,7 @@
                         <span class="lv-dot" style="background:var(--lv-{b.tone})"></span>
                         <span>{b.title}</span>
                       </b>
-                      <div class="lv-muted" style="font-size:10px;margin-top:2px">{b.subtitle}</div>
+                      <div class="lv-muted" style="font-size:12px;margin-top:2px">{b.subtitle}</div>
                     </div>
                     <span class="lv-chip sm num" class:lv-chip--red={b.tone === "red" && b.items.length > 0} class:lv-chip--amb={b.tone === "amber" && b.items.length > 0}>{b.items.length}</span>
                   </div>
@@ -888,7 +888,7 @@
                     <Icon name="play" size={12} /> 本桶特训 ({b.items.length})
                   </button>
                   {#if b.items.length > 0}
-                    <button class="lv-btn sm" style="width:100%;font-size:11px;border-color:var(--lv-red);color:var(--lv-red)" onclick={() => onstartBlindFlashDrill ? onstartBlindFlashDrill(b.items.map((it) => it.item.qid)) : onstartCustomDrill?.(b.items.map((it) => it.item.qid))} title="全键盘极速翻面消错：空格翻看答案，1消灭/2重试">
+                    <button class="lv-btn sm" style="width:100%;font-size:12px;border-color:var(--lv-red);color:var(--lv-red)" onclick={() => onstartBlindFlashDrill ? onstartBlindFlashDrill(b.items.map((it) => it.item.qid)) : onstartCustomDrill?.(b.items.map((it) => it.item.qid))} title="全键盘极速翻面消错：空格翻看答案，1消灭/2重试">
                       ⚡ 极速消错盲练 ({b.items.length})
                     </button>
                   {/if}
@@ -899,14 +899,14 @@
                       <div class="lv-card" style="padding:8px 10px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 6px);font-size:12px">
                         <div style="font-weight:600;line-height:1.4" title={q?.stem ?? it.qid}>{q?.stem.slice(0, 50) ?? it.qid}</div>
                         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0 0">
-                          <span class="lv-muted" style="font-size:10px">
+                          <span class="lv-muted" style="font-size:12px">
                             {it.wrongCount}次错 · 连对 {it.streakCorrect}/{effectiveEliminateStreak} · {sched.isDue ? (sched.overdueDays > 0 ? `已逾期 ${sched.overdueDays} 天` : "今日到期") : `${sched.daysUntilDue} 天后复练`}
                           </span>
-                          <button class="lv-btn sm" style="padding:1px 6px;font-size:11px" onclick={() => onstartWrongFor(it.qid)} title="重练本题"><Icon name="play" size={10} /></button>
+                          <button class="lv-btn sm" style="padding:1px 6px;font-size:12px" onclick={() => onstartWrongFor(it.qid)} title="重练本题"><Icon name="play" size={10} /></button>
                         </div>
                       </div>
                     {:else}
-                      <div class="lv-empty" style="padding:24px 0;font-size:11px">暂无该周期错题</div>
+                      <div class="lv-empty" style="padding:24px 0;font-size:12px">暂无该周期错题</div>
                     {/each}
                   </div>
                 </div>
@@ -965,7 +965,7 @@
                       <span class="lv-dot" style="background:var(--lv-red)"></span>
                       <span>🔴 待攻克 (Level 1)</span>
                     </b>
-                    <div class="lv-muted" style="font-size:11px;margin-top:2px">近期做错，连对 0 次，核心失分薄弱点</div>
+                    <div class="lv-muted" style="font-size:12px;margin-top:2px">近期做错，连对 0 次，核心失分薄弱点</div>
                   </div>
                   <span class="lv-chip sm num lv-chip--red">{ladderSummary.toConquerCount}</span>
                 </div>
@@ -980,13 +980,13 @@
                     <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 8px);font-size:12px">
                       <div style="font-weight:600;line-height:1.45" title={q?.stem ?? w.qid}>{q?.stem.slice(0, 65) ?? w.qid}</div>
                       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0">
-                        <span class="lv-muted" style="font-size:11px">{w.wrongCount} 次错 · {q?.kp || "核心考点"}</span>
+                        <span class="lv-muted" style="font-size:12px">{w.wrongCount} 次错 · {q?.kp || "核心考点"}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
-                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand);font-weight:600;font-size:11px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
+                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand);font-weight:600;font-size:12px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
                           <Icon name="zap" size={11} /> 变式攻坚
                         </button>
-                        <button class="lv-btn sm lv-btn--ghost" style="font-size:11px;padding:2px 8px;height:24px" onclick={() => onstartWrongFor(w.qid)}>
+                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => onstartWrongFor(w.qid)}>
                           <Icon name="play" size={11} /> 原题重练
                         </button>
                       </div>
@@ -1005,7 +1005,7 @@
                       <span class="lv-dot" style="background:var(--lv-amber)"></span>
                       <span>🟡 强化中 (Level 2)</span>
                     </b>
-                    <div class="lv-muted" style="font-size:11px;margin-top:2px">已独立答对 1 次，差 1 次彻底出库</div>
+                    <div class="lv-muted" style="font-size:12px;margin-top:2px">已独立答对 1 次，差 1 次彻底出库</div>
                   </div>
                   <span class="lv-chip sm num lv-chip--amb">{ladderSummary.strengtheningCount}</span>
                 </div>
@@ -1020,13 +1020,13 @@
                     <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 8px);font-size:12px">
                       <div style="font-weight:600;line-height:1.45" title={q?.stem ?? w.qid}>{q?.stem.slice(0, 65) ?? w.qid}</div>
                       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0">
-                        <span class="lv-muted" style="font-size:11px">连对进度 {w.streakCorrect}/{effectiveEliminateStreak} · {q?.kp || "核心考点"}</span>
+                        <span class="lv-muted" style="font-size:12px">连对进度 {w.streakCorrect}/{effectiveEliminateStreak} · {q?.kp || "核心考点"}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
-                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-data-accent);font-weight:600;font-size:11px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
+                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-data-accent);font-weight:600;font-size:12px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
                           <Icon name="zap" size={11} /> 变式冲刺出库
                         </button>
-                        <button class="lv-btn sm lv-btn--ghost" style="font-size:11px;padding:2px 8px;height:24px" onclick={() => onstartWrongFor(w.qid)}>
+                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => onstartWrongFor(w.qid)}>
                           <Icon name="play" size={11} /> 巩固
                         </button>
                       </div>
@@ -1045,7 +1045,7 @@
                       <span class="lv-dot" style="background:var(--lv-green)"></span>
                       <span>🟢 已掌握 (Level 3)</span>
                     </b>
-                    <div class="lv-muted" style="font-size:11px;margin-top:2px">达成连续答对标准，已移出常驻错题池</div>
+                    <div class="lv-muted" style="font-size:12px;margin-top:2px">达成连续答对标准，已移出常驻错题池</div>
                   </div>
                   <span class="lv-chip sm num" style="background:color-mix(in srgb, var(--lv-green) 12%, transparent);color:var(--lv-green)">{eliminatedCount}</span>
                 </div>
@@ -1055,13 +1055,13 @@
                     <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 8px);font-size:12px;opacity:0.9">
                       <div style="font-weight:600;line-height:1.45" title={q?.stem ?? w.qid}>{q?.stem.slice(0, 65) ?? w.qid}</div>
                       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0">
-                        <span class="lv-muted" style="font-size:11px">已出库 · 曾错 {w.wrongCount} 次 · {q?.kp || "核心考点"}</span>
+                        <span class="lv-muted" style="font-size:12px">已出库 · 曾错 {w.wrongCount} 次 · {q?.kp || "核心考点"}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
-                        <button class="lv-btn sm lv-btn--ghost" style="font-size:11px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
+                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
                           <Icon name="zap" size={11} /> 变式复测
                         </button>
-                        <button class="lv-btn sm lv-btn--ghost" style="font-size:11px;padding:2px 8px;height:24px" onclick={() => onrestoreWrongToActive(w.qid)}>
+                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => onrestoreWrongToActive(w.qid)}>
                           <Icon name="rotate" size={11} /> 恢复在册
                         </button>
                       </div>

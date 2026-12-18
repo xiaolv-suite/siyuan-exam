@@ -627,7 +627,7 @@ ${extractedStyle}
           <span style="color:var(--lv-border)">|</span>
           <div class="lv-row" style="margin:0;gap:6px">
             {#each preflightReport.typeDistribution as td (td.label)}
-              <span class="lv-chip sm num" style="font-size:11px">{td.label}: {td.count}题/{td.score}分</span>
+              <span class="lv-chip sm num" style="font-size:12px">{td.label}: {td.count}题/{td.score}分</span>
             {/each}
           </div>
         </div>
@@ -649,7 +649,7 @@ ${extractedStyle}
           <button
             type="button"
             class="lv-btn sm lv-btn--ghost"
-            style="font-size:11px;padding:1px 6px"
+            style="font-size:12px;padding:1px 6px"
             onclick={() => (preflightOpen = !preflightOpen)}
           >
             {preflightOpen ? "收起预检" : "查看详情"}
@@ -674,7 +674,7 @@ ${extractedStyle}
         <div class="lv-assemble-sidebar" style="width:clamp(270px, 27vw, 350px);min-width:0;border-right:1px solid var(--lv-border);background:var(--lv-surface);display:flex;flex-direction:column;overflow-y:auto;padding:14px;gap:12px">
           <!-- 快速排版风格预设条 -->
           <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border-subtle)">
-            <div class="lv-muted" style="font-size:11px;font-weight:700;margin-bottom:6px">⚡ 快速套用排版预设:</div>
+            <div class="lv-muted" style="font-size:12px;font-weight:700;margin-bottom:6px">⚡ 快速套用排版预设:</div>
             <div class="lv-row" style="margin:0;gap:6px;flex-wrap:wrap">
               <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "standard"} onclick={() => applyPresetTemplate("standard")}>🏫 期末统考</button>
               <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "homework"} onclick={() => applyPresetTemplate("homework")}>📝 课后作业</button>
@@ -704,7 +704,7 @@ ${extractedStyle}
                 onclick={() => selectPaperFormat("exam")}
               >
                 <div style="font-weight:700;font-size:13px;color:var(--lv-text)">📄 标准测试卷 (学生实测版)</div>
-                <div class="lv-muted" style="font-size:11px;margin-top:2px">装订密封线 · 卷首总分表 · 黑白五号宋体 · 留白作答 · 绝无答案</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">装订密封线 · 卷首总分表 · 黑白五号宋体 · 留白作答 · 绝无答案</div>
               </button>
 
               <button
@@ -715,7 +715,7 @@ ${extractedStyle}
                 onclick={() => selectPaperFormat("card")}
               >
                 <div style="font-weight:700;font-size:13px;color:var(--lv-text)">📋 标准填涂答题卡 (学生填涂版)</div>
-                <div class="lv-muted" style="font-size:11px;margin-top:2px">2B 填涂矩阵 · 准考证号填涂区 · 条形码框 · 主观题限定黑框</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">2B 填涂矩阵 · 准考证号填涂区 · 条形码框 · 主观题限定黑框</div>
               </button>
 
               <button
@@ -726,7 +726,7 @@ ${extractedStyle}
                 onclick={() => selectPaperFormat("lecture")}
               >
                 <div style="font-weight:700;font-size:13px;color:var(--lv-text)">📖 教师备课与授课讲义卷</div>
-                <div class="lv-muted" style="font-size:11px;margin-top:2px">大字清晰抬头 · 参考答案 · 考点难度 · 采分细则 · 破题拓展</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">大字清晰抬头 · 参考答案 · 考点难度 · 采分细则 · 破题拓展</div>
               </button>
 
               <button
@@ -737,7 +737,7 @@ ${extractedStyle}
                 onclick={() => selectPaperFormat("homework")}
               >
                 <div style="font-weight:700;font-size:13px;color:var(--lv-text)">🎯 课后分层作业单</div>
-                <div class="lv-muted" style="font-size:11px;margin-top:2px">单行学生信息条 · 横线书写区 · 自我评估与错因归因栏</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">单行学生信息条 · 横线书写区 · 自我评估与错因归因栏</div>
               </button>
 
               <button
@@ -748,7 +748,7 @@ ${extractedStyle}
                 onclick={() => selectPaperFormat("answer")}
               >
                 <div style="font-weight:700;font-size:13px;color:var(--lv-text)">🔍 独立答案与采分册</div>
-                <div class="lv-muted" style="font-size:11px;margin-top:2px">5 题一组速查表 · 两栏极速核对 · 大题分步采分标准</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">5 题一组速查表 · 两栏极速核对 · 大题分步采分标准</div>
               </button>
 
               <button
@@ -759,7 +759,7 @@ ${extractedStyle}
                 onclick={() => selectPaperFormat("interactive")}
               >
                 <div style="font-weight:700;font-size:13px;color:var(--lv-text)">🌐 离线交互讲题自测卷</div>
-                <div class="lv-muted" style="font-size:11px;margin-top:2px">单文件 HTML，断网双击即开，支持讲评与考生自测双模切换</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">单文件 HTML，断网双击即开，支持讲评与考生自测双模切换</div>
               </button>
             </div>
           </div>
@@ -778,7 +778,7 @@ ${extractedStyle}
             {#if reorderListOpen}
               <div style="margin-top:8px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:5px">
                 {#each activeQuestions as qItem, qIdx (qItem.id)}
-                  <div style="padding:5px 8px;background:var(--lv-surface);border-radius:4px;border:1px solid var(--lv-border-subtle);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px">
+                  <div style="padding:5px 8px;background:var(--lv-surface);border-radius:4px;border:1px solid var(--lv-border-subtle);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px">
                     <span class="lv-muted num" style="font-weight:700;min-width:18px">#{qIdx + 1}</span>
                     <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title={qItem.stem}>
                       [{qItem.type}] {qItem.stem}
@@ -787,7 +787,7 @@ ${extractedStyle}
                       <button
                         type="button"
                         class="lv-btn sm lv-btn--ghost"
-                        style="padding:1px 4px;font-size:10px"
+                        style="padding:1px 4px;font-size:12px"
                         disabled={qIdx === 0}
                         onclick={() => moveQuestion(qIdx, -1)}
                         title="上移"
@@ -797,7 +797,7 @@ ${extractedStyle}
                       <button
                         type="button"
                         class="lv-btn sm lv-btn--ghost"
-                        style="padding:1px 4px;font-size:10px"
+                        style="padding:1px 4px;font-size:12px"
                         disabled={qIdx === activeQuestions.length - 1}
                         onclick={() => moveQuestion(qIdx, 1)}
                         title="下移"
@@ -807,7 +807,7 @@ ${extractedStyle}
                       <button
                         type="button"
                         class="lv-btn sm lv-btn--ghost"
-                        style="padding:1px 4px;font-size:10px;color:var(--lv-accent-seal, #ef4444)"
+                        style="padding:1px 4px;font-size:12px;color:var(--lv-accent-seal, #ef4444)"
                         onclick={() => removeQuestion(qIdx)}
                         title="从本次组卷中剔除"
                       >
@@ -844,7 +844,7 @@ ${extractedStyle}
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
               <span class="lv-muted" style="font-size:12px;min-width:60px">解答留白</span>
               <input type="range" min="2" max="15" step="1" bind:value={shortAnswerSpaceCm} style="flex:1" />
-              <span class="lv-muted num" style="font-size:11px;min-width:32px">{shortAnswerSpaceCm} cm</span>
+              <span class="lv-muted num" style="font-size:12px;min-width:32px">{shortAnswerSpaceCm} cm</span>
             </div>
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">

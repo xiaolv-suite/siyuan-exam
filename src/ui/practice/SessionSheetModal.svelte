@@ -136,7 +136,7 @@
     color: var(--lv-brand);
   }
   .lv-dialog-title-tag {
-    font-size: 11px;
+    font-size: 12px;
     padding: 2px 7px;
     border-radius: var(--lv-radius-pill, 9999px);
     background: var(--lv-surface-2);

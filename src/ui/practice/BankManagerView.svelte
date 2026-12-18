@@ -1024,7 +1024,7 @@
 
   .lv-bm-summary-sub {
     color: var(--lv-text-3);
-    font-size: 11.5px;
+    font-size: 12px;
   }
 
   .lv-bm-subtitle {
@@ -1313,7 +1313,7 @@
   .lv-bm-cat-tag {
     display: inline-flex;
     align-items: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     padding: 2px 7px;
     border-radius: var(--lv-r-1, 6px);
@@ -1348,7 +1348,7 @@
   .lv-bm-pill {
     display: inline-flex;
     align-items: center;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     padding: 2px 8px;
     border-radius: var(--lv-radius-pill, 999px);
@@ -1416,7 +1416,7 @@
   }
 
   .lv-bm-cat-picker-label {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--lv-text-3);
   }
 
@@ -1429,7 +1429,7 @@
     border-radius: var(--lv-r-2, 8px);
     background: var(--lv-surface-2);
     border: 1px solid var(--lv-border);
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--lv-text-2);
   }
 
@@ -1451,7 +1451,7 @@
 
   .lv-bm-metric-cell span {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
     color: var(--lv-text-3);
   }
 
@@ -1486,7 +1486,7 @@
   }
 
   .lv-bm-foot-time {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--lv-text-3);
   }
 
@@ -1529,7 +1529,7 @@
   .lv-bm-list-head {
     background: var(--lv-surface-subtle, var(--lv-surface-2));
     border-bottom: 1px solid var(--lv-border);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--lv-text-3);
     border-radius: var(--lv-r-3, 10px) var(--lv-r-3, 10px) 0 0;
@@ -1563,7 +1563,7 @@
   }
 
   .lv-bm-list-sub {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--lv-text-3);
   }
 

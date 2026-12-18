@@ -67,7 +67,7 @@ export function renderBarChartSvg(
 
   // 标题
   if (options.title) {
-    parts.push(`<text x="${padLeft}" y="18" font-size="11" font-weight="bold" fill="currentColor" opacity="0.9">${escapeXml(options.title)}</text>`);
+    parts.push(`<text x="${padLeft}" y="18" font-size="12" font-weight="bold" fill="currentColor" opacity="0.9">${escapeXml(options.title)}</text>`);
   }
 
   // 坐标轴
@@ -92,9 +92,9 @@ export function renderBarChartSvg(
     // 柱形
     parts.push(`<rect x="${curX.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${curH.toFixed(1)}" rx="3" fill="${c}" opacity="0.9" />`);
     // 柱上数值
-    parts.push(`<text x="${(curX + barW / 2).toFixed(1)}" y="${(curY - 4).toFixed(1)}" font-size="10" font-family="serif" text-anchor="middle" fill="currentColor">${it.value}</text>`);
+    parts.push(`<text x="${(curX + barW / 2).toFixed(1)}" y="${(curY - 4).toFixed(1)}" font-size="12" font-family="serif" text-anchor="middle" fill="currentColor">${it.value}</text>`);
     // 柱下类目标签
-    parts.push(`<text x="${(curX + barW / 2).toFixed(1)}" y="${(axisY + 14).toFixed(1)}" font-size="10" text-anchor="middle" fill="currentColor" opacity="0.85">${escapeXml(it.label)}</text>`);
+    parts.push(`<text x="${(curX + barW / 2).toFixed(1)}" y="${(axisY + 14).toFixed(1)}" font-size="12" text-anchor="middle" fill="currentColor" opacity="0.85">${escapeXml(it.label)}</text>`);
   });
 
   parts.push(`</svg>`);
@@ -121,7 +121,7 @@ export function renderPieChartSvg(
   parts.push(`<svg class="lv-math-diagram lv-math-pie" viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;height:auto;display:block;margin:8px auto;background:var(--lv-surface);border:1px solid var(--lv-border);border-radius:6px" role="img" aria-label="扇形统计图: ${escapeXml(options.title || "占比分布")}">`);
 
   if (options.title) {
-    parts.push(`<text x="14" y="20" font-size="11" font-weight="bold" fill="currentColor" opacity="0.9">${escapeXml(options.title)}</text>`);
+    parts.push(`<text x="14" y="20" font-size="12" font-weight="bold" fill="currentColor" opacity="0.9">${escapeXml(options.title)}</text>`);
   }
 
   const colors = [
@@ -157,7 +157,7 @@ export function renderPieChartSvg(
     if (legY < h - 10) {
       const pct = (fraction * 100).toFixed(0);
       parts.push(`<rect x="180" y="${legY - 9}" width="12" height="12" rx="2" fill="${color}" />`);
-      parts.push(`<text x="198" y="${legY + 1}" font-size="10" fill="currentColor">${escapeXml(it.label)}: ${pct}%</text>`);
+      parts.push(`<text x="198" y="${legY + 1}" font-size="12" fill="currentColor">${escapeXml(it.label)}: ${pct}%</text>`);
     }
 
     currentAngle = endAngle;
@@ -193,7 +193,7 @@ export function renderNumberLineSvg(options: {
   parts.push(`<svg class="lv-math-diagram lv-math-numberline" viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;height:auto;display:block;margin:8px auto;background:var(--lv-surface);border:1px solid var(--lv-border);border-radius:6px" role="img" aria-label="数轴区间图: ${escapeXml(options.title || "数轴")}">`);
 
   if (options.title) {
-    parts.push(`<text x="14" y="16" font-size="10" font-weight="bold" fill="currentColor" opacity="0.85">${escapeXml(options.title)}</text>`);
+    parts.push(`<text x="14" y="16" font-size="12" font-weight="bold" fill="currentColor" opacity="0.85">${escapeXml(options.title)}</text>`);
   }
 
   // 数轴横线与两端箭头
@@ -205,7 +205,7 @@ export function renderNumberLineSvg(options: {
   for (let val = Math.ceil(min); val <= Math.floor(max); val += step) {
     const x = toX(val);
     parts.push(`<line x1="${x.toFixed(1)}" y1="${lineY - 4}" x2="${x.toFixed(1)}" y2="${lineY + 4}" stroke="currentColor" stroke-width="1" opacity="0.7" />`);
-    parts.push(`<text x="${x.toFixed(1)}" y="${lineY + 16}" font-size="10" font-family="serif" text-anchor="middle" fill="currentColor" opacity="0.8">${val}</text>`);
+    parts.push(`<text x="${x.toFixed(1)}" y="${lineY + 16}" font-size="12" font-family="serif" text-anchor="middle" fill="currentColor" opacity="0.8">${val}</text>`);
   }
 
   // 不等式解集区间高亮带
@@ -513,19 +513,19 @@ export function renderFunctionPlotSvg(
   if (origY >= pad && origY <= h - pad) {
     parts.push(`<line x1="${pad}" y1="${origY}" x2="${w - pad + 6}" y2="${origY}" stroke="currentColor" stroke-width="1.2" opacity="0.8" />`);
     parts.push(`<polygon points="${w - pad + 8},${origY} ${w - pad + 2},${origY - 3} ${w - pad + 2},${origY + 3}" fill="currentColor" opacity="0.8" />`);
-    parts.push(`<text x="${w - pad + 10}" y="${origY + 4}" font-size="11" font-family="serif" font-style="italic" fill="currentColor">x</text>`);
+    parts.push(`<text x="${w - pad + 10}" y="${origY + 4}" font-size="12" font-family="serif" font-style="italic" fill="currentColor">x</text>`);
   }
 
   // Y 轴
   if (origX >= pad && origX <= w - pad) {
     parts.push(`<line x1="${origX}" y1="${h - pad}" x2="${origX}" y2="${pad - 6}" stroke="currentColor" stroke-width="1.2" opacity="0.8" />`);
     parts.push(`<polygon points="${origX},${pad - 8} ${origX - 3},${pad - 2} ${origX + 3},${pad - 2}" fill="currentColor" opacity="0.8" />`);
-    parts.push(`<text x="${origX + 6}" y="${pad - 8}" font-size="11" font-family="serif" font-style="italic" fill="currentColor">y</text>`);
+    parts.push(`<text x="${origX + 6}" y="${pad - 8}" font-size="12" font-family="serif" font-style="italic" fill="currentColor">y</text>`);
   }
 
   // 原点 O 标号
   if (origX >= pad && origX <= w - pad && origY >= pad && origY <= h - pad) {
-    parts.push(`<text x="${origX - 9}" y="${origY + 12}" font-size="10" font-family="serif" fill="currentColor" opacity="0.7">O</text>`);
+    parts.push(`<text x="${origX - 9}" y="${origY + 12}" font-size="12" font-family="serif" fill="currentColor" opacity="0.7">O</text>`);
   }
 
   // 2. 采样计算曲线点集
@@ -560,7 +560,7 @@ export function renderFunctionPlotSvg(
 
   // 3. 图表说明标题
   const title = options.title || funcExpr;
-  parts.push(`<text x="${pad + 4}" y="${pad + 4}" font-size="11" font-family="serif" font-weight="bold" fill="currentColor" opacity="0.9">${escapeXml(title)}</text>`);
+  parts.push(`<text x="${pad + 4}" y="${pad + 4}" font-size="12" font-family="serif" font-weight="bold" fill="currentColor" opacity="0.9">${escapeXml(title)}</text>`);
 
   parts.push(`</svg>`);
   return parts.join("\n");
@@ -596,7 +596,7 @@ export function renderTriangleSvg(
   parts.push(labelOffset(p3, 8, 12, escapeXml(p3.name)));
 
   if (options.title) {
-    parts.push(`<text x="12" y="18" font-size="11" font-weight="bold" fill="currentColor" opacity="0.85">${escapeXml(options.title)}</text>`);
+    parts.push(`<text x="12" y="18" font-size="12" font-weight="bold" fill="currentColor" opacity="0.85">${escapeXml(options.title)}</text>`);
   }
 
   parts.push(`</svg>`);

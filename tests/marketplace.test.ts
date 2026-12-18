@@ -80,14 +80,66 @@ describe("题库与闪卡公共集市 (Marketplace)", () => {
     expect(mockApp.writeManualQuestion).toHaveBeenCalledTimes(mathItem.embeddedQuestions!.length);
   });
 
-  it("5. fetchMarketplaceCatalog 在无外网或非法地址时自动回退官方公版源", async () => {
-    const res = await fetchMarketplaceCatalog("official");
-    expect(res.catalog.items.length).toBeGreaterThanOrEqual(8);
-    expect(res.isCustom).toBe(false);
+  it("5. fetchMarketplaceCatalog 离线 stub fetch：官方直出、自定义成功与断网/HTTP 失败自动回退", async () => {
+    const fetchStub = vi.fn();
+    vi.stubGlobal("fetch", fetchStub);
+    try {
+      const res = await fetchMarketplaceCatalog("official");
+      expect(res.catalog.items.length).toBeGreaterThanOrEqual(8);
+      expect(res.isCustom).toBe(false);
+      expect(fetchStub).not.toHaveBeenCalled();
 
-    const fallbackRes = await fetchMarketplaceCatalog("http://127.0.0.1:9/bad.json");
-    expect(fallbackRes.catalog.items.length).toBeGreaterThanOrEqual(8);
-    expect(fallbackRes.error).toContain("拉取外部源失败");
+      const customCatalog = {
+        v: 1,
+        name: "离线测试源",
+        description: "本地 stub 订阅源",
+        items: [
+          {
+            id: "offline-1",
+            title: "离线化学方程式",
+            description: "断网可用的本地 stub 条目",
+            downloadUrl: "https://offline.invalid/cards.json",
+          },
+        ],
+      };
+      fetchStub.mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        statusText: "OK",
+        json: async () => customCatalog,
+      });
+      const customRes = await fetchMarketplaceCatalog("https://offline.invalid/catalog.json");
+      expect(fetchStub).toHaveBeenCalledTimes(1);
+      expect(fetchStub).toHaveBeenCalledWith(
+        "https://offline.invalid/catalog.json",
+        expect.objectContaining({ headers: { Accept: "application/json" }, signal: expect.any(AbortSignal) }),
+      );
+      expect(customRes.isCustom).toBe(true);
+      expect(customRes.sourceName).toBe("离线测试源");
+      expect(customRes.catalog.items[0]?.id).toBe("offline-1");
+      expect(customRes.error).toBeUndefined();
+
+      fetchStub.mockRejectedValueOnce(new Error("network offline"));
+      const fallbackRes = await fetchMarketplaceCatalog("https://offline.invalid/bad.json");
+      expect(fallbackRes.isCustom).toBe(false);
+      expect(fallbackRes.catalog.items.length).toBeGreaterThanOrEqual(8);
+      expect(fallbackRes.error).toContain("拉取外部源失败");
+      expect(fallbackRes.error).toContain("network offline");
+
+      fetchStub.mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        statusText: "Service Unavailable",
+        json: async () => ({}),
+      });
+      const httpFailRes = await fetchMarketplaceCatalog("https://offline.invalid/503.json");
+      expect(httpFailRes.isCustom).toBe(false);
+      expect(httpFailRes.catalog.items.length).toBeGreaterThanOrEqual(8);
+      expect(httpFailRes.error).toContain("HTTP 503 Service Unavailable");
+      expect(httpFailRes.error).toContain("已自动切回官方公版源");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("6. sortMarketplaceItems 按题量、更新时间与标题排序", () => {

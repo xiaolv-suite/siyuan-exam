@@ -313,7 +313,7 @@
 
           <!-- 识别场景引擎切换 -->
           <div class="lv-row lv-profile-row" role="group" aria-label="识别场景引擎预设">
-            <span class="lv-muted" style="font-size:11.5px">识别模式：</span>
+            <span class="lv-muted" style="font-size:12px">识别模式：</span>
             {#each [
               { id: "all", label: "🎯 智能全能", desc: "10大引擎全量并发，并自动排重与置信度评分" },
               { id: "paper", label: "📄 标准试卷", desc: "专精大题章节、题号与选项，屏蔽正文概念" },
@@ -688,7 +688,7 @@
                     <div class="lv-doc-text">
                       <div class="lv-doc-title">
                         《{c.title || "无标题剪藏"}》
-                        {#if c.site}<span class="lv-chip sm num" style="font-size:10px;margin-left:4px">{c.site}</span>{/if}
+                        {#if c.site}<span class="lv-chip sm num" style="font-size:12px;margin-left:4px">{c.site}</span>{/if}
                       </div>
                       {#if c.summary}
                         <div class="lv-muted lv-glean-summary">
@@ -848,13 +848,13 @@
         background: var(--lv-surface-2);
         border-radius: 3px;
         font-family: var(--b3-font-family-code, monospace);
-        font-size: 11px;
+        font-size: 12px;
       }
     }
 
     .lv-guide-safety {
       margin-top: 6px;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--lv-success, #10b981);
       display: flex;
       align-items: center;
@@ -891,7 +891,7 @@
     .lv-tips-list {
       margin: 6px 0 0;
       padding-left: 18px;
-      font-size: 11.5px;
+      font-size: 12px;
       line-height: 1.65;
       color: var(--lv-text-2);
 
@@ -915,7 +915,7 @@
     flex-wrap: wrap;
 
     .lv-profile-chip {
-      font-size: 11.5px;
+      font-size: 12px;
       padding: 3px 10px;
       border-radius: var(--lv-r-pill, 999px);
       cursor: pointer;
@@ -1027,7 +1027,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 11.5px;
+      font-size: 12px;
     }
 
     .lv-checkbox-stub {
@@ -1039,7 +1039,7 @@
     }
 
     .lv-doc-count-label {
-      font-size: 11.5px;
+      font-size: 12px;
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -1092,7 +1092,7 @@
         }
 
         .lv-doc-path {
-          font-size: 11px;
+          font-size: 12px;
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
@@ -1125,13 +1125,13 @@
     }
 
     .lv-tag-block-path {
-      font-size: 11px;
+      font-size: 12px;
       margin-top: 3px;
     }
   }
 
   .lv-glean-summary {
-    font-size: 11.5px;
+    font-size: 12px;
     margin-top: 3px;
     display: -webkit-box;
     -webkit-line-clamp: 2;

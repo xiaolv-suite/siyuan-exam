@@ -95,5 +95,5 @@
   .lv-hotkeys-row:last-child { border-bottom: 0; }
   .lv-dialog-title-wrap { display: flex; align-items: center; gap: 8px; font-weight: var(--lv-font-weight-semibold); font-size: 15px; }
   .lv-dialog-title-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--lv-radius-control-sm, 8px); background: var(--lv-accent-soft); color: var(--lv-accent); }
-  .lv-dialog-title-tag { font-size: 11px; padding: 2px 8px; border-radius: var(--lv-radius-pill, 9999px); background: var(--lv-surface-2); color: var(--lv-text-3); font-family: ui-monospace, monospace; }
+  .lv-dialog-title-tag { font-size: 12px; padding: 2px 8px; border-radius: var(--lv-radius-pill, 9999px); background: var(--lv-surface-2); color: var(--lv-text-3); font-family: ui-monospace, monospace; }
 </style>

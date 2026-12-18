@@ -2623,7 +2623,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 <span class="lv-chip sm" class:lv-chip--acc={bp.scoringPolicy?.kind === pKind}>{pKind === "standard" ? t("mock.sampleStandard") : pKind === "penalty" ? t("mock.samplePenalty") : t("mock.samplePartial")}</span>
                 <strong class="num" style="color:var(--lv-accent)">{sim.totalScore} / {sim.fullScore}</strong>
               </div>
-              <div class="lv-muted num" style="font-size:11px">
+              <div class="lv-muted num" style="font-size:12px">
                 {#each sim.itemScores as is, ii (ii)}
                   <span>T{ii + 1}:{is >= 0 ? `+${is}` : is} </span>
                 {/each}
@@ -2878,10 +2878,10 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 字数统计：<strong class="num">{words.examWords}</strong> 字（中文 {words.chineseChars} · 英文 {words.englishWords} · {words.paragraphs} 段）
               </span>
               <div class="lv-row" style="margin:0;gap:6px">
-                <button type="button" class="lv-btn sm lv-btn--ghost" class:acc={shortLinedPaper} style="padding:1px 6px;font-size:11px" aria-pressed={shortLinedPaper} onclick={() => { shortLinedPaper = !shortLinedPaper; writeLocal("lv-exam/lined-paper", shortLinedPaper ? "1" : "0"); }} title={t("mock2.linedPaperTip", "切换稿纸横线背景模式（28px 行高对齐）")}>
+                <button type="button" class="lv-btn sm lv-btn--ghost" class:acc={shortLinedPaper} style="padding:1px 6px;font-size:12px" aria-pressed={shortLinedPaper} onclick={() => { shortLinedPaper = !shortLinedPaper; writeLocal("lv-exam/lined-paper", shortLinedPaper ? "1" : "0"); }} title={t("mock2.linedPaperTip", "切换稿纸横线背景模式（28px 行高对齐）")}>
                   <Icon name="file-text" size={11} /> {shortLinedPaper ? "稿纸线开" : "稿纸线"}
                 </button>
-                <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:11px" aria-expanded={mockPaperGridOpen} onclick={() => (mockPaperGridOpen = !mockPaperGridOpen)} title={t("session.gridPreview")}>
+                <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px" aria-expanded={mockPaperGridOpen} onclick={() => (mockPaperGridOpen = !mockPaperGridOpen)} title={t("session.gridPreview")}>
                   <Icon name="grid" size={11} /> {t("session.gridPreview")}
                 </button>
                 {#if words.examWords >= 200}
@@ -2901,7 +2901,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 <div class="lv-grid-paper" style="max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding:6px;background:var(--lv-surface);border-radius:var(--lv-r-2, 8px);border:1px solid var(--lv-border-subtle)">
                   {#each gridModel.rows as row, _ri (_ri)}
                     <div style="display:flex;gap:2px;align-items:center">
-                      <span class="lv-muted num" style="width:20px;font-size:10px;text-align:right;margin-right:4px">{row.rowNumber}</span>
+                      <span class="lv-muted num" style="width:20px;font-size:12px;text-align:right;margin-right:4px">{row.rowNumber}</span>
                       {#each row.cells as cell, _ci (_ci)}
                         <span style="width:20px;height:20px;border:1px solid var(--lv-border-subtle);display:grid;place-items:center;font-size:12px;background:{cell.isIndent ? 'var(--lv-surface-2)' : 'transparent'}">
                           {cell.char || ""}
@@ -2950,7 +2950,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       {#if sheetSectionGroups.length > 1}
         {@const isAllCollapsed = sheetSectionGroups.length > 0 && sheetSectionGroups.every((g) => collapsedSections[g.name])}
         {@const isAllExpanded = sheetSectionGroups.length > 0 && sheetSectionGroups.every((g) => !collapsedSections[g.name])}
-        <div class="lv-row lv-sheet-nav-head" style="margin:0 0 6px;justify-content:space-between;align-items:center;font-size:11px">
+        <div class="lv-row lv-sheet-nav-head" style="margin:0 0 6px;justify-content:space-between;align-items:center;font-size:12px">
           <span class="lv-muted">分卷大题导航（{sheetSectionGroups.length} 个分部）</span>
           <div class="lv-row" style="margin:0;gap:4px">
             <button type="button" class="lv-chip sm" class:acc={isAllExpanded} onclick={() => { collapsedSections = {}; }}>全部展开</button>
@@ -2981,7 +2981,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 <div class="lv-row" style="margin:0;gap:6px;align-items:center">
                   <Icon name={collapsedSections[grp.name] ? "chev-right" : "arrow-down"} size={11} />
                   <b>{grp.name}</b>
-                  <span class="lv-muted num" style="font-size:11px">（{grp.startIndex + 1} - {grp.endIndex + 1}）</span>
+                  <span class="lv-muted num" style="font-size:12px">（{grp.startIndex + 1} - {grp.endIndex + 1}）</span>
                 </div>
                 <div class="lv-row" style="margin:0;gap:4px;align-items:center">
                   <span class="lv-chip sm num" class:lv-chip--acc={grp.answeredCount === grp.items.length}>
@@ -3033,7 +3033,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 class="lv-sheet-sec-header"
                 aria-expanded={!collapsedSections[grp.name]}
                 onclick={() => toggleSectionCollapse(grp.name)}
-                style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:4px;cursor:pointer;font-size:11px;color:var(--lv-text);margin-bottom:4px"
+                style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:4px 8px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:4px;cursor:pointer;font-size:12px;color:var(--lv-text);margin-bottom:4px"
               >
                 <div class="lv-row" style="margin:0;gap:4px;align-items:center">
                   <Icon name={collapsedSections[grp.name] ? "chev-right" : "arrow-down"} size={11} />
@@ -3053,7 +3053,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                       <button type="button" class="lv-chip sm" class:cur={i === cursor} onclick={() => goto(i)} style="cursor:pointer">
                         第 {i + 1} 题
                       </button>
-                      <span class="lv-muted" style="font-size:11px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : q.type === "fill" ? "填空" : "主观") : ""}】</span>
+                      <span class="lv-muted" style="font-size:12px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : q.type === "fill" ? "填空" : "主观") : ""}】</span>
                     </div>
                     {#if isChoice}
                       {@const bubbleOpts = q ? answerChoices(q).map((c) => c.value) : ["A", "B", "C", "D"]}
@@ -3102,7 +3102,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 <button type="button" class="lv-chip sm" class:cur={i === cursor} onclick={() => goto(i)} style="cursor:pointer">
                   第 {i + 1} 题
                 </button>
-                <span class="lv-muted" style="font-size:11px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : q.type === "fill" ? "填空" : "主观") : ""}】</span>
+                <span class="lv-muted" style="font-size:12px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : q.type === "fill" ? "填空" : "主观") : ""}】</span>
               </div>
               {#if isChoice}
                 {@const bubbleOpts = q ? answerChoices(q).map((c) => c.value) : ["A", "B", "C", "D"]}
@@ -3224,7 +3224,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                     {#each sweepOpts as opt (opt)}
                       {@const active = q?.type === "judge" ? normalizeJudge(curAns) === opt : curAns.includes(opt)}
                       <button type="button" class="lv-chip" class:acc={active}
-                        style="{active ? 'background:var(--lv-brand);color:var(--lv-on-brand, #fff);font-weight:700;' : ''}cursor:pointer;padding:3px 10px;font-size:11px"
+                        style="{active ? 'background:var(--lv-brand);color:var(--lv-on-brand, #fff);font-weight:700;' : ''}cursor:pointer;padding:3px 10px;font-size:12px"
                         onclick={() => onBubbleFill(qid, opt, q?.type)}>
                         {opt}
                       </button>
@@ -3264,7 +3264,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
             </div>
             <button class="lv-btn sm lv-btn--ghost" onclick={() => (mockMiniSheetOpen = false)} aria-label="关闭"><Icon name="close" size={13} /></button>
           </div>
-          <div class="lv-row" style="margin-bottom:8px;font-size:11px;color:var(--lv-text-3);gap:8px;flex-shrink:0">
+          <div class="lv-row" style="margin-bottom:8px;font-size:12px;color:var(--lv-text-3);gap:8px;flex-shrink:0">
             <span>已答 {session.state.qids.length - unansweredIndices.length}</span>
             <span>未答 {unansweredIndices.length}</span>
             <span>标记 {flaggedIndices.length}</span>
@@ -3272,7 +3272,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           <div class="lv-sheet" style="flex:1;min-height:0;overflow-y:auto">
             {#if sheetSectionGroups.length > 1}
               {#each sheetSectionGroups as grp (grp.name)}
-                <div style="width:100%;margin:6px 0 2px;font-size:11px;font-weight:600;color:var(--lv-text-2);display:flex;justify-content:space-between">
+                <div style="width:100%;margin:6px 0 2px;font-size:12px;font-weight:600;color:var(--lv-text-2);display:flex;justify-content:space-between">
                   <span>{grp.name}（{grp.startIndex + 1}-{grp.endIndex + 1}）</span>
                   <span class="lv-muted num">{grp.answeredCount}/{grp.items.length}</span>
                 </div>
@@ -3488,7 +3488,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 {#if sq.analysis} · <b>解析：</b>{sq.analysis}{/if}
               </div>
               <div class="lv-row" style="gap:6px;align-items:center;flex-wrap:wrap">
-                <span class="lv-muted" style="font-size:11px">采分比例自评：</span>
+                <span class="lv-muted" style="font-size:12px">采分比例自评：</span>
                 {#each [
                   { f: 0, label: "0% (0分)" },
                   { f: 0.3, label: "30% (及格偏下)" },
@@ -3581,7 +3581,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           <polygon points={radarPoints(score.sections.map(() => 0.5))} fill="none" stroke="var(--lv-border-subtle)" stroke-width="0.8" stroke-dasharray="3 3" />
           <polygon points={radarPoints(secAccuracy)} fill="var(--lv-data-soft)" stroke="var(--lv-data-accent)" stroke-width="2" stroke-linejoin="round" />
           {#each radarLabel(secAccuracy) as lb, _i (_i)}
-            <text x={lb.x} y={lb.y} font-size="10" fill="var(--lv-text-3)" text-anchor="middle">{lb.name}</text>
+            <text x={lb.x} y={lb.y} font-size="12" fill="var(--lv-text-3)" text-anchor="middle">{lb.name}</text>
           {/each}
         </svg>
       </div>
@@ -3708,7 +3708,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                   <div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px;white-space:pre-wrap">
                     <span class="lv-badge" style="margin-right:4px">解析</span>
                     {#if isLong}
-                      <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:11px;min-height:24px" aria-expanded={!mockLongAnalysisCollapsed} onclick={toggleMockLongAnalysisFold}>
+                      <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px;min-height:24px" aria-expanded={!mockLongAnalysisCollapsed} onclick={toggleMockLongAnalysisFold}>
                         {mockLongAnalysisCollapsed ? `展开完整解析（共 ${q.analysis.split(/\r?\n/).length} 行）` : "收起长解析"}
                       </button>
                       <div style="margin-top:4px">{mockLongAnalysisCollapsed ? previewLongAnalysisText(q.analysis) : q.analysis}</div>
@@ -3838,7 +3838,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
   .lv-bp-row > * { min-width: 0; }
   .lv-bp-field { display: block; min-width: 0; width: 100%; }
   .lv-bp-kp-controls { display: flex; align-items: center; gap: 4px; min-width: 0; width: 100%; }
-  .lv-bp-sec-kp-chip { flex: 0 0 auto; white-space: nowrap; margin: 0; padding: 2px 6px; cursor: pointer; font-size: 11px; }
+  .lv-bp-sec-kp-chip { flex: 0 0 auto; white-space: nowrap; margin: 0; padding: 2px 6px; cursor: pointer; font-size: 12px; }
   .lv-bp-row:last-child { border-bottom: none; }
   .lv-bp-row:not(.head):hover { background: var(--lv-surface-2); }
   .lv-bp-row.head { background: var(--lv-surface-2); font-size: var(--lv-font-size-caption); font-weight: var(--lv-font-weight-bold); color: var(--lv-text-3); border-bottom: 1px solid var(--lv-border); }
@@ -3879,9 +3879,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
   .lv-mock-room-scroll { display: block; }
   .lv-percentile-chart { display: flex; align-items: flex-end; gap: 3px; height: 76px; margin: 6px 0 0; }
   .lv-pband { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 2px; }
-  .lv-pband-share, .lv-pband-label { font-size: 9px; line-height: 1.1; white-space: nowrap; }
+  .lv-pband-share, .lv-pband-label { font-size: 12px; line-height: 1.1; white-space: nowrap; }
   .lv-pband-bar { width: 100%; min-height: 2px; border-radius: 2px 2px 0 0; }
-  .lv-percentile-curve-legend { margin: 2px 0 6px; font-size: 9px; }
+  .lv-percentile-curve-legend { margin: 2px 0 6px; font-size: 12px; }
   @media (prefers-reduced-motion: reduce) { .lv-skeleton { animation: none; } .lv-opt, .lv-btn { transition: none; } }
   @media (max-width: 759px) {
     .lv-pad.lv-pad--mock-exam {

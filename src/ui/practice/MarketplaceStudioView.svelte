@@ -461,7 +461,7 @@
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:16px">🏛️</span>
         <div>
-          <div class="lv-muted" style="font-size:11px">公版精选题库</div>
+          <div class="lv-muted" style="font-size:12px">公版精选题库</div>
           <div class="num" style="font-weight:700;font-size:14px;color:var(--lv-brand)">{catalog.items.length} 门核心学科</div>
         </div>
       </div>
@@ -469,7 +469,7 @@
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:16px">📑</span>
         <div>
-          <div class="lv-muted" style="font-size:11px">题卡覆盖总量</div>
+          <div class="lv-muted" style="font-size:12px">题卡覆盖总量</div>
           <div class="num" style="font-weight:700;font-size:14px;color:var(--lv-green)">{catalog.items.reduce((s, i) => s + (i.itemCount || 0), 0)}+ 题/卡</div>
         </div>
       </div>
@@ -477,13 +477,13 @@
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:16px">🛡️</span>
         <div>
-          <div class="lv-muted" style="font-size:11px">知识版权安全</div>
+          <div class="lv-muted" style="font-size:12px">知识版权安全</div>
           <div style="font-weight:700;font-size:12px;color:var(--lv-text)">公有领域 / CC-BY 授权</div>
         </div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--lv-text-2)">
-      <span class="lv-chip sm lv-chip--acc" style="font-size:11px;font-weight:600">小驴全系生态互通</span>
+      <span class="lv-chip sm lv-chip--acc" style="font-size:12px;font-weight:600">小驴全系生态互通</span>
       <span>题库支持一键克隆，亦可直导 <code>.lvcards</code> 到小驴闪卡</span>
     </div>
   </div>
@@ -551,7 +551,7 @@
             onclick={() => (selectedCategory = cat.id)}
             style="font-weight:600"
           >
-            {cat.label} <span class="lv-muted num" style="font-size:11px">({count})</span>
+            {cat.label} <span class="lv-muted num" style="font-size:12px">({count})</span>
           </button>
         {/each}
       </div>
@@ -634,7 +634,7 @@
         >
           <div>
             <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px;flex-wrap:wrap;gap:6px">
-              <span class="lv-chip sm lv-chip--acc" style="font-weight:700;font-size:11px">
+              <span class="lv-chip sm lv-chip--acc" style="font-weight:700;font-size:12px">
                 {item.kind === "both" ? "题卡两用" : item.kind === "exam_bank" ? "考试题库" : "记忆闪卡"}
               </span>
               <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
@@ -642,13 +642,13 @@
                   class="lv-chip sm"
                   class:lv-chip--grn={item.downloadUrl.startsWith("embedded:")}
                   class:lv-chip--amb={!item.downloadUrl.startsWith("embedded:")}
-                  style="font-size:11px"
+                  style="font-size:12px"
                   title={item.downloadUrl.startsWith("embedded:") ? "内置精选资源，无需联网立即可用" : "外部网络订阅资源，克隆时需联网拉取"}
                 >
                   {item.downloadUrl.startsWith("embedded:") ? "内置离线可用" : "网络订阅拉取"}
                 </span>
                 {#if item.verified}
-                  <span class="lv-chip sm num" style="color:var(--lv-green);background:var(--lv-green-soft, rgba(16,185,129,0.1));font-size:11px" title="零版权争议认证">
+                  <span class="lv-chip sm num" style="color:var(--lv-green);background:var(--lv-green-soft, rgba(16,185,129,0.1));font-size:12px" title="零版权争议认证">
                     ✓ 公版认证
                   </span>
                 {/if}
@@ -658,7 +658,7 @@
                 <button
                   type="button"
                   class="lv-btn sm lv-btn--ghost"
-                  style="font-size:11px;padding:1px 6px;border-radius:4px"
+                  style="font-size:12px;padding:1px 6px;border-radius:4px"
                   onclick={() => handleAddAllToCart(item)}
                   title="将该题库所有题目一键加入试题篮"
                 >
@@ -683,14 +683,14 @@
             {#if itemMetricsMap[item.id]}
               {@const metrics = itemMetricsMap[item.id]}
               {#if metrics.totalCount > 0}
-                <div style="margin:8px 0;padding:6px 10px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border-subtle);font-size:11px;display:flex;flex-direction:column;gap:5px">
+                <div style="margin:8px 0;padding:6px 10px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border-subtle);font-size:12px;display:flex;flex-direction:column;gap:5px">
                   <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                     <span class="lv-muted" style="font-weight:600">题型构成:</span>
                     {#each metrics.typeDistribution as td (td.label)}
                       <span style="color:{td.color};font-weight:700">{td.label} {td.pct}%</span>
                     {/each}
                     {#if metrics.expansionRatio > 0}
-                      <span class="lv-chip sm" style="margin-left:auto;font-size:10px;padding:1px 5px;background:var(--lv-brand-alt-soft, rgba(99,102,241,0.1));color:var(--lv-brand-alt)" title="包含深度解题推演与秒杀技巧的题目比例">
+                      <span class="lv-chip sm" style="margin-left:auto;font-size:12px;padding:1px 5px;background:var(--lv-brand-alt-soft, rgba(99,102,241,0.1));color:var(--lv-brand-alt)" title="包含深度解题推演与秒杀技巧的题目比例">
                         💡 含秒杀要诀 {metrics.expansionRatio}%
                       </span>
                     {/if}
@@ -702,7 +702,7 @@
                         <div style="width:{dd.pct}%;background:{dd.color};height:100%" title="{dd.label}: {dd.pct}%"></div>
                       {/each}
                     </div>
-                    <div class="lv-muted num" style="font-size:10px;white-space:nowrap">
+                    <div class="lv-muted num" style="font-size:12px;white-space:nowrap">
                       {#each metrics.difficultyDistribution as dd, ddi (ddi)}
                         <span style="color:{dd.color};font-weight:600">{dd.label.split(' ')[0]}</span>{#if ddi < metrics.difficultyDistribution.length - 1} · {/if}
                       {/each}
@@ -714,7 +714,7 @@
 
             <div class="lv-row" style="gap:5px;margin:8px 0;flex-wrap:wrap">
               {#each item.tags.slice(0, 4) as tag (tag)}
-                <span class="lv-chip sm" style="font-size:11px;padding:2px 7px">#{tag}</span>
+                <span class="lv-chip sm" style="font-size:12px;padding:2px 7px">#{tag}</span>
               {/each}
             </div>
           </div>
@@ -747,7 +747,7 @@
                           class="lv-chip sm"
                           class:acc={!previewTabs[item.id] || previewTabs[item.id] === "question"}
                           onclick={() => { previewTabs[item.id] = "question"; }}
-                          style="font-size:11px"
+                          style="font-size:12px"
                         >
                           📝 题库试卷形态
                         </button>
@@ -756,7 +756,7 @@
                           class="lv-chip sm"
                           class:acc={previewTabs[item.id] === "flashcard"}
                           onclick={() => { previewTabs[item.id] = "flashcard"; }}
-                          style="font-size:11px"
+                          style="font-size:12px"
                         >
                           🗂️ 小驴闪卡形态
                         </button>
@@ -765,7 +765,7 @@
                           class="lv-chip sm"
                           class:acc={previewTabs[item.id] === "tree"}
                           onclick={() => { previewTabs[item.id] = "tree"; }}
-                          style="font-size:11px"
+                          style="font-size:12px"
                         >
                           🌳 考点大纲全景
                         </button>
@@ -773,7 +773,7 @@
                       <button
                         type="button"
                         class="lv-btn sm lv-btn--ghost"
-                        style="font-size:10px;padding:2px 6px"
+                        style="font-size:12px;padding:2px 6px"
                         onclick={() => handleAddAllToCart(item)}
                         title="将该题库所有题目加入试题篮"
                       >
@@ -794,7 +794,7 @@
                               <button
                                 type="button"
                                 class="lv-btn sm lv-btn--ghost"
-                                style="font-size:10px;padding:1px 6px"
+                                style="font-size:12px;padding:1px 6px"
                                 onclick={() => {
                                   const targetQs = itemQuestions.filter((q) => node.questionIds.includes(q.id));
                                   const updated = addManyToCart(cartItems, targetQs);
@@ -809,12 +809,12 @@
                             {#if node.children.length > 0}
                               <div style="margin-top:4px;padding-left:12px;display:flex;flex-direction:column;gap:3px;border-left:2px solid var(--lv-border-subtle)">
                                 {#each node.children as subNode (subNode.name)}
-                                  <div class="lv-row" style="margin:0;justify-content:space-between;align-items:center;font-size:11px">
+                                  <div class="lv-row" style="margin:0;justify-content:space-between;align-items:center;font-size:12px">
                                     <span class="lv-muted">└ {subNode.name} ({subNode.count} 题)</span>
                                     <button
                                       type="button"
                                       class="lv-btn sm lv-btn--ghost"
-                                      style="font-size:10px;padding:1px 4px"
+                                      style="font-size:12px;padding:1px 4px"
                                       onclick={() => {
                                         const targetQs = itemQuestions.filter((q) => subNode.questionIds.includes(q.id));
                                         const updated = addManyToCart(cartItems, targetQs);
@@ -835,11 +835,11 @@
                       {#each itemQuestions.slice(0, 3) as prev, pi (pi)}
                         <div style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--lv-border-subtle)">
                           <div class="lv-row" style="margin:0 0 4px;justify-content:space-between;align-items:center">
-                            <span class="lv-muted" style="font-weight:700;font-size:11px">第 {pi + 1} 题 ({prev.type})</span>
+                            <span class="lv-muted" style="font-weight:700;font-size:12px">第 {pi + 1} 题 ({prev.type})</span>
                             <button
                               type="button"
                               class="lv-btn sm {isInCart(cartItems, prev.id) ? 'lv-btn--primary' : 'lv-btn--ghost'}"
-                              style="font-size:10px;padding:1px 6px;border-radius:4px"
+                              style="font-size:12px;padding:1px 6px;border-radius:4px"
                               onclick={() => toggleCartItem(prev)}
                             >
                               {isInCart(cartItems, prev.id) ? "✓ 已在试题篮" : "🛒 + 放入试题篮"}
@@ -849,20 +849,20 @@
                           {#if previewTabs[item.id] === "flashcard"}
                             <!-- 闪卡渲染形态 -->
                             <div style="padding:6px 8px;background:var(--lv-surface);border-radius:4px;border-left:3px solid var(--lv-brand);margin-bottom:4px">
-                              <div class="lv-muted" style="font-size:10px;font-weight:700">【卡片正面 · 问答与线索】</div>
+                              <div class="lv-muted" style="font-size:12px;font-weight:700">【卡片正面 · 问答与线索】</div>
                               <div style="font-weight:600;color:var(--lv-text);margin-top:2px">{prev.stem}</div>
                               {#if prev.options?.length}
                                 <div style="color:var(--lv-text-2);margin-top:3px">{prev.options.join(" · ")}</div>
                               {/if}
                             </div>
                             <div style="padding:6px 8px;background:var(--lv-surface);border-radius:4px;border-left:3px solid var(--lv-green)">
-                              <div class="lv-muted" style="font-size:10px;font-weight:700">【卡片背面 · 答案与记忆线索】</div>
+                              <div class="lv-muted" style="font-size:12px;font-weight:700">【卡片背面 · 答案与记忆线索】</div>
                               <div style="color:var(--lv-green);font-weight:700;margin-top:2px">{prev.answer}</div>
                               {#if prev.analysis}
                                 <div style="color:var(--lv-text-2);margin-top:2px">{prev.analysis}</div>
                               {/if}
                               {#if prev.expansion}
-                                <div style="color:var(--lv-brand);margin-top:2px;font-size:11px">💡 {prev.expansion}</div>
+                                <div style="color:var(--lv-brand);margin-top:2px;font-size:12px">💡 {prev.expansion}</div>
                               {/if}
                             </div>
                           {:else}
@@ -878,7 +878,7 @@
                               <div class="lv-muted" style="margin-top:2px">解析：{prev.analysis}</div>
                             {/if}
                             {#if prev.expansion}
-                              <div style="color:var(--lv-brand);margin-top:2px;font-size:11px">💡 秒杀技巧：{prev.expansion}</div>
+                              <div style="color:var(--lv-brand);margin-top:2px;font-size:12px">💡 秒杀技巧：{prev.expansion}</div>
                             {/if}
                           {/if}
                         </div>
@@ -993,11 +993,11 @@
               <div style="padding:8px 10px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border-subtle);display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
                 <div style="flex:1;overflow:hidden">
                   <div class="lv-row" style="margin:0 0 4px;gap:5px;align-items:center">
-                    <span class="lv-chip sm" style="font-size:10px;padding:1px 5px;border-color:{getCategoryBorderColor(cItem.sourceCategory)}">
+                    <span class="lv-chip sm" style="font-size:12px;padding:1px 5px;border-color:{getCategoryBorderColor(cItem.sourceCategory)}">
                       {cItem.sourceTitle}
                     </span>
-                    <span class="lv-muted" style="font-size:10px;font-weight:700">#{cIdx + 1}</span>
-                    <span class="lv-chip sm num" style="font-size:10px;padding:1px 4px">{cItem.type}</span>
+                    <span class="lv-muted" style="font-size:12px;font-weight:700">#{cIdx + 1}</span>
+                    <span class="lv-chip sm num" style="font-size:12px;padding:1px 4px">{cItem.type}</span>
                   </div>
                   <div style="font-size:12px;color:var(--lv-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title={cItem.stem}>
                     {cItem.stem}
@@ -1068,7 +1068,7 @@
       >
         <span style="font-size:16px">🛒</span>
         <span>跨学科试题篮 ({cartItems.length})</span>
-        <span class="lv-chip sm num" style="background:var(--lv-primary-soft, var(--lv-surface-2));color:var(--lv-on-primary, var(--lv-text));border:none;font-size:11px">
+        <span class="lv-chip sm num" style="background:var(--lv-primary-soft, var(--lv-surface-2));color:var(--lv-on-primary, var(--lv-text));border:none;font-size:12px">
           {cartOpen ? "收起" : "展开组卷"}
         </span>
       </button>

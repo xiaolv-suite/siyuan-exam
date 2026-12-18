@@ -11,6 +11,9 @@
   import { renderPdfPageOnCanvas, releaseCanvasMemory } from "./services/pdfOcrService";
   import {
     normalizeCropRect,
+    clampNumber,
+    createKeyboardCropRect,
+    adjustCropRectByKeyboard,
     mapNormalizedRectToCanvasPixels,
     type CropRect,
   } from "@/core/pdfCrop";
@@ -244,6 +247,11 @@
     e.preventDefault();
     const pt = getRelativePoint(e.clientX, e.clientY);
     if (!pt) return;
+    try {
+      overlayEl.focus({ preventScroll: true });
+    } catch {
+      /* ignore */
+    }
     activePointerId = e.pointerId;
     dragStartPt = { x: pt.x, y: pt.y };
     selectionDisplayRect = { x: pt.x, y: pt.y, width: 0, height: 0 };
@@ -364,6 +372,66 @@
     }
   }
 
+  function applyKeyboardRect(next: CropRect, boundsWidth: number, boundsHeight: number) {
+    selectionDisplayRect = next;
+    selectionNormalized = {
+      x: clampNumber(next.x / boundsWidth, 0, 1),
+      y: clampNumber(next.y / boundsHeight, 0, 1),
+      width: clampNumber(next.width / boundsWidth, 0, 1),
+      height: clampNumber(next.height / boundsHeight, 0, 1),
+    };
+    croppedPreviewUrl = "";
+    croppedBlob = null;
+    croppedPixelSize = null;
+  }
+
+  function commitKeyboardSelection() {
+    if (!overlayEl || !canvasEl || loadingDoc || renderingPage) return;
+    const bounds = overlayEl.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    const base = selectionDisplayRect ?? createKeyboardCropRect(bounds.width, bounds.height);
+    const res = normalizeCropRect(base.x, base.y, base.x + base.width, base.y + base.height, bounds.width, bounds.height, 12);
+    if (!res.valid) return;
+    selectionDisplayRect = res.rect;
+    selectionNormalized = res.normalized;
+    void finalizeCropFromNormalized(res.normalized);
+  }
+
+  function handleCanvasKeydown(e: KeyboardEvent) {
+    if (!open || e.isComposing || e.keyCode === 229) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      if (selectionDisplayRect) {
+        clearSelection();
+      } else {
+        onclose();
+      }
+      return;
+    }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      commitKeyboardSelection();
+      return;
+    }
+    if (e.key === "PageUp" || e.key === "PageDown") {
+      e.preventDefault();
+      e.stopPropagation();
+      goPage(currentPage + (e.key === "PageDown" ? 1 : -1));
+      return;
+    }
+    if (!overlayEl || loadingDoc || renderingPage) return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    e.stopPropagation();
+    const bounds = overlayEl.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+    const base = selectionDisplayRect ?? createKeyboardCropRect(bounds.width, bounds.height);
+    const next = adjustCropRectByKeyboard(base, e.key, e.shiftKey, bounds.width, bounds.height, e.altKey ? 24 : 8, 12);
+    if (next) applyKeyboardRect(next, bounds.width, bounds.height);
+  }
+
   function handleKeydown(e: KeyboardEvent) {
     if (!open) return;
     if (e.isComposing || e.keyCode === 229) return;
@@ -375,10 +443,10 @@
       } else {
         onclose();
       }
-    } else if (e.key === "ArrowLeft") {
+    } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
       e.preventDefault();
       goPage(currentPage - 1);
-    } else if (e.key === "ArrowRight") {
+    } else if (e.key === "ArrowRight" || e.key === "PageDown") {
       e.preventDefault();
       goPage(currentPage + 1);
     }
@@ -465,6 +533,7 @@
           <button type="button" class="lv-btn sm" onclick={() => (zoomScale = clampZoomScale(zoomScale - 0.25))}>－</button>
           <button type="button" class="lv-btn sm" onclick={() => (zoomScale = 1)}>100%</button>
           <button type="button" class="lv-btn sm" onclick={() => (zoomScale = clampZoomScale(zoomScale + 0.25))}>＋</button>
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => overlayEl?.focus()} title="聚焦 PDF 框选画布，使用键盘框选">⌨ 键盘框选</button>
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label="关闭"><Icon name="close" size={14} /></button>
         </div>
       </header>
@@ -474,6 +543,12 @@
         {#if selectionDisplayRect && croppedPixelSize}
           <span class="lv-chip lv-chip--grn sm num">已框选 {croppedPixelSize.width} × {croppedPixelSize.height} px</span>
         {/if}
+        <span id="lv-crop-keyboard-hint" class="lv-crop-kb-hint">键盘：聚焦画布后方向键移动选区，Shift+方向键调整大小，Alt 加速，Enter 确认裁剪，Esc 取消选区/关闭，PageUp/PageDown 翻页。</span>
+        <span class="lv-crop-sr-only" role="status" aria-live="polite">
+          {selectionDisplayRect
+            ? `已选区域 ${Math.round(selectionDisplayRect.width)} × ${Math.round(selectionDisplayRect.height)} 像素`
+            : "画布已就绪，按方向键开始框选"}
+        </span>
       </div>
 
       {#if errorMsg}
@@ -497,11 +572,16 @@
           {/if}
           <div class="lv-crop-canvas-wrap" style="transform:scale({zoomScale});transform-origin:top center">
             <canvas bind:this={canvasEl} class="lv-crop-canvas"></canvas>
+            <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+            <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
             <div
               bind:this={overlayEl}
               class="lv-crop-overlay"
               role="application"
-              aria-label="PDF 页面矩形框选画布"
+              tabindex="0"
+              aria-label="PDF 页面矩形框选画布：方向键移动选区，Shift+方向键调整大小，Enter 确认裁剪，Esc 取消"
+              aria-describedby="lv-crop-keyboard-hint"
+              onkeydown={handleCanvasKeydown}
               onpointerdown={handlePointerDown}
               onpointermove={handlePointerMove}
               onpointerup={handlePointerUp}
@@ -528,7 +608,7 @@
             {#if croppedPreviewUrl}
               <b style="font-size:13px">当前裁剪区域预览</b>
               <img src={croppedPreviewUrl} alt="已框选 PDF 区域预览" class="lv-crop-preview-img" />
-              <label class="lv-row" style="margin:2px 0;gap:6px;font-size:11.5px;align-items:center;cursor:pointer">
+              <label class="lv-row" style="margin:2px 0;gap:6px;font-size:12px;align-items:center;cursor:pointer">
                 <input type="checkbox" bind:checked={attachCropImage} />
                 <span>OCR 识别时同时附带框选配图</span>
               </label>
@@ -563,14 +643,14 @@
               <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--lv-border-subtle);display:flex;flex-direction:column;gap:6px">
                 <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0">
                   <b style="font-size:12.5px">🧺 待识别框选篮 ({cropQueue.length})</b>
-                  <button type="button" class="lv-btn sm lv-btn--ghost" style="font-size:11px;padding:1px 6px" disabled={actionBusy} onclick={() => { cropQueue = []; }}>清空</button>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:1px 6px" disabled={actionBusy} onclick={() => { cropQueue = []; }}>清空</button>
                 </div>
                 <div style="display:grid;gap:6px;max-height:180px;overflow-y:auto">
                   {#each cropQueue as item, idx (item.id)}
                     <div class="lv-row" style="margin:0;padding:4px 6px;border:1px solid var(--lv-border-subtle);border-radius:4px;background:var(--lv-surface-2);align-items:center;gap:6px">
                       <span class="lv-chip sm lv-chip--acc num" style="font-weight:700">{idx + 1}</span>
                       <img src={item.previewUrl} alt={`框选 ${idx + 1}`} style="width:40px;height:28px;object-fit:cover;border-radius:2px;flex-shrink:0" />
-                      <span class="lv-muted num" style="font-size:11px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">P.{item.pageNum} {item.sizeLabel}</span>
+                      <span class="lv-muted num" style="font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">P.{item.pageNum} {item.sizeLabel}</span>
                       <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 4px" disabled={actionBusy} onclick={() => removeCropQueueItem(item.id)} aria-label="移出框选篮"><Icon name="close" size={11} /></button>
                     </div>
                   {/each}
@@ -634,6 +714,24 @@
     background: var(--lv-surface);
     border-bottom: 1px solid var(--lv-border-subtle);
   }
+  .lv-crop-kb-hint {
+    flex: 1 1 100%;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--lv-text-3);
+  }
+  .lv-crop-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
   .lv-crop-body {
     flex: 1;
     min-height: 0;
@@ -685,6 +783,10 @@
     touch-action: none;
     user-select: none;
   }
+  .lv-crop-overlay:focus-visible {
+    outline: 2px solid var(--lv-brand, var(--lv-accent));
+    outline-offset: -2px;
+  }
   .lv-crop-box {
     position: absolute;
     border: 2px solid var(--lv-brand, var(--lv-accent));
@@ -695,7 +797,7 @@
     position: absolute;
     top: -22px;
     left: 0;
-    font-size: 11px;
+    font-size: 12px;
     padding: 1px 6px;
     border-radius: 4px;
     background: var(--lv-brand, var(--lv-accent));

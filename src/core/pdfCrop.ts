@@ -57,6 +57,68 @@ export function normalizeCropRect(
 /**
  * 将 [0..1] 归一化矩形映射到目标 Canvas 像素坐标，并确保不越界
  */
+export function createKeyboardCropRect(
+  boundsWidth: number,
+  boundsHeight: number,
+  minSize = 12,
+): CropRect {
+  const bw = Math.max(1, Number.isFinite(boundsWidth) ? boundsWidth : 1);
+  const bh = Math.max(1, Number.isFinite(boundsHeight) ? boundsHeight : 1);
+  const minW = Math.min(minSize, bw);
+  const minH = Math.min(minSize, bh);
+  const width = clampNumber(Math.round(bw * 0.35), minW, bw);
+  const height = clampNumber(Math.round(bh * 0.25), minH, bh);
+  return {
+    x: Math.round((bw - width) / 2),
+    y: Math.round((bh - height) / 2),
+    width,
+    height,
+  };
+}
+
+/**
+ * 键盘操作框选矩形：方向键移动，Shift+方向键调整宽高；返回 null 表示按键不由画布处理。
+ */
+export function adjustCropRectByKeyboard(
+  rect: CropRect,
+  key: string,
+  shiftKey: boolean,
+  boundsWidth: number,
+  boundsHeight: number,
+  step = 8,
+  minSize = 12,
+): CropRect | null {
+  if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "ArrowUp" && key !== "ArrowDown") return null;
+  const bw = Math.max(1, Number.isFinite(boundsWidth) ? boundsWidth : 1);
+  const bh = Math.max(1, Number.isFinite(boundsHeight) ? boundsHeight : 1);
+  const delta = Math.max(1, Number.isFinite(step) ? step : 8);
+  const minW = Math.min(minSize, bw);
+  const minH = Math.min(minSize, bh);
+  let width = clampNumber(rect.width, minW, bw);
+  let height = clampNumber(rect.height, minH, bh);
+  let x = clampNumber(rect.x, 0, bw - width);
+  let y = clampNumber(rect.y, 0, bh - height);
+
+  if (shiftKey) {
+    if (key === "ArrowLeft") width = Math.max(minW, width - delta);
+    else if (key === "ArrowRight") width = Math.min(bw - x, width + delta);
+    else if (key === "ArrowUp") height = Math.max(minH, height - delta);
+    else height = Math.min(bh - y, height + delta);
+  } else {
+    if (key === "ArrowLeft") x = Math.max(0, x - delta);
+    else if (key === "ArrowRight") x = Math.min(bw - width, x + delta);
+    else if (key === "ArrowUp") y = Math.max(0, y - delta);
+    else y = Math.min(bh - height, y + delta);
+  }
+
+  return {
+    x: clampNumber(x, 0, Math.max(0, bw - width)),
+    y: clampNumber(y, 0, Math.max(0, bh - height)),
+    width: clampNumber(width, minW, bw),
+    height: clampNumber(height, minH, bh),
+  };
+}
+
 export function mapNormalizedRectToCanvasPixels(
   normalized: CropRect,
   canvasWidth: number,

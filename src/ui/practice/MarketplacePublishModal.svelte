@@ -171,11 +171,11 @@
         >
           🛡️ 隐私与脱敏自检
           {#if warnings.length > 0}
-            <span class="lv-chip sm num" style="background:var(--lv-accent-seal, #ef4444);color:var(--lv-on-red, #ffffff);padding:0 5px;font-size:10px">
+            <span class="lv-chip sm num" style="background:var(--lv-accent-seal, #ef4444);color:var(--lv-on-red, #ffffff);padding:0 5px;font-size:12px">
               {warnings.length}
             </span>
           {:else}
-            <span class="lv-chip sm num" style="background:var(--lv-green);color:var(--lv-on-green, #ffffff);padding:0 5px;font-size:10px">
+            <span class="lv-chip sm num" style="background:var(--lv-green);color:var(--lv-on-green, #ffffff);padding:0 5px;font-size:12px">
               ✓
             </span>
           {/if}
@@ -274,8 +274,8 @@
                       <span class="lv-chip sm lv-chip--red num">{w.type === "absolute_path" ? "绝对路径" : "私有块链接"}</span>
                       <span class="lv-muted">题目 ID: {w.questionId} ({w.field})</span>
                     </div>
-                    <code style="font-size:11px;color:var(--lv-accent-seal, #ef4444)">{w.snippet}</code>
-                    <div class="lv-muted" style="margin-top:2px;font-size:11px">💡 建议: {w.suggestion}</div>
+                    <code style="font-size:12px;color:var(--lv-accent-seal, #ef4444)">{w.snippet}</code>
+                    <div class="lv-muted" style="margin-top:2px;font-size:12px">💡 建议: {w.suggestion}</div>
                   </div>
                 {/each}
               </div>
@@ -288,7 +288,7 @@
               <span class="lv-muted" style="font-size:12px">符合 v: 1 规范的标准集市订阅源 JSON：</span>
               <span class="lv-chip sm num">{pubCategory} · v{pubVersion}</span>
             </div>
-            <pre style="margin:0;padding:12px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border);font-size:11px;max-height:280px;overflow-y:auto;font-family:monospace;white-space:pre-wrap;color:var(--lv-text)">{generatedJson || generateCatalogPackage()}</pre>
+            <pre style="margin:0;padding:12px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border);font-size:12px;max-height:280px;overflow-y:auto;font-family:monospace;white-space:pre-wrap;color:var(--lv-text)">{generatedJson || generateCatalogPackage()}</pre>
           </div>
         {/if}
       </div>

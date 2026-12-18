@@ -319,7 +319,7 @@
                   <div class="lv-row" style="margin:0;gap:var(--lv-space-1);flex-wrap:wrap">
                     {#if n.locator}<span class="lv-chip num">{locatorLabel(n.locator)}</span>{/if}
                     {#if needsRelocate(n, m.revision)}<span class="lv-chip lv-chip--amb" title={t("materials.relocateTip")}>{t("materials.relocate")}</span>{/if}
-                    {#each n.tags as tg (tg)}<span class="lv-chip num" style="font-size:10px">#{tg}</span>{/each}
+                    {#each n.tags as tg (tg)}<span class="lv-chip num" style="font-size:12px">#{tg}</span>{/each}
                   </div>
                   {#if n.locator}<button class="lv-btn sm lv-btn--ghost" onclick={() => onopenMaterialAt(m, n)}><Icon name="external-link" size={12} /> {t("materials.openAt")}</button>{/if}
                   <div class="lv-material-note-text">{n.text}</div>
@@ -356,16 +356,16 @@
     >
       <div class="lv-card" style="box-shadow:var(--lv-sh-pop);padding:3px 8px;display:flex;align-items:center;flex-wrap:wrap;gap:3px;max-width:calc(100vw - 20px);box-sizing:border-box;border-radius:var(--lv-radius-pill);border:1px solid var(--lv-border-subtle);background:var(--lv-surface)">
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(1)} title="[1] 将所选词带入手工录题" aria-label="1 学习：录题">
-          <span class="num" style="opacity:0.6;font-size:10px;margin-right:2px">1</span> <Icon name="edit" size={12} /> 学习
+          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">1</span> <Icon name="edit" size={12} /> 学习
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(2)} title="[2] 将所选词挖空成填空题" aria-label="2 挖空制题">
-          <span class="num" style="opacity:0.6;font-size:10px;margin-right:2px">2</span> <Icon name="layers" size={12} /> 挖空
+          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">2</span> <Icon name="layers" size={12} /> 挖空
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(3)} title="[3] 作为引文记笔记" aria-label="3 摘录笔记">
-          <span class="num" style="opacity:0.6;font-size:10px;margin-right:2px">3</span> <Icon name="book" size={12} /> 批注
+          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">3</span> <Icon name="book" size={12} /> 批注
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(4)} title="[4] 带入 AI 追问" aria-label="4 询问 AI">
-          <span class="num" style="opacity:0.6;font-size:10px;margin-right:2px">4</span> <Icon name="sparkles" size={12} /> 询问
+          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">4</span> <Icon name="sparkles" size={12} /> 询问
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => (selectionToolbar = null)} title="关闭操作栏" aria-label="关闭操作栏" style="padding:2px 5px">
           <Icon name="close" size={11} />

@@ -608,8 +608,8 @@
                     <span class="lv-chip num sm">{q.id}</span>
                     <span class="lv-chip sm">{t("qtype." + q.type)}</span>
                     {#if q.kp}<span class="lv-chip sm">{q.kp}</span>{/if}
-                    {#if q.source}<span class="lv-muted" style="font-size:11px">{q.source}</span>{/if}
-                    <span class="num lv-muted" style="font-size:11px">作答 {attCount} 次</span>
+                    {#if q.source}<span class="lv-muted" style="font-size:12px">{q.source}</span>{/if}
+                    <span class="num lv-muted" style="font-size:12px">作答 {attCount} 次</span>
                   </div>
                   <button
                     type="button"

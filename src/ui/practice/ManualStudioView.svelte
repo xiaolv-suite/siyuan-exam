@@ -633,7 +633,7 @@
           </div>
           {#if quickSplitOpen}
             <div class="lv-card" style="margin-bottom:8px;padding:8px 12px;background:var(--lv-surface-2);border:1px dashed var(--lv-border);border-radius:var(--lv-r-2)">
-              <div class="lv-muted" style="font-size:11.5px;margin-bottom:4px">将试卷中复制的整行选项（如 “A. 红 B. 蓝 C. 绿 D. 黄 答案: B”）粘贴到下方：</div>
+              <div class="lv-muted" style="font-size:12px;margin-bottom:4px">将试卷中复制的整行选项（如 “A. 红 B. 蓝 C. 绿 D. 黄 答案: B”）粘贴到下方：</div>
               <input class="lv-input sm" style="width:100%" placeholder="在此粘贴整行或多行选项…" bind:value={quickSplitInput} onkeydown={(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter") applyQuickSplit(); }} />
               <div class="lv-row" style="margin:6px 0 0;justify-content:flex-end;gap:6px">
                 <button type="button" class="lv-btn sm lv-btn--primary" onclick={applyQuickSplit} disabled={!quickSplitInput.trim()}>
@@ -654,7 +654,7 @@
               </button>
               <input class="lv-input" style="flex:1" bind:value={mOptions[i]} oninput={onclearManualValidation} placeholder={`选项 ${letter} 内容`} aria-label={`${t("manual.options")} ${letter}`} data-manual-field={`option-${i}`} aria-invalid={manualErrorField === `option-${i}` ? "true" : undefined} aria-describedby={manualErrorField === `option-${i}` ? "manual-validation-error" : undefined} />
               {#if isSelected}
-                <span class="lv-chip lv-chip--grn num sm" style="font-size:11px;padding:2px 6px">正确项</span>
+                <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:2px 6px">正确项</span>
               {/if}
               <div class="lv-row" style="margin:0;gap:4px;align-items:center">
                 {#if i > 0}
@@ -778,10 +778,10 @@
           <span class="lv-chip lv-chip--acc" style="display:inline-flex;align-items:center;gap:5px;font-size:12px">
             <Icon name="check" size={11} />
             <span>已绑定笔记：《{mSource || mSourceBlockId.slice(-8)}》</span>
-            <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => onopenInSiYuan("", mSourceBlockId)} title="在思源中打开并高亮原笔记段落" style="padding:1px 5px;font-size:11px">
+            <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => onopenInSiYuan("", mSourceBlockId)} title="在思源中打开并高亮原笔记段落" style="padding:1px 5px;font-size:12px">
               <Icon name="pin" size={11} /> 定位原块 ↗
             </button>
-            <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { mSourceBlockId = ""; mSource = ""; }} title="解除文档绑定" style="padding:1px 5px;font-size:11px">
+            <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { mSourceBlockId = ""; mSource = ""; }} title="解除文档绑定" style="padding:1px 5px;font-size:12px">
               <Icon name="close" size={11} />
             </button>
           </span>
@@ -814,7 +814,7 @@
               {#each docPickerCandidates as cd (cd.id)}
                 <button type="button" class="lv-row" style="width:100%;text-align:left;padding:6px 8px;border-radius:4px;border:none;background:transparent;cursor:pointer;justify-content:space-between;align-items:center" onclick={() => pickDocForManual(cd)}>
                   <span style="font-size:12.5px;font-weight:600;color:var(--lv-text)">{cd.title}</span>
-                  <span class="lv-muted" style="font-size:11px">{cd.hpath}</span>
+                  <span class="lv-muted" style="font-size:12px">{cd.hpath}</span>
                 </button>
               {/each}
             {/if}
@@ -855,7 +855,7 @@
           </span>
         </div>
         {#if !hasAnswer && hasStem && (mType === "single" || mType === "multiple")}
-          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { onsetCorrectOption(0); }} style="color:var(--lv-brand);font-size:11px">
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { onsetCorrectOption(0); }} style="color:var(--lv-brand);font-size:12px">
             ⚡ 设 A 为答案
           </button>
         {/if}
@@ -949,7 +949,7 @@
             </div>
           {/if}
           {#if mPrerequisites.trim()}
-            <div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:var(--lv-brand)">
+            <div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--lv-brand)">
               <Icon name="compass" size={11} /> <span>先修依赖：{mPrerequisites.trim()}</span>
             </div>
           {/if}

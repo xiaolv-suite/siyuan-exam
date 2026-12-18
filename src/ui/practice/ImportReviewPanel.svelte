@@ -407,7 +407,7 @@
       <div class="lv-import-preview-section" style="margin:14px 0 12px;padding:14px 16px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 12px);border:1px solid var(--lv-border-subtle)">
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px;flex-wrap:wrap;gap:8px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span class="lv-achievement-pill lv-achievement-pill--seal" style="font-size:11.5px;padding:2px 8px;font-weight:700">
+            <span class="lv-achievement-pill lv-achievement-pill--seal" style="font-size:12px;padding:2px 8px;font-weight:700">
               <Icon name="file" size={12} /> 待入库试题校对与微调清单
             </span>
             <b style="font-size:13.5px;color:var(--lv-text)">
@@ -504,13 +504,13 @@
                   }} aria-label={`选择第 ${qi + 1} 题`} title={isBlocked ? "存在 L1 硬拦截缺陷，修复后方可勾选入库" : ""} style="cursor:{isBlocked ? 'not-allowed' : 'pointer'}" />
                   <span class="num" style="font-weight:700;color:var(--lv-accent);font-size:13px">#{qi + 1}</span>
                   {#if isBlocked}
-                    <span class="lv-chip lv-chip--red sm" style="font-size:10.5px;padding:1px 6px;font-weight:700">⛔ L1 阻断（待修复）</span>
+                    <span class="lv-chip lv-chip--red sm" style="font-size:12px;padding:1px 6px;font-weight:700">⛔ L1 阻断（待修复）</span>
                   {:else if reviewItem?.state === "confirmed"}
-                    <span class="lv-chip lv-chip--grn sm" style="font-size:10.5px;padding:1px 6px">✅ 已确认</span>
+                    <span class="lv-chip lv-chip--grn sm" style="font-size:12px;padding:1px 6px">✅ 已确认</span>
                   {:else if reviewItem?.state === "warning"}
-                    <span class="lv-chip lv-chip--amb sm" style="font-size:10.5px;padding:1px 6px">⚠️ 待审校</span>
+                    <span class="lv-chip lv-chip--amb sm" style="font-size:12px;padding:1px 6px">⚠️ 待审校</span>
                   {:else}
-                    <span class="lv-chip lv-chip--amb sm" style="font-size:10.5px;padding:1px 6px">🟡 待校对</span>
+                    <span class="lv-chip lv-chip--amb sm" style="font-size:12px;padding:1px 6px">🟡 待校对</span>
                   {/if}
                   <select class="lv-select sm" bind:value={q.type} style="max-width:110px;font-size:12px;padding:2px 8px;height:28px" aria-label="题型选择">
                     <option value="single">单选题</option>
@@ -520,39 +520,39 @@
                     <option value="short">简答题</option>
                   </select>
                   {#if (q.confidence ?? 1) >= 0.85 && (!q.lintIssues || q.lintIssues.length === 0)}
-                    <span class="lv-chip lv-chip--grn num sm" style="font-size:10.5px;padding:1px 6px">🎯 {Math.round((q.confidence ?? 1) * 100)}% 高置信</span>
+                    <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 6px">🎯 {Math.round((q.confidence ?? 1) * 100)}% 高置信</span>
                   {:else if (q.confidence ?? 0.7) >= 0.60}
-                    <span class="lv-chip lv-chip--amb num sm" style="font-size:10.5px;padding:1px 6px">⚠️ {Math.round((q.confidence ?? 0.7) * 100)}% 待核对</span>
+                    <span class="lv-chip lv-chip--amb num sm" style="font-size:12px;padding:1px 6px">⚠️ {Math.round((q.confidence ?? 0.7) * 100)}% 待核对</span>
                   {:else}
-                    <span class="lv-chip lv-chip--red num sm" style="font-size:10.5px;padding:1px 6px">❓ {Math.round((q.confidence ?? 0.5) * 100)}% 存疑</span>
+                    <span class="lv-chip lv-chip--red num sm" style="font-size:12px;padding:1px 6px">❓ {Math.round((q.confidence ?? 0.5) * 100)}% 存疑</span>
                   {/if}
                   {#if imgCount > 0}
-                    <span class="lv-chip lv-chip--data num sm" style="font-size:10.5px;padding:1px 6px">🖼️ 含 {imgCount} 张插图</span>
+                    <span class="lv-chip lv-chip--data num sm" style="font-size:12px;padding:1px 6px">🖼️ 含 {imgCount} 张插图</span>
                   {/if}
                   {#if q.kp}
-                    <span class="lv-chip num sm" style="font-size:11px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title={q.kp}>{q.kp}</span>
+                    <span class="lv-chip num sm" style="font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title={q.kp}>{q.kp}</span>
                   {/if}
                   {#if (q.type === "single" || q.type === "multiple") && (!q.answer || !q.answer.trim())}
                     {@const stemAns = (q.stem.match(/[（([【]\s*([A-D])\s*[)）\]】]/i) || q.stem.match(/答案[：:]\s*([A-D])/i))?.[1]?.toUpperCase()}
                     <div class="lv-row" style="margin:0;gap:3px;align-items:center;background:var(--lv-red-soft);padding:1px 6px;border-radius:4px" title="该题缺失答案，请点击字母秒设">
-                      <span style="font-size:11px;color:var(--lv-red);font-weight:600">设答案:</span>
+                      <span style="font-size:12px;color:var(--lv-red);font-weight:600">设答案:</span>
                       {#each q.options as _opt, oi (oi)}
                         {@const letter = String.fromCharCode(65 + oi)}
-                        <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:10px;cursor:pointer" onclick={() => { q.answer = letter; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>
+                        <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = letter; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>
                           {letter}
                         </button>
                       {/each}
                       {#if stemAns}
-                        <button type="button" class="lv-chip sm lv-chip--grn" style="padding:0 5px;font-size:10px;cursor:pointer" onclick={() => { q.answer = stemAns; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>
+                        <button type="button" class="lv-chip sm lv-chip--grn" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = stemAns; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>
                           识别为 {stemAns}
                         </button>
                       {/if}
                     </div>
                   {:else if q.type === "judge" && (!q.answer || !q.answer.trim())}
                     <div class="lv-row" style="margin:0;gap:3px;align-items:center;background:var(--lv-red-soft);padding:1px 6px;border-radius:4px" title="该题缺失判断答案，请点击秒设">
-                      <span style="font-size:11px;color:var(--lv-red);font-weight:600">设答案:</span>
-                      <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:10px;cursor:pointer" onclick={() => { q.answer = "对"; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>✓对</button>
-                      <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:10px;cursor:pointer" onclick={() => { q.answer = "错"; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>✗错</button>
+                      <span style="font-size:12px;color:var(--lv-red);font-weight:600">设答案:</span>
+                      <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = "对"; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>✓对</button>
+                      <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = "错"; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>✗错</button>
                     </div>
                   {/if}
                 </div>
@@ -569,14 +569,14 @@
               {#if reviewItem && reviewItem.warnings.length > 0}
                 <div class="lv-row" style="margin:2px 0 6px;gap:4px;flex-wrap:wrap;padding:4px 8px;background:var(--lv-red-soft);border-radius:4px">
                   {#each reviewItem.warnings as warn (warn)}
-                    <span class="lv-chip lv-chip--red num sm" style="font-size:10.5px;padding:1px 6px">⚠️ {warn}</span>
+                    <span class="lv-chip lv-chip--red num sm" style="font-size:12px;padding:1px 6px">⚠️ {warn}</span>
                   {/each}
                 </div>
               {/if}
 
               {#if q.options && q.options.length > 4}
                 <div class="lv-row" style="margin:2px 0 6px;padding:3px 8px;background:var(--lv-amber-soft);border-radius:4px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px">
-                  <span style="font-size:11px;color:var(--lv-amber-deep, var(--lv-amber));font-weight:600">
+                  <span style="font-size:12px;color:var(--lv-amber-deep, var(--lv-amber));font-weight:600">
                     ⚠️ 选项达 {q.options.length} 个（疑似列表误判）：
                   </span>
                   <div class="lv-row" style="margin:0;gap:4px">
@@ -592,7 +592,7 @@
 
               {#if q.type === "fill" && !hasBlankPlaceholder(q.stem)}
                 <div class="lv-row" style="margin:2px 0 6px;padding:3px 8px;background:var(--lv-amber-soft);border-radius:4px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px">
-                  <span style="font-size:11px;color:var(--lv-amber-deep, var(--lv-amber));font-weight:600">
+                  <span style="font-size:12px;color:var(--lv-amber-deep, var(--lv-amber));font-weight:600">
                     ⚠️ 填空题干未发现挖空占位符（如 ____ 或 （ ））：
                   </span>
                   <div class="lv-row" style="margin:0;gap:4px">
@@ -617,7 +617,7 @@
                     {@const isAns = q.answer && q.answer.includes(letter)}
                     <div class="lv-row" style="margin:0;gap:8px;align-items:center">
                       <button type="button" class="lv-chip" class:acc={isAns}
-                        style="{isAns ? 'background:var(--lv-brand);color:var(--lv-on-brand, var(--lv-surface));font-weight:700;' : ''}cursor:pointer;padding:2px 8px;font-size:11px"
+                        style="{isAns ? 'background:var(--lv-brand);color:var(--lv-on-brand, var(--lv-surface));font-weight:700;' : ''}cursor:pointer;padding:2px 8px;font-size:12px"
                         title="点击将该选项设为正确答案"
                         onclick={() => {
                           if (q.type === "single") q.answer = letter;
@@ -631,7 +631,7 @@
                       </button>
                       <input class="lv-input sm" style="flex:1;font-size:12.5px" bind:value={q.options[oi]} placeholder={`选项 ${letter} 内容`} aria-label={`选项 ${letter}`} />
                       {#if isAns}
-                        <span class="lv-chip lv-chip--grn num sm" style="font-size:10px;padding:1px 5px">正确项</span>
+                        <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 5px">正确项</span>
                       {/if}
                       {#if q.options.length > 2}
                         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q.options.splice(oi, 1); q.options = [...q.options]; }} title="删除该选项" style="padding:2px 4px"><Icon name="close" size={11} /></button>
@@ -639,7 +639,7 @@
                     </div>
                   {/each}
                   {#if q.options.length < 10}
-                    <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q.options = [...q.options, ""]; }} style="justify-content:flex-start;font-size:11px;color:var(--lv-brand)">
+                    <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q.options = [...q.options, ""]; }} style="justify-content:flex-start;font-size:12px;color:var(--lv-brand)">
                       <Icon name="plus" size={11} /> 增加选项
                     </button>
                   {/if}
@@ -658,7 +658,7 @@
               {/if}
 
               <div class="lv-row" style="margin:4px 0 0;gap:8px;align-items:flex-start">
-                <span class="lv-muted" style="font-size:11px;min-width:60px;padding-top:6px">💡 试题解析：</span>
+                <span class="lv-muted" style="font-size:12px;min-width:60px;padding-top:6px">💡 试题解析：</span>
                 <textarea class="lv-input lv-textarea sm" rows={q.analysis && q.analysis.includes("\n") ? 3 : 1} style="flex:1;font-size:12px;min-height:32px;resize:vertical!important" bind:value={q.analysis} placeholder="试题解析与破题思路（可选）…" aria-label="试题解析"></textarea>
               </div>
             </div>

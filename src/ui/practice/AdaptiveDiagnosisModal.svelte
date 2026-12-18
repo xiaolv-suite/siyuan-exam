@@ -88,7 +88,7 @@
                 <button
                   type="button"
                   class="lv-btn sm lv-btn--primary"
-                  style="font-size:11px;padding:2px 8px;display:inline-flex;align-items:center;gap:3px"
+                  style="font-size:12px;padding:2px 8px;display:inline-flex;align-items:center;gap:3px"
                   onclick={() => {
                     const qs = stage.recommendedQuestions;
                     onclose();

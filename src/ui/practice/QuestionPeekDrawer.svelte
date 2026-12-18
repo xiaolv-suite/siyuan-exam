@@ -434,8 +434,8 @@
       {:else}
         <div class="lv-row" style="margin:0;gap:4px;align-items:center">
           <input class="lv-input sm" style="max-width:140px;height:28px;min-height:28px;font-size:12px" bind:value={quickKpValue} placeholder="输入考点…" />
-          <button type="button" class="lv-btn sm lv-btn--primary" style="padding:2px 8px;min-height:28px;font-size:11px" onclick={saveQuickKp}>保存</button>
-          <button type="button" class="lv-btn sm" style="padding:2px 8px;min-height:28px;font-size:11px" onclick={() => quickKpEditing = false}>取消</button>
+          <button type="button" class="lv-btn sm lv-btn--primary" style="padding:2px 8px;min-height:28px;font-size:12px" onclick={saveQuickKp}>保存</button>
+          <button type="button" class="lv-btn sm" style="padding:2px 8px;min-height:28px;font-size:12px" onclick={() => quickKpEditing = false}>取消</button>
         </div>
       {/if}
     </div>
@@ -443,23 +443,23 @@
     <!-- 来源思源笔记与双向溯源 -->
     <div class="lv-row" style="margin:6px 0 10px;gap:6px;align-items:center;flex-wrap:wrap">
       {#if q.sourceBlockId}
-        <span class="lv-chip lv-chip--acc" style="font-size:11px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px">
+        <span class="lv-chip lv-chip--acc" style="font-size:12px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px">
           <Icon name="link" size={11} /> 来源笔记: {q.source || "思源笔记文档"}
         </span>
-        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={(e) => onopenInSiYuan("", q.sourceBlockId, { event: e })} title="在思源笔记中打开并定位原段落（按住 Ctrl/Cmd 点击可在右侧分屏打开）" style="font-size:11px;padding:2px 6px">
+        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={(e) => onopenInSiYuan("", q.sourceBlockId, { event: e })} title="在思源笔记中打开并定位原段落（按住 Ctrl/Cmd 点击可在右侧分屏打开）" style="font-size:12px;padding:2px 6px">
           <Icon name="pin" size={11} /> 定位原笔记 ↗
         </button>
       {/if}
       {#if q.blockId}
-        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={(e) => onopenInSiYuan(q.rootId, q.blockId, { event: e })} title="在思源中定位此题题库块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" style="font-size:11px;padding:2px 6px">
+        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={(e) => onopenInSiYuan(q.rootId, q.blockId, { event: e })} title="在思源中定位此题题库块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" style="font-size:12px;padding:2px 6px">
           <Icon name="folder" size={11} /> 题库块 ↗
         </button>
       {/if}
-      <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { drawerDocPickerOpen = !drawerDocPickerOpen; }} title="绑定或换绑来源思源笔记文档" style="font-size:11px;padding:2px 6px">
+      <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { drawerDocPickerOpen = !drawerDocPickerOpen; }} title="绑定或换绑来源思源笔记文档" style="font-size:12px;padding:2px 6px">
         <Icon name="link" size={11} /> {q.sourceBlockId ? "换绑笔记" : "🔗 绑定思源笔记"}
       </button>
       {#if q.sourceBlockId}
-        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={appendCurrentQToBoundNote} title="在绑定的思源原笔记末尾追加该题折叠自测块" style="font-size:11px;padding:2px 6px">
+        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={appendCurrentQToBoundNote} title="在绑定的思源原笔记末尾追加该题折叠自测块" style="font-size:12px;padding:2px 6px">
           <Icon name="plus" size={11} /> 写入原笔记
         </button>
       {/if}
@@ -492,7 +492,7 @@
             {#each drawerDocCandidates as cd (cd.id)}
               <button type="button" class="lv-row" style="width:100%;text-align:left;padding:5px 8px;border-radius:4px;border:none;background:transparent;cursor:pointer;justify-content:space-between;align-items:center" onclick={() => bindDocToQuestion(cd)}>
                 <span style="font-size:12px;font-weight:600;color:var(--lv-text)">{cd.title}</span>
-                <span class="lv-muted" style="font-size:10.5px">{cd.hpath}</span>
+                <span class="lv-muted" style="font-size:12px">{cd.hpath}</span>
               </button>
             {/each}
           {/if}
@@ -508,7 +508,7 @@
       <div class="lv-phonetic-badge" style="margin:6px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand)">
         <Icon name="volume" size={12} />
         <span>注音 / 粤拼：{q.studyMeta.phonetic}</span>
-        <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:11px;display:inline-flex;align-items:center;gap:4px" onclick={() => onttsSpeak([q.stem, ...q.options].join(" "), q.studyMeta?.lang ? { lang: q.studyMeta.lang } : 1)} title="听发音朗读"><Icon name="volume" size={11} /> 听发音</button>
+        <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px;display:inline-flex;align-items:center;gap:4px" onclick={() => onttsSpeak([q.stem, ...q.options].join(" "), q.studyMeta?.lang ? { lang: q.studyMeta.lang } : 1)} title="听发音朗读"><Icon name="volume" size={11} /> 听发音</button>
       </div>
     {/if}
 
@@ -518,7 +518,7 @@
         <div class="lv-peek-answer-card" style="margin:10px 0 12px;padding:12px 16px;background:color-mix(in srgb, var(--lv-brand-soft) 35%, var(--lv-surface));border-left:4px solid var(--lv-brand);border-radius:var(--lv-r-2);box-shadow:var(--lv-sh-1)">
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
             <div style="display:flex;align-items:center;gap:8px">
-              <span class="lv-achievement-pill lv-achievement-pill--seal" style="font-size:11px;padding:2px 8px;font-weight:700">
+              <span class="lv-achievement-pill lv-achievement-pill--seal" style="font-size:12px;padding:2px 8px;font-weight:700">
                 <Icon name="check" size={12} /> 参考答案
               </span>
               <strong class="num" style="font-size:16px;color:var(--lv-brand);letter-spacing:0.5px">
@@ -529,7 +529,7 @@
                 {/if}
               </strong>
             </div>
-            <button type="button" class="lv-btn sm lv-btn--ghost" onclick={ontoggleHideAnswer} title="切换答案显隐（自测翻看）" style="font-size:11px">
+            <button type="button" class="lv-btn sm lv-btn--ghost" onclick={ontoggleHideAnswer} title="切换答案显隐（自测翻看）" style="font-size:12px">
               <Icon name={peekHideAnswer ? "eye" : "eyeoff"} size={12} /> {peekHideAnswer ? "揭晓答案" : "遮挡自测"}
             </button>
           </div>
@@ -559,7 +559,7 @@
               </span>
               <span style="font-size:13.5px;line-height:1.55;color:var(--lv-text);flex:1">{@html renderInlineText(opt)}</span>
               {#if isCorrect && !peekHideAnswer}
-                <span class="lv-chip lv-chip--grn num sm" style="font-size:10px;padding:1px 6px">正确项</span>
+                <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 6px">正确项</span>
               {/if}
             </div>
           {/each}
@@ -743,7 +743,7 @@
                     {/if}
                     <span class="lv-muted num">{t("browse.answer")}: <b>{r.answer}</b></span>
                     {#if r.kp}<span class="lv-muted"> · {r.kp}</span>{/if}
-                    <button type="button" class="lv-btn sm" style="padding:1px 6px;font-size:11px" onclick={() => activeDiffTs = activeDiffTs === r.ts ? null : r.ts} title="查看与当前最新试题内容的文字级 Diff 对比">
+                    <button type="button" class="lv-btn sm" style="padding:1px 6px;font-size:12px" onclick={() => activeDiffTs = activeDiffTs === r.ts ? null : r.ts} title="查看与当前最新试题内容的文字级 Diff 对比">
                       <Icon name="eye" size={11} /> {activeDiffTs === r.ts ? "收起差异" : "对比差异"}
                     </button>
                     {#if r.summary}<span class="lv-muted" style="font-size:var(--lv-font-size-caption);width:100%;display:inline-flex;align-items:center;gap:4px" title={r.summary}><Icon name="file-text" size={11} /> {r.summary}</span>{/if}
