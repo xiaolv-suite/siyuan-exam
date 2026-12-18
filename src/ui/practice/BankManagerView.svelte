@@ -289,7 +289,7 @@
       const verticalPos = openUp
         ? `bottom:${Math.max(8, Math.round(vh - rect.top + 4))}px;top:auto;`
         : `top:${Math.min(Math.round(rect.bottom + 4), Math.max(8, vh - 120))}px;bottom:auto;`;
-      fixedMenuStyle = `position:fixed;left:${Math.round(left)}px;right:auto;${verticalPos}min-width:${menuWidth}px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;z-index:1200;`;
+      fixedMenuStyle = `position:fixed;left:${Math.round(left)}px;right:auto;${verticalPos}min-width:${menuWidth}px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;z-index:var(--lv-z-pop, 1000);`;
     } else {
       fixedMenuStyle = "";
     }
@@ -1606,7 +1606,8 @@
 
   .lv-bm-more-menu--fixed {
     position: fixed;
-    z-index: 1200;
+    /* Q-01：菜单浮层统一 pop 令牌 1000，低于模态 1300 / 确认框 1350 */
+    z-index: var(--lv-z-pop, 1000);
   }
 
   .lv-bm-more-item {

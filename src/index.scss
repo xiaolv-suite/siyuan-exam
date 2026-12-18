@@ -813,7 +813,8 @@
    同时修复移动端确认弹窗被拉伸为全屏页面、按钮沉到最底部的简陋体验。 */
 .b3-dialog.lv-exam-dialog-host:not(.lv-exam-mobile-dialog):not(.lv-exam-setting-dialog),
 .b3-dialog.lv-exam-exit-dialog-host {
-    z-index: 999 !important;
+    /* Q-01：统一模态层令牌（1300），低于确认框 1350 */
+    z-index: var(--lv-z-modal, 1300) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
@@ -894,4 +895,10 @@
             flex: none !important;
         }
     }
+}
+
+/* Q-01：考试确认框（含退出确认）使用统一确认层令牌 1350，高于模态层 1300；保留上方布局样式。 */
+.b3-dialog.lv-exam-dialog-host.lv-exam-confirm-host:not(.lv-exam-mobile-dialog):not(.lv-exam-setting-dialog),
+.b3-dialog.lv-exam-exit-dialog-host.lv-exam-confirm-host {
+    z-index: var(--lv-z-confirm, 1350) !important;
 }

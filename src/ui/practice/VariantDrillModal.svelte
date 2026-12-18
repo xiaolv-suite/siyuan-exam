@@ -521,7 +521,8 @@
     position: fixed;
     inset: 0;
     background: var(--lv-overlay);
-    z-index: 999;
+    /* Q-01：遮罩用模态令牌 1300，内容层 +1 仍低于确认框 1350 */
+    z-index: var(--lv-z-modal, 1300);
     border: none;
     cursor: pointer;
     backdrop-filter: blur(2px);
@@ -533,7 +534,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    z-index: calc(var(--lv-z-modal, 1300) + 1);
     padding: 16px;
     pointer-events: none;
   }

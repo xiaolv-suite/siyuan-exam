@@ -2872,6 +2872,7 @@ button.lv-chip {
 .lv-exam-trace-overlay {
   position: fixed;
   pointer-events: none;
+  /* layer-ok: 批注描边纯装饰层 pointer-events:none，不参与交互遮挡 */
   z-index: 9999;
   box-sizing: border-box;
   border-radius: 8px;

@@ -574,7 +574,7 @@
       const verticalPos = openUp
         ? `bottom:${Math.max(8, Math.round(vh - rect.top + 8))}px;top:auto;`
         : `top:${Math.min(Math.round(rect.bottom + 8), Math.max(8, vh - 120))}px;bottom:auto;`;
-      aiMenuFixedStyle = `position:fixed;left:${Math.round(left)}px;right:auto;${verticalPos}min-width:${menuWidth}px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow-y:auto;z-index:1200;`;
+      aiMenuFixedStyle = `position:fixed;left:${Math.round(left)}px;right:auto;${verticalPos}min-width:${menuWidth}px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 24px);overflow-y:auto;z-index:var(--lv-z-pop, 1000);`;
     } else {
       aiMenuFixedStyle = "";
     }
@@ -1822,7 +1822,8 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    z-index: 1200;
+    /* Q-01：菜单浮层统一 pop 令牌 1000，低于模态 1300 / 确认框 1350 */
+    z-index: var(--lv-z-pop, 1000);
   }
   .lv-ai-menu-popover > button[role="menuitem"] {
     justify-content: flex-start;

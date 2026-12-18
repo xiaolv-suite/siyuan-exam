@@ -332,7 +332,8 @@
     background: var(--lv-surface, #ffffff);
     border: 1px solid var(--lv-border, rgba(0, 0, 0, 0.1));
     box-shadow: var(--lv-sh-pop, 0 16px 40px -10px rgba(15, 23, 42, 0.35));
-    z-index: 1000;
+    /* Q-01：统一模态层令牌（1300），低于确认框 1350 */
+    z-index: var(--lv-z-modal, 1300);
     overflow: hidden;
     animation: socraticPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   }

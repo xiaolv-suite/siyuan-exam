@@ -466,6 +466,7 @@ export function buildPrintProCss(options: PrintProOptions = {}): string {
       position: fixed;
       top: 0; left: 0; width: 100vw; height: 100vh;
       pointer-events: none;
+      /* layer-ok: 打印水印纯装饰层 pointer-events:none，不参与交互遮挡 */
       z-index: 9999;
       opacity: 0.05;
       display: flex;

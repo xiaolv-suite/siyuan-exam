@@ -312,7 +312,8 @@
   .lv-present-overlay {
     position: fixed;
     inset: 0;
-    z-index: 999;
+    /* Q-01：统一模态层令牌（1300），低于确认框 1350 */
+    z-index: var(--lv-z-modal, 1300);
     background: var(--lv-surface, var(--lv-surface));
     color: var(--lv-text, var(--lv-text-2));
     display: flex;
@@ -458,7 +459,8 @@
     -webkit-backdrop-filter: blur(14px);
     box-shadow: var(--lv-sh-pop, 0 8px 28px rgba(0,0,0,0.14));
     border: 1px solid var(--lv-border-subtle, var(--lv-border));
-    z-index: 1000;
+    /* Q-01：演示页内浮动头部位于演示模态（1300）之上 1 层，仍低于确认框 1350 */
+    z-index: calc(var(--lv-z-modal, 1300) + 1);
   }
   .lv-present-close-btn {
     min-width: 44px;
