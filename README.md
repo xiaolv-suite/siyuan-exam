@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.28** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.29** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.28-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.29-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,8 +25,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.28 · 共享底座 K-01/K-02 分包同步与发布门禁白名单对齐）
+## 🚀 本次更新要点（v2026.12.29 · Q 波体验修复：阶段 1 E 系列、层级令牌与对比度 AA）
 
+> 承接 `v2026.12.28`。本版聚焦 Q 波体验修复：阶段 1 E-01/E-02/E-03（ready 重放、12px 字号底线、PDF 键盘与离线集市 stub）、Q-01 弹窗/菜单/确认层统一 lv-z 层级令牌（装饰层豁免）、浅色数据强调色抬到 AA（5.93:1）、保存状态按钮粗指针 44px；不改用户 Markdown，阶段 1 其余项按 cut line 顺延。
+
+- **阶段 1 E 系列（E-01/E-02/E-03）**：ready 重放、12px 字号底线、PDF 键盘可达与离线集市 stub。
+- **Q-01 层级令牌**：弹窗/菜单/确认层收敛 lv-z 令牌，装饰层豁免登记。
+- **对比度 AA**：浅色数据强调色加深至 5.93:1。
+- **触控**：保存状态按钮粗指针 44px 热区。
+- **共享底座**：lv-kit Wave1 K-03~K-06 同步。
+- **构建/CI**：新增只读 Linux zip preflight 工作流。
+
+## 🚀 上一版要点（v2026.12.28 · 共享底座 K-01/K-02 分包同步与发布门禁白名单对齐）
 > 承接 `v2026.12.22`。本版不新增功能：同步共享 lv-kit 的 K-01 通知套件零行为瘦身与 K-02 罗盘 `lv-kit-capture.js` 懒分包（备份/恢复族并入 `lv-kit-vault.js`），`verify-package` 白名单同步登记新分包；不改用户 Markdown，阶段 1 项按 cut line 顺延。
 
 - **共享底座（K-01/K-02）**：`lv-notice-kit` 零行为瘦身；罗盘拆出 `lv-kit-capture.js` 懒分包，备份/恢复族并入 `lv-kit-vault.js`；`publish.resources` 同步登记。

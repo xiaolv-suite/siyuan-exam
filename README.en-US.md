@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.28** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.29** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.28-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.29-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,8 +26,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.28 (Shared Base K-01/K-02 Chunk Sync & Release Gate Whitelist Alignment)
+## 🚀 What's New in v2026.12.29 (Q-Wave UX Fixes: Stage 1 E-Series, Layer Tokens & AA Contrast)
 
+> Follows `v2026.12.28`. This release focuses on Q-wave UX fixes: Stage 1 E-01/E-02/E-03 (ready replay, 12px font floor, PDF keyboard reachability and offline marketplace stub), Q-01 modal/menu/confirm layers converging on lv-z tokens (decorative exemptions registered), the light data accent deepened to AA (5.93:1), and a 44px coarse-pointer save-status button; user Markdown is unchanged and remaining Stage 1 items are deferred by the cut line.
+
+- **Stage 1 E-series (E-01/E-02/E-03)**: ready replay, 12px font floor, PDF keyboard reachability, offline marketplace stub.
+- **Q-01 layer tokens**: modal/menu/confirm layers converge on lv-z tokens with decorative exemptions.
+- **AA contrast**: light data accent deepened to 5.93:1.
+- **Touch**: save-status button gets a 44px coarse-pointer hit area.
+- **Shared base**: lv-kit Wave1 K-03~K-06 sync.
+- **Build/CI**: new read-only Linux zip preflight workflow.
+
+## 🚀 Previous Release (v2026.12.28 · Shared Base K-01/K-02 Chunk Sync & Release Gate Whitelist Alignment)
 > Follows `v2026.12.22`. No new features: syncs the shared lv-kit K-01 notice-kit zero-behavior slimming and the K-02 Compass `lv-kit-capture.js` lazy chunk (backup/restore moved into `lv-kit-vault.js`), and registers the new chunk in the `verify-package` release whitelist; user Markdown is unchanged and Stage 1 items are deferred by the cut line.
 
 - **Shared base (K-01/K-02)**: zero-behavior slimming of `lv-notice-kit`; Compass splits out `lv-kit-capture.js` with backup/restore in `lv-kit-vault.js`; `publish.resources` updated.
