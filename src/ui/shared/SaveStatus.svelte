@@ -97,6 +97,15 @@
         0%, 100% { opacity: 1; }
         50% { opacity: 0.65; }
     }
+    /* 粗指针（手机/平板）可点热区抬到 ≥44px；桌面保持 26px 紧凑状态条不变。 */
+    @media (pointer: coarse) {
+        .lv-save-status {
+            min-height: 44px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+    }
     @media (prefers-reduced-motion: reduce) {
         .lv-save-pending { animation: none; }
     }
