@@ -717,15 +717,19 @@
   }
   .lv-home-panel-head {
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
     margin-bottom: 12px;
     padding-bottom: 8px;
     border-bottom: 1px solid var(--lv-border-subtle);
   }
+  /* 三卡面板被同行拉高时，按钮组只按 8px 间距从顶部排布，不再被 grid stretch 拉出空白块。 */
   .lv-home-btn-group {
     display: grid;
     grid-template-columns: 1fr;
+    align-content: start;
     gap: 8px;
     flex: 1;
   }

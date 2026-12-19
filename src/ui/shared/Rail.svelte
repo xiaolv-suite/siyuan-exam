@@ -555,58 +555,6 @@
     outline: 2px solid var(--lv-accent);
     outline-offset: 1px;
   }
-  @container lv-exam (min-width: 760px) and (max-width: 1119px) {
-    .lv-rail-scroll {
-      padding: 18px 4px;
-      gap: 12px;
-    }
-    .lv-brand {
-      justify-content: center;
-      padding: 0;
-    }
-    .lv-brand-name,
-    .lv-project,
-    .lv-nav-label,
-    .lv-rail-note {
-      display: none;
-    }
-    .lv-quick-create {
-      justify-content: center;
-      width: 44px;
-      height: 44px;
-      min-height: 44px;
-      padding: 0;
-      margin: 0 auto;
-      border-radius: 50%;
-    }
-    .lv-quick-create-text,
-    .lv-quick-create-chevron {
-      display: none;
-    }
-    .lv-rail-btn {
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      min-height: 50px;
-      padding: 6px 2px;
-      gap: 3px;
-      border-radius: 8px;
-    }
-    .lv-rail-btn-text {
-      font-size: 12px;
-      line-height: 1.15;
-      font-weight: 500;
-      white-space: nowrap;
-      text-align: center;
-      max-width: 100%;
-    }
-    .lv-rail-btn :global(svg) {
-      flex: 0 0 auto;
-    }
-    .lv-rail-badge {
-      display: none;
-    }
-  }
   /* 原型 .project-switch：当前题库上下文卡 */
   .lv-project {
     display: flex;
@@ -946,6 +894,58 @@
       height: 44px;
       min-width: 44px;
       min-height: 44px;
+    }
+  }
+  @container lv-exam (min-width: 760px) and (max-width: 1119px) {
+    .lv-rail-scroll {
+      padding: 18px 4px;
+      gap: 12px;
+    }
+    .lv-brand {
+      justify-content: center;
+      padding: 0;
+    }
+    .lv-brand-name,
+    .lv-project,
+    .lv-nav-label,
+    .lv-rail-note {
+      display: none;
+    }
+    .lv-quick-create {
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      min-height: 44px;
+      padding: 0;
+      margin: 0 auto;
+      border-radius: 50%;
+    }
+    .lv-quick-create-text,
+    .lv-quick-create-chevron {
+      display: none;
+    }
+    .lv-rail-btn {
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 50px;
+      padding: 6px 2px;
+      gap: 3px;
+      border-radius: 8px;
+    }
+    .lv-rail-btn-text {
+      font-size: 12px;
+      line-height: 1.15;
+      font-weight: 500;
+      white-space: nowrap;
+      text-align: center;
+      max-width: 100%;
+    }
+    .lv-rail-btn :global(svg) {
+      flex: 0 0 auto;
+    }
+    .lv-rail-badge {
+      display: none;
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -322,7 +322,7 @@
       </div>
     </div>
     <div class="lv-shell-grid">
-      <div class="stack">
+      <div class="stack lv-wb-progress">
         <div class="lv-card">
           <b class="lv-block-title">{t("wrongbook.progress")}</b>
           <div class="lv-row" style="justify-content:space-between;margin:4px 0 8px">
@@ -406,6 +406,8 @@
           </div>
           <p class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:6px 0 0">{t("wrongbook.reasons.note")}</p>
         </div>
+      </div>
+      <div class="stack lv-wb-queue">
         <div class="lv-card">
           <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px;flex-wrap:wrap;gap:8px">
             <div class="lv-session-dock" role="tablist" tabindex="-1" aria-label={t("wrongbook.queue")} onkeydown={handleTablistKeydown}>
@@ -1075,7 +1077,7 @@
           {/if}
         </div>
       </div>
-      <div class="stack">
+      <div class="stack lv-wb-side">
         <div class="lv-card">
           <b class="lv-block-title">{t("wrongbook.strategy")}</b>
           <div class="stack-sm" style="margin-top:10px">
@@ -1148,3 +1150,19 @@
     onsaveVariantToBank={handleSaveVariantToBank}
   />
 </div>
+
+<style>
+  /* 错题本两栏重排（已报 UI 修复）：首行「进度卡 + 重练策略/规则」并排，长错题列表整行拉伸占满两列，
+     右侧不再在两张短卡结束后留下大片空白（批注「此处可以拉伸过来」）。 */
+  .lv-wb-progress { grid-column: 1; grid-row: 1; }
+  .lv-wb-side { grid-column: 2; grid-row: 1; }
+  .lv-wb-queue { grid-column: 1 / -1; grid-row: 2; }
+  @container lv-exam (max-width: 960px) {
+    .lv-wb-progress,
+    .lv-wb-queue,
+    .lv-wb-side { grid-column: 1; grid-row: auto; }
+    .lv-wb-progress { order: 1; }
+    .lv-wb-queue { order: 2; }
+    .lv-wb-side { order: 3; }
+  }
+</style>
