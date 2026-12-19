@@ -218,7 +218,7 @@
   </div>
 {:else}
   {#if session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId)}
-    <div class="lv-pad">
+    <div class="lv-pad lv-resume-pad">
       <div class="lv-card lv-resume" style="margin-bottom:12px;padding:12px 18px;background:color-mix(in srgb, var(--lv-amber-soft) 35%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
           <b style="font-size:14px;display:flex;align-items:center;gap:6px"><Icon name="clock" size={14} /> {t("resume.title", "上次练习尚未完成")}</b>
@@ -228,8 +228,8 @@
           <button class="lv-btn lv-btn--primary sm" onclick={onResume} disabled={resumeBusy || exitBusy}>
             <Icon name="play" size={12} /> {resumeBusy ? "…" : "继续做题"}
           </button>
-          <button class="lv-btn lv-btn--ghost sm" disabled={resumeBusy || exitBusy} onclick={ondiscardSession} title="清空未完成练习并重新开始" style="color:var(--lv-accent-seal)">
-            <Icon name="trash" size={12} /> 放弃该次练习
+          <button class="lv-btn lv-btn--ghost sm" disabled={resumeBusy || exitBusy} onclick={ondiscardSession} title="清空未完成练习并重新开始" aria-label="放弃该次练习" style="color:var(--lv-accent-seal)">
+            <Icon name="trash" size={12} /> <span class="lv-resume-discard-label">放弃该次练习</span>
           </button>
         </div>
       </div>
@@ -237,7 +237,7 @@
     </div>
   {/if}
   {#if reciteQueue.length > 0 && !reciteDone && onResumeRecite}
-    <div class="lv-pad" style={session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId) ? "padding-top:0" : ""}>
+    <div class="lv-pad lv-resume-pad" style={session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId) ? "padding-top:0" : ""}>
       <div class="lv-card lv-resume lv-resume--recite" style="margin-bottom:12px;padding:12px 18px;background:color-mix(in srgb, var(--lv-amber-soft) 35%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
           <b style="font-size:14px;display:flex;align-items:center;gap:6px"><Icon name="rotate" size={14} /> 上次背诵尚未完成</b>
@@ -248,8 +248,8 @@
             <Icon name="play" size={12} /> 继续背诵
           </button>
           {#if ondiscardRecite}
-            <button class="lv-btn lv-btn--ghost sm" disabled={reciteDiscardBusy} aria-busy={reciteDiscardBusy} onclick={ondiscardRecite} title="清空未完成背诵并重新开始" style="color:var(--lv-accent-seal)">
-              <Icon name="trash" size={12} /> {reciteDiscardBusy ? "…" : "放弃该次背诵"}
+            <button class="lv-btn lv-btn--ghost sm" disabled={reciteDiscardBusy} aria-busy={reciteDiscardBusy} onclick={ondiscardRecite} title="清空未完成背诵并重新开始" aria-label="放弃该次背诵" style="color:var(--lv-accent-seal)">
+              <Icon name="trash" size={12} /> <span class="lv-resume-discard-label">{reciteDiscardBusy ? "…" : "放弃该次背诵"}</span>
             </button>
           {/if}
         </div>
@@ -518,7 +518,8 @@
 
       <!-- ===== 备战功能中心：三大规整卡片网格 ===== -->
       <div class="lv-home-grids" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;margin-top:20px">
-        <!-- 卡片 1：快速练习三卡（前显：继续上次 / 错题复仇特训 / 薄弱10题） -->
+        <!-- 卡片 1：快速练习三卡（前显：快速自测 / 错题复仇特训 / 薄弱10题）
+             继续上次练习入口只保留顶部 resume 提示条一处，避免重复曝光（已报 UI 回归修复）。 -->
         <section class="lv-card lv-home-panel lv-quick-practice-cards" aria-label="快速练习三卡">
           <div class="lv-home-panel-head">
             <b style="display:inline-flex;align-items:center;gap:6px">
@@ -527,15 +528,9 @@
             <span class="lv-muted" style="font-size:12px">即时反馈 · 靶向击破</span>
           </div>
           <div class="lv-home-btn-group">
-            {#if session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId)}
-              <button class="lv-btn sm lv-btn--primary" onclick={onResume} disabled={resumeBusy || exitBusy} style="display:flex;align-items:center;width:100%">
-                <Icon name="play" size={13} /> <span>继续上次练习</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">已答 {session.answeredCount ?? session.progress.done}/{session.progress.total}</span>
-              </button>
-            {:else}
-              <button class="lv-btn sm" disabled={!practiceQuestions.length} onclick={() => onstartDrill("quick")} style="display:flex;align-items:center;width:100%">
-                <Icon name="play" size={13} /> <span>快速自测</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">10题</span>
-              </button>
-            {/if}
+            <button class="lv-btn sm" disabled={!practiceQuestions.length} onclick={() => onstartDrill("quick")} style="display:flex;align-items:center;width:100%">
+              <Icon name="play" size={13} /> <span>快速自测</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">10题</span>
+            </button>
             <button class="lv-btn sm" disabled={!wrongList.length} onclick={() => onstartDrill("wrong")} style="display:flex;align-items:center;width:100%">
               <Icon name="xcircle" size={13} /> <span>错题复仇特训</span>
               {#if wrongList.length}<span class="lv-chip num sm" style="margin-left:auto;color:var(--lv-accent-seal)">{wrongList.length}</span>{/if}
@@ -876,4 +871,25 @@
   .lv-review-suggestions summary::after { content: "▾"; color: var(--lv-text-3); font-size: 12px; flex: none; }
   .lv-review-suggestions[open] summary::after { content: "▴"; }
   .lv-review-suggestions ul { padding-left: 20px; overflow-wrap: anywhere; }
+
+  /* 移动端（≤900 容器）：resume 提示条收成单行紧凑条——继续入口仍留在页面顶部首屏内易点，
+     但不再把下方「今日任务」压出首屏；放弃动作收为 44px 图标钮（保留 aria-label/title）。 */
+  @container lv-exam (max-width: 900px) {
+    .lv-resume-pad { padding: 8px 10px 0 !important; }
+    .lv-resume-pad + .lv-resume-pad { padding-top: 0 !important; }
+    .lv-resume-pad .lv-resume {
+      margin-bottom: 0 !important;
+      padding: 8px 10px !important;
+      gap: 6px 8px !important;
+      flex-wrap: nowrap !important;
+    }
+    .lv-resume-pad .lv-resume > div:first-child { flex: 1 1 auto; min-width: 0; }
+    .lv-resume-pad .lv-resume b { font-size: 13px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lv-resume-pad .lv-resume .lv-muted { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lv-resume-pad .lv-resume > .lv-row { margin: 0 !important; gap: 6px !important; flex: none; }
+    .lv-resume-pad .lv-resume .lv-btn { min-height: 44px; height: 44px; padding: 6px 10px; white-space: nowrap; flex: none; }
+    /* 放弃动作收为图标钮后仍须保持 ≥44×44 触控热区（仅图标 12px + padding 6px 10px 只有 34px 宽）。 */
+    .lv-resume-pad .lv-resume .lv-btn--ghost { min-width: 44px; width: 44px; padding: 0; }
+    .lv-resume-discard-label { display: none; }
+  }
 </style>
