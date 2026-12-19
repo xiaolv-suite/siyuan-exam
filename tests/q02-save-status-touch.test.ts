@@ -41,16 +41,28 @@ function nonCoarseCss(css: string): string {
     return css.slice(0, start) + css.slice(i);
 }
 
-function systemChrome(): string {
-    return [
-        process.env.CHROME_PATH,
-        "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-        "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
-        process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "Google", "Chrome", "Application", "chrome.exe") : "",
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        "/usr/bin/google-chrome",
-        "/usr/bin/google-chrome-stable",
-    ].filter(Boolean).find((candidate) => fs.existsSync(candidate as string)) as string;
+/** 统一用 Playwright headless shell（不传 channel / 系统 Chrome 路径）：
+ *  默认 chromium.launch({headless:true})；仅当本机 playwright-core 对应浏览器未安装时，
+ *  回退到已安装的 chromium_headless_shell-* 自带内核。 */
+function findBundledHeadlessShell(): string | null {
+    const base = path.join(process.env.LOCALAPPDATA ?? "", "ms-playwright");
+    if (!base || !fs.existsSync(base)) return null;
+    const dirs = fs.readdirSync(base).filter((d) => d.startsWith("chromium_headless_shell-")).sort().reverse();
+    for (const dir of dirs) {
+        const exe = path.join(base, dir, "chrome-headless-shell-win64", "chrome-headless-shell.exe");
+        if (fs.existsSync(exe)) return exe;
+    }
+    return null;
+}
+
+async function launchHeadlessShell() {
+    try {
+        return await chromium.launch({ headless: true });
+    } catch (error) {
+        const fallback = findBundledHeadlessShell();
+        if (!fallback) throw error;
+        return await chromium.launch({ headless: true, executablePath: fallback });
+    }
 }
 
 describe("考试保存状态条 · 粗指针 44px 触控热区", () => {
@@ -75,7 +87,7 @@ describe("考试保存状态条 · 粗指针 44px 触控热区", () => {
     });
 });
 
-const browserTest = systemChrome() ? it : it.skip;
+const browserTest = it;
 
 describe("考试保存状态条 · Chrome 真实计算高度", () => {
     browserTest("390×844 粗指针 rect.height=44；桌面 rect.height=26 不变", { timeout: 60_000 }, async () => {
@@ -95,7 +107,7 @@ ${componentCss}
 <body>
 <button class="lv-save-status lv-save-pending"><span>💾</span> 保存中 1</button>
 </body></html>`;
-        const browser = await chromium.launch({ executablePath: systemChrome(), headless: true });
+        const browser = await launchHeadlessShell();
         try {
             // 移动/粗指针：390×844 Android UA + touch
             const mobileCtx = await browser.newContext({
