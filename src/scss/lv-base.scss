@@ -1363,6 +1363,8 @@ button.lv-chip {
   display: flex;
   flex-direction: column;
   align-items: stretch;
+  /* 考试-4：锚点/程序滚动进入主视口时预留顶栏高度，统计条等首屏内容不贴住上沿被裁半截。 */
+  scroll-padding-top: 56px;
 }
 .lv-main > * {
   flex-shrink: 0;

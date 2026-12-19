@@ -2597,6 +2597,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       }
       errorMsg = "";
       view = next;
+      // 考试-4：切换主视图后回到主滚动顶部，避免沿用上一视图的 scrollTop 使错题本统计条/页头半截被顶栏裁住。
+      void tick().then(() => scrollMainToTop());
       if (next === "banks") {
         void refreshBankCounts();
       }
