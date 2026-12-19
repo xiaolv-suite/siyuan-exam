@@ -2273,11 +2273,16 @@
   .lv-report-topbar { flex-wrap: nowrap !important; overflow: visible; gap: 6px; }
   .lv-report-topbar > .lv-crumbs { flex: 0 1 auto !important; min-width: 0; white-space: nowrap; overflow: hidden; }
   .lv-report-topbar > .lv-crumbs .lv-crumb { max-width: 110px; }
-  .lv-report-topbar .lv-report-picker-group { flex: 0 1 auto; flex-wrap: nowrap !important; min-width: 0; overflow: hidden; }
-  .lv-report-topbar .lv-report-picker-group .lv-select { max-width: 112px !important; min-width: 0; text-overflow: ellipsis; }
-  .lv-report-topbar .lv-report-picker-group .lv-range-select { max-width: 96px !important; }
+  .lv-report-topbar .lv-report-picker-group { flex: 0 1 auto; flex-wrap: nowrap !important; min-width: 0; overflow: visible; }
+  /* 两个下拉按当前值/选项文案完整展示：题库下拉放宽到 220px，时间范围至少 112px（「全部时间」不再截成「全部…」） */
+  .lv-report-topbar .lv-report-picker-group .lv-select { width: auto; max-width: 220px !important; min-width: 0; text-overflow: clip; }
+  .lv-report-topbar .lv-report-picker-group .lv-range-select { min-width: 112px; max-width: 160px !important; }
   .lv-report-topbar .lv-btn,
   .lv-report-topbar .lv-chip { white-space: nowrap; flex-shrink: 0; }
+  /* 容器变窄（≤1180）时顶栏允许自然折行，避免放宽下拉后挤压/溢出其它按钮 */
+  @container lv-exam (max-width: 1180px) {
+    .lv-report-topbar { flex-wrap: wrap !important; height: auto !important; row-gap: 4px !important; }
+  }
   /* EX-04：移动端复盘顶栏分两行——第一行菜单/命令面板/更多/关闭，第二行时间范围 + 题库下拉各占满可读宽度 */
   @container lv-exam (max-width: 680px) {
     .lv-report-topbar { flex-wrap: wrap !important; height: auto !important; row-gap: 4px !important; }

@@ -609,7 +609,9 @@ ${extractedStyle}
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 75} onclick={() => (zoomLevel = 75)}>75%</button>
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 100} onclick={() => (zoomLevel = 100)}>100%</button>
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 125} onclick={() => (zoomLevel = 125)}>125%</button>
-            <span class="lv-chip sm num" aria-live="polite">{zoomLevel}%</span>
+            {#if ![75, 100, 125].includes(zoomLevel)}
+              <span class="lv-zoom-readout num" aria-live="polite" title="当前预览缩放">{zoomLevel}%</span>
+            {/if}
           </div>
 
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label="关闭">
@@ -975,6 +977,24 @@ ${extractedStyle}
   .selected-format {
     box-shadow: 0 0 0 1px var(--lv-brand);
   }
+  /* 缩放只读读数仅在非预设档位（适配屏宽产生 46%/84% 等）出现，外观对齐同坞内 .lv-chip.sm；
+     100%/75%/125% 由对应预设按钮高亮表示，避免 100% 时出现两颗同形「100%」胶囊。 */
+  .lv-zoom-readout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    min-height: 32px;
+    padding: 3px 8px;
+    border-radius: var(--lv-r-1);
+    background: transparent;
+    color: var(--lv-text-2);
+    font-size: var(--lv-font-size-sm);
+    font-weight: var(--lv-font-weight-medium);
+    line-height: var(--lv-line-height-body);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   @media (max-width: 840px) {
     .lv-assemble-card {
       width: 100vw !important;
@@ -1020,7 +1040,8 @@ ${extractedStyle}
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .lv-chip.sm {
+    .lv-chip.sm,
+    .lv-zoom-readout {
       min-height: 44px;
       height: auto;
       padding: 6px 12px;
