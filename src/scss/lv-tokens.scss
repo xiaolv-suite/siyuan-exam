@@ -50,10 +50,12 @@
   --lv-btn-primary-bg: #2c5580;
   --lv-on-accent: #ffffff; /* 固定值：不读取宿主 --b3-theme-on-primary，避免主题污染 */
 
-  /* [数据语义色]：普鲁士学院蓝，专属负责正确率、连续天数、掌握度 KPI 与正向数据 */
-  --lv-data-accent: #0284c7;
+  /* [数据语义色]：普鲁士学院蓝，专属负责正确率、连续天数、掌握度 KPI 与正向数据
+     Q-03 文字对比度：浅色底上 #0284c7 仅 4.10:1（未达 AA），加深为 sky-700 #0369a1 → 对白底 5.93:1，
+     与已有 --lv-data-deep / --lv-brand-deep 同值；边框、渐变与浅底 tint 同步加深保持同一角色一致。 */
+  --lv-data-accent: #0369a1;
   --lv-data-accent-hi: #38bdf8;
-  --lv-data-soft: rgba(2, 132, 199, 0.08);
+  --lv-data-soft: rgba(3, 105, 161, 0.08);
   --lv-on-data: #ffffff;
 
   /* —— 重点对比块（深色重音卡片：doc#22 v2 沉稳石板深蓝，非死黑亦非紫黑） —— */
