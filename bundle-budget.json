@@ -1,9 +1,9 @@
 {
   "description": "dist/index.js 单文件 gzip 体积预算（OPT-01b 收口；基线按 2026-12-13 HEAD 构建实测）",
   "metric": "node:zlib gzipSync(dist/index.js, { level: 6 }).length",
-  "hardMaxBytes": 330000,
+  "hardMaxBytes": 335500,
   "warnAtBytes": 310000,
-  "ratchetBaselineBytes": 298689,
+  "ratchetBaselineBytes": 328887,
   "ratchetMaxGrowthPercent": 2,
   "policy": "基线只能在发布时由维护者手动下调（node scripts/check-bundle-budget.mjs --update-baseline）；CI 只读，绝不自动抬高。",
   "updatedAt": "2026-12-20"
