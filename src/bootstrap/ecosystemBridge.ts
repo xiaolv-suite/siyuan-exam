@@ -1,7 +1,11 @@
 import * as siyuanApi from "siyuan";
 import { showMessage } from "../libs/notice";
 import manifest from "../../plugin.json";
-import { lvBackup, lvLaunchpad, lvNotify, lvOmnisearch, lvSnapshotVault } from "@/libs/lv-notice-kit";
+import { installLvNoticeRuntime, lvBackup, lvLaunchpad, lvNotify, lvOmnisearch, lvSnapshotVault } from "@/libs/lv-notice-kit";
+import { installLvAiGateRuntime } from "../libs/lv-ai-gate";
+import { installLvAiRouterRuntime } from "../libs/lv-ai-router";
+import { installLvUiPrefsRuntime } from "../libs/lv-ui-prefs";
+import type { DisposerRegistry } from "../core/disposer";
 import {
   createExamVaultAdapter,
   EXAM_VAULT_PLUGIN_ID,
@@ -59,6 +63,14 @@ export function cleanupExamLocalStorage(): void {
     }
     for (const k of removeKeys) localStorage.removeItem(k);
   } catch { /* ignore */ }
+}
+
+/** KIT-10/11：共享 kit 运行时显式 owner 安装（保持 gate→router→ui-prefs→notice 顺序，随 disposer LIFO 释放）。 */
+export function installSharedKitRuntimes(owner: string, disposer: Pick<DisposerRegistry, "add">): void {
+  disposer.add(installLvAiGateRuntime(owner));
+  disposer.add(installLvAiRouterRuntime(owner));
+  disposer.add(installLvUiPrefsRuntime(owner));
+  disposer.add(installLvNoticeRuntime(owner));
 }
 
 /** 读取考期与目标名称（多考期取最近未来考期；无配置时标题回落为插件名） */

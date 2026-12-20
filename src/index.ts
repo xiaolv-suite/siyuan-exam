@@ -16,21 +16,12 @@ import { openPracticeView, type ExamPluginLike, type PracticeViewRequest } from 
 import { TabAppRegistry } from "./core/tabAppRegistry";
 import { DisposerRegistry } from "./core/disposer";
 import type { Question } from "./core/types";
-import { installLvNoticeRuntime, lvLaunchpad, lvSnapshotVault, type LvSearchResultItem } from "./libs/lv-notice-kit";
-import { installLvAiGateRuntime } from "./libs/lv-ai-gate";
-import { installLvAiRouterRuntime } from "./libs/lv-ai-router";
-import { installLvUiPrefsRuntime } from "./libs/lv-ui-prefs";
+import { lvLaunchpad, lvSnapshotVault, type LvSearchResultItem } from "./libs/lv-notice-kit";
 import { type ReviewReminderController } from "./core/reviewReminder";
 import { TIER1_STORE_KEYS, TIER2_STORE_KEYS, ALL_STORE_KEYS } from "./constants";
 import { safePerfMark, safePerfMeasure } from "./core/perf";
 
-import {
-  TAB_PRACTICE,
-  TAB_MOCK,
-  TAB_REPORT,
-  registerTabs,
-  openTabByType,
-} from "./bootstrap/tabRegistrars";
+import { TAB_PRACTICE, TAB_MOCK, TAB_REPORT, registerTabs, openTabByType } from "./bootstrap/tabRegistrars";
 import {
   registerTopBar,
   registerLaunchpad,
@@ -56,15 +47,12 @@ import {
 } from "./bootstrap/quickActions";
 import {
   cleanupExamLocalStorage,
+  installSharedKitRuntimes,
   setupEarlyEcosystem,
   setupLayoutReadyEcosystem,
 } from "./bootstrap/ecosystemBridge";
 import { PLUGIN_ICONS } from "./bootstrap/icons";
-import {
-  scheduleTier2Load,
-  cancelTier2Schedule,
-  ensureTier2Loaded,
-} from "./bootstrap/tier2Loader";
+import { scheduleTier2Load, cancelTier2Schedule, ensureTier2Loaded } from "./bootstrap/tier2Loader";
 import type { PluginHost } from "./bootstrap/pluginContext";
 
 export default class LvExamPlugin extends Plugin implements ExamPluginLike, PluginHost {
@@ -137,11 +125,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     this.tier2Ready = false;
     this.tier2LoadGeneration++;
     this.disposer = new DisposerRegistry();
-    // KIT-10：共享 kit 显式 owner 安装（随 disposer 统一释放）
-    this.disposer.add(installLvAiGateRuntime("siyuan-exam"));
-    this.disposer.add(installLvAiRouterRuntime("siyuan-exam"));
-    this.disposer.add(installLvUiPrefsRuntime("siyuan-exam"));
-    this.disposer.add(installLvNoticeRuntime("siyuan-exam"));
+    // KIT-10/11：共享 kit 运行时显式 owner 安装（随 disposer 统一 LIFO 释放）
+    installSharedKitRuntimes("siyuan-exam", this.disposer);
     this.isMobile = getFrontend() === "mobile" || getFrontend() === "browser-mobile" || lvLaunchpad.isMobileFrontend();
 
     if (this.isMobile) {
