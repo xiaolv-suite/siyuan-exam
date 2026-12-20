@@ -16,7 +16,7 @@ import { openPracticeView, type ExamPluginLike, type PracticeViewRequest } from 
 import { TabAppRegistry } from "./core/tabAppRegistry";
 import { DisposerRegistry } from "./core/disposer";
 import type { Question } from "./core/types";
-import { lvLaunchpad, lvSnapshotVault, type LvSearchResultItem } from "./libs/lv-notice-kit";
+import { installLvNoticeRuntime, lvLaunchpad, lvSnapshotVault, type LvSearchResultItem } from "./libs/lv-notice-kit";
 import { installLvAiGateRuntime } from "./libs/lv-ai-gate";
 import { installLvAiRouterRuntime } from "./libs/lv-ai-router";
 import { installLvUiPrefsRuntime } from "./libs/lv-ui-prefs";
@@ -141,6 +141,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     this.disposer.add(installLvAiGateRuntime("siyuan-exam"));
     this.disposer.add(installLvAiRouterRuntime("siyuan-exam"));
     this.disposer.add(installLvUiPrefsRuntime("siyuan-exam"));
+    this.disposer.add(installLvNoticeRuntime("siyuan-exam"));
     this.isMobile = getFrontend() === "mobile" || getFrontend() === "browser-mobile" || lvLaunchpad.isMobileFrontend();
 
     if (this.isMobile) {
