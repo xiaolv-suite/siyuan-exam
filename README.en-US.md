@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.31** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.32** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.31-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.32-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,19 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.31 (P1 Fixes: Lossless KIT-02 Sanitization, Batch Import Optimization & EX-01/03)
+## 🚀 What's New in v2026.12.32 (KIT P1 Shared Base Wrap-up: Lifecycle, AI Gate & Unified Safety/UX)
+
+> Follows `v2026.12.31`. This release completes the shared-layer KIT P1 and supplement batch (KIT-01/06/13/07-08 stage 1/09/10/11/04/05): top-bar convergence and restore, AI router refusal without interruption and source-aware configuration, bridge loop/reentry guards and lazy caller-proof, a single secret-host write entry with default-deny gate, explicit streaming-reader release, explicit owner lifecycles for router/gate/ui-prefs/notice with cross-bundle restore, post-receipt snackbar hiding, and default-closed external dialogs with compression blocks that hide without clicking through. This repo moves KIT-10/11 wiring into bootstrap to keep the `index.ts` 400-line facade budget. User Markdown is unchanged.
+
+- **KIT-01 top bar**: exact 8-plugin whitelist and close/last-owner restore; rework adds faithful restore, external baseline refresh and unclaimed protection.
+- **KIT-06 / KIT-13**: AI router refusal without interruption and source-aware isConfigured; bridge loop/reentry guards, structured check-in outcomes, lazy caller-proof, hop/cycle handling for cross-package activity chains and explicit `allowConcurrent` for the guardian contact picker.
+- **KIT-07/08 stage 1**: unified secret-host single write entry with default-deny gate; router/notice wired, AI destination precheck sourcing, notice shell default-deny, Web Locks timeout limited to lock acquisition and migration-failure notices, ai-hub 12px alignment.
+- **KIT-09 / KIT-10 / KIT-11**: streaming reader try/finally release, fallback only on 404/405, dead User-Agent removed; explicit install lifecycles and restorable global aliases for router/gate/ui-prefs, notice listeners and import-time side effects tied to owner lifecycle with reload support; repo wiring moved into `bootstrap/ecosystemBridge.ts` (`installSharedKitRuntimes`).
+- **KIT-04 / KIT-05**: native snackbar posts receipt before hiding with narrowed upgrade copy; external dialogs close by default, compression blocks hide without clicking through and can be restored.
+- **Gate/size**: approved KIT P1 and rework bundle baselines recorded (`bundle-budget.json`: `ratchetBaselineBytes=329392`, `hardMaxBytes=336000`).
+- **Checks**: version unified to `2026.12.32`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
+
+## 🚀 Previous Release (v2026.12.31 · P1 Fixes: Lossless KIT-02 Sanitization, Batch Import Optimization & EX-01/03)
 
 > Follows `v2026.12.30`. This release ships the code-review P1 fix batch: shared KIT-02 lossless sanitization, atomic batch-insert rollback (EX-01), readable non-JSON OpenAI responses (EX-03), and import-commit pruning of the N+1 `setExamAttrs` calls and `pending` O(n²) lookup (EX-02). User Markdown is unchanged.
 

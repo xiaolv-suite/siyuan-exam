@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026.12.32 - 2026-12-20
+
+### 用户可读摘要 · 2026.12.32 · KIT P1 共享底座收口：生命周期、AI 去向闸门与安全/体验统一
+
+> 承接 `v2026.12.31`。本版完成共享层 KIT P1 与补充小批（KIT-01/06/13/07-08 阶段1/09/10/11/04/05）：顶栏收敛与恢复、AI 路由策略拒绝降级不中断与 source 感知、bridge 循环/重入防护与 caller-proof 懒重试、统一 secret-host 单写入口与默认拒绝闸门、流式 reader try/finally 释放、router/gate/ui-prefs/notice 显式 owner 生命周期与跨 bundle 恢复、snackbar 先投递后隐藏、外部弹窗默认关闭与压缩块只隐藏不代点；本仓将 KIT-10/11 接线移入 bootstrap 以守住 `index.ts` 400 行门面预算。不改用户 Markdown。
+
+- **KIT-01 顶栏收敛**：精确 8 插件白名单与关闭/最后 owner 恢复；返工补 restore 保真、外部基线刷新与未接管保护。
+- **KIT-06 / KIT-13**：AI 路由策略拒绝降级不中断与 source 感知 isConfigured；bridge 循环/重入防护、结构化打卡 outcome、caller-proof 懒重试、跨包活动链 hop/cycle 生效与管家 contact-picker 显式 allowConcurrent。
+- **KIT-07/08 阶段1**：统一 secret-host 单写入口、gate 默认拒绝；router/notice 接入、AI 去向预检补 source、notice shell 默认拒绝、Web Locks 超时仅限取锁与迁移失败告警、ai-hub 12px 对齐。
+- **KIT-09**：流式 reader try/finally 释放、仅 404/405 回退与移除死 User-Agent。
+- **KIT-10/11**：router/gate/ui-prefs 显式 install 生命周期与全局别名可恢复；notice 监听与导入期副作用随 owner 生命周期启停并可重载；返工修 notice 兼容路径无永久 owner、跨 bundle 恢复与 gate/hub 组合清理；本仓 KIT-10/11 接线移入 `bootstrap/ecosystemBridge.ts`（`installSharedKitRuntimes`，`index.ts` 390 行）。
+- **KIT-04 / KIT-05**：原生 snackbar 先投递后隐藏（post receipt）与升级文案收窄；外部弹窗收拢默认关闭、压缩块只隐藏不代点与可恢复。
+- **门禁/体积**：按批准落盘 KIT P1 与返工后的 bundle 基线上调（`bundle-budget.json`：`ratchetBaselineBytes=329392`、`hardMaxBytes=336000`）；KIT P1 CI 收口含 `lv-secret-host` 静态导入、错误文案门禁与体积门禁。
+- **验证**：版本统一 `2026.12.32`；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
 ## 2026.12.31 - 2026-12-20
 
 ### 用户可读摘要 · 2026.12.31 · P1 快修：KIT-02 无损脱敏、EX-01/03/02 批量导入与回滚

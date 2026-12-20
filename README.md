@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.31** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.32** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.31-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.32-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,19 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.31 · P1 快修：KIT-02 无损脱敏、导入批量优化与 EX-01/03）
+## 🚀 本次更新要点（v2026.12.32 · KIT P1 共享底座收口：生命周期、AI 去向闸门与安全/体验统一）
+
+> 承接 `v2026.12.31`。本版完成共享层 KIT P1 与补充小批（KIT-01/06/13/07-08 阶段1/09/10/11/04/05）：顶栏收敛与恢复、AI 路由拒绝降级不中断与 source 感知、bridge 循环/重入防护与 caller-proof 懒重试、统一 secret-host 单写入口与默认拒绝闸门、流式 reader 显式释放、router/gate/ui-prefs/notice 显式 owner 生命周期与跨 bundle 恢复、snackbar 先投递后隐藏、外部弹窗默认关闭与压缩块只隐藏不代点；本仓将 KIT-10/11 接线移入 bootstrap 以守住 `index.ts` 400 行门面预算。不改用户 Markdown。
+
+- **KIT-01 顶栏收敛**：精确 8 插件白名单与关闭/最后 owner 恢复；返工补 restore 保真、外部基线刷新与未接管保护。
+- **KIT-06 / KIT-13**：AI 路由策略拒绝降级不中断与 source 感知 isConfigured；bridge 循环/重入防护、结构化打卡 outcome、caller-proof 懒重试、跨包活动链 hop/cycle 生效与管家 contact-picker 显式 allowConcurrent。
+- **KIT-07/08 阶段1**：统一 secret-host 单写入口、gate 默认拒绝；router/notice 接入、AI 去向预检补 source、notice shell 默认拒绝、Web Locks 超时仅限取锁与迁移失败告警、ai-hub 12px 对齐。
+- **KIT-09 / KIT-10 / KIT-11**：流式 reader try/finally 释放、仅 404/405 回退与移除死 User-Agent；router/gate/ui-prefs/notice 显式 owner 生命周期与跨 bundle 恢复；本仓接线移入 `bootstrap/ecosystemBridge.ts`（`installSharedKitRuntimes`）。
+- **KIT-04 / KIT-05**：原生 snackbar 先投递后隐藏（post receipt）与升级文案收窄；外部弹窗收拢默认关闭、压缩块只隐藏不代点与可恢复。
+- **门禁/体积**：按批准落盘 KIT P1 与返工后的 bundle 基线（`bundle-budget.json`：`ratchetBaselineBytes=329392`、`hardMaxBytes=336000`）。
+- **验证**：版本统一 `2026.12.32`；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
+## 🚀 上一版要点（v2026.12.31 · P1 快修：KIT-02 无损脱敏、导入批量优化与 EX-01/03）
 
 > 承接 `v2026.12.30`。本版完成代码审查 P1 快修批次：同步共享层 KIT-02 无损脱敏；批量插块回滚原子化（EX-01）、OpenAI 200 非 JSON 可读错误（EX-03）、导入提交消除 N+1 `setExamAttrs` 与 `pending` O(n²)（EX-02）。不改用户 Markdown。
 
