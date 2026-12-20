@@ -78,32 +78,13 @@ export class ImportCommitDomainService {
       const pending = qs.filter((q) => !knownIds.has(q.id));
       for (const q of pending) submittedIds.add(q.id);
       const writtenBlocks = pending.length ? await this.app.bridge.appendQuestions(docId, pending) : [];
+      // EX-02：pending 建 Map 消除 O(n²) 查找；元数据属性（含 exam-source-id）已随 questionToMarkdown 的 IAL
+      // 在 insertBlock 时一次性写入，不再逐题串行调用 setExamAttrs（千题导入消除 N+1 内核写）。
+      const pendingById = new Map(pending.map((q) => [q.id, q]));
       for (const { qid, blockId } of writtenBlocks) {
-        if (!blockId || !pending.some((q) => q.id === qid)) continue;
+        if (!blockId || !pendingById.has(qid)) continue;
         writtenIds.add(qid);
         knownIds.add(qid);
-        const pq = pending.find((q) => q.id === qid);
-        const spec = pq?.answerSpec;
-        const rubric = pq?.rubric;
-        const studyMeta = pq?.studyMeta;
-        const secondaryKps = pq?.secondaryKps;
-        const occlusion = pq?.occlusion;
-        const family = pq?.family;
-        const sourceBlockId = pq?.sourceBlockId;
-        const sourceId = pq?.sourceId;
-        if (!spec && !rubric && !studyMeta && !secondaryKps?.length && !occlusion && !family && !sourceBlockId && !sourceId) continue;
-        try {
-          await this.app.bridge.setExamAttrs(blockId, {
-            ...(spec ? { "exam-answer-spec": JSON.stringify(spec) } : {}),
-            ...(rubric ? { "exam-rubric": JSON.stringify(rubric) } : {}),
-            ...(studyMeta ? { "exam-study-meta": JSON.stringify(studyMeta) } : {}),
-            ...(secondaryKps?.length ? { "exam-secondary-kps": secondaryKps.join(",") } : {}),
-            ...(occlusion ? { "exam-occlusion": JSON.stringify(occlusion) } : {}),
-            ...(family ? { "exam-family": JSON.stringify(family) } : {}),
-            ...(sourceBlockId ? { "exam-source-block": sourceBlockId } : {}),
-            ...(sourceId ? { "exam-source-id": sourceId } : {}),
-          });
-        } catch { /* spec 写失败不影响题目入库 */ }
       }
       processed += qs.length;
       for (const q of qs) processedIds.add(q.id);

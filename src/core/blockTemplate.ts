@@ -87,6 +87,7 @@ export function ialOf(q: Question): string {
   if (q.occlusion) attrs["exam-occlusion"] = JSON.stringify(q.occlusion);
   if (q.family) attrs["exam-family"] = JSON.stringify(q.family);
   if (q.sourceBlockId) attrs["exam-source-block"] = q.sourceBlockId;
+  if (q.sourceId) attrs["exam-source-id"] = q.sourceId;
   if (typeof q.confidence === "number") attrs["exam-confidence"] = q.confidence.toFixed(2);
   const qhash = sha256Hex(
     JSON.stringify({

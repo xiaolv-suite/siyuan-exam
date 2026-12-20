@@ -21,6 +21,7 @@ import {
   serializeLvCardsPackage,
   lvCardsPackageToQuestions,
 } from "../src/core/lvcardsBridge";
+import { ialOf, parseIal, questionToMarkdown } from "../src/core/blockTemplate";
 import { CardBridgeService } from "../src/domain/cardBridgeService";
 import { ImportCommitDomainService } from "../src/domain/importCommitService";
 
@@ -402,9 +403,10 @@ describe("A-E-03 external .lvcards qid conflict rename / dedupe / receipt", () =
     expect(out.questions[1].sourceId).toBe("q-same");
   });
 
-  it("renamed question writes custom-exam-source-id on commit", async () => {
+  it("renamed question carries custom-exam-source-id in commit IAL (no extra setExamAttrs N+1)", async () => {
     const q = { ...makeQuestion("q-diff-imp-1", "新题干"), sourceId: "q-diff" };
     let written = false;
+    const appended: Question[][] = [];
     const setExamAttrs = vi.fn(async () => undefined);
     const app: any = {
       assertBankWritable: async () => undefined,
@@ -415,6 +417,7 @@ describe("A-E-03 external .lvcards qid conflict rename / dedupe / receipt", () =
         getBlockKramdown: async () => (written ? '<div custom-exam-id="q-diff-imp-1"></div>' : "<div></div>"),
         appendQuestions: async (_docId: string, qs: Question[]) => {
           written = true;
+          appended.push(qs);
           return qs.map((item) => ({ qid: item.id, blockId: "blk-new" }));
         },
         setExamAttrs,
@@ -427,7 +430,11 @@ describe("A-E-03 external .lvcards qid conflict rename / dedupe / receipt", () =
     const svc = new ImportCommitDomainService(app);
     const res = await svc.commitImport("bank-1", { ok: [q], errors: [], duplicates: 0, batch: "b-1" });
     expect(res.written).toBe(1);
-    expect(setExamAttrs).toHaveBeenCalledWith("blk-new", expect.objectContaining({ "exam-source-id": "q-diff" }));
+    expect(setExamAttrs, "EX-02：元数据并入 IAL 后不应再逐题 setExamAttrs").not.toHaveBeenCalled();
+    expect(appended).toHaveLength(1);
+    const markdown = questionToMarkdown(appended[0][0]);
+    expect(markdown).toContain('custom-exam-source-id="q-diff"');
+    expect(parseIal(ialOf(appended[0][0]))["custom-exam-source-id"]).toBe("q-diff");
   });
 });
 
