@@ -54,7 +54,7 @@ describe("考试-4 · 静态契约", () => {
   });
 
   it("switchView 切换视图后显式回到主滚动顶部", () => {
-    const body = /function switchView\(next: View\)\s*\{([\s\S]*?)\n    \}/.exec(practiceSource)?.[1] ?? "";
+    const body = /function switchView\(next: View\)\s*\{([\s\S]*?)\n {4}\}/.exec(practiceSource)?.[1] ?? "";
     expect(body.length).toBeGreaterThan(100);
     const viewIdx = body.indexOf("view = next;");
     const resetIdx = body.indexOf("scrollMainToTop()");
