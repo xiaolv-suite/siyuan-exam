@@ -1,25 +1,30 @@
 import {
-  bindTrustedBridgeCaller,
-  unbindTrustedBridgeCaller,
+  createBridgeCallerProofSession,
   type BridgeCallerProof,
+  type BridgeCallerProofSession,
 } from "../libs/ecosystem-bridge-kit";
 
-let examCallerProof: BridgeCallerProof | undefined;
+let examCallerProofSession: BridgeCallerProofSession | null = null;
+let examCallerProofPlugin: unknown;
 
 export function initExamBridgeCallerProof(plugin: unknown): BridgeCallerProof | undefined {
-  try {
-    examCallerProof = bindTrustedBridgeCaller(plugin);
-  } catch {
-    examCallerProof = undefined;
+  if (!examCallerProofSession || examCallerProofPlugin !== plugin) {
+    examCallerProofSession?.dispose();
+    examCallerProofPlugin = plugin;
+    examCallerProofSession = createBridgeCallerProofSession(plugin, { source: "exam" });
   }
-  return examCallerProof;
+  return examCallerProofSession.ensureBound();
 }
 
 export function clearExamBridgeCallerProof(plugin: unknown): void {
-  unbindTrustedBridgeCaller(plugin);
-  examCallerProof = undefined;
+  if (!examCallerProofSession) return;
+  if (plugin === undefined || plugin === examCallerProofPlugin) {
+    examCallerProofSession.dispose();
+    examCallerProofSession = null;
+    examCallerProofPlugin = undefined;
+  }
 }
 
 export function getExamBridgeCallerProof(): BridgeCallerProof | undefined {
-  return examCallerProof;
+  return examCallerProofSession?.getProof();
 }

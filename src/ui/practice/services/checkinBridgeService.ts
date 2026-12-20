@@ -124,12 +124,12 @@ export async function postSessionCheckinSafely(
   correct: number,
 ): Promise<void> {
   if (!checkinItemId || total <= 0) return;
-  const { logCheckinEventSafely } = await import("@/libs/ecosystem-bridge-kit");
+  const { logCheckinEventOutcome } = await import("@/libs/ecosystem-bridge-kit");
   const { getExamBridgeCallerProof } = await import("@/core/bridge-caller-proof");
   const accuracy = Math.round((correct / total) * 100);
   const today = localDateKeyOf(Date.now());
   try {
-    await logCheckinEventSafely({
+    const outcome = await logCheckinEventOutcome({
       itemId: checkinItemId,
       value: total,
       unit: "题",
@@ -137,8 +137,11 @@ export async function postSessionCheckinSafely(
       note: `完成备考刷题 ${total} 题（正确率 ${accuracy}%）`,
       callerProof: getExamBridgeCallerProof(),
     });
-  } catch {
-    // 优雅静默
+    if (outcome.state !== "applied" || outcome.data !== true) {
+      console.warn("[Exam] checkin bridge not confirmed:", outcome.state, outcome.message || outcome.code || "checkin-not-recorded");
+    }
+  } catch (err) {
+    console.warn("[Exam] checkin bridge sync failed:", err instanceof Error ? err.message : String(err));
   }
 }
 
