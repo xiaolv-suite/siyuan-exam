@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.29** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.30** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.29-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.30-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.29 · Q 波体验修复：阶段 1 E 系列、层级令牌与对比度 AA）
+## 🚀 本次更新要点（v2026.12.30 · 二轮 UI 走查修复与共享 kit B 现代卡片 / 44px 触控）
+
+> 承接 `v2026.12.29`。本版完成孙堃二轮 skill UI 走查修复：修复已报考试三项（紧凑导航裁切、快速练习三卡对齐、错题本右侧留白），补齐考试-24/25 与考试-4 滚动安全区，同步共享 lv-kit「B 现代卡片」与移动/粗指针 44px 触控热区；浅色品牌文字对比度提升到 5.93:1、错题本空态返回文案与标题焦点收口。不改用户 Markdown。
+
+- **已报 UI 三项**：紧凑导航栏项目卡隐藏、快捷行动 44×44、按钮不再裁切；快速练习三卡等高同行；错题本队列整行拉伸、窄屏单列顺序正确。
+- **考试-24 / 考试-25 / 考试-4**：移动 resume 提示条单行紧凑、去重继续入口、discard 图标钮 44px；报告工具栏下拉完整（1440 单行、390 两行）；卷面工坊缩放读数去重；主滚动区 56px 安全区 + 切视图回顶。
+- **共享 lv-kit B 现代卡片**：浮层按钮与控件重做，补齐移动/粗指针附件与文档选择器、sheet 历史/最近 chip 44px 热区与设置静音分类展示名。
+- **对比度 / 文案 / 焦点**：浅色品牌文字改用深色 token（5.93:1），填充保持原色；错题本空态返回按钮改为「返回练习台 / Back to Practice」；标题路由焦点不画整行框，高对比模式保留 3px 焦点环。
+- **验证**：版本统一 `2026.12.30`；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
+## 🚀 上一版要点（v2026.12.29 · Q 波体验修复：阶段 1 E 系列、层级令牌与对比度 AA）
 
 > 承接 `v2026.12.28`。本版聚焦 Q 波体验修复：阶段 1 E-01/E-02/E-03（ready 重放、12px 字号底线、PDF 键盘与离线集市 stub）、Q-01 弹窗/菜单/确认层统一 lv-z 层级令牌（装饰层豁免）、浅色数据强调色抬到 AA（5.93:1）、保存状态按钮粗指针 44px；不改用户 Markdown，阶段 1 其余项按 cut line 顺延。
 

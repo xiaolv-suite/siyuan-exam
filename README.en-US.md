@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.29** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.30** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.29-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.30-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,17 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.29 (Q-Wave UX Fixes: Stage 1 E-Series, Layer Tokens & AA Contrast)
+## 🚀 What's New in v2026.12.30 (Second-Round UI Walkthrough Fixes & Shared lv-kit B Modern Cards / 44px Touch)
+
+> Follows `v2026.12.29`. This release completes the second-round skill UI walkthrough fixes: the three reported exam issues (compact nav clipping, quick-practice card alignment, wrongbook right-side dead space), Exam-24/25 plus Exam-4 scroll safety, and the shared lv-kit B modern-card rework with 44px mobile/coarse-pointer targets; light brand text contrast is raised to 5.93:1, and the wrongbook empty-state return copy and heading focus ring are tightened. User Markdown is unchanged.
+
+- **Three reported UI issues**: compact nav hides the project card, quick action is a 44×44 circle, and buttons no longer clip; quick-practice cards are equal-height and aligned; the wrongbook queue spans the full row with correct single-column order on narrow screens.
+- **Exam-24 / Exam-25 / Exam-4**: mobile resume strips are compact single-line with duplicate continue entries removed and a 44px discard icon; report toolbar selects show full text (single row at 1440, two rows at 390); duplicate zoom readout removed; main scroll area gets a 56px safety offset and view switches reset to top.
+- **Shared lv-kit B modern cards**: overlay buttons and controls reworked, with mobile/coarse-pointer attachments and document picker, 44px sheet history/recent chips and display names for muted notice categories.
+- **Contrast / copy / focus**: light brand text uses the deep token (5.93:1) while fills keep the original brand; the wrongbook empty-state return button reads "Back to Practice"; heading route focus no longer paints a full-width box, while the 3px focus ring is preserved under high contrast.
+- **Checks**: version unified to `2026.12.30`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
+
+## 🚀 Previous Release (v2026.12.29 · Q-Wave UX Fixes: Stage 1 E-Series, Layer Tokens & AA Contrast)
 
 > Follows `v2026.12.28`. This release focuses on Q-wave UX fixes: Stage 1 E-01/E-02/E-03 (ready replay, 12px font floor, PDF keyboard reachability and offline marketplace stub), Q-01 modal/menu/confirm layers converging on lv-z tokens (decorative exemptions registered), the light data accent deepened to AA (5.93:1), and a 44px coarse-pointer save-status button; user Markdown is unchanged and remaining Stage 1 items are deferred by the cut line.
 
