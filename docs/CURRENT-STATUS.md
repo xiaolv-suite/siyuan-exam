@@ -1,7 +1,7 @@
 # 小驴考试当前状态
 
-更新：2026-12-20（已发布 `v2026.12.31`；本地候选已升版 `2026.12.32` 进入发版准备：构建、门禁与快照进行中，未 push、未打 tag）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
-- 本地候选构建（2026-12-20，待发布 v2026.12.32）：构建/回填进行中，完成后更新本行。
+更新：2026-12-20（已发布 `v2026.12.31`；本地候选已升版 `2026.12.32` 并完成本地构建与门禁、待推送：未 push、未打 tag）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
+- 本地候选构建（2026-12-20，Windows 本地，待发布 v2026.12.32）：`dist/index.js` 1001877 B（gzip 335468 B，棘轮 335,979 B，hard 336,000 B）、`dist/index.css` 202892 B、`package.zip` 3288580 B / SHA-256 `73cf5f83a51f802bb021299ac29adba2b777d73f3ef027d79c75dd579cca91dd`；`package.zip.sha256` 已按本地实算回填；正式发行校验以 tag 后 CI Release 实际资产为准（本地 Windows 快照字节与 Linux CI 可能不同，内容等价）。
 - 上一版 Release 实际构建（2026-12-20，v2026.12.31 tag CI Linux）：`package.zip` 3239326 B / SHA-256 `e07083e8c4a8147cf3d812b73c815573c485773fce61544ba74aadfa427b06ee`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照同为 3239326 B、SHA-256 `748bf182fd0c77b9218371ac2859e9fa70106320dd3725b304b9a4a85270d031`，字节不同、内容等价）。
 - 本地 Windows 构建（2026-12-20，v2026.12.31 发布前）：`dist/index.js` 883013 B（gzip 298988 B，棘轮 303,844 B）、`dist/index.css` 202892 B、`package.zip` 3239326 B / SHA-256 `748bf182fd0c77b9218371ac2859e9fa70106320dd3725b304b9a4a85270d031`；仅作本地记录，发行校验以上行 Release 实际资产为准。
 - 本地 Windows 构建（2026-12-20，v2026.12.30 发布前）：`dist/index.js` 883247 B（gzip 299126 B，棘轮 303,844 B）、`dist/index.css` 202892 B、`package.zip` 3238123 B / SHA-256 `88eca2d8d8f0cbe1c9a4c331237d7f78b370079caac97c1ba2e14b729d49a505`；仅作本地记录，发行校验以上行 Release 实际资产为准。
