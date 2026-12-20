@@ -462,7 +462,7 @@
         <span style="font-size:16px">🏛️</span>
         <div>
           <div class="lv-muted" style="font-size:12px">公版精选题库</div>
-          <div class="num" style="font-weight:700;font-size:14px;color:var(--lv-brand)">{catalog.items.length} 门核心学科</div>
+          <div class="num" style="font-weight:700;font-size:14px;color:var(--lv-brand-deep)">{catalog.items.length} 门核心学科</div>
         </div>
       </div>
       <div style="width:1px;height:24px;background:var(--lv-border-subtle)"></div>
@@ -862,7 +862,7 @@
                                 <div style="color:var(--lv-text-2);margin-top:2px">{prev.analysis}</div>
                               {/if}
                               {#if prev.expansion}
-                                <div style="color:var(--lv-brand);margin-top:2px;font-size:12px">💡 {prev.expansion}</div>
+                                <div style="color:var(--lv-brand-deep);margin-top:2px;font-size:12px">💡 {prev.expansion}</div>
                               {/if}
                             </div>
                           {:else}
@@ -872,13 +872,13 @@
                               <div style="color:var(--lv-text-2);margin:4px 0">{prev.options.join(" · ")}</div>
                             {/if}
                             {#if prev.answer}
-                              <div style="color:var(--lv-brand);font-weight:600">参考答案：{prev.answer}</div>
+                              <div style="color:var(--lv-brand-deep);font-weight:600">参考答案：{prev.answer}</div>
                             {/if}
                             {#if prev.analysis}
                               <div class="lv-muted" style="margin-top:2px">解析：{prev.analysis}</div>
                             {/if}
                             {#if prev.expansion}
-                              <div style="color:var(--lv-brand);margin-top:2px;font-size:12px">💡 秒杀技巧：{prev.expansion}</div>
+                              <div style="color:var(--lv-brand-deep);margin-top:2px;font-size:12px">💡 秒杀技巧：{prev.expansion}</div>
                             {/if}
                           {/if}
                         </div>

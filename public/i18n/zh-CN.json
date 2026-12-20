@@ -1297,6 +1297,7 @@
   "wrongbook.desc": "连对 {n} 次自动移出；错因是可改判的假设。",
   "wrongbook.emptyTitle": "暂无在册错题",
   "wrongbook.emptyDesc": "答错的题会自动进入这里；先去练一组。",
+  "wrongbook.backToPractice": "返回练习台",
   "wrongbook.metric.active": "在册错题",
   "wrongbook.metric.active.note": "待重练与消灭中",
   "wrongbook.metric.eliminated": "已消灭",

@@ -926,7 +926,7 @@
 
       &:hover {
         border-color: var(--lv-brand);
-        color: var(--lv-brand);
+        color: var(--lv-brand-deep);
       }
 
       &.acc {

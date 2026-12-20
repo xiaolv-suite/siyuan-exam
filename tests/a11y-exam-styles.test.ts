@@ -55,7 +55,7 @@ describe("小驴考试 · A11y & High-Contrast Design Contracts (Epoch 5)", () =
     expect(baseContent).toContain("@media (prefers-contrast: more)");
     expect(baseContent).toMatch(/--lv-border:\s*color-mix\(in srgb,\s*var\(--lv-text\)\s*45%,\s*transparent\);/);
     expect(baseContent).toMatch(/--b3-border-color:\s*var\(--b3-theme-on-background\);/);
-    expect(baseContent).toMatch(/:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--b3-theme-primary\);/);
+    expect(baseContent).toMatch(/:focus-visible\s*\{[^}]*outline:\s*3px solid var\(--b3-theme-primary\)\s*!important;/);
     expect(indexContent).toContain("@media (prefers-contrast: more)");
   });
 

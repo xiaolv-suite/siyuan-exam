@@ -844,7 +844,7 @@
     gap: 5px;
     font-weight: 600;
     font-size: 12px;
-    color: var(--lv-brand);
+    color: var(--lv-brand-deep);
     margin-bottom: 4px;
     letter-spacing: 0.2px;
   }

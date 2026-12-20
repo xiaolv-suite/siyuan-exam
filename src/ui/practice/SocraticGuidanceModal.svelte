@@ -421,7 +421,7 @@
   }
 
   .lv-socratic-kp b {
-    color: var(--lv-brand, #3b82f6);
+    color: var(--lv-brand-deep, #0369a1);
   }
 
   .lv-socratic-body {

@@ -396,7 +396,7 @@
                                 <div style="color:var(--lv-text-3);margin-top:2px">{prev.options.join(" · ")}</div>
                               {/if}
                               {#if prev.answer}
-                                <div style="color:var(--lv-brand);margin-top:2px">答案：{prev.answer}</div>
+                                <div style="color:var(--lv-brand-deep);margin-top:2px">答案：{prev.answer}</div>
                               {/if}
                             {/if}
                           </div>

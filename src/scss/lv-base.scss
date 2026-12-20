@@ -64,6 +64,26 @@
   outline: none;
   box-shadow: var(--lv-ring);
 }
+/* 视图切换后主标题获得 tabindex="-1" 焦点（WCAG 2.4.3）：保留焦点语义，不画整行蓝框 */
+:where(
+  .lv-exam-tab,
+  .lv-exam-root,
+  .lv-exam-dialog,
+  .lv-exam-mobile-dialog,
+  .lv-exam-mobile-dialog-host,
+  .lv-exam-dialog-host
+) h1[tabindex="-1"]:focus,
+:where(
+  .lv-exam-tab,
+  .lv-exam-root,
+  .lv-exam-dialog,
+  .lv-exam-mobile-dialog,
+  .lv-exam-mobile-dialog-host,
+  .lv-exam-dialog-host
+) h1[tabindex="-1"]:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 .lv-exam-tab > .block__icons {
   display: flex;
   align-items: center;
@@ -252,7 +272,7 @@
     border-radius: 9999px;
     font-size: 12px;
     font-weight: 600;
-    color: var(--lv-brand);
+    color: var(--lv-brand-deep);
     background: var(--lv-brand-soft);
   }
 }
@@ -266,7 +286,7 @@
   border-radius: 9999px;
   font-size: var(--lv-font-size-sm);
   font-weight: var(--lv-font-weight-semibold);
-  color: var(--lv-brand);
+  color: var(--lv-brand-deep);
   background: var(--lv-brand-soft);
   border: 1px solid color-mix(in srgb, var(--lv-brand) 25%, transparent);
   box-shadow: var(--lv-inset-subtle, inset 0 1px 0 transparent);
@@ -790,7 +810,7 @@ button.lv-chip {
     font-size: 12px;
     letter-spacing: 1.5px;
     font-weight: var(--lv-font-weight-bold);
-    color: var(--lv-brand);
+    color: var(--lv-brand-deep);
     margin-bottom: var(--lv-space-2);
     text-transform: uppercase;
   }
@@ -828,7 +848,7 @@ button.lv-chip {
     font-size: 12px;
     letter-spacing: 1.2px;
     font-weight: var(--lv-font-weight-bold);
-    color: var(--lv-brand);
+    color: var(--lv-brand-deep);
     text-transform: uppercase;
     margin-bottom: 2px;
   }
@@ -1881,7 +1901,7 @@ button.lv-chip {
 
   :where(button, a, input, select, textarea, [tabindex="0"]):focus-visible,
   :focus-visible {
-    outline: 3px solid var(--b3-theme-primary);
+    outline: 3px solid var(--b3-theme-primary) !important;
     outline-offset: 2px;
   }
   }
@@ -2124,7 +2144,7 @@ button.lv-chip {
 }
 .lv-streak-flame--clock {
   background: var(--lv-brand-soft);
-  color: var(--lv-brand);
+  color: var(--lv-brand-deep);
 }
 
 /* —— 会话顶部结构化操作坞（Session Toolbar Dock） —— */

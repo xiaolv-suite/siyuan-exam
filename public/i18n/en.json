@@ -1297,6 +1297,7 @@
   "wrongbook.desc": "Cleared after {n} correct in a row; reasons are relabel-able hypotheses.",
   "wrongbook.emptyTitle": "No wrong questions",
   "wrongbook.emptyDesc": "Wrong answers land here automatically; go run a set first.",
+  "wrongbook.backToPractice": "Back to Practice",
   "wrongbook.metric.active": "In the book",
   "wrongbook.metric.active.note": "queued & being cleared",
   "wrongbook.metric.eliminated": "Eliminated",

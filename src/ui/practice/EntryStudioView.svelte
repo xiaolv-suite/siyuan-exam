@@ -355,7 +355,7 @@
       <!-- 空库起步卡片 -->
       <div class="lv-card lv-empty lv-entry-empty" style="box-shadow:var(--lv-sh-pop);padding:32px 28px;border-radius:var(--lv-r-card, 20px);background:var(--lv-surface);border:1px solid var(--lv-border-subtle);max-width:720px;margin:16px auto 36px">
         <div style="text-align:center;margin-bottom:20px">
-          <div class="lv-empty-icon" style="width:54px;height:54px;border-radius:16px;background:var(--lv-brand-soft);color:var(--lv-brand);display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 4px 14px color-mix(in srgb, var(--lv-brand) 18%, transparent)">
+          <div class="lv-empty-icon" style="width:54px;height:54px;border-radius:16px;background:var(--lv-brand-soft);color:var(--lv-brand-deep);display:grid;place-items:center;margin:0 auto 12px;box-shadow:0 4px 14px color-mix(in srgb, var(--lv-brand) 18%, transparent)">
             <Icon name="book" size={26} />
           </div>
           <h2 style="font-size:20px;font-weight:700;color:var(--lv-text);margin:0 0 6px">{t("entry.emptyTitle", "当前题库暂无题目")}</h2>

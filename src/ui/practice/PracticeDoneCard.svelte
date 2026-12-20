@@ -110,7 +110,7 @@
 
 <div class="lv-pad lv-center">
   <div class="lv-card lv-guard" style="border-top:3.5px solid var(--lv-brand);box-shadow:var(--lv-sh-pop)">
-    <div class="lv-guard-title" style="color:var(--lv-brand);display:flex;align-items:center;justify-content:center;gap:6px">
+    <div class="lv-guard-title" style="color:var(--lv-brand-deep);display:flex;align-items:center;justify-content:center;gap:6px">
       <Icon name="trophy" size={20} />
       <span>{t("session.done")}</span>
       <span style="font-size:13px;opacity:0.85">· {sessionDone.correct > 0 && sessionDone.wrong === 0 ? "满分通关！" : sessionDone.wrong === 0 ? "完成自评！" : sessionDone.correct >= sessionDone.wrong ? "战绩优异！" : "查漏补缺！"}</span>

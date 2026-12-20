@@ -2792,7 +2792,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         </div>
       {/if}
       {#if currentQ.studyMeta?.phonetic}
-        <div class="lv-phonetic-badge" style="margin:4px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand)">
+        <div class="lv-phonetic-badge" style="margin:4px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand-deep)">
           <Icon name="volume" size={12} />
           <span>注音 / 音标：{currentQ.studyMeta.phonetic}</span>
         </div>
@@ -3344,7 +3344,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       {/if}
     </div>
     <div class="lv-card lv-score-card" style="margin-bottom:14px;border-top:3.5px solid var(--lv-brand);box-shadow:var(--lv-sh-pop)">
-      <div class="lv-guard-title" style="color:var(--lv-brand);display:flex;align-items:center;gap:8px;margin-bottom:8px">
+      <div class="lv-guard-title" style="color:var(--lv-brand-deep);display:flex;align-items:center;gap:8px;margin-bottom:8px">
         <Icon name="trophy" size={20} />
         <span>{score.percent === 100 ? "满分通关 · 金榜题名！" : score.pass ? "模考达标 · 战绩优异！" : "查漏补缺 · 再接再厉！"}</span>
       </div>

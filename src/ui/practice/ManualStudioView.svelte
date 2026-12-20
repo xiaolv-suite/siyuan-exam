@@ -855,7 +855,7 @@
           </span>
         </div>
         {#if !hasAnswer && hasStem && (mType === "single" || mType === "multiple")}
-          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { onsetCorrectOption(0); }} style="color:var(--lv-brand);font-size:12px">
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { onsetCorrectOption(0); }} style="color:var(--lv-brand-deep);font-size:12px">
             ⚡ 设 A 为答案
           </button>
         {/if}
@@ -949,7 +949,7 @@
             </div>
           {/if}
           {#if mPrerequisites.trim()}
-            <div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--lv-brand)">
+            <div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--lv-brand-deep)">
               <Icon name="compass" size={11} /> <span>先修依赖：{mPrerequisites.trim()}</span>
             </div>
           {/if}

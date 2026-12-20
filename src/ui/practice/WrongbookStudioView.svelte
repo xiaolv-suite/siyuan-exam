@@ -295,7 +295,7 @@
       <p class="lv-muted">{t("wrongbook.emptyDesc")}</p>
       <div class="lv-row" style="justify-content:center;margin-top:18px">
         <button class="lv-btn lv-btn--primary" onclick={() => void onstartDrill("quick")}><Icon name="zap" size={15} /> {t("mode.quick")}</button>
-        <button class="lv-btn" onclick={onbackToEntry}><Icon name="home" size={15} /> {t("session.back")}</button>
+        <button class="lv-btn" onclick={onbackToEntry}><Icon name="home" size={15} /> {t("wrongbook.backToPractice")}</button>
       </div>
     </div>
   {:else}
@@ -645,7 +645,7 @@
                     </button>
                     <button
                       class="lv-btn sm lv-btn--ghost"
-                      style="color:var(--lv-brand);font-weight:600"
+                      style="color:var(--lv-brand-deep);font-weight:600"
                       title="✨ AI 考点变式衍生题机：4维换元变式测验与阶梯攻坚"
                       onclick={() => { const q = qOf(w.qid); if (q) openVariantModal(q, w); }}
                     >
@@ -985,7 +985,7 @@
                         <span class="lv-muted" style="font-size:12px">{w.wrongCount} 次错 · {q?.kp || "核心考点"}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
-                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand);font-weight:600;font-size:12px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
+                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand-deep);font-weight:600;font-size:12px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
                           <Icon name="zap" size={11} /> 变式攻坚
                         </button>
                         <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => onstartWrongFor(w.qid)}>

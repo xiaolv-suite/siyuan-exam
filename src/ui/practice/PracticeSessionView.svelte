@@ -787,7 +787,7 @@
             <SpeechEvalCapsule result={speechEvalResult} ondismiss={ondismissSpeechEval} />
           {/if}
           {#if q.studyMeta?.phonetic}
-            <div class="lv-phonetic-badge" style="margin:4px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand)">
+            <div class="lv-phonetic-badge" style="margin:4px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand-deep)">
               <Icon name="volume" size={12} />
               <span>注音 / 粤拼：{q.studyMeta.phonetic}</span>
             </div>
@@ -1319,7 +1319,7 @@
                 role="status"
                 aria-live="polite"
               >
-                <span style="font-weight:600;font-size:12px;font-variant-numeric:tabular-nums;color:var(--lv-brand);display:inline-flex;align-items:center;gap:4px">
+                <span style="font-weight:600;font-size:12px;font-variant-numeric:tabular-nums;color:var(--lv-brand-deep);display:inline-flex;align-items:center;gap:4px">
                   <Icon name="clock" size={13} /> ⚡ 答对！{autoNextRemainingS.toFixed(1)}s 后自动切题
                 </span>
                 <button

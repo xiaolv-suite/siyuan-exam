@@ -133,7 +133,7 @@
     height: 26px;
     border-radius: var(--lv-r-2, 8px);
     background: var(--lv-brand-soft);
-    color: var(--lv-brand);
+    color: var(--lv-brand-deep);
   }
   .lv-dialog-title-tag {
     font-size: 12px;
@@ -171,7 +171,7 @@
   }
   .lv-cell.done {
     background: var(--lv-brand-soft);
-    color: var(--lv-brand);
+    color: var(--lv-brand-deep);
     border-color: color-mix(in srgb, var(--lv-brand) 40%, transparent);
   }
   .lv-cell.cur {

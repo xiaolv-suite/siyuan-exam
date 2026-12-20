@@ -624,7 +624,7 @@ ${extractedStyle}
       <div style="padding:6px 20px;background:var(--lv-surface);border-bottom:1px solid var(--lv-border-subtle);display:flex;justify-content:space-between;align-items:center;font-size:12px;flex-wrap:wrap;gap:8px">
         <div class="lv-row" style="margin:0;gap:8px;align-items:center;flex-wrap:wrap">
           <span style="font-weight:700;color:var(--lv-text);display:flex;align-items:center;gap:4px">
-            🎯 卷面满分: <span class="num" style="color:var(--lv-brand);font-size:13px">{preflightReport.totalScore}</span> 分
+            🎯 卷面满分: <span class="num" style="color:var(--lv-brand-deep);font-size:13px">{preflightReport.totalScore}</span> 分
           </span>
           <span style="color:var(--lv-border)">|</span>
           <div class="lv-row" style="margin:0;gap:6px">

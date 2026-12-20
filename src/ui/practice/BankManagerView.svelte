@@ -983,7 +983,7 @@
     font-size: var(--lv-font-size-xs);
     letter-spacing: 1.5px;
     font-weight: var(--lv-font-weight-bold);
-    color: var(--lv-brand);
+    color: var(--lv-brand-deep);
     margin-bottom: var(--lv-space-2);
     text-transform: uppercase;
   }

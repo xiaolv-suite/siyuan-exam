@@ -670,7 +670,7 @@
   }
 
   .kind-check {
-    color: var(--lv-brand);
+    color: var(--lv-brand-deep);
   }
 
   .kind-desc {

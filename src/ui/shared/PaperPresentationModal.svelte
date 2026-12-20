@@ -345,7 +345,7 @@
   .lv-present-idx {
     font-size: 15px;
     font-weight: 700;
-    color: var(--lv-brand, var(--lv-accent, #1e3a8a));
+    color: var(--lv-brand-deep, var(--lv-accent, #1e3a8a));
   }
   .lv-present-stage {
     flex: 1;
@@ -396,7 +396,7 @@
   }
   .lv-opt-badge {
     font-weight: 700;
-    color: var(--lv-brand, var(--lv-accent, #1e3a8a));
+    color: var(--lv-brand-deep, var(--lv-accent, #1e3a8a));
     min-width: 22px;
   }
   .lv-opt-text {
@@ -438,7 +438,7 @@
   .rubric-header {
     font-weight: 700;
     margin-bottom: 6px;
-    color: var(--lv-brand, #1e3a8a);
+    color: var(--lv-brand-deep, #1e3a8a);
   }
   .lv-present-rubric ul {
     padding-left: 18px;

@@ -639,7 +639,7 @@
                     </div>
                   {/each}
                   {#if q.options.length < 10}
-                    <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q.options = [...q.options, ""]; }} style="justify-content:flex-start;font-size:12px;color:var(--lv-brand)">
+                    <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q.options = [...q.options, ""]; }} style="justify-content:flex-start;font-size:12px;color:var(--lv-brand-deep)">
                       <Icon name="plus" size={11} /> 增加选项
                     </button>
                   {/if}
