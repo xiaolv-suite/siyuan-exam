@@ -297,10 +297,18 @@ describe("小驴全生态统一通知套件 (Lv Notice Kit) 单元测试", () =>
       const { LvGatewayAiChannel } = await import("../src/ai/client");
       const origFetch = globalThis.fetch;
       let setSecretsCalls = 0;
-      const mockFetch = async (url: RequestInfo | URL) => {
+      let secretItems: Array<{ name: string; value: string }> = [];
+      const mockFetch = async (url: RequestInfo | URL, init?: RequestInit) => {
+        if (String(url).includes("/api/system/getConf")) {
+          return new Response(JSON.stringify({ code: 0, data: { conf: { secrets: { items: secretItems.map((it) => ({ ...it })) } } } }), { status: 200 });
+        }
         if (String(url).includes("/api/setting/setSecrets")) {
           setSecretsCalls += 1;
-          return new Response(JSON.stringify({ code: 0, data: {} }), { status: 200 });
+          try {
+            const body = typeof init?.body === "string" ? JSON.parse(init.body) : null;
+            if (body && Array.isArray(body.items)) secretItems = body.items.map((it: any) => ({ ...it }));
+          } catch { /* ignore */ }
+          return new Response(JSON.stringify({ code: 0, data: { items: secretItems.map((it) => ({ ...it })) } }), { status: 200 });
         }
         return new Response(JSON.stringify({ code: 0, data: {} }), { status: 200 });
       };
