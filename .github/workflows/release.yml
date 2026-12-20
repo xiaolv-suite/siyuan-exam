@@ -38,6 +38,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Install Playwright Chromium for UI regression tests
+        run: pnpm exec playwright-core install --with-deps chromium
+
       - name: Validate release version
         shell: bash
         run: |
