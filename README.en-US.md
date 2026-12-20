@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.30** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.31** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.30-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.31-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,17 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.30 (Second-Round UI Walkthrough Fixes & Shared lv-kit B Modern Cards / 44px Touch)
+## 🚀 What's New in v2026.12.31 (P1 Fixes: Lossless KIT-02 Sanitization, Batch Import Optimization & EX-01/03)
+
+> Follows `v2026.12.30`. This release ships the code-review P1 fix batch: shared KIT-02 lossless sanitization, atomic batch-insert rollback (EX-01), readable non-JSON OpenAI responses (EX-03), and import-commit pruning of the N+1 `setExamAttrs` calls and `pending` O(n²) lookup (EX-02). User Markdown is unchanged.
+
+- **KIT-02 lossless sanitization**: snapshot/DR sanitization no longer strips ordinary text or field names while preserving the lossless semantics (shared kit identical across 8 repos).
+- **EX-01 atomic rollback**: `appendQuestions` removes abnormal blocks before fallback; a failed delete aborts the per-question re-insert and throws `AppendQuestionsError` (with partial state); mid-fallback failure preserves confirmed `(qid, blockId)` mappings via `onWritten` + `partial.written`; `removeBlock` throws on non-zero code.
+- **EX-03 non-JSON response**: an OpenAI 200 response carrying HTML/proxy error pages now raises a readable summary (status + ≤200-char excerpt) instead of a bare `SyntaxError`.
+- **EX-02 batch import optimization**: `pending` uses a Map (O(n²) gone); `ialOf` carries `exam-source-id`, metadata is written once with the question block IAL, and the per-question `setExamAttrs` N+1 drops to zero with equivalent mapping/attrs/readback/idempotency.
+- **Checks**: version unified to `2026.12.31`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
+
+## 🚀 Previous Release (v2026.12.30 · Second-Round UI Walkthrough Fixes & Shared lv-kit B Modern Cards / 44px Touch)
 
 > Follows `v2026.12.29`. This release completes the second-round skill UI walkthrough fixes: the three reported exam issues (compact nav clipping, quick-practice card alignment, wrongbook right-side dead space), Exam-24/25 plus Exam-4 scroll safety, and the shared lv-kit B modern-card rework with 44px mobile/coarse-pointer targets; light brand text contrast is raised to 5.93:1, and the wrongbook empty-state return copy and heading focus ring are tightened. User Markdown is unchanged.
 

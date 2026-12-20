@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.30** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.31** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.30-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.31-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.30 · 二轮 UI 走查修复与共享 kit B 现代卡片 / 44px 触控）
+## 🚀 本次更新要点（v2026.12.31 · P1 快修：KIT-02 无损脱敏、导入批量优化与 EX-01/03）
+
+> 承接 `v2026.12.30`。本版完成代码审查 P1 快修批次：同步共享层 KIT-02 无损脱敏；批量插块回滚原子化（EX-01）、OpenAI 200 非 JSON 可读错误（EX-03）、导入提交消除 N+1 `setExamAttrs` 与 `pending` O(n²)（EX-02）。不改用户 Markdown。
+
+- **KIT-02 无损脱敏**：快照/DR 脱敏不再误伤普通文本与字段名，保持既有无损语义（共享 kit 8 仓同哈希）。
+- **EX-01 回滚原子化**：`appendQuestions` 降级前删除异常块，删除失败即中止逐题重插并抛 `AppendQuestionsError`（`partial` 携带部分状态）；逐题重插失败保留已成功 `(qid, blockId)` 映射（`onWritten` + `partial.written`）；`removeBlock` 非零 code 抛错。
+- **EX-03 非 JSON 响应**：OpenAI 通道 200 返回 HTML/代理错误页时抛出可读错误摘要（含状态码与 ≤200 字符裁剪），不再抛裸 `SyntaxError`。
+- **EX-02 导入批量优化**：`pending` 建 Map 消除 O(n²)；`ialOf` 补齐 `exam-source-id`，元数据随题块 IAL 一次写入，导入提交逐题 `setExamAttrs` N+1 归零；映射/属性/读回/重复导入幂等语义等价。
+- **验证**：版本统一 `2026.12.31`；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
+## 🚀 上一版要点（v2026.12.30 · 二轮 UI 走查修复与共享 kit B 现代卡片 / 44px 触控）
 
 > 承接 `v2026.12.29`。本版完成孙堃二轮 skill UI 走查修复：修复已报考试三项（紧凑导航裁切、快速练习三卡对齐、错题本右侧留白），补齐考试-24/25 与考试-4 滚动安全区，同步共享 lv-kit「B 现代卡片」与移动/粗指针 44px 触控热区；浅色品牌文字对比度提升到 5.93:1、错题本空态返回文案与标题焦点收口。不改用户 Markdown。
 

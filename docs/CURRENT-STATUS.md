@@ -1,11 +1,12 @@
 # 小驴考试当前状态
 
-更新：2026-12-20（已发布 `v2026.12.30` GitHub Release；sidecar 已按 Release 实际资产回写，本地 CI 修复/回写提交待 push，未打新 tag、未同步 live）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
-- Release 实际构建（2026-12-20，v2026.12.30 tag CI Linux）：`package.zip` 3238123 B / SHA-256 `a21ca0e913f06538fa877b6865c9f47ad8c21f93e876f617410749a2fa0ef4d4`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照同为 3238123 B、SHA-256 `88eca2d8d8f0cbe1c9a4c331237d7f78b370079caac97c1ba2e14b729d49a505`，字节不同、内容等价）。
+更新：2026-12-20（已发布 `v2026.12.30`；本地候选已升版 `2026.12.31` 进入发版准备：构建、门禁与快照进行中，未 push、未打 tag）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
+- 本地候选构建（2026-12-20，待发布 v2026.12.31）：构建/回填进行中，完成后更新本行。
+- 上一版 Release 实际构建（2026-12-20，v2026.12.30 tag CI Linux）：`package.zip` 3238123 B / SHA-256 `a21ca0e913f06538fa877b6865c9f47ad8c21f93e876f617410749a2fa0ef4d4`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照同为 3238123 B、SHA-256 `88eca2d8d8f0cbe1c9a4c331237d7f78b370079caac97c1ba2e14b729d49a505`，字节不同、内容等价）。
 - 本地 Windows 构建（2026-12-20，v2026.12.30 发布前）：`dist/index.js` 883247 B（gzip 299126 B，棘轮 303,844 B）、`dist/index.css` 202892 B、`package.zip` 3238123 B / SHA-256 `88eca2d8d8f0cbe1c9a4c331237d7f78b370079caac97c1ba2e14b729d49a505`；仅作本地记录，发行校验以上行 Release 实际资产为准。
 - 上一版 Release 实际构建（2026-12-19，v2026.12.29 tag CI Linux）：`package.zip` 3231940 B / SHA-256 `ac4eebf2d225a5b4899c3ee74735ff4368858169c972f7108c888d45d74a0a70`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照字节不同，内容等价）。
 
-> **发布状态口径（2026-12-20）**：已发布的是 `v2026.12.30`（GitHub Release，CI run 50564070726）。本地 HEAD 在 `2576283` 起的 CI 修复与本次 sidecar 回写之后仍有本地提交（本地 commit，待 push；未打新 tag、未同步 live）；`package.json` / `plugin.json` 与 src 版本常量、README/CHANGELOG 版本均为 `2026.12.30`。下文各条（历史本版内容、Release 实际构建、已知边界）保留历史口径。
+> **发布状态口径（2026-12-20）**：已发布的是 `v2026.12.30`（GitHub Release）。当前本地 HEAD（`a9e15c2` 之后）包含 `v2026.12.30` 之后 KIT-02 同步与 EX-01/02/03 P1 快修，属于**下一版本 `2026.12.31` 本地候选**：未 push、未打新 tag、未同步 live；`package.json` / `plugin.json` 与 src 版本常量、README/CHANGELOG 已统一升版 `2026.12.31`（发版准备中）。下文各条（历史本版内容、Release 实际构建、已知边界）保留历史口径。
 
 - 源码版本：`2026.12.28`。
 - 发布/安装：v2026.12.28 已发布 GitHub Release（`package.zip` 3234149 B / SHA-256 `2cb7c66de6903da38c4465c3d3275c8fbf786532a62a9e6ad0358c566fc16978`）；本机 live 同步由后续发布流程执行。公开 Release 与已安装版本须分别实查。
