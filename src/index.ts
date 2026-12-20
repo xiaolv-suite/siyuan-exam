@@ -17,6 +17,9 @@ import { TabAppRegistry } from "./core/tabAppRegistry";
 import { DisposerRegistry } from "./core/disposer";
 import type { Question } from "./core/types";
 import { lvLaunchpad, lvSnapshotVault, type LvSearchResultItem } from "./libs/lv-notice-kit";
+import { installLvAiGateRuntime } from "./libs/lv-ai-gate";
+import { installLvAiRouterRuntime } from "./libs/lv-ai-router";
+import { installLvUiPrefsRuntime } from "./libs/lv-ui-prefs";
 import { type ReviewReminderController } from "./core/reviewReminder";
 import { TIER1_STORE_KEYS, TIER2_STORE_KEYS, ALL_STORE_KEYS } from "./constants";
 import { safePerfMark, safePerfMeasure } from "./core/perf";
@@ -134,6 +137,10 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     this.tier2Ready = false;
     this.tier2LoadGeneration++;
     this.disposer = new DisposerRegistry();
+    // KIT-10：共享 kit 显式 owner 安装（随 disposer 统一释放）
+    this.disposer.add(installLvAiGateRuntime("siyuan-exam"));
+    this.disposer.add(installLvAiRouterRuntime("siyuan-exam"));
+    this.disposer.add(installLvUiPrefsRuntime("siyuan-exam"));
     this.isMobile = getFrontend() === "mobile" || getFrontend() === "browser-mobile" || lvLaunchpad.isMobileFrontend();
 
     if (this.isMobile) {
