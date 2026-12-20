@@ -88,7 +88,7 @@ describe("exam transfer coverage", () => {
     expect(await storage.load("wrongbook/reflections")).toEqual({ q2: [] });
   });
 
-  it("rejects malformed auxiliary values before writes and redacts nested credential fields", async () => {
+  it("rejects malformed auxiliary values before writes and preserves nested fields losslessly (KIT-02)", async () => {
     const { app, storage } = makeApp();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
@@ -98,7 +98,9 @@ describe("exam transfer coverage", () => {
     }
     expect(await storage.load("wrongbook/reflections")).toBeUndefined();
     await storage.save("ai/review-queue", { queue: [], nested: { apiKey: "credential-not-for-transfer" } });
-    expect(JSON.stringify(await app.dumpData())).not.toContain("credential-not-for-transfer");
+    expect(JSON.stringify(await app.dumpData())).toContain("credential-not-for-transfer");
     expect(await storage.load("ai/review-queue")).toMatchObject({ nested: { apiKey: "credential-not-for-transfer" } });
+    const dumped = await app.dumpData();
+    expect((dumped.auxiliary as Record<string, any>)["ai/review-queue"].nested.apiKey).toBe("credential-not-for-transfer");
   });
 });

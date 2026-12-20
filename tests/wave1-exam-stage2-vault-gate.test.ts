@@ -375,7 +375,7 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
     expect(summary2.counts).toEqual({ all: 5, confirmed: 2, pending: 0, warning: 3 });
   });
 
-  it("2. lvSnapshotVault 接入：零明文 Key 导出、空库计数 0、diff 预览、幂等恢复合并与卸载清理", async () => {
+  it("2. lvSnapshotVault 接入：KIT-02 无损导出（偏好白名单）、空库计数 0、diff 预览、幂等恢复合并与卸载清理", async () => {
     let store: Record<string, unknown> = {
       banks: [],
       attempts: { v: 2, events: [] },
@@ -413,16 +413,20 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
     expect(adapter.label).toBe("小驴考试");
     expect(adapter.schemaVersion).toBe(1);
 
-    // 空库快照计数严格为 0 且零密钥
+    // 空库快照计数严格为 0；KIT-02 raw 普通字段/文本无损，preferences 仍遵守白名单
     const emptySnap = await adapter.exportSnapshot();
     expect(adapter.countRecords(emptySnap)).toBe(0);
     const emptyJson = JSON.stringify(emptySnap);
-    expect(emptyJson).not.toContain("sk-1234567890abcdef");
+    expect(emptyJson).toContain("sk-1234567890abcdef");
+    expect(emptyJson).toContain("secret-abc");
+    expect(emptyJson).toContain("xyz123456");
+    expect((emptySnap as Record<string, unknown>).aiKey).toBe("sk-1234567890abcdef");
+    expect((emptySnap as Record<string, unknown>).nested).toEqual({ apiKey: "secret-abc", token: "Bearer xyz123456" });
     expect(emptyJson).not.toContain("sk-must-not-export");
-    expect(emptyJson).not.toContain("secret-abc");
-    expect(emptyJson).not.toContain("xyz123456");
     expect(emptyJson).not.toContain("secret.example.com");
     expect((emptySnap.preferences as Record<string, unknown>).dailyGoal).toBe(20);
+    expect((emptySnap.preferences as Record<string, unknown>).aiKey).toBeUndefined();
+    expect((emptySnap.preferences as Record<string, unknown>).aiEndpoint).toBeUndefined();
 
     // 有数据时计数与 diff 预览准确
     const incomingSnap = {
@@ -443,19 +447,28 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
     expect(diff.summary).toContain("题库 1");
     expect(diff.summary).toContain("刷题 2");
 
-    // 恢复合并并触发视图刷新与安全偏好合并
+    // 恢复合并并触发视图刷新与安全偏好合并（restoreData 收无损 incoming；偏好合并仍走白名单）
     const ok = await adapter.importMerge(incomingSnap);
     expect(ok).toBe(true);
     expect(restoreSpy).toHaveBeenCalledTimes(1);
     const restoredArg = restoreSpy.mock.calls[0]![0];
-    expect(JSON.stringify(restoredArg)).not.toContain("sk-injected-should-strip");
+    expect(JSON.stringify(restoredArg)).toContain("sk-injected-should-strip");
+    expect((restoredArg.preferences as Record<string, unknown>).aiKey).toBe("sk-injected-should-strip");
     expect(mergePrefsSpy).toHaveBeenCalledWith({ dailyGoal: 30 });
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
     expect(statsSpy).toHaveBeenCalledTimes(1);
 
-    // 剥离函数校验
-    const stripped = stripSecretsForVault({ a: "Bearer abcdefgh", apiKey: "123", safe: "ok" });
-    expect(stripped).toEqual({ a: "[REDACTED]", safe: "ok" });
+    // KIT-02：无损副本校验
+    const rawForClone = {
+      a: "Bearer abcdefgh",
+      apiKey: "123",
+      safe: "ok",
+      nested: { token: "t", secret: "s" },
+      note: "task-list-template risk-assessment-2025",
+    };
+    const stripped = stripSecretsForVault(rawForClone);
+    expect(stripped).toEqual(rawForClone);
+    expect(stripped).not.toBe(rawForClone);
 
     // 验证源码接线与 onunload 注销
     const bridgeSrc = readFileSync(resolve(ROOT, "src/bootstrap/ecosystemBridge.ts"), "utf8");

@@ -55,45 +55,22 @@ export const VAULT_TRIGGER_STORAGE_KEYS = new Set<string>([
   "checkin/bridge/pending",
 ]);
 
-const SECRET_KEY_RE =
-  /^(?:ai[-_]?key|api[-_]?key|fallback[-_]?key|access[-_]?token|refresh[-_]?token|auth[-_]?token|bearer[-_]?token|gist[-_]?token|bot[-_]?token|client[-_]?secret|app[-_]?secret|secret[-_]?key|private[-_]?key|password|passwd|credential|backupKey|wereadApiKey|webhookUrl|barkUrl|token|secret)$/i;
-
-const SECRET_VALUE_RES = [
-  /\bsk-[A-Za-z0-9_-]{8,}\b/g,
-  /\bBearer\s+[A-Za-z0-9._-]{6,}/gi,
-  /\bghp_[A-Za-z0-9]{10,}\b/g,
-  /\bxox[baprs]-[A-Za-z0-9-]{8,}\b/g,
-];
-
-function redactSecretStrings(text: string): string {
-  let out = text;
-  for (const re of SECRET_VALUE_RES) {
-    out = out.replace(re, "[REDACTED]");
-  }
-  return out;
+function cloneVaultValue<T>(value: T): T {
+    if (value === null || value === undefined) return value;
+    if (Array.isArray(value)) return value.map((item) => cloneVaultValue(item)) as unknown as T;
+    if (typeof value === "object") {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+            out[k] = cloneVaultValue(v);
+        }
+        return out as T;
+    }
+    return value;
 }
 
-/**
- * 深度剥离任何 AI API Key / Token / 密钥凭证字段，确保快照 100% 零明文密钥
- */
+/** KIT-02：快照/DR 导出/恢复用无损深拷贝（保留函数名/导出兼容）。 */
 export function stripSecretsForVault<T>(value: T): T {
-  if (value == null) return value;
-  if (typeof value === "string") {
-    return redactSecretStrings(value) as unknown as T;
-  }
-  if (typeof value !== "object") return value;
-  if (Array.isArray(value)) {
-    return value.map((item) => stripSecretsForVault(item)) as unknown as T;
-  }
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    if (SECRET_KEY_RE.test(k)) continue;
-    if (typeof v === "string" && /(?:token|secret|key|password|credential)$/i.test(k) && !/(?:count|limit|budget|usage|slot|slots|name|label|mode|type|hash|bank)$/i.test(k)) {
-      continue;
-    }
-    out[k] = stripSecretsForVault(v);
-  }
-  return out as T;
+    return cloneVaultValue(value);
 }
 
 export function extractSafePreferences(settingsRaw: unknown): Record<string, unknown> {
