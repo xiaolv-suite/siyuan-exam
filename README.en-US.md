@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.32** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.33** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.32-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.33-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,16 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.32 (KIT P1 Shared Base Wrap-up: Lifecycle, AI Gate & Unified Safety/UX)
+## 🚀 What's New in v2026.12.33 (Mobile Density Spec v1 Batch 2 · Bank Manager)
+
+> Follows `v2026.12.32`. This release completes the second batch of the mobile spacing & density v1 spec (Exam · Bank Manager): under `@media (max-width:640px)` the header, toolbar and bank cards are compacted, category pills become a single-row horizontal scroller with a right-edge fade, sort and view switching share one row with 44px hit targets, and every clickable control keeps a ≥44×44 hit area with ≥12px text while desktop 1440×900 stays pixel-identical. User Markdown is unchanged.
+
+- **Header**: tighter kicker/title/summary and single-line ellipsis subtitle; equal 3-column CTA plus a 44×44 refresh button on one row (header 149→110px).
+- **Toolbar**: 44px search, single-row horizontally scrolling category pills (34px visual / 44px hit, gap 10, right fade), 44px sort select, 30px visual + 44px hit grid/list switch on the same row (toolbar 175→148px).
+- **Bank cards**: padding 8/10, gap 6; 44px three-metric strip; 36px footer with 34px visual + 44px hit enter/more buttons, 28×28 pin with 44×44 pseudo-element, and a 44px sample summary (first card 211→154px; 1→2 fully visible cards at 390).
+- **Verification**: 390×844 hit matrix 25/25 pass (9 probes/control); 1440×900 Before/After screenshots are SHA-256 identical; dark, 320×568 and 130% font have `overflowX=0`; version unified to `2026.12.33`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
+
+## 🚀 Previous Release (v2026.12.32 · KIT P1 Shared Base Wrap-up: Lifecycle, AI Gate & Unified Safety/UX)
 
 > Follows `v2026.12.31`. This release completes the shared-layer KIT P1 and supplement batch (KIT-01/06/13/07-08 stage 1/09/10/11/04/05): top-bar convergence and restore, AI router refusal without interruption and source-aware configuration, bridge loop/reentry guards and lazy caller-proof, a single secret-host write entry with default-deny gate, explicit streaming-reader release, explicit owner lifecycles for router/gate/ui-prefs/notice with cross-bundle restore, post-receipt snackbar hiding, and default-closed external dialogs with compression blocks that hide without clicking through. This repo moves KIT-10/11 wiring into bootstrap to keep the `index.ts` 400-line facade budget. User Markdown is unchanged.
 

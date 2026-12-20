@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.32** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.33** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.32-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.33-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,16 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.32 · KIT P1 共享底座收口：生命周期、AI 去向闸门与安全/体验统一）
+## 🚀 本次更新要点（v2026.12.33 · 移动端空间与密度规范 v1 第二批 · 题库管理）
+
+> 承接 `v2026.12.32`。本版完成孙堃移动端密度专项 v1 第二批（考试 · 题库管理）：在 `@media (max-width:640px)` 内收紧页头、工具区与题库卡片，分类胶囊改单行横滚 + 右缘渐隐，排序与视图切换同行并补齐 44px 命中区；所有可点控件保持 ≥44×44 热区、字号 ≥12px，桌面 1440×900 像素一致。不改用户 Markdown。
+
+- **页头**：kicker/标题/摘要收紧、副标题单行省略；CTA 三列等分 + 刷新 44×44 同行（页头 149→110px）。
+- **工具区**：搜索 44px、分类胶囊单行横滚（视觉 34 / 热区 44、gap 10、右缘渐隐）、排序下拉 44px、网格/清单视图按钮 30px 视觉 + 44px 热区同行（工具栏 175→148px）。
+- **题库卡片**：padding 8/10、gap 6；统计三格 44px；底栏 36px，进入/更多按钮视觉 34 + 44px 热区，置顶按钮 28×28 + 44×44 伪元素；示例摘要 44px（首卡 211→154px，390 首屏完整可见卡 1→2）。
+- **验证**：390×844 命中矩阵 25/25 全过（9 点/控件）；1440×900 Before/After 截图 SHA-256 完全一致；深色、320×568、130% 字号 `overflowX=0`；版本统一 `2026.12.33`；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
+## 🚀 上一版要点（v2026.12.32 · KIT P1 共享底座收口：生命周期、AI 去向闸门与安全/体验统一）
 
 > 承接 `v2026.12.31`。本版完成共享层 KIT P1 与补充小批（KIT-01/06/13/07-08 阶段1/09/10/11/04/05）：顶栏收敛与恢复、AI 路由拒绝降级不中断与 source 感知、bridge 循环/重入防护与 caller-proof 懒重试、统一 secret-host 单写入口与默认拒绝闸门、流式 reader 显式释放、router/gate/ui-prefs/notice 显式 owner 生命周期与跨 bundle 恢复、snackbar 先投递后隐藏、外部弹窗默认关闭与压缩块只隐藏不代点；本仓将 KIT-10/11 接线移入 bootstrap 以守住 `index.ts` 400 行门面预算。不改用户 Markdown。
 
