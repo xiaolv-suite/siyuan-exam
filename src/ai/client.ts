@@ -141,7 +141,13 @@ export class OpenAiChannel implements AiChannel {
         });
         const text = await res.text();
         if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
-        const body = JSON.parse(text);
+        let body: { choices?: Array<{ message?: { content?: unknown } }> };
+        try {
+          body = JSON.parse(text);
+        } catch (cause) {
+          const snippet = text.trim().slice(0, 200) || "(空响应)";
+          throw new Error(`AI 返回非 JSON 响应（HTTP ${res.status}）：端点或代理可能返回了 HTML 错误页；${snippet}`, { cause });
+        }
         const content = body?.choices?.[0]?.message?.content;
         if (typeof content !== "string") throw new Error("响应缺少 choices[0].message.content");
         return content;

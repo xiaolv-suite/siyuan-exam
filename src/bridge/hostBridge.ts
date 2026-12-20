@@ -6,6 +6,7 @@
 import type { Question } from "../core/types";
 import { KernelApiClient } from "../kernel/client";
 import type {
+  AppendQuestionsOptions,
   IHostBridge,
   KernelReadOptions,
   NotebookAccess,
@@ -107,8 +108,12 @@ export class HostBridge implements IHostBridge {
     return Promise.reject(new Error("rawPost not supported by client"));
   }
 
-  appendQuestions(parentId: string, questions: Question[]): Promise<{ qid: string; blockId: string }[]> {
-    return this.client.appendQuestions(parentId, questions);
+  appendQuestions(
+    parentId: string,
+    questions: Question[],
+    options?: AppendQuestionsOptions,
+  ): Promise<{ qid: string; blockId: string }[]> {
+    return this.client.appendQuestions(parentId, questions, options);
   }
 
   updateBlock(blockId: string, markdown: string): Promise<void> {

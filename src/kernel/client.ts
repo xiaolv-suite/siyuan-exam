@@ -110,6 +110,39 @@ export class KernelError extends Error {
   }
 }
 
+/** EX-01：appendQuestions 回滚/降级失败时的部分成功状态（随 AppendQuestionsError.partial 抛出）。 */
+export interface AppendQuestionsPartialState {
+  /** 已成功建立并返回给调用方的 (qid, blockId) 映射 */
+  written: { qid: string; blockId: string }[];
+  /** 失败发生阶段：批量写入 / 回滚删除 / 逐题降级重插 */
+  stage: "batch-insert" | "rollback-remove" | "fallback-insert";
+  /** 逐题降级重插失败的 qid（fallback-insert） */
+  failedQid?: string;
+  /** 回滚删除失败的 blockId（rollback-remove） */
+  failedBlockId?: string;
+  /** 回滚阶段已成功删除的 blockId（按执行顺序） */
+  removedBlockIds?: string[];
+  /** 回滚阶段尚未删除的 blockId（含删除失败的那一个） */
+  remainingBlockIds?: string[];
+}
+
+export interface AppendQuestionsOptions {
+  /** 每确认一条 (qid, blockId) 映射即回调当前累计快照；失败抛出前已确认映射均已回调。 */
+  onWritten?: (written: { qid: string; blockId: string }[]) => void;
+}
+
+/** EX-01：批量插块回滚非原子/部分失败错误；partial 携带已确认映射与已删除/剩余异常块。 */
+export class AppendQuestionsError extends Error {
+  constructor(
+    message: string,
+    readonly partial: AppendQuestionsPartialState,
+    options?: { cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = "AppendQuestionsError";
+  }
+}
+
 export const SYNC_LOCK_PATTERN = /正在应用同步改动|处理或取消恢复结束后可继续编辑|applying\s*sync|sync\s*(?:lock|in\s*progress)/i;
 const RETRIABLE_HOST = /ECONN|ETIMEDOUT|timeout|abort|network|fetch failed|failed to fetch|connection reset|socket|metadata is not ready|not ready|database.*locked|is busy|busy|indexing|正在应用同步改动|处理或取消恢复结束后可继续编辑|applying\s*sync|sync\s*(?:lock|in\s*progress)/i;
 
@@ -408,7 +441,7 @@ export interface IHostBridge {
   setBlockAttrs?(blockId: string, attrs: Record<string, string>): Promise<void>;
   canRawPost?(): boolean;
   rawPost?(endpoint: string, payload: unknown): Promise<{ code: number; msg: string; data: unknown }>;
-  appendQuestions(parentId: string, questions: Question[]): Promise<{ qid: string; blockId: string }[]>;
+  appendQuestions(parentId: string, questions: Question[], options?: AppendQuestionsOptions): Promise<{ qid: string; blockId: string }[]>;
   listQuestions(notebook: string, rootHPath?: string): Promise<(Question & { blockId: string; rootId: string; hpath: string })[]>;
   queryQuestionsTargeted?(scopes: QuestionQueryScope[], query: TargetedQuestionQuery): Promise<TargetedQuestionResult>;
   docTree(notebook: string, rootHPath?: string): Promise<{ docs: { id: string; title: string; hpath: string }[]; headings: { id: string; text: string; hpath: string; level: number }[] }>;
@@ -862,9 +895,29 @@ export class KernelApiClient implements IHostBridge {
     return this.t.post(endpoint, payload);
   }
 
-  /** 批量写入题目块：返回 (qid, blockId) 对（校验块数一致，不一致时降级逐题写入并核对映射） */
-  async appendQuestions(parentId: string, questions: Question[]): Promise<{ qid: string; blockId: string }[]> {
+  /** 批量写入题目块：返回 (qid, blockId) 对（校验块数一致，不一致时降级逐题写入并核对映射）。
+   *  EX-01：降级前先回滚异常块；删除失败立即中止重插并抛出 AppendQuestionsError（partial 携带部分状态），
+   *  已确认映射通过 options.onWritten 与 error.partial.written 暴露，不静默吞错。 */
+  async appendQuestions(
+    parentId: string,
+    questions: Question[],
+    options?: AppendQuestionsOptions,
+  ): Promise<{ qid: string; blockId: string }[]> {
     const out: { qid: string; blockId: string }[] = [];
+    const snapshot = () => out.map((item) => ({ ...item }));
+    const pushWritten = (qid: string, blockId: string) => {
+      out.push({ qid, blockId });
+      options?.onWritten?.(snapshot());
+    };
+    const fail = (
+      stage: AppendQuestionsPartialState["stage"],
+      message: string,
+      extra: Partial<AppendQuestionsPartialState>,
+      cause?: unknown,
+    ): never => {
+      const partial: AppendQuestionsPartialState = { written: snapshot(), stage, ...extra };
+      throw new AppendQuestionsError(message, partial, { cause });
+    };
     const resolveSingleBlockId = async (qid: string, ops: { id?: string }[]): Promise<string> => {
       if (ops.length === 0) return "";
       if (ops.length === 1) {
@@ -894,7 +947,7 @@ export class KernelApiClient implements IHostBridge {
       return fallbackFirst;
     };
 
-    // 分批 20 题，避免单请求过大（TODO 12 组：分批事务化）
+    // 分批 20 题，避免单请求过大（EX-01：回滚失败即中止重插并上报部分状态）
     for (let i = 0; i < questions.length; i += 20) {
       const slice = questions.slice(i, i + 20);
       const md = slice.map(questionToMarkdown).join("\n");
@@ -907,32 +960,50 @@ export class KernelApiClient implements IHostBridge {
       const ops = opsArr[0]?.doOperations ?? [];
       if (ops.length === slice.length) {
         ops.forEach((op, j) => {
-          if (slice[j]) out.push({ qid: slice[j].id, blockId: String(op.id ?? "") });
+          if (slice[j]) pushWritten(slice[j].id, String(op.id ?? ""));
         });
       } else if (slice.length === 1 && ops.length > 0) {
         const blockId = await resolveSingleBlockId(slice[0].id, ops);
-        out.push({ qid: slice[0].id, blockId });
+        pushWritten(slice[0].id, blockId);
       } else {
-        for (const op of ops) {
-          const bid = String(op?.id ?? "");
-          if (bid) {
-            try {
-              await this.removeBlock(bid);
-            } catch {
-              /* ignore */
-            }
+        const opBlockIds = ops.map((op) => String(op?.id ?? "")).filter(Boolean);
+        const removedBlockIds: string[] = [];
+        for (const bid of opBlockIds) {
+          try {
+            await this.removeBlock(bid);
+            removedBlockIds.push(bid);
+          } catch (cause) {
+            const remainingBlockIds = [bid, ...opBlockIds.filter((id) => id !== bid && !removedBlockIds.includes(id))];
+            fail(
+              "rollback-remove",
+              `批量写入块数与题数不符，回滚删除失败（block=${bid}）；已中止逐题重插，已确认 ${out.length} 题映射`,
+              { failedBlockId: bid, removedBlockIds: [...removedBlockIds], remainingBlockIds },
+              cause,
+            );
           }
         }
         for (const q of slice) {
-          const singleRes = await this.writePost("/api/block/insertBlock", {
-            dataType: "markdown",
-            data: questionToMarkdown(q),
-            parentID: parentId,
-          });
-          const singleArr = Array.isArray(singleRes.data) ? (singleRes.data as { doOperations?: { id?: string }[] }[]) : [];
-          const singleOps = singleArr[0]?.doOperations ?? [];
-          const blockId = await resolveSingleBlockId(q.id, singleOps);
-          out.push({ qid: q.id, blockId });
+          try {
+            const singleRes = await this.writePost("/api/block/insertBlock", {
+              dataType: "markdown",
+              data: questionToMarkdown(q),
+              parentID: parentId,
+            });
+            if (singleRes && typeof singleRes.code === "number" && singleRes.code !== 0) {
+              throw new KernelError("fatal", "/api/block/insertBlock", singleRes.msg || `code ${singleRes.code}`, undefined, singleRes.code);
+            }
+            const singleArr = Array.isArray(singleRes.data) ? (singleRes.data as { doOperations?: { id?: string }[] }[]) : [];
+            const singleOps = singleArr[0]?.doOperations ?? [];
+            const blockId = await resolveSingleBlockId(q.id, singleOps);
+            pushWritten(q.id, blockId);
+          } catch (cause) {
+            fail(
+              "fallback-insert",
+              `逐题重插失败（qid=${q.id}）；已确认 ${out.length} 题映射，请按部分状态清单核对后重试`,
+              { failedQid: q.id, removedBlockIds: [...removedBlockIds] },
+              cause,
+            );
+          }
         }
       }
     }
@@ -1304,7 +1375,10 @@ export class KernelApiClient implements IHostBridge {
 
   /** 删除单个块（12 组批次回滚用；真实宿主行为待 preflight/冒烟复核） */
   async removeBlock(blockId: string): Promise<void> {
-    await this.writePost("/api/block/deleteBlock", { id: blockId });
+    const r = await this.writePost("/api/block/deleteBlock", { id: blockId });
+    if (r && typeof r.code === "number" && r.code !== 0) {
+      throw new KernelError("fatal", "/api/block/deleteBlock", r.msg || `code ${r.code}`, undefined, r.code);
+    }
   }
 
   async deleteBlock(blockId: string): Promise<void> {
