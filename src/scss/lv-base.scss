@@ -2901,7 +2901,8 @@ button.lv-chip {
     .lv-exam-mobile-dialog,
     .lv-exam-mobile-dialog-host,
     .lv-exam-exit-dialog,
-    .lv-exam-dialog-host
+    .lv-exam-dialog-host,
+    .lv-exam-trace-overlay
   ) {
     &,
     &::before,
@@ -2910,7 +2911,7 @@ button.lv-chip {
     *::before,
     *::after {
       animation: none !important;
-      transition: none !important;
+      transition-property: opacity !important;
     }
   }
 }
