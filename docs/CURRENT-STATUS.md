@@ -1,6 +1,7 @@
 # 小驴考试当前状态
 
-更新：2026-12-21（已发布 `v2026.12.33`；本地候选已升版 `2026.12.34` 并完成本地构建与门禁、待推送：未 push、未打 tag）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
+更新：2026-12-22（已发布 `v2026.12.33`；本地候选已升版 `2026.12.34.1` 进入补发准备：构建、门禁与快照进行中，未 push、未打 tag）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
+- 本地候选构建（2026-12-22，Windows 本地，待发布 v2026.12.34.1）：构建/回填进行中，完成后更新本行。
 - 本地候选构建（2026-12-21，Windows 本地，待发布 v2026.12.34）：`dist/index.js` 1002915 B（gzip 335741 B，棘轮 335,979 B，hard 336,000 B）、`dist/index.css` 206555 B、`package.zip` 3294571 B / SHA-256 `3d7f491a45d2c926099555fa02d04993facb86dc578555b34309e005206bbeb5`；`package.zip.sha256` 已按本地实算回填；正式发行校验以 tag 后 CI Release 实际资产为准（本地 Windows 快照字节与 Linux CI 可能不同，内容等价）。
 - Release 实际构建（2026-12-21，v2026.12.33 tag CI Linux，Release id 490178892）：`package.zip` 3291130 B / SHA-256 `fb2d5e8ed832120b141ebea24e4c3c41c244cfc51b26e4418bca4764a8604932`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（Release 另附 `SHA256SUMS` 校验资产，以 Release 资产实测为准；本地 Windows 快照同为 3291130 B、SHA-256 `1c9f729d3179832eabd7c24fef10fa46cce21e393e139eca5bf6f1b4e3a05562`，字节不同、内容等价）。
 - 本地 Windows 构建（2026-12-21，v2026.12.33 发布前）：`dist/index.js` 1001877 B（gzip 335468 B，棘轮 335,979 B，hard 336,000 B）、`dist/index.css` 202892 B、`package.zip` 3291130 B / SHA-256 `1c9f729d3179832eabd7c24fef10fa46cce21e393e139eca5bf6f1b4e3a05562`；仅作本地记录，发行校验以上行 Release 实际资产为准。
@@ -12,7 +13,7 @@
 - 上一版 Release 实际构建（2026-12-20，v2026.12.30 tag CI Linux）：`package.zip` 3238123 B / SHA-256 `a21ca0e913f06538fa877b6865c9f47ad8c21f93e876f617410749a2fa0ef4d4`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照同为 3238123 B、SHA-256 `88eca2d8d8f0cbe1c9a4c331237d7f78b370079caac97c1ba2e14b729d49a505`，字节不同、内容等价）。
 - 上一版 Release 实际构建（2026-12-19，v2026.12.29 tag CI Linux）：`package.zip` 3231940 B / SHA-256 `ac4eebf2d225a5b4899c3ee74735ff4368858169c972f7108c888d45d74a0a70`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照字节不同，内容等价）。
 
-> **发布状态口径（2026-12-21）**：已发布的是 `v2026.12.33`（GitHub Release，release id 490178892；资产 `package.zip` + `SHA256SUMS`；tag CI Linux 实测 package.zip 3291130 B / SHA-256 `fb2d5e8ed832120b141ebea24e4c3c41c244cfc51b26e4418bca4764a8604932`）。当前本地 HEAD（`896f2ef` 之后）包含 `v2026.12.33` 之后的 12.34 收口变更（放弃确认、对比度/触控/减弱动效与超时隔离加固等），属于**下一版本 `2026.12.34` 本地候选**：未 push、未打新 tag、未同步 live；`package.json` / `plugin.json` 与 src 版本常量、README/CHANGELOG 版本均为 `2026.12.34`。下文各条（历史本版内容、Release 实际构建、已知边界）保留历史口径。
+> **发布状态口径（2026-12-22）**：已发布的是 `v2026.12.33`（GitHub Release，release id 490178892；资产 `package.zip` + `SHA256SUMS`；tag CI Linux 实测 package.zip 3291130 B / SHA-256 `fb2d5e8ed832120b141ebea24e4c3c41c244cfc51b26e4418bca4764a8604932`）。当前本地 HEAD（`eb907b9` 之后）为单仓补发小版本 `2026.12.34.1` 本地候选：未 push、未打新 tag、未同步 live；`package.json` / `plugin.json` 与 src 版本常量、README/CHANGELOG 版本均为 `2026.12.34.1`。`v2026.12.34` 本地收口版记录保留为历史口径，本版仅修复发版 CI lint 与测试兼容问题。下文各条（历史本版内容、Release 实际构建、已知边界）保留历史口径。
 
 - 源码版本：`2026.12.28`。
 - 发布/安装：v2026.12.28 已发布 GitHub Release（`package.zip` 3234149 B / SHA-256 `2cb7c66de6903da38c4465c3d3275c8fbf786532a62a9e6ad0358c566fc16978`）；本机 live 同步由后续发布流程执行。公开 Release 与已安装版本须分别实查。

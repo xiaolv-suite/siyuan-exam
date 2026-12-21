@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.34** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.34.1** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.34-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.34.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,15 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.34 · 收口版：放弃确认、触控/焦点与对比度加固）
+## 🚀 本次更新要点（v2026.12.34.1 · 发版 CI lint 与测试兼容修复）
+
+> 承接 `v2026.12.34` 的单仓补发小版本（仅小驴考试）。本版不改变产品行为与用户 Markdown，仅修复发版 CI 的 lint 与测试兼容问题。
+
+- **CI lint 修复**：`src/kernel/client.ts` 移除无用初值赋值，测试文件修正 2 处 ESLint 告警（正则空格写法、未使用变量），运行逻辑不变。
+- **测试稳定性**：确认框焦点恢复用例改为同义轮询等待（≤500ms，仍硬断言焦点回到目标），避免高负载下时序抖动。
+- **验证**：版本统一 `2026.12.34.1`；`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
+## 🚀 上一版要点（v2026.12.34 · 收口版：放弃确认、触控/焦点与对比度加固）
 
 > 承接 `v2026.12.33`。本版为 12.34 收口版（考试仓）：放弃练习/背诵必须先二次确认，确认框与触控热区统一达标 44×44 并恢复 Esc 关闭焦点；浅色主题蓝/琥珀文本与题库画像对比度达标；粗指针下 44px 命中区只作用于真实交互控件；减弱动效模式覆盖 trace 浮层；超时竞争与单坏块隔离加固。不改用户 Markdown。
 

@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.34** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.34.1** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.34-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.34.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,15 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.34 (Wrap-up: Discard Confirm, Touch/Focus & Contrast Hardening)
+## 🚀 What's New in v2026.12.34.1 (Release CI Lint & Test Compatibility Fix)
+
+> Single-repo patch release following `v2026.12.34` (Lv Exam only). This patch does not change product behavior or user Markdown; it only fixes release CI lint and test compatibility issues.
+
+- **CI lint fixes**: remove an unused initial assignment in `src/kernel/client.ts` and fix two ESLint findings in test files (regex spacing and an unused variable), with no runtime behavior change.
+- **Test stability**: the confirm-dialog focus-restore test now polls for the same target (≤500ms) while still hard-asserting focus returns, avoiding timing flake under load.
+- **Verification**: version unified to `2026.12.34.1`; `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle` and `pnpm release:check` results per release record.
+
+## 🚀 Previous Release (v2026.12.34 · Wrap-up: Discard Confirm, Touch/Focus & Contrast Hardening)
 
 > Follows `v2026.12.33`. This is the 12.34 wrap-up release (Exam): discarding a practice session or a recite run now requires a second confirmation; confirmation dialogs and touch targets reach 44×44 with Esc focus restored; light-theme blue/amber text and bank profile text meet contrast targets; coarse-pointer 44px hit areas apply only to real interactive controls; reduced-motion covers the trace overlay; timeout race and bad-block isolation are hardened. User Markdown is untouched.
 
