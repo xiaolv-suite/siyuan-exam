@@ -351,7 +351,7 @@
             </div>
             <div class="lv-row" style="justify-content:space-between;font-size:12px;margin:0">
               <span style="color:var(--lv-red);font-weight:600">🔴 待攻克 {ladderSummary.toConquerCount}</span>
-              <span style="color:var(--lv-amber);font-weight:600">🟡 强化中 {ladderSummary.strengtheningCount}</span>
+              <span style="color:var(--lv-amber-deep);font-weight:600">🟡 强化中 {ladderSummary.strengtheningCount}</span>
               <span style="color:var(--lv-green);font-weight:600">🟢 已掌握 {eliminatedCount}</span>
             </div>
           </div>
@@ -772,7 +772,7 @@
                 {@const q = qOf(s.qid)}
                 <div class="lv-wrong-row" style="border-left:3px solid var(--lv-amber)">
                   <div class="lv-wrong-header">
-                    <span class="task-number num" style="background:color-mix(in srgb, var(--lv-amber) 16%, transparent);color:var(--lv-amber-deep, var(--lv-amber))">{wi + 1}</span>
+                    <span class="task-number num" style="background:color-mix(in srgb, var(--lv-amber) 16%, transparent);color:var(--lv-amber-deep)">{wi + 1}</span>
                     <div class="lv-wrong-main">
                       <div class="lv-wrong-stem" title={q?.stem ?? s.qid}>{q?.stem.slice(0, 80) ?? s.qid}</div>
                       <div class="lv-wrong-meta">

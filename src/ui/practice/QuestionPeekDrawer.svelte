@@ -419,7 +419,7 @@
         <span class="lv-muted">难度:</span>
         {#each [1, 2, 3, 4, 5] as star (star)}
           <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-30 lv-touch-minw-30"
-            style="padding:3px 6px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;color:{star <= (q.difficulty ?? 1) ? 'var(--lv-amber)' : 'var(--lv-text-3)'};cursor:pointer"
+            style="padding:3px 6px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;color:{star <= (q.difficulty ?? 1) ? 'var(--lv-amber-deep)' : 'var(--lv-text-3)'};cursor:pointer"
             onclick={() => updateQuickDifficulty(star)}
             title={`点击设为 ${star} 星难度`}>
             ★

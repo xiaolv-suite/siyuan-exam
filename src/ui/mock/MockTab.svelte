@@ -3809,7 +3809,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
   .lv-textarea { width: 100%; min-height: 80px; resize: vertical; }
   /* .lv-btn/.lv-select 外观基线上收 lv-base.scss */
   .lv-flag-btn { min-width: 34px; padding: 5px 8px; }
-  .lv-flag-btn--on { border-color: var(--lv-amber); color: var(--lv-amber); background: var(--lv-amber-soft); }
+  .lv-flag-btn--on { border-color: var(--lv-amber); color: var(--lv-amber-deep); background: var(--lv-amber-soft); }
   .lv-card { background: var(--lv-surface); border: 1px solid var(--lv-border-subtle, var(--lv-border)); border-radius: var(--lv-r-3); padding: var(--lv-space-5) var(--lv-space-6); box-shadow: var(--lv-sh-card, var(--lv-sh-1)), var(--lv-inset-highlight, inset 0 1px 0 transparent); transition: box-shadow var(--lv-dur-view) var(--lv-ease-out), transform var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out); }
   .lv-stem { font-size: 19px; line-height: 1.75; font-weight: 600; letter-spacing: -.2px; margin-bottom: 16px; white-space: pre-wrap; -webkit-font-smoothing: antialiased; }
   .lv-opt,

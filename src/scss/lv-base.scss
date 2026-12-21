@@ -237,7 +237,7 @@
   }
   &.amb,
   &--amb {
-    color: var(--lv-amber-deep, var(--lv-amber));
+    color: var(--lv-amber-deep);
     background: var(--lv-amber-soft);
   }
   &.data,
@@ -2135,7 +2135,7 @@ button.lv-chip {
   height: 52px;
   border-radius: var(--lv-r-3, 14px);
   background: color-mix(in srgb, var(--lv-amber) 12%, transparent);
-  color: var(--lv-amber);
+  color: var(--lv-amber-deep);
   flex-shrink: 0;
 }
 .lv-streak-flame--wrong {
@@ -2489,11 +2489,11 @@ button.lv-chip {
 .lv-rate .lv-btn:focus-visible { outline: none; box-shadow: var(--lv-ring); }
 .lv-rate-key { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 7px; font-size: var(--lv-font-size-label); font-weight: var(--lv-font-weight-bold); font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; color: var(--lv-text-2); background: var(--lv-surface-2); border: 1px solid var(--lv-border); box-shadow: var(--lv-keycap-shadow); transition: background-color var(--lv-dur-micro) var(--lv-ease-out), color var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out); }
 .lv-rate .r1 .lv-rate-key { color: var(--lv-red); background: var(--lv-red-soft); border-color: transparent; }
-.lv-rate .r2 .lv-rate-key { color: var(--lv-amber); background: var(--lv-amber-soft); border-color: transparent; }
+.lv-rate .r2 .lv-rate-key { color: var(--lv-amber-deep); background: var(--lv-amber-soft); border-color: transparent; }
 .lv-rate .r3 .lv-rate-key { color: var(--lv-green); background: var(--lv-green-soft); border-color: transparent; }
 .lv-rate .r4 .lv-rate-key { color: var(--lv-data-accent); background: var(--lv-data-soft); border-color: transparent; }
 .lv-rate .r1:hover { border-color: var(--lv-red); color: var(--lv-red); background: color-mix(in srgb, var(--lv-red-soft) 45%, var(--lv-surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--lv-red) 16%, transparent); }
-.lv-rate .r2:hover { border-color: var(--lv-amber); color: var(--lv-amber); background: color-mix(in srgb, var(--lv-amber-soft) 45%, var(--lv-surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--lv-amber) 16%, transparent); }
+.lv-rate .r2:hover { border-color: var(--lv-amber); color: var(--lv-amber-deep); background: color-mix(in srgb, var(--lv-amber-soft) 45%, var(--lv-surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--lv-amber) 16%, transparent); }
 .lv-rate .r3:hover { border-color: var(--lv-green); color: var(--lv-green); background: color-mix(in srgb, var(--lv-green-soft) 45%, var(--lv-surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--lv-green) 16%, transparent); }
 .lv-rate .r4:hover { border-color: var(--lv-data-accent); color: var(--lv-data-accent); background: color-mix(in srgb, var(--lv-data-soft) 45%, var(--lv-surface)); box-shadow: 0 4px 12px color-mix(in srgb, var(--lv-data-accent) 16%, transparent); }
 @container lv-exam (max-width: 600px) {
@@ -2720,8 +2720,8 @@ button.lv-chip {
 .lv-mode-icon--daily { background: var(--lv-accent-soft) !important; color: var(--lv-accent) !important; border-color: transparent !important; box-shadow: none !important; }
 .lv-mode-icon--wrong { background: var(--lv-red-soft) !important; color: var(--lv-red) !important; border-color: transparent !important; box-shadow: none !important; }
 .lv-mode-icon--recite { background: var(--lv-surface-2) !important; color: var(--lv-accent) !important; box-shadow: none !important; }
-.lv-mode-icon--cram { background: var(--lv-amber-soft) !important; color: var(--lv-amber) !important; border-color: transparent !important; box-shadow: none !important; }
-.lv-mode-icon--fav { background: var(--lv-surface-2) !important; color: var(--lv-amber) !important; box-shadow: none !important; }
+.lv-mode-icon--cram { background: var(--lv-amber-soft) !important; color: var(--lv-amber-deep) !important; border-color: transparent !important; box-shadow: none !important; }
+.lv-mode-icon--fav { background: var(--lv-surface-2) !important; color: var(--lv-amber-deep) !important; box-shadow: none !important; }
 .lv-mode:hover:not(:disabled) .lv-mode-icon {
   transform: scale(1.06);
   background: color-mix(in srgb, var(--lv-accent) 16%, var(--lv-surface));

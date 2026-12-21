@@ -161,7 +161,7 @@
       <div class="lv-guard-title"><Icon name="trophy" size={18} /> {t("recite.done")}</div>
       <div class="lv-done-stats num" style="grid-template-columns:repeat(4, 1fr);margin:14px 0 10px">
         <div class="bad"><strong>{reciteRatings.filter((x) => x === 1).length}</strong><span>{t("rate.1")}</span></div>
-        <div><strong style="color:var(--lv-amber)">{reciteRatings.filter((x) => x === 2).length}</strong><span>{t("rate.2")}</span></div>
+        <div><strong style="color:var(--lv-amber-deep)">{reciteRatings.filter((x) => x === 2).length}</strong><span>{t("rate.2")}</span></div>
         <div class="good"><strong>{reciteRatings.filter((x) => x === 3).length}</strong><span>{t("rate.3")}</span></div>
         <div><strong style="color:var(--lv-data-accent)">{reciteRatings.filter((x) => x === 4).length}</strong><span>{t("rate.4")}</span></div>
       </div>

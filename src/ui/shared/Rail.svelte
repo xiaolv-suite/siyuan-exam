@@ -697,7 +697,7 @@
     border-radius: 7px;
     flex-shrink: 0;
   }
-  .lv-quick-item-badge--zap { background: var(--lv-amber-soft); color: var(--lv-amber); }
+  .lv-quick-item-badge--zap { background: var(--lv-amber-soft); color: var(--lv-amber-deep); }
   .lv-quick-item-badge--pen { background: var(--lv-accent-soft); color: var(--lv-accent); }
   .lv-quick-item-badge--clock { background: color-mix(in srgb, var(--lv-accent) 15%, transparent); color: var(--lv-accent); }
   .lv-quick-item-badge--red { background: var(--lv-red-soft); color: var(--lv-red); }

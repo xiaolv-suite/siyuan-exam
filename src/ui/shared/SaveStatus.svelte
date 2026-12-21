@@ -89,7 +89,7 @@
         border-color: color-mix(in srgb, var(--lv-red) 30%, transparent); 
     }
     .lv-save-unknown { 
-        color: var(--lv-amber); 
+        color: var(--lv-amber-deep);
         background: var(--lv-amber-soft); 
         border-color: color-mix(in srgb, var(--lv-amber) 30%, transparent); 
     }

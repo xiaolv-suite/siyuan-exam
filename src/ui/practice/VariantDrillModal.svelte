@@ -696,7 +696,7 @@
 
     &.warning {
       background: color-mix(in srgb, var(--lv-amber, #f59e0b) 10%, transparent);
-      color: var(--lv-amber, #f59e0b);
+      color: var(--lv-amber-deep, #854d0e);
       border: 1px solid color-mix(in srgb, var(--lv-amber, #f59e0b) 25%, transparent);
     }
   }
