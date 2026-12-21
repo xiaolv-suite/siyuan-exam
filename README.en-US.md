@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.33** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.34** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.33-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.34-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,7 +26,16 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.33 (Mobile Density Spec v1 Batch 2 · Bank Manager)
+## 🚀 What's New in v2026.12.34 (Wrap-up: Discard Confirm, Touch/Focus & Contrast Hardening)
+
+> Follows `v2026.12.33`. This is the 12.34 wrap-up release (Exam): discarding a practice session or a recite run now requires a second confirmation; confirmation dialogs and touch targets reach 44×44 with Esc focus restored; light-theme blue/amber text and bank profile text meet contrast targets; coarse-pointer 44px hit areas apply only to real interactive controls; reduced-motion covers the trace overlay; timeout race and bad-block isolation are hardened. User Markdown is untouched.
+
+- **Discard confirmation**: discarding a practice session or recite run opens a second confirmation dialog (cancel keeps progress, confirm clears it); recite discard failures are no longer silent, and recite/continue/discard buttons get busy guards against double clicks.
+- **Touch & focus**: dialog action buttons are ≥44×44 on narrow/coarse pointers; named touch utility classes and coarse-pointer 44px rules now hit only real interactive chips (not static labels); closing a confirmation dialog with Esc restores focus to the trigger while preserving progress.
+- **Contrast & motion**: light-theme blue/amber text and bank profile text colors meet contrast targets; `prefers-reduced-motion` now covers the trace overlay while keeping opacity fade-ins.
+- **Timeout & stability**: losing timeout rejections are silenced and a single bad block is isolated so other questions and flows are not blocked; version unified to `2026.12.34`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results are recorded in the release notes.
+
+## 🚀 Previous Release (v2026.12.33 · Mobile Density Spec v1 Batch 2 · Bank Manager)
 
 > Follows `v2026.12.32`. This release completes the second batch of the mobile spacing & density v1 spec (Exam · Bank Manager): under `@media (max-width:640px)` the header, toolbar and bank cards are compacted, category pills become a single-row horizontal scroller with a right-edge fade, sort and view switching share one row with 44px hit targets, and every clickable control keeps a ≥44×44 hit area with ≥12px text while desktop 1440×900 stays pixel-identical. User Markdown is unchanged.
 

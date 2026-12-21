@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.33** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.34** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.33-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.34-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,7 +25,16 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.33 · 移动端空间与密度规范 v1 第二批 · 题库管理）
+## 🚀 本次更新要点（v2026.12.34 · 收口版：放弃确认、触控/焦点与对比度加固）
+
+> 承接 `v2026.12.33`。本版为 12.34 收口版（考试仓）：放弃练习/背诵必须先二次确认，确认框与触控热区统一达标 44×44 并恢复 Esc 关闭焦点；浅色主题蓝/琥珀文本与题库画像对比度达标；粗指针下 44px 命中区只作用于真实交互控件；减弱动效模式覆盖 trace 浮层；超时竞争与单坏块隔离加固。不改用户 Markdown。
+
+- **放弃确认**：放弃练习 / 放弃背诵先弹出二次确认框（取消不清空会话/背诵进度，确认才清理）；放弃背诵失败不再静默，续背诵与放弃按钮补 busy 门禁防重复触发。
+- **触控与焦点**：确认框动作按钮在窄屏/粗指针下均 ≥44×44，并补齐命名触控工具类与粗指针 44px 覆盖（只命中真实交互 chip，不误伤静态标签）；Esc 关闭确认框后焦点回到打开按钮，进度保留。
+- **对比度与动效**：浅色场景蓝色/琥珀色文本及题库画像文字色对比度达标；`prefers-reduced-motion` 纳入 trace-overlay 并保留 opacity 淡入。
+- **超时与稳定性**：超时落败 rejection 静默处理与单坏块隔离，不阻断其它题目与流程；版本统一 `2026.12.34`；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录。
+
+## 🚀 上一版要点（v2026.12.33 · 移动端空间与密度规范 v1 第二批 · 题库管理）
 
 > 承接 `v2026.12.32`。本版完成孙堃移动端密度专项 v1 第二批（考试 · 题库管理）：在 `@media (max-width:640px)` 内收紧页头、工具区与题库卡片，分类胶囊改单行横滚 + 右缘渐隐，排序与视图切换同行并补齐 44px 命中区；所有可点控件保持 ≥44×44 热区、字号 ≥12px，桌面 1440×900 像素一致。不改用户 Markdown。
 
