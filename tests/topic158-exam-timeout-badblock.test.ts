@@ -1,7 +1,10 @@
-// topic#158 WP4 考试：EX-04 postWithTimeout 超时后落败 rejection 静默处理；
+// topic#158 WP4 考试：EX-04 postWithTimeout 防御性静默迟到 rejection（Promise.race 本身会消费；
+// 显式挂静默 catch 防未来重构/非标准 thenable 漏接）+ 超时语义烟测；
 // EX-05 hydrateQuestionBlocks 单坏块隔离跳过，不拖垮整库加载。
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 
 vi.mock("siyuan", () => ({
   fetchSyncPost: vi.fn(),
@@ -13,7 +16,7 @@ import { fetchSyncPost } from "siyuan";
 import { postWithTimeout } from "@/app-runtime";
 import { KernelApiClient, type KernelTransport } from "@/kernel/client";
 
-describe("topic#158 考试：EX-04 超时不产生 unhandledrejection", () => {
+describe("topic#158 考试：EX-04 超时语义与防御性静默 rejection", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -22,7 +25,19 @@ describe("topic#158 考试：EX-04 超时不产生 unhandledrejection", () => {
     vi.restoreAllMocks();
   });
 
-  it("超时返回预期 timeout 错误、中止底层 signal，且迟到 rejection 被静默处理", async () => {
+  it("源码契约：aborted 与 requestPromise 在 Promise.race 前均预先挂静默 catch", () => {
+    const source = fs.readFileSync(path.resolve(__dirname, "../src/app-runtime.ts"), "utf8");
+    const raceIdx = source.indexOf("Promise.race([");
+    const abortedCatch = source.indexOf("void aborted.catch(() => undefined)");
+    const requestCatch = source.indexOf("void requestPromise.catch(() => undefined)");
+    expect(raceIdx).toBeGreaterThan(-1);
+    expect(abortedCatch).toBeGreaterThan(-1);
+    expect(requestCatch).toBeGreaterThan(-1);
+    expect(abortedCatch).toBeLessThan(raceIdx);
+    expect(requestCatch).toBeLessThan(raceIdx);
+  });
+
+  it("防御性烟测：超时返回预期 timeout 错误、中止底层 signal，迟到 rejection 不外泄", async () => {
     let capturedSignal: AbortSignal | undefined;
     vi.mocked(fetchSyncPost).mockImplementationOnce(((_url: string, _data: unknown, _cb?: unknown, _process?: boolean, signal?: AbortSignal) => {
       capturedSignal = signal;
