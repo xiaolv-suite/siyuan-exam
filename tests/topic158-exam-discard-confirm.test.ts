@@ -55,7 +55,7 @@ describe("topic#158 考试：放弃练习 / 背诵确认", () => {
     expect(practice).not.toContain("ondiscardSession={async () =>");
     expect(entry).toContain("ondiscardSession");
     expect(entry).toContain("ondiscardRecite");
-    expect(entry).toContain("disabled={reciteDiscardBusy}");
+    expect(entry).toMatch(/<button\b[^>]*\bdisabled=\{reciteDiscardBusy\}[^>]*\bonclick=\{onResumeRecite\}/);
   });
 
   it("确认文案双语齐全且三份词典同步", () => {
