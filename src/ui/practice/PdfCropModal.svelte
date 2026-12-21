@@ -656,7 +656,7 @@
                   {/each}
                 </div>
                 {#if onBatchOcrToImport}
-                  <button type="button" class="lv-btn lv-btn--primary sm" style="min-height:40px" disabled={actionBusy} onclick={() => void submitBatchCropQueue()}>
+                  <button type="button" class="lv-btn lv-btn--primary sm lv-touch-minh-40"  disabled={actionBusy} onclick={() => void submitBatchCropQueue()}>
                     {actionBusy ? "批量识别中…" : `🚀 批量 OCR 送审校 (${cropQueue.length} 题)`}
                   </button>
                 {/if}

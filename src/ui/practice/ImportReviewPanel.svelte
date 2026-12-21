@@ -512,7 +512,7 @@
                   {:else}
                     <span class="lv-chip lv-chip--amb sm" style="font-size:12px;padding:1px 6px">🟡 待校对</span>
                   {/if}
-                  <select class="lv-select sm" bind:value={q.type} style="max-width:110px;font-size:12px;padding:2px 8px;height:28px" aria-label="题型选择">
+                  <select class="lv-select sm" bind:value={q.type} style="max-width:110px;font-size:12px;padding:2px 8px" aria-label="题型选择">
                     <option value="single">单选题</option>
                     <option value="multiple">多选题</option>
                     <option value="judge">判断题</option>
@@ -659,7 +659,7 @@
 
               <div class="lv-row" style="margin:4px 0 0;gap:8px;align-items:flex-start">
                 <span class="lv-muted" style="font-size:12px;min-width:60px;padding-top:6px">💡 试题解析：</span>
-                <textarea class="lv-input lv-textarea sm" rows={q.analysis && q.analysis.includes("\n") ? 3 : 1} style="flex:1;font-size:12px;min-height:32px;resize:vertical!important" bind:value={q.analysis} placeholder="试题解析与破题思路（可选）…" aria-label="试题解析"></textarea>
+                <textarea class="lv-input lv-textarea sm lv-touch-minh-32" rows={q.analysis && q.analysis.includes("\n") ? 3 : 1} style="flex:1;font-size:12px;resize:vertical!important" bind:value={q.analysis} placeholder="试题解析与破题思路（可选）…" aria-label="试题解析"></textarea>
               </div>
             </div>
           {/each}

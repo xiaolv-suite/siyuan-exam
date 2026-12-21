@@ -521,8 +521,8 @@
         </button>
         {#if customSources.length > 0}
           <select
-            class="lv-select"
-            style="min-height:28px;padding:2px 8px;font-size:12px;border:none;background:transparent"
+            class="lv-select lv-touch-minh-28"
+            style="padding:2px 8px;font-size:12px;border:none;background:transparent"
             bind:value={currentSourceUrl}
             onchange={(e) => void refreshCatalog((e.target as HTMLSelectElement).value)}
             aria-label="切换自定义网络订阅源"
@@ -589,8 +589,8 @@
 
         <!-- 排序方式 -->
         <select
-          class="lv-select"
-          style="min-height:28px;padding:2px 8px;font-size:12px"
+          class="lv-select lv-touch-minh-28"
+          style="padding:2px 8px;font-size:12px"
           bind:value={sortMode}
           aria-label="集市资源排序"
         >

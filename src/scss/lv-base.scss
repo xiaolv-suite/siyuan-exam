@@ -2782,6 +2782,27 @@ button.lv-chip {
 }
 }
 
+/* WP2：紧凑控件原本写在标签上的内联尺寸收敛为命名工具类（桌面保持原值），
+   粗指针/窄屏在下方统一抬到 44px 命中区；不再让 inline 固定尺寸压过全局触控规则。 */
+.lv-touch-minh-24 { min-height: 24px !important; }
+.lv-touch-minh-28 { min-height: 28px !important; }
+.lv-touch-minh-30 { min-height: 30px !important; }
+.lv-touch-minh-32 { min-height: 32px !important; }
+.lv-touch-minh-36 { min-height: 36px !important; }
+.lv-touch-minh-40 { min-height: 40px !important; }
+.lv-touch-h-28 { min-height: 28px !important; height: 28px !important; }
+.lv-touch-h-30 { min-height: 30px !important; height: 30px !important; }
+.lv-touch-h-36 { min-height: 36px !important; height: 36px !important; }
+.lv-touch-minw-28 { min-width: 28px !important; }
+.lv-touch-minw-30 { min-width: 30px !important; }
+.lv-touch-minw-36 { min-width: 36px !important; }
+.lv-touch-sq-30 {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+}
+
 /* —— 移动端与触控屏最小触控目标保护（WCAG 2.5.5/2.5.8，Target Size ≥ 44px） —— */
 @media (pointer: coarse) {
   :where(
@@ -2828,15 +2849,38 @@ button.lv-chip {
     .lv-exam-exit-dialog,
     .lv-exam-dialog-host
   ) {
-    .lv-btn {
-      min-height: 44px;
+    .lv-btn,
+    button.lv-chip,
+    .lv-chip[role="button"],
+    .lv-chip--tap,
+    .lv-select,
+    .lv-input,
+    .lv-textarea {
+      min-height: 44px !important;
+    }
+    .lv-btn,
+    button.lv-chip,
+    .lv-chip[role="button"],
+    .lv-chip--tap {
+      min-width: 44px !important;
+    }
+    .lv-touch-h-28,
+    .lv-touch-h-30,
+    .lv-touch-h-36 {
+      height: 44px !important;
+    }
+    .lv-touch-sq-30 {
+      width: 44px !important;
+      height: 44px !important;
+      min-width: 44px !important;
+      min-height: 44px !important;
     }
     .lv-palette-foot :is(.lv-btn, .b3-button),
     .lv-peek-footer :is(.lv-btn, .b3-button),
     .lv-batch-action-bar :is(.lv-btn, .b3-button),
     .lv-socratic-foot :is(.lv-btn, .b3-button),
     .lv-bm-foot-actions :is(.lv-btn, .b3-button) {
-      min-height: 44px;
+      min-height: 44px !important;
     }
   }
 }

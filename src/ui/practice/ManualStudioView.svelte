@@ -658,13 +658,13 @@
               {/if}
               <div class="lv-row" style="margin:0;gap:4px;align-items:center">
                 {#if i > 0}
-                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => swapOptions(i, i - 1)} title="上移此选项并联动调整答案" aria-label="上移" style="padding:4px 6px;min-width:28px;min-height:28px"><Icon name="arrow-up" size={12} /></button>
+                  <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-28 lv-touch-minw-28" onclick={() => swapOptions(i, i - 1)} title="上移此选项并联动调整答案" aria-label="上移" style="padding:4px 6px"><Icon name="arrow-up" size={12} /></button>
                 {/if}
                 {#if i < mOptions.length - 1}
-                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => swapOptions(i, i + 1)} title="下移此选项并联动调整答案" aria-label="下移" style="padding:4px 6px;min-width:28px;min-height:28px"><Icon name="arrow-down" size={12} /></button>
+                  <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-28 lv-touch-minw-28" onclick={() => swapOptions(i, i + 1)} title="下移此选项并联动调整答案" aria-label="下移" style="padding:4px 6px"><Icon name="arrow-down" size={12} /></button>
                 {/if}
                 {#if mOptions.length > 2}
-                  <button type="button" class="lv-btn lv-btn--ghost sm" aria-label={`${t("manual.removeOption", "删除选项")} ${letter}`} title={`${t("manual.removeOption", "删除选项")} ${letter}`} onclick={() => { const next = removeChoiceOption(mType, mOptions, mAnswer, i); mOptions = next.options; mAnswer = next.answer; }} style="padding:4px 6px;min-width:28px;min-height:28px"><Icon name="close" size={12} /></button>
+                  <button type="button" class="lv-btn lv-btn--ghost sm lv-touch-minh-28 lv-touch-minw-28" aria-label={`${t("manual.removeOption", "删除选项")} ${letter}`} title={`${t("manual.removeOption", "删除选项")} ${letter}`} onclick={() => { const next = removeChoiceOption(mType, mOptions, mAnswer, i); mOptions = next.options; mAnswer = next.answer; }} style="padding:4px 6px"><Icon name="close" size={12} /></button>
                 {/if}
               </div>
             </div>
@@ -706,7 +706,7 @@
                 <input class="lv-input" bind:value={mSpecAltUnits} placeholder="km/h, cm/s" aria-label={t("spec.altUnits")} />
               </label>
               {#if mAnswer.includes(";;")}
-                <label class="lv-chip" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-top:4px">
+                <label class="lv-chip lv-chip--tap" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-top:4px">
                   <input type="checkbox" bind:checked={mSpecOrderIndependent} />
                   <span>无序多空（作答空位可任意互换对齐）</span>
                 </label>
@@ -785,7 +785,7 @@
               <Icon name="close" size={11} />
             </button>
           </span>
-          <label class="lv-chip" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
+          <label class="lv-chip lv-chip--tap" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
             <input type="checkbox" bind:checked={syncAppendToNote} />
             <span>保存时同步在原笔记末尾追加折叠题块</span>
           </label>

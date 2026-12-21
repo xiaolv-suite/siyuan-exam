@@ -2543,7 +2543,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
               <input class="lv-input" value={s.kp ?? ""} placeholder={t("mock.secKpHint")}
                 aria-label={t("mock.secKp")}
                 oninput={(e) => updateSection(i, { kp: (e.target as HTMLInputElement).value.trim() || undefined })} />
-              <label class="lv-chip sm lv-bp-sec-kp-chip" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点")}>
+              <label class="lv-chip sm lv-bp-sec-kp-chip lv-chip--tap" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点")}>
                 <input type="checkbox" checked={!!s.matchSecondaryKp} onchange={(e) => updateSection(i, { matchSecondaryKp: (e.target as HTMLInputElement).checked })} />
                 <span>辅考点</span>
               </label>
@@ -3062,9 +3062,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                           {@const active = q?.type === "judge" ? normalizeJudge(curAns) === b : curAns.includes(b)}
                           <button
                             type="button"
-                            class="lv-chip sm"
+                            class="lv-chip sm lv-touch-minw-28"
                             class:lv-chip--acc={active}
-                            style="min-width:28px;text-align:center;font-weight:700;cursor:pointer"
+                            style="text-align:center;font-weight:700;cursor:pointer"
                             disabled={examLocked}
                             onclick={() => onBubbleFill(it.qid, b, q?.type)}
                           >
@@ -3074,8 +3074,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                       </div>
                     {:else}
                       <input
-                        class="lv-input num sm"
-                        style="max-width:148px;height:30px;min-height:30px"
+                        class="lv-input num sm lv-touch-h-30"
+                        style="max-width:148px"
                         placeholder={t("mock2.bubbleInputPlaceholder", "输入答案…")}
                         value={curAns}
                         disabled={examLocked}
@@ -3111,9 +3111,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                     {@const active = q?.type === "judge" ? normalizeJudge(curAns) === b : curAns.includes(b)}
                     <button
                       type="button"
-                      class="lv-chip sm"
+                      class="lv-chip sm lv-touch-minw-28"
                       class:lv-chip--acc={active}
-                      style="min-width:28px;text-align:center;font-weight:700;cursor:pointer"
+                      style="text-align:center;font-weight:700;cursor:pointer"
                       disabled={examLocked}
                       onclick={() => onBubbleFill(qid, b, q?.type)}
                     >
@@ -3123,8 +3123,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 </div>
               {:else}
                 <input
-                  class="lv-input num sm"
-                  style="max-width:148px;height:30px;min-height:30px"
+                  class="lv-input num sm lv-touch-h-30"
+                  style="max-width:148px"
                   placeholder={t("mock2.bubbleInputPlaceholder", "输入答案…")}
                   value={curAns}
                   disabled={examLocked}
@@ -3708,7 +3708,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                   <div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px;white-space:pre-wrap">
                     <span class="lv-badge" style="margin-right:4px">解析</span>
                     {#if isLong}
-                      <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px;min-height:24px" aria-expanded={!mockLongAnalysisCollapsed} onclick={toggleMockLongAnalysisFold}>
+                      <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-24" style="padding:1px 6px;font-size:12px" aria-expanded={!mockLongAnalysisCollapsed} onclick={toggleMockLongAnalysisFold}>
                         {mockLongAnalysisCollapsed ? `展开完整解析（共 ${q.analysis.split(/\r?\n/).length} 行）` : "收起长解析"}
                       </button>
                       <div style="margin-top:4px">{mockLongAnalysisCollapsed ? previewLongAnalysisText(q.analysis) : q.analysis}</div>

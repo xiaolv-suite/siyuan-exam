@@ -295,7 +295,7 @@
           <span class="lv-muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
             <Icon name="bookmark" size={12} /> {t("variant.seedKpLabel", "针对原错题考点：")}<b>{seed.kp || t("variant.seedKpFallback", "基础核心考点")}</b>
           </span>
-          <button class="lv-btn sm lv-btn--ghost" style="padding:2px 8px;height:22px;font-size:12px" onclick={() => showSeedDetail = !showSeedDetail}>
+          <button class="lv-btn sm lv-btn--ghost" style="padding:2px 8px;font-size:12px" onclick={() => showSeedDetail = !showSeedDetail}>
             {showSeedDetail ? t("variant.seedCollapse", "收起原题") : t("variant.seedExpand", "速览原题 ▾")}
           </button>
         </div>
