@@ -113,6 +113,13 @@ describe("A-E-02 unified exam public stats & overview meta", () => {
 
   it("runtime plugin bridge: stats()/statsRead()/dispatch converge and getOverview exposes meta", async () => {
     const disposers: Array<() => void> = [];
+    const pad2 = (n: number) => String(n).padStart(2, "0");
+    const fmtDay = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    const today = new Date();
+    const firstExam = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 3);
+    const secondExam = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+    const firstExamDate = fmtDay(firstExam);
+    // 考期选择「最近未来考期」会随运行日期变化；夹具用相对今天的未来日期，避免跨日即红。
     const mockPlugin: any = {
       app: {},
       examApp: {
@@ -145,7 +152,7 @@ describe("A-E-02 unified exam public stats & overview meta", () => {
       eventBus: { on: vi.fn(), off: vi.fn() },
       settingUtils: {
         get: (k: string) => {
-          if (k === "examProfiles") return "考研:2026-12-20\n期末:2027-01-05";
+          if (k === "examProfiles") return `考研:${firstExamDate}\n期末:${fmtDay(secondExam)}`;
           if (k === "examDate") return "2026-12-31";
           return undefined;
         },
@@ -168,10 +175,10 @@ describe("A-E-02 unified exam public stats & overview meta", () => {
       expect(Object.keys(statsRead).sort()).toEqual(Object.keys(stats).sort());
       expect({ ...statsRead, generatedAt: stats.generatedAt }).toEqual(stats);
       const overview = bridge.getOverview();
-      expect(overview.examDate).toBe("2026-12-20");
+      expect(overview.examDate).toBe(firstExamDate);
       expect(overview.examTitle).toBe("考研");
       expect(overview.stats.totalQuestions).toBe(4);
-      expect(resolveExamOverviewMeta(mockPlugin)).toEqual({ examDate: "2026-12-20", examTitle: "考研" });
+      expect(resolveExamOverviewMeta(mockPlugin)).toEqual({ examDate: firstExamDate, examTitle: "考研" });
 
       // debounce/merge: several triggers produce a single broadcast with final snapshot
       let broadcasts = 0;
