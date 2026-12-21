@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { KernelApiClient, type KernelTransport } from "../src/kernel/client";
 import { ialOf, makeQuestion, parseIal, questionFromBlock, questionToMarkdown } from "../src/core/blockTemplate";
 import { sampleQuestions } from "../src/core/sampleBank";
@@ -51,11 +51,18 @@ describe("真实题块结构读取", () => {
     expect(calls).not.toContain("/api/block/getBlockKramdown");
   });
 
-  it("旧索引只有摘要时读取完整 kramdown；读不到时明确失败", async () => {
+  it("旧索引只有摘要时读取完整 kramdown；读不到时隔离跳过坏块并记诊断", async () => {
     const { client, calls } = kernel(undefined, md);
     expect((await client.listQuestions("nb"))[0].options).toEqual(["甲", "乙"]);
     expect(calls).toContain("/api/block/getBlockKramdown");
-    await expect(kernel(undefined, "").client.listQuestions("nb")).rejects.toThrow("未读取到完整题目内容");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      expect(await kernel(undefined, "").client.listQuestions("nb")).toEqual([]);
+      expect(warn).toHaveBeenCalled();
+      expect(warn.mock.calls.flat().join(" ")).toContain("question-block");
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("示例题完整往返后数值/多空规则与可接受答案不丢失", () => {

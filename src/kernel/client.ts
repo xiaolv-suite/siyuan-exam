@@ -1119,7 +1119,15 @@ export class KernelApiClient implements IHostBridge {
       // content 是搜索摘要，会把超级块的题干、列表、解析压成一行。
       // 优先使用完整 markdown；旧索引缺失时收集后按并发度 6 批量回读 kramdown，不能把摘要当题面。
       const text = e.markdown || e.content;
-      const q = questionFromBlock({ attrs: e.attrs, text, unescapeTextAttrs: true });
+      let q: Question | null = null;
+      try {
+        q = questionFromBlock({ attrs: e.attrs, text, unescapeTextAttrs: true });
+      } catch (err) {
+        console.warn(
+          `[LvExam] 跳过损坏题目块（解析失败）blockId=${blockId}：${err instanceof Error ? err.message : String(err)}`,
+        );
+        continue;
+      }
       if (!q) continue;
       if (!e.markdown && (!e.content.includes("\n") || ((q.type === "single" || q.type === "multiple") && !q.options.length))) {
         needKramdown.push({ blockId, e });
@@ -1136,18 +1144,28 @@ export class KernelApiClient implements IHostBridge {
       const batch = needKramdown.slice(i, i + CONCURRENCY);
       const results = await Promise.all(
         batch.map(async ({ blockId, e }) => {
-          const text = await this.getBlockKramdown(blockId);
-          if (!text) throw new KernelError("fatal", "block/getBlockKramdown", "未读取到完整题目内容，请重新读取题库。");
-          const q = questionFromBlock({ attrs: e.attrs, text, unescapeTextAttrs: true });
-          return { blockId, e, q };
+          try {
+            const text = await this.getBlockKramdown(blockId);
+            if (!text) {
+              console.warn(`[LvExam] 跳过损坏题目块（未读取到完整内容）blockId=${blockId}`);
+              return null;
+            }
+            const q = questionFromBlock({ attrs: e.attrs, text, unescapeTextAttrs: true });
+            return q ? { blockId, e, q } : null;
+          } catch (err) {
+            console.warn(
+              `[LvExam] 跳过损坏题目块（回读/解析失败）blockId=${blockId}：${err instanceof Error ? err.message : String(err)}`,
+            );
+            return null;
+          }
         }),
       );
-      for (const { blockId, e, q } of results) {
-        if (q) {
-          const prev = outById.get(q.id);
-          if (!prev || (!prev.answer && q.answer)) {
-            outById.set(q.id, { ...q, blockId, rootId: e.rootId, hpath: e.hpath });
-          }
+      for (const item of results) {
+        if (!item) continue;
+        const { blockId, e, q } = item;
+        const prev = outById.get(q.id);
+        if (!prev || (!prev.answer && q.answer)) {
+          outById.set(q.id, { ...q, blockId, rootId: e.rootId, hpath: e.hpath });
         }
       }
     }

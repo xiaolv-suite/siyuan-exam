@@ -38,6 +38,8 @@ export async function postWithTimeout(url: string, data: unknown, options: Reque
     };
     options.signal?.addEventListener("abort", abortHandler, { once: true });
   });
+  // 外部取消/超时先落败时，后续迟到的 abort rejection 不再有消费方，静默挂接避免 unhandledrejection。
+  void aborted.catch(() => undefined);
   try {
     // 关键优化：AI 生成与 OCR/上传耗时较长，若使用 fetchSyncPost 会触发思源核心的全屏「Requesting...」阻塞遮罩，
     // 导致用户无法操作、无法看到精细进度。针对 AI 推理与 /api/asset/ocr、/api/asset/upload 等长请求，
@@ -57,6 +59,8 @@ export async function postWithTimeout(url: string, data: unknown, options: Reque
       // 第 4 参数 process=false：静默探测/降级查询不触发 fetchSyncPost 内置的宿主 toast
       // （processMessage 会把内核 code<0 的英文 msg 原样弹成错误提示）。
       : fetchSyncPost(url, data, undefined, options.silent === true ? false : undefined, ctrl.signal);
+    // 超时/外部取消先落败后底层请求仍可能因 abort 迟到 rejection；预先挂静默消费，调用方结果不受影响。
+    void requestPromise.catch(() => undefined);
 
     const effectiveTimeout = isAiRequest
       ? Math.max(options.timeoutMs ?? 0, 90_000)
