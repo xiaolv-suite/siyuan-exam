@@ -207,7 +207,7 @@
           </p>
         </div>
         <div class="lv-row" style="margin:0;gap:6px;flex-wrap:nowrap;flex-shrink:0">
-          <button class="lv-btn sm lv-btn--ghost" style="padding:0 10px;min-height:36px;height:36px;font-size:12px" onclick={() => (addSourceModalOpen = !addSourceModalOpen)} title="添加自定义第三方题库/闪卡订阅源">
+          <button class="lv-btn sm lv-btn--ghost lv-touch-h-36" style="padding:0 10px;font-size:12px" onclick={() => (addSourceModalOpen = !addSourceModalOpen)} title="添加自定义第三方题库/闪卡订阅源">
             <Icon name="link" size={13} /> <span>{addSourceModalOpen ? "收起订阅" : "订阅源"}</span>
           </button>
           <button class="lv-btn sm lv-btn--ghost lv-modal-close-btn" onclick={onclose} aria-label="关闭"><Icon name="close" size={14} /></button>
@@ -265,8 +265,8 @@
           </button>
           {#if customSources.length > 0}
             <select
-              class="lv-select"
-              style="min-height:28px;padding:2px 8px;font-size:12px;border:none;background:transparent"
+              class="lv-select lv-touch-minh-28"
+              style="padding:2px 8px;font-size:12px;border:none;background:transparent"
               bind:value={currentSourceUrl}
               onchange={(e) => void refreshCatalog((e.target as HTMLSelectElement).value)}
             >

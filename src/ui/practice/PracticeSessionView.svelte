@@ -1324,8 +1324,8 @@
                 </span>
                 <button
                   type="button"
-                  class="lv-btn sm lv-btn--primary"
-                  style="padding:2px 8px;font-size:12px;min-height:24px"
+                  class="lv-btn sm lv-btn--primary lv-touch-minh-24"
+                  style="padding:2px 8px;font-size:12px"
                   onclick={onnextQuestion}
                   title="立即进入下一题 (快捷键 Space / Enter / →)"
                 >
@@ -1333,8 +1333,8 @@
                 </button>
                 <button
                   type="button"
-                  class="lv-btn sm lv-btn--ghost"
-                  style="padding:2px 8px;font-size:12px;min-height:24px;color:var(--lv-text)"
+                  class="lv-btn sm lv-btn--ghost lv-touch-minh-24"
+                  style="padding:2px 8px;font-size:12px;color:var(--lv-text)"
                   onclick={oncancelAutoNext}
                   title="取消自动翻题，停留在此题细看考点与解析"
                 >

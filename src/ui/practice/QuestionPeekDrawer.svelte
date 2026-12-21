@@ -418,8 +418,8 @@
       <div class="lv-chip sm" style="gap:2px;display:inline-flex;align-items:center">
         <span class="lv-muted">难度:</span>
         {#each [1, 2, 3, 4, 5] as star (star)}
-          <button type="button" class="lv-btn sm lv-btn--ghost"
-            style="padding:3px 6px;min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;color:{star <= (q.difficulty ?? 1) ? 'var(--lv-amber)' : 'var(--lv-text-3)'};cursor:pointer"
+          <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-30 lv-touch-minw-30"
+            style="padding:3px 6px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;color:{star <= (q.difficulty ?? 1) ? 'var(--lv-amber)' : 'var(--lv-text-3)'};cursor:pointer"
             onclick={() => updateQuickDifficulty(star)}
             title={`点击设为 ${star} 星难度`}>
             ★
@@ -428,14 +428,14 @@
       </div>
 
       {#if !quickKpEditing}
-        <button type="button" class="lv-chip sm" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:28px" onclick={() => { quickKpValue = q.kp || ""; quickKpEditing = true; }} title="点击快速修改考点">
+        <button type="button" class="lv-chip sm lv-touch-minh-28" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px" onclick={() => { quickKpValue = q.kp || ""; quickKpEditing = true; }} title="点击快速修改考点">
           <Icon name="tag" size={11} /> 考点: <b>{q.kp || "未分类考点"}</b> <Icon name="pencil" size={10} />
         </button>
       {:else}
         <div class="lv-row" style="margin:0;gap:4px;align-items:center">
-          <input class="lv-input sm" style="max-width:140px;height:28px;min-height:28px;font-size:12px" bind:value={quickKpValue} placeholder="输入考点…" />
-          <button type="button" class="lv-btn sm lv-btn--primary" style="padding:2px 8px;min-height:28px;font-size:12px" onclick={saveQuickKp}>保存</button>
-          <button type="button" class="lv-btn sm" style="padding:2px 8px;min-height:28px;font-size:12px" onclick={() => quickKpEditing = false}>取消</button>
+          <input class="lv-input sm lv-touch-h-28" style="max-width:140px;font-size:12px" bind:value={quickKpValue} placeholder="输入考点…" />
+          <button type="button" class="lv-btn sm lv-btn--primary lv-touch-minh-28" style="padding:2px 8px;font-size:12px" onclick={saveQuickKp}>保存</button>
+          <button type="button" class="lv-btn sm lv-touch-minh-28" style="padding:2px 8px;font-size:12px" onclick={() => quickKpEditing = false}>取消</button>
         </div>
       {/if}
     </div>

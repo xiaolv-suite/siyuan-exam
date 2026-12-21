@@ -189,7 +189,7 @@
           aria-activedescendant={shown[sel] ? `lv-palette-opt-${uid}-${sel}` : undefined}
         />
         {#if q}
-          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q = ""; sel = 0; inputEl?.focus(); }} title="清空输入" aria-label="清空输入" style="min-width:36px;min-height:36px;padding:4px 8px"><Icon name="close" size={12} /></button>
+          <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-36 lv-touch-minw-36" onclick={() => { q = ""; sel = 0; inputEl?.focus(); }} title="清空输入" aria-label="清空输入" style="padding:4px 8px"><Icon name="close" size={12} /></button>
         {/if}
         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { open = false; }} title="关闭命令面板" aria-label="关闭命令面板" style="display:inline-flex;align-items:center;gap:3px;padding:2px 6px;margin-left:4px;touch-action:manipulation">
           <Icon name="close" size={13} />

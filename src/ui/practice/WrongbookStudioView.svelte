@@ -436,7 +436,7 @@
             </div>
             <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
               <div class="lv-row" style="margin:0;gap:3px;align-items:center">
-                <select class="lv-select sm" style="font-size:12px;padding:2px 8px;height:28px;max-width:130px" bind:value={wrongPrintFormat} aria-label="选择错题导出排版格式" disabled={printWrongBusy || cheatSheetBusy || !filteredWrongQueue.length}>
+                <select class="lv-select sm" style="font-size:12px;padding:2px 8px;max-width:130px" bind:value={wrongPrintFormat} aria-label="选择错题导出排版格式" disabled={printWrongBusy || cheatSheetBusy || !filteredWrongQueue.length}>
                   <option value="retest">📝 错题重测卷</option>
                   <option value="question">📄 A4紧凑试卷</option>
                   <option value="answer">📖 配套答案册</option>
@@ -985,10 +985,10 @@
                         <span class="lv-muted" style="font-size:12px">{w.wrongCount} 次错 · {q?.kp || "核心考点"}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
-                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand-deep);font-weight:600;font-size:12px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
+                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand-deep);font-weight:600;font-size:12px;padding:2px 8px" onclick={() => { if (q) openVariantModal(q, w); }}>
                           <Icon name="zap" size={11} /> 变式攻坚
                         </button>
-                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => onstartWrongFor(w.qid)}>
+                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px" onclick={() => onstartWrongFor(w.qid)}>
                           <Icon name="play" size={11} /> 原题重练
                         </button>
                       </div>
@@ -1025,10 +1025,10 @@
                         <span class="lv-muted" style="font-size:12px">连对进度 {w.streakCorrect}/{effectiveEliminateStreak} · {q?.kp || "核心考点"}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
-                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-data-accent);font-weight:600;font-size:12px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
+                        <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-data-accent);font-weight:600;font-size:12px;padding:2px 8px" onclick={() => { if (q) openVariantModal(q, w); }}>
                           <Icon name="zap" size={11} /> 变式冲刺出库
                         </button>
-                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => onstartWrongFor(w.qid)}>
+                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px" onclick={() => onstartWrongFor(w.qid)}>
                           <Icon name="play" size={11} /> 巩固
                         </button>
                       </div>
@@ -1060,10 +1060,10 @@
                         <span class="lv-muted" style="font-size:12px">已出库 · 曾错 {w.wrongCount} 次 · {q?.kp || "核心考点"}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
-                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => { if (q) openVariantModal(q, w); }}>
+                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px" onclick={() => { if (q) openVariantModal(q, w); }}>
                           <Icon name="zap" size={11} /> 变式复测
                         </button>
-                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px;height:24px" onclick={() => onrestoreWrongToActive(w.qid)}>
+                        <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px" onclick={() => onrestoreWrongToActive(w.qid)}>
                           <Icon name="rotate" size={11} /> 恢复在册
                         </button>
                       </div>
@@ -1083,7 +1083,7 @@
           <div class="stack-sm" style="margin-top:10px">
             <button class="lv-btn lv-btn--primary" style="width:100%" onclick={() => void onstartDrill("wrong")}><Icon name="rotate" size={15} /> {t("wrongbook.strategy.weighted")}</button>
             <button class="lv-btn" style="width:100%" onclick={onbrowseWrongFilter}><Icon name="table" size={15} /> {t("wrongbook.strategy.browse")}</button>
-            <button class="lv-btn" style="width:100%;white-space:normal;height:auto;min-height:36px;line-height:1.35;text-align:center" disabled={!cramCount} title={!cramCount ? t("state.noCram") : ""} onclick={() => void onstartDrill("cram")}><Icon name="flame" size={15} /> {t("mode.cram")}{!cramCount ? `（暂无 ≥2 次错题）` : ""}</button>
+            <button class="lv-btn lv-touch-minh-36" style="width:100%;white-space:normal;height:auto;line-height:1.35;text-align:center" disabled={!cramCount} title={!cramCount ? t("state.noCram") : ""} onclick={() => void onstartDrill("cram")}><Icon name="flame" size={15} /> {t("mode.cram")}{!cramCount ? `（暂无 ≥2 次错题）` : ""}</button>
           </div>
           <div class="divider" style="margin:12px 0 10px"></div>
           <button class="lv-btn lv-btn--ghost" style="width:100%;color:var(--lv-text-3)" disabled={!wrongList.length || bulkMasterBusy} onclick={onmasterAllWrong}>

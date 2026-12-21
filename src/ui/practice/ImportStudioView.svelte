@@ -395,7 +395,7 @@
               </span>
               <input class="lv-input sm" style="width:100%;padding-left:28px;padding-right:32px" placeholder={t("import.searchDocPlaceholder")} aria-label={t("import.searchDocPlaceholder")} bind:value={docSearchQuery} oninput={(e) => handleDocSearchInput((e.target as HTMLInputElement).value)} />
               {#if docSearchQuery}
-                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { docSearchQuery = ""; onDoSearchDocs(""); }} title="清空搜索" aria-label="清空搜索" style="position:absolute;right:3px;padding:0;min-width:28px;min-height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--lv-radius-control-sm,6px)"><Icon name="close" size={12} /></button>
+                <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-28 lv-touch-minw-28" onclick={() => { docSearchQuery = ""; onDoSearchDocs(""); }} title="清空搜索" aria-label="清空搜索" style="position:absolute;right:3px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--lv-radius-control-sm,6px)"><Icon name="close" size={12} /></button>
               {/if}
             </div>
             <button class="lv-btn sm" onclick={() => { if (docSearchDebounceTimer) clearTimeout(docSearchDebounceTimer); onDoSearchDocs(docSearchQuery); }} disabled={siyuanDocBusy} aria-busy={siyuanDocBusy}><Icon name="search" size={13} /> {siyuanDocBusy ? "…" : "搜索"}</button>
