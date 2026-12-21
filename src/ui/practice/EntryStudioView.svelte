@@ -244,7 +244,7 @@
           <div class="lv-muted" style="font-size:12px;margin-top:2px">当前进度：第 <span class="num">{Math.min(reciteCursor + 1, reciteQueue.length)} / {reciteQueue.length}</span> 题</div>
         </div>
         <div class="lv-row" style="margin:0;gap:8px">
-          <button class="lv-btn lv-btn--primary sm" onclick={onResumeRecite}>
+          <button class="lv-btn lv-btn--primary sm" disabled={reciteDiscardBusy} onclick={onResumeRecite}>
             <Icon name="play" size={12} /> 继续背诵
           </button>
           {#if ondiscardRecite}
