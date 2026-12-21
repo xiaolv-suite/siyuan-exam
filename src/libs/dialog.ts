@@ -146,11 +146,35 @@ interface IConfirmDialogArgs {
   height?: string;
 }
 
+// topic#158：恢复确认框打开前的触发元素焦点（覆盖宿主 Esc / 异步销毁路径）。
+// 仅在焦点仍停留在待销毁弹窗或已落到 body/失联节点时恢复，不抢占用户/后续弹窗的显式聚焦。
+function scheduleDialogFocusRestore(dialogElement: HTMLElement | null | undefined, previousFocus: HTMLElement | null): void {
+  if (!previousFocus || previousFocus === document.body) return;
+  setTimeout(() => {
+    if (!previousFocus.isConnected || typeof previousFocus.focus !== "function") return;
+    const active = document.activeElement as HTMLElement | null;
+    const lostFocus = !active || active === document.body || active === document.documentElement || !active.isConnected || Boolean(dialogElement?.contains(active));
+    if (!lostFocus) return;
+    try {
+      previousFocus.focus({preventScroll: true});
+    } catch {
+      try {
+        previousFocus.focus();
+      } catch {
+        // 触发元素已不可聚焦时静默放弃，不干扰关闭流程。
+      }
+    }
+  }, 0);
+}
+
 export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () => void }) => {
   const { title, content, confirm, cancel, confirmText, cancelText, dialogClass, width, height, destroyCallback } = args;
 
   const cancelLabel = cancelText ?? window.siyuan?.languages?.cancel ?? "取消";
   const confirmLabel = confirmText ?? window.siyuan?.languages?.confirm ?? "确定";
+  const previousFocus = typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
 
   let unwatchTheme: (() => void) | undefined;
   const dialog = new Dialog({
@@ -170,6 +194,7 @@ export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () 
       unwatchTheme = undefined;
       if (destroyCallback) destroyCallback();
       else if (cancel) cancel(target);
+      scheduleDialogFocusRestore(dialog.element, previousFocus);
     },
   });
   const extraHostClasses = [
@@ -205,6 +230,15 @@ export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () 
     if (confirm) {
       confirm(target);
     }
+    dialog.destroy();
+  });
+  dialog.element.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !dialog.element.contains(active)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (cancel) cancel(target);
     dialog.destroy();
   });
 };
