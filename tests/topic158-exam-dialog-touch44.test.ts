@@ -57,6 +57,11 @@ vi.mock("siyuan", () => {
 
 const wait = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function expectFocus(target: HTMLElement): Promise<void> {
+  for (let i = 0; i < 50 && document.activeElement !== target; i++) await wait(10);
+  expect(document.activeElement).toBe(target);
+}
+
 function makeOpener(label = "放弃本次练习"): HTMLButtonElement {
   const opener = document.createElement("button");
   opener.type = "button";
@@ -132,8 +137,7 @@ describe("topic#158 考试确认框 Esc / 关闭焦点返回", () => {
     cancelBtn.dispatchEvent(ev);
     expect(ev.defaultPrevented).toBe(true);
     await expect(pending).resolves.toBe(false);
-    await wait();
-    expect(document.activeElement).toBe(opener);
+    await expectFocus(opener);
   });
 
   it("宿主全局 Esc 直接 destroy（绕过按钮/键盘处理）也恢复触发焦点", async () => {
@@ -144,8 +148,7 @@ describe("topic#158 考试确认框 Esc / 关闭焦点返回", () => {
     confirmBtn.focus();
     instance.destroy();
     await expect(pending).resolves.toBe(false);
-    await wait();
-    expect(document.activeElement).toBe(opener);
+    await expectFocus(opener);
   });
 
   it("取消按钮点击路径与确认路径保持焦点返回，IME 组合态 Esc 不关闭", async () => {
@@ -153,7 +156,6 @@ describe("topic#158 考试确认框 Esc / 关闭焦点返回", () => {
     const pending = openConfirmDialog();
     const instance = dialogInstances[0];
     const cancelBtn = instance.element.querySelector<HTMLButtonElement>(".b3-dialog__action .b3-button--cancel")!;
-    const confirmBtn = instance.element.querySelector<HTMLButtonElement>(".b3-dialog__action .b3-button--text")!;
     cancelBtn.focus();
     const imeEsc = new KeyboardEvent("keydown", {key: "Escape", bubbles: true, cancelable: true, isComposing: true});
     cancelBtn.dispatchEvent(imeEsc);
@@ -161,15 +163,13 @@ describe("topic#158 考试确认框 Esc / 关闭焦点返回", () => {
     expect(instance.destroy).not.toHaveBeenCalled();
     cancelBtn.click();
     await expect(pending).resolves.toBe(false);
-    await wait();
-    expect(document.activeElement).toBe(opener);
+    await expectFocus(opener);
 
     const opener2 = makeOpener("确认入口");
     const pending2 = openConfirmDialog();
     const instance2 = dialogInstances[1];
     instance2.element.querySelector<HTMLButtonElement>(".b3-dialog__action .b3-button--text")!.click();
     await expect(pending2).resolves.toBe(true);
-    await wait();
-    expect(document.activeElement).toBe(opener2);
+    await expectFocus(opener2);
   });
 });

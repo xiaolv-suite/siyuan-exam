@@ -1119,7 +1119,7 @@ export class KernelApiClient implements IHostBridge {
       // content 是搜索摘要，会把超级块的题干、列表、解析压成一行。
       // 优先使用完整 markdown；旧索引缺失时收集后按并发度 6 批量回读 kramdown，不能把摘要当题面。
       const text = e.markdown || e.content;
-      let q: Question | null = null;
+      let q: Question | null;
       try {
         q = questionFromBlock({ attrs: e.attrs, text, unescapeTextAttrs: true });
       } catch (err) {

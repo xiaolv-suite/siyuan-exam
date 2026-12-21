@@ -14,7 +14,7 @@ function functionBody(source: string, name: string): string {
   const start = source.indexOf(`async function ${name}(`);
   if (start < 0) return "";
   const rest = source.slice(start);
-  const next = rest.slice(1).search(/\n    (?:async function|function|let |const )/);
+  const next = rest.slice(1).search(/\n {4}(?:async function|function|let |const )/);
   return next < 0 ? rest : rest.slice(0, next + 1);
 }
 
