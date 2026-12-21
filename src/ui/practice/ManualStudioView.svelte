@@ -706,7 +706,7 @@
                 <input class="lv-input" bind:value={mSpecAltUnits} placeholder="km/h, cm/s" aria-label={t("spec.altUnits")} />
               </label>
               {#if mAnswer.includes(";;")}
-                <label class="lv-chip" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-top:4px">
+                <label class="lv-chip lv-chip--tap" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-top:4px">
                   <input type="checkbox" bind:checked={mSpecOrderIndependent} />
                   <span>无序多空（作答空位可任意互换对齐）</span>
                 </label>
@@ -785,7 +785,7 @@
               <Icon name="close" size={11} />
             </button>
           </span>
-          <label class="lv-chip" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
+          <label class="lv-chip lv-chip--tap" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
             <input type="checkbox" bind:checked={syncAppendToNote} />
             <span>保存时同步在原笔记末尾追加折叠题块</span>
           </label>

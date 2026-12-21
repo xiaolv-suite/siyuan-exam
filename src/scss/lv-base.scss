@@ -2850,14 +2850,18 @@ button.lv-chip {
     .lv-exam-dialog-host
   ) {
     .lv-btn,
-    .lv-chip,
+    button.lv-chip,
+    .lv-chip[role="button"],
+    .lv-chip--tap,
     .lv-select,
     .lv-input,
     .lv-textarea {
       min-height: 44px !important;
     }
     .lv-btn,
-    .lv-chip {
+    button.lv-chip,
+    .lv-chip[role="button"],
+    .lv-chip--tap {
       min-width: 44px !important;
     }
     .lv-touch-h-28,

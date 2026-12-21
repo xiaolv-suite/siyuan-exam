@@ -2543,7 +2543,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
               <input class="lv-input" value={s.kp ?? ""} placeholder={t("mock.secKpHint")}
                 aria-label={t("mock.secKp")}
                 oninput={(e) => updateSection(i, { kp: (e.target as HTMLInputElement).value.trim() || undefined })} />
-              <label class="lv-chip sm lv-bp-sec-kp-chip" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点")}>
+              <label class="lv-chip sm lv-bp-sec-kp-chip lv-chip--tap" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点")}>
                 <input type="checkbox" checked={!!s.matchSecondaryKp} onchange={(e) => updateSection(i, { matchSecondaryKp: (e.target as HTMLInputElement).checked })} />
                 <span>辅考点</span>
               </label>
