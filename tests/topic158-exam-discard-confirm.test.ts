@@ -44,6 +44,8 @@ describe("topic#158 考试：放弃练习 / 背诵确认", () => {
     expect(fn).toContain("if (!ok) return;");
     expect(fn.indexOf("confirmDialogSync")).toBeLessThan(fn.indexOf("clearReciteSnapshot"));
     expect(fn.indexOf("if (!ok) return;")).toBeLessThan(fn.indexOf("clearReciteSnapshot"));
+    expect(fn).not.toMatch(/clearReciteSnapshot\(app\)\.catch/);
+    expect(fn).not.toMatch(/app\?\.flush\(\)\.catch/);
     expect(fn).toContain("reciteDiscardBusy = false");
   });
 
@@ -53,6 +55,7 @@ describe("topic#158 考试：放弃练习 / 背诵确认", () => {
     expect(practice).not.toContain("ondiscardSession={async () =>");
     expect(entry).toContain("ondiscardSession");
     expect(entry).toContain("ondiscardRecite");
+    expect(entry).toContain("disabled={reciteDiscardBusy}");
   });
 
   it("确认文案双语齐全且三份词典同步", () => {
