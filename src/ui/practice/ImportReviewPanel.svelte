@@ -576,7 +576,7 @@
 
               {#if q.options && q.options.length > 4}
                 <div class="lv-row" style="margin:2px 0 6px;padding:3px 8px;background:var(--lv-amber-soft);border-radius:4px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px">
-                  <span style="font-size:12px;color:var(--lv-amber-deep, var(--lv-amber));font-weight:600">
+                  <span style="font-size:12px;color:var(--lv-amber-deep);font-weight:600">
                     ⚠️ 选项达 {q.options.length} 个（疑似列表误判）：
                   </span>
                   <div class="lv-row" style="margin:0;gap:4px">
@@ -592,7 +592,7 @@
 
               {#if q.type === "fill" && !hasBlankPlaceholder(q.stem)}
                 <div class="lv-row" style="margin:2px 0 6px;padding:3px 8px;background:var(--lv-amber-soft);border-radius:4px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px">
-                  <span style="font-size:12px;color:var(--lv-amber-deep, var(--lv-amber));font-weight:600">
+                  <span style="font-size:12px;color:var(--lv-amber-deep);font-weight:600">
                     ⚠️ 填空题干未发现挖空占位符（如 ____ 或 （ ））：
                   </span>
                   <div class="lv-row" style="margin:0;gap:4px">

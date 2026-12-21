@@ -1337,7 +1337,7 @@
 
   .lv-bm-cat-tag.is-teaching {
     background: var(--lv-amber-soft);
-    color: var(--lv-amber-deep, var(--lv-amber));
+    color: var(--lv-amber-deep);
   }
 
   .lv-bm-cat-tag.is-general {
@@ -1387,7 +1387,7 @@
   }
 
   .lv-bm-pin-btn.pinned {
-    color: var(--lv-amber);
+    color: var(--lv-amber-deep);
     background: var(--lv-amber-soft);
     border-color: color-mix(in srgb, var(--lv-amber) 32%, transparent);
   }

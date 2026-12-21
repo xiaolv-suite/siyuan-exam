@@ -2394,7 +2394,7 @@
   .lv-quad .l { font-size: 12px; color: var(--lv-text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
   .lv-quad--grn { background: color-mix(in srgb, var(--lv-green-soft) 22%, var(--lv-surface)); border-color: color-mix(in srgb, var(--lv-green) 20%, var(--lv-border)); } .lv-quad--grn .v { color: var(--lv-green); }
   .lv-quad--red { background: color-mix(in srgb, var(--lv-red-soft) 22%, var(--lv-surface)); border-color: color-mix(in srgb, var(--lv-red) 20%, var(--lv-border)); } .lv-quad--red .v { color: var(--lv-red); }
-  .lv-quad--amb { background: color-mix(in srgb, var(--lv-amber-soft) 22%, var(--lv-surface)); border-color: color-mix(in srgb, var(--lv-amber) 20%, var(--lv-border)); } .lv-quad--amb .v { color: var(--lv-amber); }
+  .lv-quad--amb { background: color-mix(in srgb, var(--lv-amber-soft) 22%, var(--lv-surface)); border-color: color-mix(in srgb, var(--lv-amber) 20%, var(--lv-border)); } .lv-quad--amb .v { color: var(--lv-amber-deep); }
   @container lv-exam (max-width: 960px) { .lv-quad-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @container lv-exam (max-width: 759px) { .lv-quad { padding: 10px 12px; } .lv-quad .v { font-size: 20px; } }
   .lv-heat { display: grid; grid-template-columns: repeat(53, 1fr); gap: 2.5px; }

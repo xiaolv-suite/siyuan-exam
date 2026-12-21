@@ -187,7 +187,7 @@
   {#if !aiKeyConfigured}
     <div class="lv-card" role="status" style="margin:8px 0 10px;padding:10px 14px;background:var(--lv-amber-soft);border:1px solid color-mix(in srgb, var(--lv-amber) 32%, transparent);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div style="font-size:12.5px;line-height:1.55;color:var(--lv-text);min-width:0;flex:1 1 260px">
-        <strong style="color:var(--lv-amber-deep, var(--lv-amber));display:block;margin-bottom:2px">前置条件提示：尚未配置模型 API 密钥</strong>
+        <strong style="color:var(--lv-amber-deep);display:block;margin-bottom:2px">前置条件提示：尚未配置模型 API 密钥</strong>
         <span class="lv-muted" style="font-size:12px">AI 智能出题依赖外部大模型接口与联网。若您已在「思源设置 → AI 服务」配置可用模型可直接生成；否则请先前往插件设置填写兼容接口地址、模型与 API 密钥。</span>
       </div>
       {#if onopenSettings}

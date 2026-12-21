@@ -229,11 +229,11 @@ export function calculateItemQualityMetrics(
   }
 
   const typeConfig: Record<string, { label: string; color: string }> = {
-    single: { label: "单选", color: "var(--lv-brand, #3b82f6)" },
+    single: { label: "单选", color: "var(--lv-brand-deep, #0369a1)" },
     multiple: { label: "多选", color: "var(--lv-data-accent, #0ea5e9)" },
     judge: { label: "判断", color: "var(--lv-green, #10b981)" },
     fill: { label: "填空", color: "var(--lv-accent, #f59e0b)" },
-    short: { label: "简答", color: "var(--lv-brand-secondary, #8b5cf6)" },
+    short: { label: "简答", color: "var(--lv-brand-deep, #0369a1)" },
   };
 
   const typeDistribution: TypeDistributionItem[] = Object.keys(typeMap).map((k) => {
@@ -284,7 +284,7 @@ export function calculateItemQualityMetrics(
         label: "进阶 (★3-4)",
         count: medium,
         pct: Math.round((medium / total) * 100),
-        color: "var(--lv-brand, #3b82f6)",
+        color: "var(--lv-brand-deep, #0369a1)",
       },
       {
         level: "hard" as const,
