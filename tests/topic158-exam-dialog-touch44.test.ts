@@ -80,13 +80,13 @@ describe("topic#158 考试确认框触控 ≥44px（静态 CSS 契约）", () =>
   it("触控/窄屏规则 scope 到考试 confirm/exit 框，min-height/min-width 44!important 且优先级覆盖 38px 基线", () => {
     const expanded = sass.compile(path.join(ROOT, "src/index.scss"), {style: "expanded"}).css;
     const base38 = expanded.indexOf("min-height: 38px !important");
-    const mediaQuery = "@media (pointer: coarse), (max-width: 680px)";
+    const mediaQuery = "@media (max-width: 680px), (pointer: coarse)";
     const mediaStart = expanded.lastIndexOf(mediaQuery);
     expect(base38).toBeGreaterThan(-1);
     expect(mediaStart).toBeGreaterThan(base38);
     const tail = expanded.slice(mediaStart);
     const match = tail.match(
-      /\.b3-dialog\.lv-exam-dialog-host\.lv-exam-confirm-host:not\(\.lv-exam-setting-dialog\)\s+\.b3-dialog__container\.lv-exam-dialog\.lv-exam-confirm-dialog\s+\.b3-dialog__action button\s*\{([^}]*)\}/,
+      /\.b3-dialog\.lv-exam-dialog-host\.lv-exam-confirm-host:not\(\.lv-exam-setting-dialog\)\s+\.b3-dialog__container\.lv-exam-dialog\.lv-exam-confirm-dialog\s+\.b3-dialog__action button,\s*\.b3-dialog\.lv-exam-dialog-host:not\(\.lv-exam-mobile-dialog\):not\(\.lv-exam-setting-dialog\)\s+\.b3-dialog__container\.lv-exam-exit-dialog\s+\.b3-dialog__action button\s*\{([^}]*)\}/,
     );
     expect(match, "缺少考试确认框触控 44px 规则").not.toBeNull();
     expect(match![1]).toMatch(/min-width:\s*44px\s*!important/);
@@ -95,6 +95,7 @@ describe("topic#158 考试确认框触控 ≥44px（静态 CSS 契约）", () =>
     const selector = match![0].slice(0, match![0].indexOf("{"));
     expect((selector.match(/\./g) || []).length).toBeGreaterThanOrEqual(8);
     expect(selector).toContain(".lv-exam-confirm-dialog");
+    expect(selector).toContain(".lv-exam-exit-dialog");
     // 基线 38px 桌面规则仍保留（桌面紧凑外观不变）。
     expect(expanded).toMatch(/\.b3-dialog__action button\s*\{[^}]*min-height:\s*38px\s*!important/);
   });
@@ -105,9 +106,9 @@ describe("topic#158 考试确认框触控 ≥44px（静态 CSS 契约）", () =>
     expect(dialogSrc).toContain('"lv-exam-exit-dialog-host"');
     expect(dialogSrc).toContain('container?.classList.add("lv-exam-dialog", "lv-exam-confirm-dialog")');
     const css = read("src/index.scss");
-    const ruleBlock = css.slice(css.lastIndexOf("@media (pointer: coarse), (max-width: 680px)"));
+    const ruleBlock = css.slice(css.lastIndexOf("@media (max-width: 680px), (pointer: coarse)"));
     expect(ruleBlock).toContain(".b3-dialog.lv-exam-dialog-host.lv-exam-confirm-host");
-    expect(ruleBlock.replace(/\s+/g, " ")).toMatch(/^@media \(pointer: coarse\), \(max-width: 680px\) \{ \.b3-dialog\.lv-exam-dialog-host/);
+    expect(ruleBlock.replace(/\s+/g, " ")).toMatch(/^@media \(max-width: 680px\), \(pointer: coarse\) \{ \.b3-dialog\.lv-exam-dialog-host/);
   });
 });
 

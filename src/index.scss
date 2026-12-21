@@ -905,9 +905,12 @@
 
 /* topic 158 WP3 验收修复：触控/窄屏下考试确认/退出框动作按钮 ≥44×44，
    优先级（0,8,1）高于上方基线 38px!important 规则；桌面与宿主全局弹窗不受影响。 */
-@media (pointer: coarse), (max-width: 680px) {
+@media (max-width: 680px), (pointer: coarse) {
     .b3-dialog.lv-exam-dialog-host.lv-exam-confirm-host:not(.lv-exam-setting-dialog)
         .b3-dialog__container.lv-exam-dialog.lv-exam-confirm-dialog
+        .b3-dialog__action button,
+    .b3-dialog.lv-exam-dialog-host:not(.lv-exam-mobile-dialog):not(.lv-exam-setting-dialog)
+        .b3-dialog__container.lv-exam-exit-dialog
         .b3-dialog__action button {
         min-width: 44px !important;
         min-height: 44px !important;
