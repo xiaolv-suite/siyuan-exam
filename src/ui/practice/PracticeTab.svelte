@@ -3830,6 +3830,14 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (reciteDiscardBusy) return;
       reciteDiscardBusy = true;
       try {
+        const ok = await confirmDialogSync({
+          title: t("recite.discardTitle", "放弃本次背诵？"),
+          content: t("recite.discardConfirm", "将清空本次未完成背诵的进度，且无法恢复；已产生的自评记录不受影响。"),
+          confirmText: t("resume.discard", "放弃"),
+          cancelText: t("resume.continue", "继续背诵"),
+          dialogClass: "lv-exam-exit-dialog",
+        });
+        if (!ok) return;
         disarmExamHistory();
         await clearReciteSnapshot(app).catch(() => undefined);
         await app?.flush().catch(() => undefined);
@@ -3843,8 +3851,37 @@ import { confirmDialogSync } from "@/libs/dialog";
         reciteCardStart = 0;
         reciteGuard.clear();
         reciteOutcome = null;
+      } catch (e) {
+        resumeError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        showMessage(resumeError, 4200, "error");
       } finally {
         reciteDiscardBusy = false;
+      }
+    }
+
+    async function discardSessionWithConfirm(): Promise<void> {
+      if (exitBusy) return;
+      exitBusy = true;
+      try {
+        const ok = await confirmDialogSync({
+          title: t("session.discardTitle", "放弃本次练习？"),
+          content: t("session.discardConfirm", "将清空本次未完成练习的草稿与进度，且无法恢复；已提交的作答记录不受影响。"),
+          confirmText: t("resume.discard", "放弃"),
+          cancelText: t("resume.continue", "继续做题"),
+          dialogClass: "lv-exam-exit-dialog",
+        });
+        if (!ok) return;
+        if (session && app) {
+          flushAbandonedSessionExposures(app, session, session.exposureMap());
+        }
+        await app?.discardSession();
+        session = null;
+        resumeError = "";
+      } catch (e) {
+        resumeError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        showMessage(resumeError, 4200, "error");
+      } finally {
+        exitBusy = false;
       }
     }
 
@@ -6090,20 +6127,13 @@ import { confirmDialogSync } from "@/libs/dialog";
       ondownloadTemplate={() => void downloadTemplate()}
       oncreateAndImport={async () => { if (await createBank()) view = "import"; }}
       onResume={() => void resume()}
-      ondiscardSession={async () => {
-        if (session && app) {
-          flushAbandonedSessionExposures(app, session, session.exposureMap());
-        }
-        await app?.discardSession();
-        session = null;
-        resumeError = "";
-      }}
+      ondiscardSession={() => { void discardSessionWithConfirm(); }}
       {reciteQueue}
       {reciteCursor}
       {reciteDone}
       {reciteDiscardBusy}
       onResumeRecite={() => resumeRecite()}
-      ondiscardRecite={() => void discardRecite()}
+      ondiscardRecite={() => { void discardRecite(); }}
       onstartDrill={(mode) => void startDrill(mode)}
       onopenReport={() => plugin.openReport?.()}
       onopenMock={() => plugin.openMock?.()}
