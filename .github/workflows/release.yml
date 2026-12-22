@@ -79,6 +79,9 @@ jobs:
           pnpm verify:package
           pnpm release:check
           sha256sum package.zip > SHA256SUMS
+      # 思源集市规则发版硬前提（bazaar#2728：四段版本/清单/产包不合规直接失败，不创建 Release）。
+      - name: Bazaar release preflight (hard gate)
+        run: node scripts/bazaar-release-preflight.mjs
 
       - name: Bundle size gate (index.js gzip budget + 2% ratchet)
         run: pnpm run check:bundle
