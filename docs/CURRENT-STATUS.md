@@ -1,7 +1,7 @@
 # 小驴考试当前状态
 
-更新：2026-12-22（已发布 `v2026.12.33`；本地候选已升版 `2026.12.35` 进入补发准备：构建、门禁与快照进行中，未 push、未打 tag）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
-- 本地候选构建（2026-12-22，Windows 本地，待发布 v2026.12.35）：构建/回填进行中，完成后更新本行。
+更新：2026-12-22（已发布 `v2026.12.33`；本地候选已升版 `2026.12.35` 并完成本地构建与门禁、待推送：未 push、未打 tag）。本文件是当前状态入口；旧 STATUS/HANDOFF 与路线文档保留历史，不作为当前测试或发布结论。
+- 本地候选构建（2026-12-22，Windows 本地，待发布 v2026.12.35）：`dist/index.js` 1002910 B（gzip 335739 B，棘轮 335,979 B，hard 336,000 B）、`dist/index.css` 206555 B、`package.zip` 3295302 B / SHA-256 `08fc2b20169c284bea421c926f6c2f7af56b882e77d877ab466a5fb9f6141887`；`package.zip.sha256` 已按本地实算回填；正式发行校验以 tag 后 CI Release 实际资产为准（本地 Windows 快照字节与 Linux CI 可能不同，内容等价）。
 - 本地候选构建（2026-12-21，Windows 本地，待发布 v2026.12.34）：`dist/index.js` 1002915 B（gzip 335741 B，棘轮 335,979 B，hard 336,000 B）、`dist/index.css` 206555 B、`package.zip` 3294571 B / SHA-256 `3d7f491a45d2c926099555fa02d04993facb86dc578555b34309e005206bbeb5`；`package.zip.sha256` 已按本地实算回填；正式发行校验以 tag 后 CI Release 实际资产为准（本地 Windows 快照字节与 Linux CI 可能不同，内容等价）。
 - Release 实际构建（2026-12-21，v2026.12.33 tag CI Linux，Release id 490178892）：`package.zip` 3291130 B / SHA-256 `fb2d5e8ed832120b141ebea24e4c3c41c244cfc51b26e4418bca4764a8604932`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（Release 另附 `SHA256SUMS` 校验资产，以 Release 资产实测为准；本地 Windows 快照同为 3291130 B、SHA-256 `1c9f729d3179832eabd7c24fef10fa46cce21e393e139eca5bf6f1b4e3a05562`，字节不同、内容等价）。
 - 本地 Windows 构建（2026-12-21，v2026.12.33 发布前）：`dist/index.js` 1001877 B（gzip 335468 B，棘轮 335,979 B，hard 336,000 B）、`dist/index.css` 202892 B、`package.zip` 3291130 B / SHA-256 `1c9f729d3179832eabd7c24fef10fa46cce21e393e139eca5bf6f1b4e3a05562`；仅作本地记录，发行校验以上行 Release 实际资产为准。
