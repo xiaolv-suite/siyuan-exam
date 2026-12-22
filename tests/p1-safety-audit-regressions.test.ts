@@ -13,6 +13,13 @@ import { scoreToMarkdown } from "../src/core/exportScore";
 import { mockResultToDocMarkdown } from "../src/core/exportMd";
 import { makeQuestion } from "../src/core/blockTemplate";
 
+// B1 3.9 加密本 fail-closed 夹具：为守卫提供只读 lsNotebooks / SELECT box mock（不放宽业务断言）。
+(globalThis as any).fetchSyncPost = async (endpoint: string, payload?: any) => {
+  if (endpoint === "/api/notebook/lsNotebooks") return { code: 0, msg: "", data: { notebooks: [] } };
+  if (endpoint === "/api/query/sql" && /SELECT box FROM blocks/i.test(String(payload?.stmt ?? ""))) return { code: 0, msg: "", data: [{ box: "nb-plain" }] };
+  return { code: 0, msg: "", data: null };
+};
+
 describe("小驴考试 P1 安全巡查回归测试集", () => {
   it("P1-1: writeDailyReport 与 appendScoreToDailyNote 在探针 unknown 时 fail-closed 中止，选本须校 dailyNoteSavePath", async () => {
     const now = new Date();

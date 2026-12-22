@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.36 - 2026-12-22
+
+### 用户可读摘要 · 2026.12.36 · 共享底座批次 0 安全热修与发布门禁收口（八仓统一发版）
+
+> 承接 `v2026.12.35`。本版同步小驴共享底座批次 0 安全热修与发布门禁修复，覆盖 vault/对账/块助手/AI 隐私/通知静默留档；不改产品行为、用户 Markdown、数据模型与预算 JSON。
+
+- **共享底座批次 0**：vault 兼容 2026↔2027 跨年联合备份，分片读错 fail-closed 且坏行隔离 quarantine，确认框 fail-closed；对账日志目录空壳清理去掉 300 篇截断、≤250 分批核验、删除前逐篇严格空壳复验、SQL 异常 fail-closed；块助手 3.9 加密本写入 fail-closed/只读保护/属性保留/排版回滚；罗盘确认/输入框 z-index fallback 1350、Enter 仅输入/确认提交。
+- **AI 隐私与通知**：AI 官方 ID 精确白名单、缓存源隔离、secret 写入 fail-closed、Tier2 Key allowedHosts 绑定、URL/私网/重定向/路径穿越校验、公共池 expectedOrigin 实际外发绑定；思源官方/第三方 `#message` 右上角 snackbar 保留原样显示，小驴通知中心静默归档，error/升级未读保留；第三方提醒弹窗仅在回执可见时收拢。
+- **发版门禁与版本**：release-gate 按 files-schema hardBytes/棘轮校验小驴常用主包预算；`package.json`、`plugin.json`、版本常量、README 与 CHANGELOG 统一升级 `2026.12.36`；`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见发版记录；本地构建实测值在 build commit 回填。
+
 ## 2026.12.35 - 2026-12-22
 
 ### 用户可读摘要 · 2026.12.35 · 集市版本号修正与发版兼容修复（单仓补发）

@@ -541,7 +541,7 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
       { onBlocked: deniedBlocked, usesSharedKey: true },
     );
     expect(consentDenied).toBe(false);
-    expect(deniedBlocked).toHaveBeenCalledWith(expect.stringContaining("未被授权读取生态共享 AI Key"));
+    expect(deniedBlocked).toHaveBeenCalledWith(expect.stringContaining("未授权共享 AI Key"));
 
     // 3) 恢复默认后，授权弹层明示真实目标标签：专属端点单跳直连，失败不静默降级到共享路由
     setLvEcosystemToggles(createDefaultLvEcosystemToggles());

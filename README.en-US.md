@@ -8,15 +8,15 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.35** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.36** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.35-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.36-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License](https://img.shields.io/badge/license-MIT-green)](#-license)
 
-[📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [⬇️ Install](#-installation) · [🚀 Quick Start](#-3-step-quick-start) · [🖥️ Panels](#-workspace-panels--views) · [⚙️ Settings](#-settings-reference-22-parameters) · [⌨️ Shortcuts](#-keyboard-shortcuts-cheat-sheet) · [🔒 Privacy](#-privacy-ai-gate--cross-device-snapshot-vault)
+[📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [⬇️ Install](#-installation) · [🚀 Quick Start](#-3-step-quick-start) · [🖥️ Panels](#-core-exam-loop--workspace-panels) · [⚙️ Settings](#-settings-reference-24-parameters) · [⌨️ Shortcuts](#-keyboard-shortcuts-cheat-sheet) · [🔒 Privacy](#-privacy-ai-gate--cross-device-snapshot-vault)
 
 <br/>
 
@@ -26,185 +26,54 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.35 (Bazaar SemVer Fix & Release Compatibility Fix)
+## 🚀 What's New in v2026.12.36 (Shared Base Batch 0 Security Hotfix & Release Gate Close-out)
 
-> Single-repo replacement release for Lv Exam following `v2026.12.34`. This release switches to the Bazaar-accepted three-segment semantic version `2026.12.35` and includes the release CI lint/test compatibility fixes; it does not change product behavior or user Markdown.
+> Follows v2026.12.35. This release syncs the Xiaolv shared-base batch 0 security hotfix and release-gate fixes across backup/reconcile, Block Assistant, AI privacy and silent notice archiving; product behavior, user Markdown, data model and budget JSON are unchanged.
 
-- **Version fix**: unify the release version to `2026.12.35`, meeting SiYuan community bazaar's three-segment SemVer requirement.
-- **CI lint fixes**: remove an unused initial assignment in `src/kernel/client.ts` and fix two ESLint findings in test files (regex spacing and an unused variable), with no runtime behavior change.
-- **Test stability**: the confirm-dialog focus-restore test now polls for the same target (≤500ms) while still hard-asserting focus returns, avoiding timing flake under load.
-- **Verification**: version unified to `2026.12.35`; `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle` and `pnpm release:check` results per release record.
+- **Shared base batch 0**: vault supports 2026↔2027 cross-year combined backups, fails closed on corrupt shards with row quarantine, and keeps confirm dialogs fail-closed; reconcile batches log-directory empty-shell verification and fails closed on SQL errors; Block Assistant enforces 3.9 encrypted-notebook write fail-closed/read-only protection and formatting rollback; Compass uses a 1350 z-index fallback for confirm/input layers and converges Enter submission.
+- **AI privacy and notices**: exact official plugin-ID whitelist, cache source isolation, fail-closed secret writes, Tier2 Key allowedHosts binding, URL/private-network/redirect/path-traversal validation, and public-pool expectedOrigin egress binding; native/third-party `#message` snackbars stay visible at the top right, while the Xiaolv notice center archives silently and keeps error/upgrade unread states.
+- **Release gate and version**: release-gate recognizes the Xiaolv Common files-schema hardBytes/ratchet limits; `package.json`, `plugin.json`, version constants, README and CHANGELOG are unified at `2026.12.36`.
 
-## 🚀 Previous Release (v2026.12.34 · Wrap-up: Discard Confirm, Touch/Focus & Contrast Hardening)
+<details>
+<summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
-> Follows `v2026.12.33`. This is the 12.34 wrap-up release (Exam): discarding a practice session or a recite run now requires a second confirmation; confirmation dialogs and touch targets reach 44×44 with Esc focus restored; light-theme blue/amber text and bank profile text meet contrast targets; coarse-pointer 44px hit areas apply only to real interactive controls; reduced-motion covers the trace overlay; timeout race and bad-block isolation are hardened. User Markdown is untouched.
+- **v2026.12.35**: single-repo replacement release — switched to the Bazaar-accepted three-segment semantic version `2026.12.35` and fixed release CI lint and test timing compatibility; no product behavior or user Markdown changes.
+- **v2026.12.34**: wrap-up release — discard confirmation for practice/recite, 44×44 confirm buttons and focus restore, AA text contrast and reduced-motion coverage for the trace overlay, timeout race and bad-block isolation.
+- **v2026.12.33**: mobile spacing & density spec v1 batch 2 (Bank Manager) — compact header/toolbar/cards, single-row category pills and 44px hit targets, desktop 1440×900 pixel-identical.
+- **v2026.12.32**: shared KIT P1 base close-out (top-bar convergence/restore, AI routing and source-aware gate, bridge guards, secret-host single entry, streaming reader release, explicit owner lifecycles, snackbar/external popup convergence); wiring moved into bootstrap to keep the index facade budget.
+- **v2026.12.31**: P1 fixes — KIT-02 lossless sanitization, EX-01 atomic batch-insert rollback, EX-02 batch import optimization, EX-03 readable non-JSON OpenAI errors; Android back/dialog/focus fixes.
+- **v2026.12.30**: second-round UI walkthrough fixes (compact nav clipping, quick-practice cards, wrongbook spacing, scroll safe areas); shared lv-kit B modern cards and 44px touch; light brand text contrast 5.93:1.
+- **v2026.12.29**: Q-wave stage-1 E-series (ready replay, 12px type floor, PDF keyboard access, offline Bazaar stub), layer-token convergence, light data accent AA 5.93:1, coarse-pointer 44px; Wave1 K-03~K-06 and read-only Linux zip preflight.
+- **v2026.12.28**: K-01 zero-behavior notice-kit slimming and K-02 Compass `lv-kit-capture.js` lazy chunk sync; `verify-package.mjs` whitelist entry.
+- **v2026.12.22**: unified flashcard rating path (prefer `lv-cards:reviewed`, fall back to V2 without bridge); unified stats construction and dedupe keys; `.lvcards` qid conflict auto-rename with `sourceId`; 12px minimum for report/practice/sidebar microcopy.
+- **v2026.12.21**: shared base sync (safe confirm focus, honest copy, notice/search/settings/recovery/AI and block-assistant fixes); mobile 16px safe area, 12px progress ring/widget title and collapsible indicator.
+- **v2026.12.19**: mock-exam purge gaps (AttemptLog/shards and 5 keys), M-07 wrong-to-flashcard no-analysis leak, M-08 `.lvcards` judge/multi-line/Q&A/cloze parsing, Compass D4 sync.
+- **v2026.12.18**: mock exam chain fixes — KS1 score snapshot recovery, KS2 stale responses/timing/cursor/submission serialization, KS3 blueprint printing and duplicate score import, KS4 print preferences and scratchpad isolation; `lv-safe-mode` degraded notice.
+- **v2026.12.17**: EN-wire, mobile `dvh` fallback and 44px touch, build i18n aliases and `plugin.json` locale keys, OPT-04 residue (V2 pagination, IME, fetch timeout, shortcuts, mock paper layout).
+- **v2026.12.15**: read-only `window.siyuanExam.getMockScores` bridge (no stems/answers/KPs/paths, default 365 days, limit 50/max 200); legacy stable `legacy-<blueprint>-<time>` ids; capabilities negotiation.
+- **v2026.12.14**: 3.9 V2 proactive probing, V2 rating self-heal, AI endpoint only cached after real fallback success, `mode === "cram"` emergency drill, deep-link cleanup, shared encrypted-notebook admission.
+- **v2026.12.13**: unified ecosystem version — 3.9 V2 card contract with 3.8 fallback, `/api/ai/chat` preference, encrypted-notebook admission, AI consent destination chain, shared AI router protocol v2.
+- **v2026.12.3**: ecosystem hotfix — cross-version `lv-kit` style isolation and Compass self-healing.
+- **v2026.12.2**: Wave 1B — `attempt-shards` monthly sharding, SSOT zero double-write and minimalist notice flow.
+- **v2026.12.1**: Wave 1A — unforgeable bridge credentials, re-entrant cross-window mutex and safe empty-diary cleanup wizard.
+- **v2026.12.0**: safety hemostasis — strict vault failure interception and block/selection/diary hardening.
+- **v2026.11.1**: v4.1 unified calendar milestone — privacy gate, single-source disaster-recovery keys, superblock safety and grading/wrongbook precision fixes.
+- **v0.15.13 ~ v0.15.9**: toggle disk persistence and Block Assistant superblock card; `practice.js` chunk split (−588 KB), SQL payload cleanup, 3.9+ V2 compatibility, cross-plugin closure, question quality gates, multimodal import template v2; shared kit v200 slimming and restored Compass icon, Stage 2 authoring, `lvSnapshotVault` and `lvAiGate`.
+- **v0.15.8 ~ v0.15.1**: full-page bank manager, 13→6 navigation slimming, mobile mock exam white-screen fix; ecosystem reconstruction milestone (today cockpit, `.lv-ai-thinking` unified wait UX, four-level folded diary zone with `#### 🐴 小驴记录`, zero-Protyle-DOM Block Assistant, settings entry, AI tutor and mobile exit flow); menu and dismissible drag-to-parse handling, keyboard activation, responsive/visual polish (full notes in CHANGELOG).
 
-- **Discard confirmation**: discarding a practice session or recite run opens a second confirmation dialog (cancel keeps progress, confirm clears it); recite discard failures are no longer silent, and recite/continue/discard buttons get busy guards against double clicks.
-- **Touch & focus**: dialog action buttons are ≥44×44 on narrow/coarse pointers; named touch utility classes and coarse-pointer 44px rules now hit only real interactive chips (not static labels); closing a confirmation dialog with Esc restores focus to the trigger while preserving progress.
-- **Contrast & motion**: light-theme blue/amber text and bank profile text colors meet contrast targets; `prefers-reduced-motion` now covers the trace overlay while keeping opacity fade-ins.
-- **Timeout & stability**: losing timeout rejections are silenced and a single bad block is isolated so other questions and flows are not blocked; version unified to `2026.12.34`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results are recorded in the release notes.
+> 📌 Full history: [CHANGELOG.md](./CHANGELOG.md).
 
-## 🚀 Previous Release (v2026.12.33 · Mobile Density Spec v1 Batch 2 · Bank Manager)
-
-> Follows `v2026.12.32`. This release completes the second batch of the mobile spacing & density v1 spec (Exam · Bank Manager): under `@media (max-width:640px)` the header, toolbar and bank cards are compacted, category pills become a single-row horizontal scroller with a right-edge fade, sort and view switching share one row with 44px hit targets, and every clickable control keeps a ≥44×44 hit area with ≥12px text while desktop 1440×900 stays pixel-identical. User Markdown is unchanged.
-
-- **Header**: tighter kicker/title/summary and single-line ellipsis subtitle; equal 3-column CTA plus a 44×44 refresh button on one row (header 149→110px).
-- **Toolbar**: 44px search, single-row horizontally scrolling category pills (34px visual / 44px hit, gap 10, right fade), 44px sort select, 30px visual + 44px hit grid/list switch on the same row (toolbar 175→148px).
-- **Bank cards**: padding 8/10, gap 6; 44px three-metric strip; 36px footer with 34px visual + 44px hit enter/more buttons, 28×28 pin with 44×44 pseudo-element, and a 44px sample summary (first card 211→154px; 1→2 fully visible cards at 390).
-- **Verification**: 390×844 hit matrix 25/25 pass (9 probes/control); 1440×900 Before/After screenshots are SHA-256 identical; dark, 320×568 and 130% font have `overflowX=0`; version unified to `2026.12.33`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
-
-## 🚀 Previous Release (v2026.12.32 · KIT P1 Shared Base Wrap-up: Lifecycle, AI Gate & Unified Safety/UX)
-
-> Follows `v2026.12.31`. This release completes the shared-layer KIT P1 and supplement batch (KIT-01/06/13/07-08 stage 1/09/10/11/04/05): top-bar convergence and restore, AI router refusal without interruption and source-aware configuration, bridge loop/reentry guards and lazy caller-proof, a single secret-host write entry with default-deny gate, explicit streaming-reader release, explicit owner lifecycles for router/gate/ui-prefs/notice with cross-bundle restore, post-receipt snackbar hiding, and default-closed external dialogs with compression blocks that hide without clicking through. This repo moves KIT-10/11 wiring into bootstrap to keep the `index.ts` 400-line facade budget. User Markdown is unchanged.
-
-- **KIT-01 top bar**: exact 8-plugin whitelist and close/last-owner restore; rework adds faithful restore, external baseline refresh and unclaimed protection.
-- **KIT-06 / KIT-13**: AI router refusal without interruption and source-aware isConfigured; bridge loop/reentry guards, structured check-in outcomes, lazy caller-proof, hop/cycle handling for cross-package activity chains and explicit `allowConcurrent` for the guardian contact picker.
-- **KIT-07/08 stage 1**: unified secret-host single write entry with default-deny gate; router/notice wired, AI destination precheck sourcing, notice shell default-deny, Web Locks timeout limited to lock acquisition and migration-failure notices, ai-hub 12px alignment.
-- **KIT-09 / KIT-10 / KIT-11**: streaming reader try/finally release, fallback only on 404/405, dead User-Agent removed; explicit install lifecycles and restorable global aliases for router/gate/ui-prefs, notice listeners and import-time side effects tied to owner lifecycle with reload support; repo wiring moved into `bootstrap/ecosystemBridge.ts` (`installSharedKitRuntimes`).
-- **KIT-04 / KIT-05**: native snackbar posts receipt before hiding with narrowed upgrade copy; external dialogs close by default, compression blocks hide without clicking through and can be restored.
-- **Gate/size**: approved KIT P1 and rework bundle baselines recorded (`bundle-budget.json`: `ratchetBaselineBytes=329392`, `hardMaxBytes=336000`).
-- **Checks**: version unified to `2026.12.32`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
-
-## 🚀 Previous Release (v2026.12.31 · P1 Fixes: Lossless KIT-02 Sanitization, Batch Import Optimization & EX-01/03)
-
-> Follows `v2026.12.30`. This release ships the code-review P1 fix batch: shared KIT-02 lossless sanitization, atomic batch-insert rollback (EX-01), readable non-JSON OpenAI responses (EX-03), and import-commit pruning of the N+1 `setExamAttrs` calls and `pending` O(n²) lookup (EX-02). User Markdown is unchanged.
-
-- **KIT-02 lossless sanitization**: snapshot/DR sanitization no longer strips ordinary text or field names while preserving the lossless semantics (shared kit identical across 8 repos).
-- **EX-01 atomic rollback**: `appendQuestions` removes abnormal blocks before fallback; a failed delete aborts the per-question re-insert and throws `AppendQuestionsError` (with partial state); mid-fallback failure preserves confirmed `(qid, blockId)` mappings via `onWritten` + `partial.written`; `removeBlock` throws on non-zero code.
-- **EX-03 non-JSON response**: an OpenAI 200 response carrying HTML/proxy error pages now raises a readable summary (status + ≤200-char excerpt) instead of a bare `SyntaxError`.
-- **EX-02 batch import optimization**: `pending` uses a Map (O(n²) gone); `ialOf` carries `exam-source-id`, metadata is written once with the question block IAL, and the per-question `setExamAttrs` N+1 drops to zero with equivalent mapping/attrs/readback/idempotency.
-- **Checks**: version unified to `2026.12.31`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
-
-## 🚀 Previous Release (v2026.12.30 · Second-Round UI Walkthrough Fixes & Shared lv-kit B Modern Cards / 44px Touch)
-
-> Follows `v2026.12.29`. This release completes the second-round skill UI walkthrough fixes: the three reported exam issues (compact nav clipping, quick-practice card alignment, wrongbook right-side dead space), Exam-24/25 plus Exam-4 scroll safety, and the shared lv-kit B modern-card rework with 44px mobile/coarse-pointer targets; light brand text contrast is raised to 5.93:1, and the wrongbook empty-state return copy and heading focus ring are tightened. User Markdown is unchanged.
-
-- **Three reported UI issues**: compact nav hides the project card, quick action is a 44×44 circle, and buttons no longer clip; quick-practice cards are equal-height and aligned; the wrongbook queue spans the full row with correct single-column order on narrow screens.
-- **Exam-24 / Exam-25 / Exam-4**: mobile resume strips are compact single-line with duplicate continue entries removed and a 44px discard icon; report toolbar selects show full text (single row at 1440, two rows at 390); duplicate zoom readout removed; main scroll area gets a 56px safety offset and view switches reset to top.
-- **Shared lv-kit B modern cards**: overlay buttons and controls reworked, with mobile/coarse-pointer attachments and document picker, 44px sheet history/recent chips and display names for muted notice categories.
-- **Contrast / copy / focus**: light brand text uses the deep token (5.93:1) while fills keep the original brand; the wrongbook empty-state return button reads "Back to Practice"; heading route focus no longer paints a full-width box, while the 3px focus ring is preserved under high contrast.
-- **Checks**: version unified to `2026.12.30`; `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
-
-## 🚀 Previous Release (v2026.12.29 · Q-Wave UX Fixes: Stage 1 E-Series, Layer Tokens & AA Contrast)
-
-> Follows `v2026.12.28`. This release focuses on Q-wave UX fixes: Stage 1 E-01/E-02/E-03 (ready replay, 12px font floor, PDF keyboard reachability and offline marketplace stub), Q-01 modal/menu/confirm layers converging on lv-z tokens (decorative exemptions registered), the light data accent deepened to AA (5.93:1), and a 44px coarse-pointer save-status button; user Markdown is unchanged and remaining Stage 1 items are deferred by the cut line.
-
-- **Stage 1 E-series (E-01/E-02/E-03)**: ready replay, 12px font floor, PDF keyboard reachability, offline marketplace stub.
-- **Q-01 layer tokens**: modal/menu/confirm layers converge on lv-z tokens with decorative exemptions.
-- **AA contrast**: light data accent deepened to 5.93:1.
-- **Touch**: save-status button gets a 44px coarse-pointer hit area.
-- **Shared base**: lv-kit Wave1 K-03~K-06 sync.
-- **Build/CI**: new read-only Linux zip preflight workflow.
-
-## 🚀 Previous Release (v2026.12.28 · Shared Base K-01/K-02 Chunk Sync & Release Gate Whitelist Alignment)
-> Follows `v2026.12.22`. No new features: syncs the shared lv-kit K-01 notice-kit zero-behavior slimming and the K-02 Compass `lv-kit-capture.js` lazy chunk (backup/restore moved into `lv-kit-vault.js`), and registers the new chunk in the `verify-package` release whitelist; user Markdown is unchanged and Stage 1 items are deferred by the cut line.
-
-- **Shared base (K-01/K-02)**: zero-behavior slimming of `lv-notice-kit`; Compass splits out `lv-kit-capture.js` with backup/restore in `lv-kit-vault.js`; `publish.resources` updated.
-- **Release gate**: `verify-package.mjs` whitelist adds `lv-kit-capture.js`.
-- **Checks**: `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
-
-## 🚀 Previous Release (v2026.12.22 · Unified Flashcard Rating Path, Consistent Stats & .lvcards qid Conflict Rename)
-
-> Follows `v2026.12.21`. This release aligns Exam and Flashcard rating/stats: when the cards bridge is present only `lv-cards:reviewed` is consumed with V2 fallback otherwise; stats construction and dedupe keys are shared; external `.lvcards` qid conflicts are renamed and recorded; report/practice/sidebar small text is raised to 12px; user Markdown is unchanged. LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
-
-### Highlights in v2026.12.22
-
-- **A-E-01 single rating path**: with a cards bridge, `onV2RatingCompleted`/card shown yields and only `lv-cards:reviewed` is consumed; dedupe keys use stable `operationID/eventID/opId/idempotencyKey` (60s window), falling back to `qid|cardID|rating` 1.5s only without stable keys; only active wrongbook hits record/dispatch, with 120ms debounce on `dispatchPublicStats`; adds a `questionBlockMap` reverse map and 30s SQL-miss negative cache.
-- **A-E-02 unified stats**: new `collectExamPublicStats` backs `getStats/statsRead`/quickActions consistently; `getOverview` adds `examDate/examTitle`.
-- **A-E-03 qid conflict rename**: same-id same-content entries dedupe; same-id different-content, in-batch and cross-bank conflicts rename to `<id>-imp-<n>` keeping `sourceId`, with counts in receipts and the import review panel.
-- **A-E-05 font sizes ≥12px**: practice, report, sidebar and shared small labels are raised to 12px.
-- **Checks**: `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm release:check` results per release record.
-
-## 🚀 Previous Release · v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
-
-> Follows `v2026.12.19`. This release includes the shared lv-kit base sync; it also includes Exam mobile home UI fixes (progress ring / widget title font size and contrast, collapsible retest suggestion indicator, 16px mobile bottom safe area); user Markdown is unchanged. Other per-repo business UX refinements are deferred to the next release; LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
-
-### Highlights in v2026.12.21
-
-- **Safe confirm keyboard (P0)**: danger confirmations focus Cancel first; Enter on Cancel/Close/outside the dialog does not confirm and Esc cancels.
-- **Honest "complete all today's tasks" copy/receipt**: the badge count (which may include make-up chances) is no longer presented as the number to complete; zero pending skips the continue confirmation; success offers a real "open check-in" action, failures give an error receipt and no batch undo is promised.
-- **Notices/search/quick actions/settings/recovery**: dynamic notice source filters and clear-read (keeping unread), action button font/touch sizes; clickable search relay with query restore; renamed and routed quick actions keeping legacy aliases; 9 settings sections with deduped mobile entry; M-23 restore checksum fix, export failure list entry and restore result panel.
-- **AI & block assistant**: honest AI copy on key storage/clear-key, public-pool masking scope and custom-channel masking limits; contacts multi-candidate/conflict status dispatch, de-gleaned read-only AI companion and Alt+B rebind yielding to native backlinks.
-- **Governance gates**: release-gate truth fixes, real dist-chunk smoke in check-kit, down-only artifact baselines and artifact-meta version checks.
-
-- **Exam mobile home UI fixes**: `Rail.svelte` mobile bottom bar uses `padding: 6px 8px max(16px, env(safe-area-inset-bottom, 0px))`, mobile dialog footer uses `padding-bottom: max(4px, calc(16px - env(safe-area-inset-bottom, 0px))) !important` (total ≥16px, no iOS double count); progress ring 10→12px, widget title 10.5→12px without letter-spacing; `EntryStudioView` hero dot uses `background: currentColor` and retest suggestion summary gains flex + `::after` ▾/▴ indicator; no `:has(` and no JS/i18n change.
-
-## 🚀 What's New in v2026.12.19 (Mock-Exam Purge & Flashcard Bridge Fixes, Compass Sync)
-
-> Follows `v2026.12.18`. No new features: this release fixes leftover mock-exam AttemptLog and shards when clearing data/memory (M-01), analysis leakage in wrong-question to flashcard zero-copy conversion (M-07), and `.lvcards` true/false, multi-line answer, Q&A and cloze parsing (M-08), and syncs the shared lv-kit Compass D4. LP5 (block-helper/low-frequency workbench split) stays blocked and is not part of this release.
-
-- **Mock-exam purge and memory cleanup (M-01)**: clearing data and memory now also purges AttemptLog memory state, attempt shards, caches and backups with read-back verification; five previously missing keys are registered in the auxiliary transfer/snapshot/purge lists so old attempts no longer linger or leak into exports and snapshots.
-- **No analysis leak in wrong-question to flashcard (M-07)**: when a question has analysis, `convertToCards` skips zero-copy (no `sourceBlockId`) and creates an independent atomic card; `qid`/`requestId`/`custom-exam-*` mappings and write-unknown semantics are preserved.
-- **`.lvcards` bridge parsing (M-08)**: true/false detection accepts only strict tokens, so short answers like "correct steps" or `1/0` fill-ins are no longer misread; plain `**参考答案**` markers keep multi-line answers; `:::`, `::`, `Q: A:` and `问：答：` Q&A formats parse while ignoring code fences and inline code; native `==cloze==` reuses `parseSingleClozeSentence` to restore `____` stems, answers and multi-blank `answerSpec`.
-- **Shared base (Compass D4)**: syncs the Compass quick-bar rename and confirm, notification count and clear confirmation, and search-scope/truncation notes.
-- **Checks**: full vitest (318 files / 2,490 tests) plus ecosystem, `check`, `build`, `check:bundle` and `release:check` are green; main gzip 297,692 B against the 303,844 B ratchet.
-
-## 🚀 What's New in v2026.12.18 (Mock Exam Flow Fixes & Ecosystem Sync)
-
-- **KS1 score-snapshot recovery**: a submitted mock run without a saved score now writes exactly one score before clearing the snapshot; existing scores (including legacy records without `runId`) are confirmed and backfilled with `runId`; write failures keep the snapshot so a restart can finish recovery.
-- **KS2 answering and timing**: delayed stale responses can no longer overwrite the last answer, resumed runs continue the `saveSeq` high-water mark, failed time extensions roll back for retry, backgrounding flushes cursor and answers immediately, and submission finalizes sequentially; failure notices show a readable reason instead of `[object Object]`.
-- **KS3 paper assembly and Home study scores**: the 20-question / 100-point blueprint prints in section order with shuffled questions within each section; narrow layouts fold the toolbar into an expandable "More tools" menu; repeated Home imports of the same exam score keep one row keyed to the original `runId`.
-- **KS4 print preferences and scratchpad isolation**: the paper workshop saves and restores print preferences, cancel leaves saved values untouched, and reset does not alter questions or scoring; the scratchpad is scoped by `runId + startedAt` so a delayed save from an old run cannot overwrite a new run.
-- **Ecosystem base**: syncs `lv-kit` and the `lv-safe-mode` test stub, including the shared encrypted-notebook 3.8 `degraded38` notice capability and Doctor credential redaction, plus LP3 Android back, dialog and focus fixes.
-
-## 🚀 What's New in v2026.12.17 (Ecosystem Compatibility & Stability)
-
-- **EN-wire**: a Doctor probe on the question-bank write target and a pre-migration snapshot for legacy reflections; the cross-plugin read-only bridge stays protocol 1/1.1 compatible with no new write paths.
-- **Mobile (OPT-11a)**: popovers and drawers gain `dvh` fallbacks and ≥44px primary touch targets; IME composition and local dates follow the device timezone.
-- **i18n (OPT-11b)**: build aliases plus `plugin.json` language keys let SiYuan locales resolve directly, with Chinese/English keys aligned.
-- **OPT-04 residue**: V2 pagination and proactive probing, IME, fetch timeouts, shortcuts, mock paper layout, contract v1.1, local dates and duplicate-write lock.
-- **Gates**: build now runs before unit tests and the eslint debt is cleared; `check:bundle`, `verify:package` and `release:check` are green.
-
-## 🚀 What's New in v2026.12.15 (Read-Only Mock-Score Bridge)
-
-- **Read-only mock-score bridge**: `window.siyuanExam.getMockScores({ since?, limit? })` returns mock-score metadata (no stems, answers, knowledge points, or bank paths) while the protocol stays at 1; defaults to the last 365 days, limit 50, max 200.
-- **Legacy record compatibility**: historical mock records without `runId` get a stable `legacy-<blueprint-id>-<started-at>` value for idempotent Home imports; invalid score records are filtered instead of failing the whole batch.
-- **Capability negotiation**: `capabilities` now includes `getMockScores`; older Home versions can keep reading `statsRead`.
-
-## 🚀 What's New in v2026.12.14 (2026-12-11 Unified Ecosystem Version)
-
-- **3.9 V2 proactive probing**: cold-start probing detects the V2 migration state concurrently and goes straight to the native `/api/flashcard/*` once Active, instead of hitting the legacy `/api/riff/*` layer first; all V2 cards from the same source block now join the review-set membership.
-- **V2 rating revision self-heal**: on a cache miss the client re-queries `stateRevisionID` by cardId and caps the cache at 2000 entries, so cold starts and long sessions no longer lose the revision.
-- **AI endpoint fallback cache fix**: the legacy `/api/ai/chatGPT` cache is written only after a real successful fallback, so a transient failure no longer locks later calls onto the old endpoint.
-- **Real emergency cram engine**: `mode === "cram"` now calls `emergencyCramDrill`, which ranks candidates by exam urgency, stubborn wrong answers and error causes, and computes a time budget; it falls back to the old `cramDrill` when no candidate is available.
-- **Bare deep-link cleanup**: the four bare `siyuan://blocks/` jumps in the practice view and wrong-answer traceback now go through `openSiYuanTarget`, working on desktop and Docker.
-- **Shared encrypted-notebook admission**: `src/core/encrypted-notebook.ts` delegates to the lv-kit implementation while keeping its old exports and messages.
-
-### v2026.12.13 Release Content
-
-- **Unified 2026.12.13**: all 8 plugins in the ecosystem share this version; this repository has no feature changes and fully carries over the 2026.12.12 work (3.9 Cards V2 contract, AI destination chain and encrypted-notebook admission).
-- **3.9 Cards V2 contract**: package creation, card grouping, due cards and package scope all go through the 3.9 V2 API (entity changes, review-set preview, membership), with automatic fallback to the legacy path on 3.8.x hosts so both ends build the same result; cross-plugin sync export now includes V2 cards.
-- **3.9 AI endpoint**: probes 3.9's `/api/ai/chat` first and only falls back to the legacy `/api/ai/chatGPT` when that endpoint is missing; business failures still fail instead of being mistaken for "another endpoint would work".
-- **Encrypted-notebook admission**: creating packages, grouping cards, importing questions or writing questions into a locked notebook is skipped with a readable prompt instead of leaving half-written content.
-- **The AI consent page shows the real destination chain**: first hop, subsequent fallbacks and whether data leaves the device; a changed AI config requires re-consent; with no AI available you get a labelled tier-5 offline draft, and tasks that must not accept a draft (card candidates, cause hypotheses) are refused explicitly.
-- **Ecosystem base (lv-kit)**: AI routing moves to protocol v2 with one shared router instance per page; the overall wait is now a real hard budget instead of open-ended waiting; a new read-only destination preflight shows each plugin's real first hop and whether data leaves the device; tier 5 is fixed to the "offline rule draft" label; tier copy drops over-promises (tier 4 documents ~45s per call and a 100/day cap).
+</details>
 
 ![Live Demo](assets/demo-siyuan-exam.webp)
 
 > 📺 Full interactive guides & HD video walkthroughs: [Lv Exam Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [Exam Prep Playbook](https://docs.68298100.xyz/50-备考一套通)
 
-<details>
-<summary>View Historical Release Highlights (v2026.12.3 and earlier)</summary>
-
-- **v2026.12.3 (2026-12-02)**: Ecosystem hotfix — cross-version `lv-kit` style isolation (`<style id="lv-chunk-style-...">`), monotonic version guard, and Compass CSS self-healing.
-- **v2026.12.2 (2026-12-02)**: Wave 1B — `attempt-shards` monthly sharding, SSOT zero double-write, `doc#59` minimalist notifications, and 7 Compass fixes.
-- **v2026.12.0 (2026-12-01)**: Safety hemostasis — P1 write-safety & domain hardening and `listOpenNotebooksStrict` fail-closed notebook probe.
-- **v2026.11.1 (2026-11-30)**: Ecosystem v4.1 CalVer milestone — privacy gate, single-source `KNOWN_STORAGE_KEYS`, superblock safety, and wrongbook/grading precision fixes.
-- **v0.15.13 (2026-11-30)**: Shared `lv-kit` disk persistence for toggles and `make-superblock-card` catalog entry.
-- **v0.15.12 (2026-11-30)**: Secondary deterministic IIFE chunking (`practice.js` -588 KB), SQL payload & full-scan elimination, and slimmed `lv-kit` upgrade.
-- **v0.15.11 (2026-11-30)**: SiYuan 3.9+ V2 interop, cross-plugin closure, `<=20KB` icon compliance, `lv-kit` Plan B Block Assistant, and Android/desktop-mirror fixes.
-- **v0.15.10 (2026-11-29)**: Automated question quality gate, multimodal import template v2, Ebbinghaus wrongbook loop, and `lv-kit` v210 polish.
-- **v0.15.9 (2026-11-28)**: Shared `lv-kit` v200 slimming, restored SiYuan `litheness` compass icon, Stage 2 authoring polish, `lvSnapshotVault`, and `lvAiGate`.
-- **v0.15.8 (2026-11-27)**: Full-page bank manager, 13-to-6 navigation slimming, `390×844` mobile mock exam fix, and `lv-kit` zero-Protyle-DOM-residue alignment.
-- **v0.15.7 (2026-11-26)**: Home-first landing with dual resume cards, unified `.lv-ai-thinking` AI/OCR wait UI with `AbortSignal`, shared ecosystem hubs & `#### 🐴 小驴记录` diary zone, zero `:has()` / zero heavy blur 60fps polish.
-
-</details>
-
 ---
 
 ## 🐴 XiaoLv Plugin Ecosystem & Community
 
-Join QQ Group **871707735** for tips, bug reports, and feature ideas:
+This plugin is one of the eight official Xiaolv SiYuan ecosystem plugins. All plugins share Lv Compass (persistent top-bar hub), universal cross-plugin search and unified backup/restore:
 
 | Plugin | Core Purpose | Repository |
 | :--- | :--- | :--- |
@@ -217,139 +86,173 @@ Join QQ Group **871707735** for tips, bug reports, and feature ideas:
 | **Lv Common** | Native block snippets, dynamic variable forms, and safe clipboard history | [`xiaolv-common`](https://github.com/xiaolv-suite/xiaolv-common) |
 | **Lv Speed Switch** | Instant tab switcher, sequential snippet stack, snippet lab, and FAB | [`siyuan-speed-switch`](https://github.com/xiaolv-suite/siyuan-speed-switch) |
 
+💬 **Official QQ Group**: **871707735** (developers online for feedback, tips and feature ideas).
+
 ---
 
 ## 🎯 Why Lv Exam?
 
-| Pain Point | Traditional Quiz Apps / Manual Notes | Lv Exam Solution |
+Traditional quiz apps and personal knowledge bases stay disconnected, so you practice in one app and take notes in another without truly mastering the material:
+
+| Pain Point | Traditional Quiz App / Manual Notes | Lv Exam Solution |
 | :--- | :--- | :--- |
-| **Data Silos** | Questions locked in commercial apps with zero backlinks to personal notes | **Notes as Question Banks**: Every question is a native SiYuan block (`custom-exam-*`), searchable and linkable 100% locally |
-| **Illusion of Competence** | Seeing choices creates false confidence before actual retrieval | **Recall-First & Fisher-Yates Shuffle**: Hide options per question on demand (off by default); deterministic option shuffling when enabled breaks position memorization (off by default) |
-| **Wrongbook Backlog** | Hundreds of mistakes pile up with no structured elimination path | **Stubborn Mistakes & 3D Tagging**: Track ≥3 misses with no correct streak as stubborn (sprint mode prioritizes ≥2), assemble targeted wrongbook mock papers, trace root concepts, and push to FSRS flashcards |
-| **Subjective Grading Drift** | Free-response grading lacks consistent point anchors | **Rubric Scoring & Stem Anti-Drift Fingerprint**: Point-by-point rubric grading plus stem fingerprinting against silent note edits |
-| **Painful Paper Formatting** | Pasting separated stems and answers question by question | **Whole-Paper Smart Splitter & Answer Stitching**: Paste raw unformatted exam text to auto-split stems, options, and stitched explanations |
+| **Data Silos & Note Fragmentation** | Banks locked in commercial platforms with no backlinks to personal notes | **Notes as Question Banks**: Questions live in native SiYuan blocks with backlinks, search and references; 100% local data |
+| **Illusion of Competence** | Seeing choices creates false confidence before actual retrieval | **Recall-First & Option Shuffle**: Hide options per question (off by default); Fisher-Yates deterministic shuffling breaks position memorization (off by default) |
+| **Wrongbook Backlog** | Hundreds of mistakes pile up with no targeted elimination path | **Stubborn Mistakes & Error Targeting**: ≥3 misses without a correct streak mark a stubborn question (sprint mode prioritizes ≥2); assemble wrongbook mock papers, trace root questions and convert to FSRS flashcards |
+| **Subjective Grading Drift** | Free-response grading lacks consistent point anchors | **Rubric Scoring & Anchors**: Per-point rubric scoring and self-assessment with historical drift detection |
+| **Manual Paper Formatting** | Copy-pasting stems and answers from downloaded papers is slow | **Whole-Paper Smart Splitter & Reverse Answer Stitching**: Paste raw paper text to auto-split questions, options and explanations |
 
 ---
 
-## 📦 Core Exam Loop & Workspace Panels
+## 🌟 Core Capabilities
 
-| Panel | View Key | Responsibilities & Key Capabilities |
-| :--- | :--- | :--- |
-| **Today** | `today` | **Practice Cockpit** (6-item primary rail): Daily study quota card, 7-day attempt trend, anti-forgetting rescue alerts, and 3-stage entry (Practice / Recite / Mock) |
-| **Bank** | `bank` | **Bank Manager & Governance** (6-item primary rail): 15 combined filters, saved smart views, question peek drawer, topic synonym merge, health check, and **Marketplace** button |
-| **Wrongbook** | `wrongbook` | **Remediation Center** (6-item primary rail): Filter by error reason (Careless / Unmastered / Trap), track stubborn mistakes, variant drills, FSRS card sync, and custom wrongbook mock papers |
-| **Create Studio** | `create` | **Multi-Source Authoring** (6-item primary rail): Manual entry, batch import (XLSX/CSV/TSV/GIFT/Markdown/Smart Split), AI question generation with `.lv-ai-thinking` wait UX, and PDF/material annotation capture |
-| **Mock** | `mock` | **Timed CBT Exam Room** (6-item primary rail): Countdown timer, CBT question navigator sheet, pre-submit unanswered confirmation, A/B shuffled variants, subjective rubric re-scoring, and **A4 double-column print sheets** |
-| **Report** | `report` | **Evidence & Analytics** (6-item primary rail): Independent / assisted / recall-first breakdown plus a delayed-retest card, 30-day trend, 53-week heatmap, confidence calibration, and local backup |
-| **Recite** | `recite` | **Active Recall Paper Mode** (launched from Cockpit): Clean paper typography, `Space` to reveal, 4-level FSRS grading (`Again/Hard/Good/Easy`), auto-saved session progress |
-| **Market** | `market` | **Public Question & Flashcard Marketplace** (via **Bank → Marketplace** or `Ctrl+K`): 9 zero-copyright public-domain disciplines, cross-subject cart, non-destructive delta sync, and `.lvcards` (`lvcards.v1`) bi-directional sync with `siyuan-lv-cards` |
+- **📚 Notes as Question Banks & Full Question Types**: Single-choice, multiple-choice, true/false, fill-in-the-blank and short-answer questions; native LaTeX math, code highlighting and science formulas with backlinks to source notes.
+- **⚡ Immersive Practice & Active Recall**: 3.5s auto-advance after correct answers, pre-exam Recite Mode, highlighter sketchpad, deterministic option shuffle and full keyboard answering.
+- **🏛️ Public Question & Flashcard Marketplace**: Open via **Bank → Marketplace** or the `Ctrl+K` command palette, featuring 9 public-domain subject libraries (math/formulas, 408 CS, academic English, Civil Code, etc.), cross-subject cart and incremental non-destructive delta updates.
+- **🎯 Wrongbook Remediation & FSRS Flashcard Ecosystem**: 3D error tags (careless / unmastered / trap), stubborn-mistake tracking, and one-click conversion to FSRS-scheduled flashcards in Lv Cards.
+- **📝 Timed Mock Exam Room & A4 Double-Column Printing**: Countdown timers, CBT answer sheet navigation, pre-submit unanswered confirmation (lists unanswered numbers, confirms as zero), A/B shuffled variants and one-click standard A4 double-column paper + answer sheet generation.
+- **📱 Mobile & Full-Screen Touch**: 100vw/100dvh full-screen exam host; opening a source note on mobile gracefully collapses the exam workspace, with keyboard avoidance and top-bar gesture exit.
 
 ---
 
-## 🚀 3-Step Quick Start
+## 🖥️ Workspace Panels & Views
 
-1. **Create or Import a Bank (10s)**: Press `Ctrl+Alt+P` (`⌥⌘P` on macOS) and click **"Create Sample Question Bank (12 questions)"**, or paste raw exam text into **Create → Smart Split**.
-2. **Focused Active Recall (2m)**: Click **"Start Today's Practice"** on the cockpit; press `A`–`J` to pick options, `Enter` to submit, `1`/`2`/`3` to tag error reasons on misses, and `V` for TTS speech.
-3. **Timed Mock Exam & Report (3m)**: Switch to **Mock**, choose a blueprint preset, start the timed exam, submit, and inspect your score breakdown, section (module) radar, and percentile estimate — topic mastery radar lives in **Report**.
+| Rail Item | View Name | Responsibilities & Guidance |
+| :--- | :--- | :--- |
+| **Today** (`today`) | **Practice Cockpit · Today** | One of the 6-item primary rail entries; combines today's plan card, 7-day attempt trend, anti-forgetting rescue board and three-stage entry (practice / recite / mock). |
+| **Bank** (`bank`) | **Bank Manager & Governance** | One of the 6-item primary rail entries; 15 combined filters, saved smart views, question peek drawer, topic synonym merge, health check and **Bank → Marketplace** entry. |
+| **Wrongbook** (`wrongbook`) | **Wrongbook Remediation Center** | One of the 6-item primary rail entries; error-reason filters (careless / unmastered / trap), stubborn-question tracing, variant drills, FSRS flashcard conversion and one-click custom wrongbook mock papers. |
+| **Create Studio** (`create`) | **Multi-Source Authoring** | One of the 6-item primary rail entries; manual entry, batch import (Excel/CSV/TSV/GIFT/Markdown/whole-paper smart split), AI question generation with `.lv-ai-thinking` wait UX and study-material companion. |
+| **Mock** (`mock`) | **Timed CBT Exam Room** | One of the 6-item primary rail entries; standardized timed mock exams, soft countdown warning, CBT answer sheet, pre-submit confirmation, A/B variants and A4 double-column paper layout. |
+| **Report** (`report`) | **Evidence & Analytics Center** | One of the 6-item primary rail entries; independent / assisted / recall-first reports, delayed-retest card, 30-day trend, yearly heatmap, roadmap, data health check and export backup. |
+| **Recite** (`recite`, sub-mode) | **Paper Recite Companion** | FangSong paper-style companion launched from Practice Cockpit; `Space` flips answers, four-level self-rating (Again/Hard/Good/Easy), auto-saved progress. |
+
+---
+
+## ⚡ 3-Step Quick Start
+
+Three steps cover the complete loop from creating a bank to practice and review:
+
+```
+[Step 1: Create / Try a Bank]  ───▶  [Step 2: Today's Focused Practice]  ───▶  [Step 3: Mock Exam & Report]
+Create built-in sample bank        Full-keyboard fast practice / error tags      Apply blueprint, submit & view radar
+```
+
+1. **Step 1: Create a bank (10s)**
+   - Open Practice Cockpit (`⌥⌘P` / `Ctrl+Alt+P`) and click **"Create Sample Question Bank (12 questions)"** to generate single-choice, multiple-choice, true/false, fill-in and short-answer questions;
+   - *(Or open Create Studio → Smart Split and paste whole-paper text for automatic parsing.)*
+2. **Step 2: Focused practice (2m)**
+   - Click **"Start Today's Practice"** on the cockpit card;
+   - Press `A`–`D` to answer, `Enter` to submit and inspect explanations;
+   - On a miss, press `1` (careless), `2` (unmastered) or `3` (trap) to tag the reason; press `V` for TTS read-aloud.
+3. **Step 3: Mock exam & report (3m)**
+   - Open **Mock**, choose a preset blueprint (e.g. aptitude / teacher certification / accounting), click **"Start Full Mock Exam"**;
+   - Experience the countdown, answer-sheet jumps and submission; after submitting, inspect score, pass line, section radar and percentile estimate (topic mastery radar lives in Report).
 
 ---
 
 ## 📦 Installation
 
-1. **Manual Package Import (Recommended)**:
-   - Download the latest `package.zip` from [GitHub Releases](https://github.com/xiaolv-suite/siyuan-exam/releases);
-   - Import via SiYuan **Settings → Bazaar → Downloaded → Import Package** (or extract to `<Workspace>/data/plugins/siyuan-exam/`);
-   - Enable **Lv Exam / 小驴考试** in **Settings → Plugins** (`disabledInPublish: true` while pending Bazaar listing).
-2. **Build from Source**:
-   ```bash
-   git clone https://github.com/xiaolv-suite/siyuan-exam.git
-   cd siyuan-exam
-   pnpm install
-   pnpm make-link
-   ```
+1. **Manual package import (recommended)**: download the latest `package.zip` from [GitHub Releases](https://github.com/xiaolv-suite/siyuan-exam/releases), then use SiYuan **Settings → Marketplace → Downloaded → Import Package**, or extract it to `<workspace>/data/plugins/siyuan-exam/` and enable it.
+2. **Build from source and install locally**:
+   - Requirements: Node.js `>= 24.0.0`, pnpm `12.x`;
+   - In the repository root run `pnpm install && pnpm make-install`, or run `pnpm make-link` to create a development symlink.
 
 ---
 
 ## ⚙️ Settings Reference (24 Parameters)
 
-Configure in SiYuan **Settings → Plugin Settings → Lv Exam** (reactive Svelte bindings take effect immediately):
+Configure in SiYuan **Settings → Plugin Settings → Lv Exam**; all options are reactive Svelte bindings and take effect immediately without restarting:
 
 | Section | Option | Key | Type | Default | Impact & Guidance |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| **Schedule** | Target Exam Date | `examDate` | Text | `""` | `YYYY-MM-DD` format; activates countdown & sprint mode on Home |
-| **Schedule** | Sprint Threshold (days) | `sprintDays` | Number | `14` | Prioritizes ≥2-miss stubborn questions in daily quota within N days |
-| **Schedule** | Daily Practice Goal | `dailyGoal` | Number | `10` | Recommended daily question target (due reviews + weak topics first) |
-| **Schedule** | Exam Profiles | `examProfiles` | Multiline | `""` | Multi-subject `Name:YYYY-MM-DD` lines; anchors to nearest upcoming exam |
-| **Practice** | Recite Group Size | `reciteGroupSize` | Number | `15` | Number of cards drawn per recite session (10–25 recommended) |
-| **Practice** | Per-Question Timeout (s) | `perQuestionTimeoutS` | Number | `0` (Off) | Highlights timer badge in red when exceeding N seconds |
-| **Practice** | Feedback Timing | `feedbackTiming` | Select | `immediate` | `immediate` / `group` (every 5) / `end` (review on submit) |
-| **Practice** | Material Interleave | `materialInterleave` | Toggle | `false` | Disperses sub-questions sharing a passage across the session |
-| **Practice** | Quick Practice Avoid (days) | `quickAvoidDays` | Number | `3` | Skips questions answered within the last N days (`0` disables) |
-| **Practice** | Elimination Streak | `eliminateStreak` | Number | `2` | Consecutive independent correct answers to clear from wrongbook (1–5) |
-| **Reminders** | Daily Review Reminder | `reviewReminderEnabled` | Toggle | `true` | Alerts when Ebbinghaus decay-threshold mistakes become due |
-| **FSRS** | Desired Retention | `desiredRetention` | Slider | `0.90` | Target memory retention (`0.85`–`0.97`; higher increases review load) |
-| **AI** | AI Endpoint | `aiEndpoint` | Text | `""` | OpenAI-compatible base URL (ignored when using SiYuan built-in AI) |
-| **AI** | AI Model | `aiModel` | Text | `gpt-4o-mini` | Model ID for custom endpoint |
-| **AI** | Custom AI Hint | `aiCustomHint` | Multiline | `""` | Extra domain prompt instructions (e.g., exam syllabus focus) |
-| **AI** | AI API Key | `aiKey` | Password | `""` | Stored in SiYuan's encrypted secret vault (Settings → Secrets), never in plugin config or exports; stripped from Vault snapshots |
-| **OCR** | Local OCR Endpoint | `ocrEndpoint` | Text | `""` | Optional local Umi-OCR endpoint (e.g., `http://127.0.0.1:1224`) for scanned PDFs/images when SiYuan built-in OCR is unavailable; leave empty to use built-in |
-| **Audio** | TTS Language | `ttsLang` | Select | `zh-CN` | Speech language (`zh-CN` / `zh-HK` / `en-US` / `ja-JP`) |
-| **Audio** | TTS Speed | `ttsRate` | Slider | `1.0` | Playback speed (`0.8x`–`1.5x`) |
-| **Audio** | Achievement Sound | `soundEnabled` | Toggle | `true` | Chime feedback on correct answers and cleared mistakes |
-| **Audio** | Always Show Speech Eval | `speechEvalEnabled` | Toggle | `false` | Shows pronunciation recording across all items (default language/pinyin only) |
-| **Ecosystem** | Lv Check-in Item ID | `checkinItemId` | Text | `""` | Syncs daily practice completion to `siyuan-checkin` |
-| **Ecosystem** | Lv Check-in Threshold | `checkinThreshold` | Number | `0` | Questions required to trigger check-in (`0` follows `dailyGoal`) |
-| **Data & DR** | Cross-device Snapshot Center | `snapshotVaultActions` | Action | — | Backup / diff / merge-restore buttons: compresses bank config, wrongbook, attempts and mock stats into the shared snapshot vault (API keys/tokens stripped; an empty bank never overwrites a non-empty snapshot) |
+| **[Schedule & Goals]** | Target Exam Date | `examDate` | Text | `""` (empty) | Format `YYYY-MM-DD`; activates countdown and sprint posture. |
+| **[Schedule & Goals]** | Sprint Threshold (days) | `sprintDays` | Number | `14` | Within N days of the exam, questions missed ≥2 times fill the daily quota first. |
+| **[Schedule & Goals]** | Daily Practice Goal | `dailyGoal` | Number | `10` | Recommended daily quota (due reviews + high-frequency weak topics first). |
+| **[Schedule & Goals]** | Exam Profiles (optional) | `examProfiles` | Multiline | `""` (empty) | Multi-subject `Name:YYYY-MM-DD` lines; plan anchors to the nearest upcoming exam. |
+| **[Practice Preferences]** | Recite Group Size | `reciteGroupSize` | Number | `15` | Questions drawn per recite session (10–25 recommended). |
+| **[Practice Preferences]** | Per-Question Timeout (s) | `perQuestionTimeoutS` | Number | `0` (off) | Turns the timer badge red after N seconds on one question; 0 disables. |
+| **[Practice Preferences]** | Feedback Timing | `feedbackTiming` | Select | `immediate` | `immediate` (per question) / `group` (summary every 5) / `end` (review at end). |
+| **[Practice Preferences]** | Material Interleave | `materialInterleave` | Toggle | `false` | Distributes sub-questions sharing a passage across the session to avoid mutual hints. |
+| **[Practice Preferences]** | Quick Practice Avoid Window (days) | `quickAvoidDays` | Number | `3` | Skips questions answered within N days (`0` disables filtering). |
+| **[Practice Preferences]** | Wrongbook Elimination Streak | `eliminateStreak` | Number | `2` | Consecutive independent correct answers needed to clear a wrongbook question (1–5). |
+| **[Reminders & Notices]** | Daily Wrongbook Due Reminder | `reviewReminderEnabled` | Toggle | `true` | Alerts when Ebbinghaus-decay-threshold mistakes become due (completely silent when off). |
+| **[FSRS Scheduling]** | Desired Retention (FSRS) | `desiredRetention` | Slider | `0.90` | Core memory parameter; higher retention increases review load (recommended 0.85–0.97). |
+| **[AI Agent]** | AI Endpoint | `aiEndpoint` | Text | `""` (empty) | OpenAI-compatible endpoint URL (e.g. `https://api.openai.com/v1`). |
+| **[AI Agent]** | AI Model | `aiModel` | Text | `gpt-4o-mini` | Model name for custom endpoint (ignored for the SiYuan built-in channel). |
+| **[AI Agent]** | Custom AI Prompt Hint | `aiCustomHint` | Multiline | `""` (empty) | Extra system instructions for authoring and explanations (e.g. exam syllabus focus). |
+| **[AI Agent]** | AI API Key (local isolation) | `aiKey` | Password | `""` (empty) | Stored encrypted in SiYuan official Secrets (Settings → Secrets and variables), never plaintext in plugin config/UI; stripped from exports and DR snapshots. |
+| **[OCR]** | Local OCR Service Endpoint | `ocrEndpoint` | Text | `""` (empty) | Optional local Umi-OCR endpoint (e.g. `http://127.0.0.1:1224`) for scanned PDFs/images; leave empty for built-in recognition. |
+| **[Audio]** | Default TTS Language | `ttsLang` | Select | `zh-CN` | Language for companion reading, recite and speech evaluation (Mandarin/Cantonese/English/Japanese). |
+| **[Audio]** | TTS Playback Rate | `ttsRate` | Slider | `1.0` | Speech rate (0.8x–1.5x). |
+| **[Audio]** | Achievement Sound | `soundEnabled` | Toggle | `true` | Chime on correct answers, full clears and eliminated mistakes. |
+| **[Audio]** | Always Show Speech Eval | `speechEvalEnabled` | Toggle | `false` | By default shows follow-along evaluation only on items with language/phonetic metadata; when on, shows mic evaluation on all questions. |
+| **[Ecosystem]** | Lv Check-in · Item ID | `checkinItemId` | Text | `""` (empty) | After configuring a Lv Check-in item ID, daily practice completion writes a check-in to it. |
+| **[Ecosystem]** | Lv Check-in · Threshold | `checkinThreshold` | Number | `0` (follow) | Answer count required to trigger check-in; 0 follows Daily Practice Goal. |
+| **[Data & DR]** | Cross-Device Snapshot Center | `snapshotVaultActions` | Action | — | Backup / diff / merge-restore buttons: compresses bank config, wrongbook, practice and mock stats into the shared snapshot vault (API keys/tokens stripped; empty stores never overwrite non-empty snapshots). |
+
+> **Reset defaults**: open the command palette (`⌥⌘P` then `⌘K`) and run `恢复插件默认设置` to write back registered defaults and persist them (`aiKey` is protected and not accidentally cleared).
 
 ---
 
 ## ⌨️ Keyboard Shortcuts Cheat Sheet
 
-### 1. Global Navigation
-- `⌥⌘P` / `Ctrl+Alt+P`: Open / switch to **Practice Cockpit (Today)**
-- `⌥⌘M` / `Ctrl+Alt+M`: Open / switch to **Mock Exam Room**
-- `⌥⇧⌘R` / `Ctrl+Alt+Shift+R`: Open / switch to **Evidence Report**
-- `⌥⌘E` / `Ctrl+Alt+E`: Jump to **Wrongbook**
-- `⌘K` / `Ctrl+K`: Open **Global Command Palette**
-- `?` (`Shift + /`): Toggle **Shortcut Cheat Sheet**
-- `Esc`: Exit current session / close active drawer or modal
+### 1. Global Navigation & Invocation
+- `⌥⌘P` / `Ctrl+Alt+P`: open / switch to **Practice Cockpit (Today)**
+- `⌥⌘M` / `Ctrl+Alt+M`: open / switch to **Full Mock Exam Room**
+- `⌥⇧⌘R` / `Ctrl+Alt+Shift+R`: open / switch to **Report Center**
+- `⌥⌘E` / `Ctrl+Alt+E`: jump to **Wrongbook**
+- `⌘K` / `Ctrl+K`: open **Global Command Palette**
+- `?` (`Shift + /`): toggle **Shortcut Cheat Sheet**
+- `Esc`: exit current session / close active drawer or modal
 
-### 2. Practice & Recite
-- `A`–`J`: Select single / multiple choice options
-- `1`/`T`, `2`/`F`: Quick-pick True / False on judge questions
-- `Enter` / `Space`: Submit answer / advance to next question
-- `J` / `K`: Next question after feedback (`J`) / previous question (`K`)
-- `1`–`3` / `G`: Tag confidence before submit (`1` Sure / `2` Vague / `3` or `G` Guess) or error reason after miss (`1` Careless / `2` Unmastered / `3` Trap)
-- `E`: Bookmark / unbookmark question
-- `Shift+S`: Toggle scratchpad drawer
-- `V`: Read stem aloud (TTS in both practice & recite)
-- `U` / `Ctrl+Z`: Undo last accidental submit (after feedback)
-- `Alt+X`: Collapse / expand AI explanation card
-- `F`: Flag uncertain question in Mock Exam
-- `Space` / `1`–`4` / `H` (Recite): Reveal answer, rate (`Again / Hard / Good / Easy`), and show next hint
+### 2. Focused Practice & Answering
+- `A`–`J`: quick-select single / multiple choice options (multi-select combinations supported)
+- `1`/`T`, `2`/`F`: quick-pick True / False on judge questions
+- `Enter` / `Space`: submit answer / advance to next question after feedback
+- `J` / `K`: next question after feedback (`J`) / previous question (`K`)
+- `1`–`3` / `G`: tag confidence before answering (1 sure, 2 vague, 3 or `G` guess); tag error reason after a miss (1 careless, 2 unmastered, 3 trap)
+- `E`: bookmark / unbookmark current question
+- `Shift+S`: open / close scratchpad
+- `V`: read current stem aloud (TTS companion)
+- `U` / `Ctrl+Z`: undo last accidental submission (available after feedback)
+- `Alt+X`: expand / collapse AI explanation card
+- `F`: flag current question in mock exam
 
----
-
-## 🔒 Privacy, AI Gate & Cross-Device Snapshot Vault
-
-- **Local-First & Zero Telemetry**: Questions live inside your native SiYuan notebooks (`custom-exam-*` attributes); study logs (`attempt-shards` monthly sharding), wrongbook overlays, mock results, and smart views live locally in `data/storage/petal/siyuan-exam/`.
-- **Unified AI Privacy Gate (`lvAiGate`)**: All AI flows pass through `assertLvAiChannelAllowed` and display the exact destination label (`思源内置 AI` / custom domain / local Ollama) before sending. Enabling "SiYuan Built-in AI Only" (`aiSiyuanOnly`) or revoking shared-key access in Lv Compass hard-blocks external AI endpoints.
-- **Cross-Device Snapshot Vault (`lvSnapshotVault`)**: Incrementally backs up bank metadata, wrongbook, practice & mock records, and templates to per-device isolated shards under `/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/` (`manifest.json` + `siyuan-exam.lvsnap.gz`) with automatic secret/API-key stripping, empty-store overwrite guards, and a cross-device diff & merge restore wizard.
+### 3. Immersive Recite Mode
+- `Space`: reveal answer and explanation (recall first, then reveal)
+- `1`–`4`: four-level memory self-rating (1 again, 2 hard, 3 good, 4 easy; FSRS interval auto-calculated)
+- `H`: reveal next mnemonic hint layer by layer
 
 ---
 
-## 🧑‍💻 Engineering & Verification
+## 🔒 Data Security & Local-First Commitment
 
-```bash
-pnpm check            # typecheck + svelte-check + i18n parity + arch assertions + style audit
-pnpm test             # vitest unit & integration suite
-pnpm guard            # full quality gate (types + svelte + i18n + arch + styles + lint + test)
-pnpm smoke:journey    # live SiYuan kernel end-to-end 5-question journey verification
-pnpm build            # production bundle & package.zip generation
-```
+- **Local storage locations**:
+  - Questions live in the SiYuan notebook you choose, with native block-level version control and stem anti-drift fingerprinting;
+  - Practice records (`attempt-shards` monthly sharding), wrongbook indexes, smart views and preferences stay locally in the SiYuan workspace at `data/storage/petal/siyuan-exam/` (pure local JSON, zero external transmission);
+  - Integrated with the ecosystem-wide cross-device snapshot vault (`lvSnapshotVault`): core business records (bank config, wrongbook, practice/mock stats, custom templates) are compressed per device into `/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/` (`manifest.json` + `siyuan-exam.lvsnap.gz`). **API keys/tokens are stripped automatically; empty stores never overwrite non-empty snapshots**, and new devices can diff and merge-restore.
+- **Zero telemetry & unified AI privacy gate**: no third-party tracking. All AI authoring, explanation, variant generation and review requests pass through the ecosystem single-source privacy gate (`assertLvAiChannelAllowed`) and show the real destination label at the top of the consent layer (`思源内置 AI` / custom `<domain>` / local Ollama). Enabling "SiYuan built-in AI only" or denying shared-key access hard-blocks external endpoints, never silently leaks notes.
+- **Take your questions with you**: one-click export to standard `.lvcards`, CSV and Markdown; data always belongs to the user.
+
+---
+
+## ❓ FAQ & Troubleshooting
+
+### Q1: Where is my question data stored? Lost if I uninstall the plugin?
+**Answer: No loss.** Questions are stored in your chosen native SiYuan notebook; each question is a real SiYuan block. Even if you uninstall or disable the plugin, the questions in the notebook remain intact.
+
+### Q2: Clicking export in the paper workshop gives no response?
+**Answer:** Export shows a clear progress pill while formatting and exporting; if it still appears unresponsive, confirm that SiYuan Note is version v3.8.4 or later.
+
+### Q3: On mobile, does tracing a wrongbook question cover the page?
+**Answer:** No. When you trace the source note from a wrongbook question on mobile, the system opens the note and gracefully collapses the full-screen exam dialog so the underlying document is immediately visible.
+
+### Q4: How do I batch import from an external question bank?
+**Answer:** Open **Create Studio → Batch Import**, paste whole-paper text and click **Smart Split** to automatically split stems, options and answers. Excel/CSV tables and GIFT format are also supported.
 
 ---
 
 ## 📄 License
 
-Licensed under the [MIT License](LICENSE).
+[MIT License](LICENSE) · Copyright (c) 2026 xiaolv-suite

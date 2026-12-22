@@ -4,6 +4,13 @@ import { MemoryStorage } from "../src/core/attemptLog";
 import { HostBridge } from "../src/bridge/hostBridge";
 import { KernelApiClient, type KernelTransport } from "../src/kernel/client";
 
+// B1 3.9 加密本 fail-closed 夹具：为守卫提供只读 lsNotebooks / SELECT box mock（不放宽业务断言）。
+(globalThis as any).fetchSyncPost = async (endpoint: string, payload?: any) => {
+  if (endpoint === "/api/notebook/lsNotebooks") return { code: 0, msg: "", data: { notebooks: [] } };
+  if (endpoint === "/api/query/sql" && /SELECT box FROM blocks/i.test(String(payload?.stmt ?? ""))) return { code: 0, msg: "", data: [{ box: "nb-plain" }] };
+  return { code: 0, msg: "", data: null };
+};
+
 describe("今日战报", () => {
   it("只统计当前库本地今日作答，并保留跨日错题的消灭状态", async () => {
     let now = new Date(2026, 9, 10, 23, 58).getTime();
