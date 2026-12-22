@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.34.1** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.35** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.34.1-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.35-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,13 +26,14 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.34.1 (Release CI Lint & Test Compatibility Fix)
+## 🚀 What's New in v2026.12.35 (Bazaar SemVer Fix & Release Compatibility Fix)
 
-> Single-repo patch release following `v2026.12.34` (Lv Exam only). This patch does not change product behavior or user Markdown; it only fixes release CI lint and test compatibility issues.
+> Single-repo replacement release for Lv Exam following `v2026.12.34`. This release switches to the Bazaar-accepted three-segment semantic version `2026.12.35` and includes the release CI lint/test compatibility fixes; it does not change product behavior or user Markdown.
 
+- **Version fix**: unify the release version to `2026.12.35`, meeting SiYuan community bazaar's three-segment SemVer requirement.
 - **CI lint fixes**: remove an unused initial assignment in `src/kernel/client.ts` and fix two ESLint findings in test files (regex spacing and an unused variable), with no runtime behavior change.
 - **Test stability**: the confirm-dialog focus-restore test now polls for the same target (≤500ms) while still hard-asserting focus returns, avoiding timing flake under load.
-- **Verification**: version unified to `2026.12.34.1`; `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle` and `pnpm release:check` results per release record.
+- **Verification**: version unified to `2026.12.35`; `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle` and `pnpm release:check` results per release record.
 
 ## 🚀 Previous Release (v2026.12.34 · Wrap-up: Discard Confirm, Touch/Focus & Contrast Hardening)
 
