@@ -149,11 +149,13 @@ interface IConfirmDialogArgs {
 // topic#158：恢复确认框打开前的触发元素焦点（覆盖宿主 Esc / 异步销毁路径）。
 // 仅在焦点仍停留在待销毁弹窗或已落到 body/失联节点时恢复，不抢占用户/后续弹窗的显式聚焦。
 function scheduleDialogFocusRestore(dialogElement: HTMLElement | null | undefined, previousFocus: HTMLElement | null): void {
-  if (!previousFocus || previousFocus === document.body) return;
+  // 捕获调度时的 document：宿主/测试 teardown 卸载全局 document 后，延迟回调不得再引用全局抛 ReferenceError。
+  const doc = typeof document !== "undefined" ? document : null;
+  if (!previousFocus || !doc || previousFocus === doc.body) return;
   setTimeout(() => {
     if (!previousFocus.isConnected || typeof previousFocus.focus !== "function") return;
-    const active = document.activeElement as HTMLElement | null;
-    const lostFocus = !active || active === document.body || active === document.documentElement || !active.isConnected || Boolean(dialogElement?.contains(active));
+    const active = doc.activeElement as HTMLElement | null;
+    const lostFocus = !active || active === doc.body || active === doc.documentElement || !active.isConnected || Boolean(dialogElement?.contains(active));
     if (!lostFocus) return;
     try {
       previousFocus.focus({preventScroll: true});

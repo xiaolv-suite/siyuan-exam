@@ -151,6 +151,30 @@ describe("topic#158 考试确认框 Esc / 关闭焦点返回", () => {
     await expectFocus(opener);
   });
 
+  it("teardown 后定时器触发不抛 ReferenceError：调度时捕获 document，回调不再引用已卸载的全局 document", async () => {
+    vi.useFakeTimers();
+    const originalDocDesc = Object.getOwnPropertyDescriptor(globalThis, "document");
+    try {
+      const opener = makeOpener("teardown 回归");
+      const pending = openConfirmDialog();
+      const instance = dialogInstances[0];
+      const confirmBtn = instance.element.querySelector<HTMLButtonElement>(".b3-dialog__action .b3-button--text")!;
+      confirmBtn.focus();
+      instance.destroy();
+      // 运行 mock destroy 的 setTimeout(0)：移除节点并触发 destroyCallback，从而调度焦点恢复定时器。
+      vi.advanceTimersToNextTimer();
+      expect(vi.getTimerCount()).toBe(1);
+      // 模拟 jsdom/vitest teardown 卸载全局 document；焦点恢复定时器仍未触发。
+      Object.defineProperty(globalThis, "document", {value: undefined, configurable: true, writable: true});
+      expect(() => vi.advanceTimersToNextTimer()).not.toThrow();
+      await expect(pending).resolves.toBe(false);
+    } finally {
+      if (originalDocDesc) Object.defineProperty(globalThis, "document", originalDocDesc);
+      else delete (globalThis as any).document;
+      vi.useRealTimers();
+    }
+  });
+
   it("取消按钮点击路径与确认路径保持焦点返回，IME 组合态 Esc 不关闭", async () => {
     const opener = makeOpener();
     const pending = openConfirmDialog();
