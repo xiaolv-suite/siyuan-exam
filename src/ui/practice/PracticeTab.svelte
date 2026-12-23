@@ -323,6 +323,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     import {
       resolveKeyboardAction,
       shouldBlockGlobalHotkeys,
+      shouldYieldEnterSpaceToTarget,
       detectHorizontalSwipe,
       getNextStudyFontSize,
     } from "./services/practiceKeyboardService";
@@ -5285,11 +5286,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         railOpen,
         hasModalDialog: !!document.querySelector('[role="dialog"]'),
       })) return;
-      if ((e.target as HTMLElement)?.closest('button, a') && (e.key === "Enter" || e.key === " ")) {
-        // 键盘帮助面板承诺「Enter 确认作答」：选项 (.lv-opt) 与答题动作区聚焦时放行 Enter 进入
-        // submit_answer（命中后 preventDefault 已阻断原生双触发）；其余按钮/链接保持原生激活行为
-        if (!(e.target as HTMLElement)?.closest('.lv-opt, .lv-answer-actions')) return;
-      }
+      if (shouldYieldEnterSpaceToTarget(e.target, e.key)) return;
 
       if (view === "session" && blindFlashMode && !sessionDone && session?.current) {
         if (e.key === " " && !blindFlashRevealed) {

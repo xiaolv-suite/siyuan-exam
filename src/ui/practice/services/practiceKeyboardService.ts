@@ -104,6 +104,20 @@ export function isInputTarget(target: EventTarget | null): boolean {
 }
 
 /**
+ * Enter/Space 命中交互控件（按钮/链接/选项/菜单项/页签/表单控件/富文本）时放行原生激活，
+ * 仅在焦点位于非交互题面、画布或空白区时交由全局快捷键执行提交或翻题。
+ */
+export function shouldYieldEnterSpaceToTarget(target: EventTarget | null, key: string): boolean {
+  if (key !== "Enter" && key !== " ") return false;
+  if (!target || !(target instanceof HTMLElement)) return false;
+  return Boolean(
+    target.closest(
+      'button, a, input, textarea, select, [contenteditable="true"], [role="button"], [role="menuitem"], [role="tab"], [role="option"]',
+    ) || target.isContentEditable,
+  );
+}
+
+/**
  * 判定当前页面焦点或模态状态是否应该拦截全局快捷键
  */
 export function shouldBlockGlobalHotkeys(options: {

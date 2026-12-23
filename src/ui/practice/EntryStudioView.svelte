@@ -176,7 +176,43 @@
     onopenInSiYuan,
   }: Props = $props();
 
-  let mobileToolsOpen = $state(typeof window !== "undefined" ? window.innerWidth > 600 : true);
+  let foldedDetailsEl = $state<HTMLDetailsElement | null>(null);
+  let mobileToolsOpen = $state(true);
+  let lastCompact: boolean | null = null;
+
+  function measureExamContainerWidth(el: HTMLElement | null): number {
+    const container = el?.closest(".lv-exam-tab") as HTMLElement | null;
+    const rectW = container?.getBoundingClientRect?.().width ?? 0;
+    if (rectW > 0) return rectW;
+    return typeof window !== "undefined" ? window.innerWidth : 1024;
+  }
+
+  function syncMobileToolsFold(width: number) {
+    const isCompact = width <= 600;
+    if (!isCompact) {
+      mobileToolsOpen = true;
+    } else if (lastCompact !== true) {
+      mobileToolsOpen = false;
+    }
+    lastCompact = isCompact;
+  }
+
+  $effect(() => {
+    const el = foldedDetailsEl;
+    if (!el) return;
+    const target = (el.closest(".lv-exam-tab") as HTMLElement | null) ?? el.parentElement;
+    syncMobileToolsFold(measureExamContainerWidth(el));
+    if (!target || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      const nextWidth = entry?.borderBoxSize?.[0]?.inlineSize
+        ?? entry?.contentRect?.width
+        ?? measureExamContainerWidth(el);
+      if (nextWidth > 0) syncMobileToolsFold(nextWidth);
+    });
+    ro.observe(target);
+    return () => ro.disconnect();
+  });
 </script>
 
 {#if !hasBank}
@@ -575,7 +611,7 @@
         </section>
 
         <!-- 移动端后收折叠：仅收纳偏电脑端创作管理的题库录入、导入与维护 -->
-        <details class="lv-mobile-folded-section" bind:open={mobileToolsOpen}>
+        <details class="lv-mobile-folded-section" bind:this={foldedDetailsEl} bind:open={mobileToolsOpen}>
           <summary class="lv-mobile-folded-summary">
             <span style="display:inline-flex;align-items:center;gap:6px">
               <Icon name="folder" size={15} /> 题库录入与维护 <small class="lv-muted">(建议电脑端)</small>
