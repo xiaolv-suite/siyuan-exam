@@ -1,97 +1,42 @@
+# Release：Tag v* 正式发版 + workflow_dispatch dry-run 演练（WP-08 Wave 1：复用 xiaolv-suite/.github 模板）
+# 注意：禁止在 caller 顶层声明 concurrency: group: release-${{ github.ref }}（模板已内置，重复声明会死锁）。
+# 保留 check.yml 文件名以兼容 README.en-US.md 既有 CI badge 链接。
 name: Create Release on Tag Push
 
 on:
   push:
     tags:
       - "v*"
-
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Rehearsal mode (skip tag checks & Release publish, upload dry-run artifacts)"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          run_install: false
-        # pnpm 版本单一来源 = package.json 的 packageManager（不在此重复指定，避免双声明冲突）
-
-      - name: Install Node.js
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          registry-url: "https://registry.npmjs.org"
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Playwright Chromium for UI regression tests
-        run: pnpm exec playwright-core install --with-deps chromium
-
-      - name: Validate release version
-        shell: bash
-        run: |
-          tag_version="${GITHUB_REF_NAME#v}"
-          package_version="$(node -p "require('./package.json').version")"
-          plugin_version="$(node -p "require('./plugin.json').version")"
-
-          if [[ "$GITHUB_REF_NAME" != v* || -z "$tag_version" ]]; then
-            echo "Invalid release tag: $GITHUB_REF_NAME (expected v<version>)"
-            exit 1
-          fi
-
-          if [[ "$tag_version" != "$package_version" ]]; then
-            echo "Tag version ($tag_version) does not match package.json ($package_version)"
-            exit 1
-          fi
-
-          if [[ "$tag_version" != "$plugin_version" ]]; then
-            echo "Tag version ($tag_version) does not match plugin.json ($plugin_version)"
-            exit 1
-          fi
-
-          echo "Release version validated: $tag_version"
-
-      # guard 内含 pnpm test：部分用例直接断言 dist 产物（dist/index.js、dist/chunks/*），
-      # 必须先构建；与 check.yml 的 Build → Unit tests 顺序保持一致
-      - name: Build + package
-        run: pnpm build
-
-      - name: Check source
-        run: pnpm guard
-
-      - name: Build production package
-        run: |
-          pnpm build
-          pnpm verify:package
-          pnpm release:check
-          sha256sum package.zip > SHA256SUMS
-      # 思源集市规则发版硬前提（bazaar#2728：四段版本/清单/产包不合规直接失败，不创建 Release）。
-      - name: Bazaar release preflight (hard gate)
-        run: node scripts/bazaar-release-preflight.mjs
-
-      - name: Bundle size gate (index.js gzip budget + 2% ratchet)
-        run: pnpm run check:bundle
-
-      - name: Release
-        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1
-        with:
-          allowUpdates: true
-          artifactErrorsFailBuild: true
-          artifacts: "package.zip,SHA256SUMS"
-          generateReleaseNotes: true
-          token: ${{ secrets.GITHUB_TOKEN }}
-          prerelease: false
+  release:
+    permissions:
+      contents: write
+    uses: xiaolv-suite/.github/.github/workflows/reusable-plugin-release.yml@main
+    with:
+      plugin-name: siyuan-exam
+      node-version: "24"
+      browser-mode: playwright-core
+      build-command: pnpm build
+      zip-from-dist: false
+      checksum-mode: sha256sums
+      bundle-budget-command: pnpm run check:bundle
+      verify-commands: pnpm guard
+      post-verify-commands: |-
+        pnpm verify:package
+        pnpm release:check
+      verify-archive-layout: true
+      release-notes-mode: generated
+      timeout-minutes: 30
+      # Manual workflow_dispatch runs always execute as dry-run (cannot cut a Release from main).
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
