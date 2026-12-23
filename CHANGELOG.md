@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.37 - 2026-12-23
+
+### 用户可读摘要 · 2026.12.37 · 共享底座 AI 安全加固、legacy 清零、确认框焦点恢复修复与发布工作流收口（八仓统一发版）
+
+> 承接 `v2026.12.36`。本版同步小驴共享底座 AI 安全修复（P2-4/P2-5/P2-6/P2-7）、8 个 legacy 分包 TypeScript 重建清零、B-01 速记安全加固与 shared focus-trap 修复；考试仓同时包含 `src/libs/dialog.ts` 确认框延迟焦点恢复定时器 teardown 修复（调度时捕获 `document`，teardown 后不再抛 `ReferenceError` 抖动）；8 仓 `release.yml` 切换组织 `reusable-plugin-release` 模板；不改产品行为、用户 Markdown、数据模型与预算 JSON。
+
+- **AI 安全修复**：所有显式/共享 API Key 一律必须通过已授权 source 白名单（移除私有 Key 绕过）；模型原始响应不再进入错误文案，错误脱敏 Bearer/sk-/手机号/邮箱/身份证/URL query；AI 等待浮层每实例唯一 id、只清自身栈层，支持初始焦点/Tab 焦点陷阱/关闭恢复焦点。
+- **WP-11 legacy 清零**：8 个 legacy 分包全部由 TypeScript 重建——`lv-kit-ai-hub`（含 P2-6/P2-7）、`lv-kit-compass-settings`、`lv-kit-compass-dock`、`lv-kit-compass` 主包（对齐 B-02 toast 只隐藏不代点 + 修复 C-08 51 处多余右括号恢复边框/背景/阴影）；`public/lv-kit-*.js` 与 `.lv-kit.lock.json` 同步，`legacyPatches: []`。
+- **B-01 capture 安全修复与 focus-trap**：`lv-kit-capture` 的 title/data-doc-id 统一 HTML 转义，上传扩展名白名单清洗防路径穿越（57,406 B）；`mountPortalOverlay` 用 `parentNode` 判重避免重复挂载（ai-hub 91,504 B）。
+- **确认框焦点恢复定时器修复**：`src/libs/dialog.ts` 延迟焦点恢复在调度时捕获 `document`，关闭/teardown 后不再访问失效节点或抛 `ReferenceError`；对应回归用例改用 opener 断言实际聚焦（保留 lint 清洁）。
+- **发布工作流与发版门禁**：8 仓 `release.yml` 切换 `reusable-plugin-release` 模板并完成 dry-run 验证；Linux 预检 Node 24 对齐；本仓保留 `check.yml`；不改预算 JSON/基线。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+
 ## 2026.12.36 - 2026-12-22
 
 ### 用户可读摘要 · 2026.12.36 · 共享底座批次 0 安全热修与发布门禁收口（八仓统一发版）
