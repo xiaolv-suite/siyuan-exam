@@ -27,7 +27,7 @@
 
 ## 🚀 本次更新要点（v2026.12.36 · 共享底座批次 0 安全热修与发布门禁收口）
 
-> 承接 v2026.12.35。本版同步小驴共享底座批次 0 安全热修与发布门禁修复，覆盖容灾、对账、块助手、AI 隐私与通知静默留档；不改产品行为、用户 Markdown、数据模型与预算 JSON。
+> 承接上一版。本版同步小驴共享底座批次 0 安全热修与发布门禁修复，覆盖容灾、对账、块助手、AI 隐私与通知静默留档；不改产品行为、用户 Markdown、数据模型与预算 JSON。
 
 - **共享底座批次 0**：vault 兼容 2026↔2027 跨年联合备份、分片读错 fail-closed 且坏行隔离 quarantine、确认框 fail-closed；reconcile 日志目录空壳分批核验与 SQL 异常 fail-closed；块助手 3.9 加密本写入 fail-closed/只读保护/排版回滚；罗盘确认/输入框 z-index fallback 与 Enter 提交收敛。
 - **AI 隐私与通知**：AI 官方 ID 精确白名单、缓存源隔离、secret 写入 fail-closed、Tier2 Key allowedHosts 绑定、URL/私网/重定向/路径穿越校验、公共池 expectedOrigin 实际外发绑定；思源原生/第三方 `#message` 右上角 snackbar 保留原样显示，小驴通知中心静默归档，error/升级未读保留。
