@@ -379,7 +379,6 @@
       {#if aiQueue.length || aiRejected.length || aiDuplicates || aiCost}
         <div class="lv-row" style="margin-top:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-            <b style="font-size:var(--lv-font-size-md)">{t("ai.queue")}</b>
             <button type="button" class="lv-chip sm" class:acc={aiReviewFilter === "all"} onclick={() => (aiReviewFilter = "all")}>全部 ({aiQueueSummary.counts.all})</button>
             <button type="button" class="lv-chip lv-chip--grn sm" class:acc={aiReviewFilter === "confirmed"} onclick={() => (aiReviewFilter = "confirmed")}>✅ 已确认 ({aiQueueSummary.counts.confirmed})</button>
             <button type="button" class="lv-chip lv-chip--amb sm" class:acc={aiReviewFilter === "pending"} onclick={() => (aiReviewFilter = "pending")}>🟡 待校对 ({aiQueueSummary.counts.pending})</button>
@@ -395,13 +394,13 @@
               <button class="lv-btn sm" onclick={onretryRejected} disabled={aiMutationBusy || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} title={t("ai.retryTitle")}><Icon name="rotate" size={13} /> {t("ai.retryRejected")}（{aiRejected.length}）</button>
             {/if}
             {#if aiQueueSummary.counts.pending > 0}
-              <button type="button" class="lv-btn sm" onclick={confirmAllCleanAi} disabled={aiMutationBusy} title="一键批量确认所有无警告题，跳过有警告题">✅ 批量确认无警告</button>
+              <button type="button" class="lv-btn {aiQueueSummary.counts.confirmed === 0 && aiQueueSummary.counts.warning > 0 ? 'lv-btn--primary' : ''} sm" onclick={confirmAllCleanAi} disabled={aiMutationBusy} title="一键批量确认所有无警告题，跳过有警告题">✅ 批量确认无警告</button>
             {/if}
             {#if aiQueueSummary.counts.confirmed > 0}
               <button class="lv-btn lv-btn--primary sm" onclick={() => onapproveAll(aiQueueSummary.filterBy("confirmed").map((it) => it.question))} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> 入库已确认（{aiQueueSummary.counts.confirmed}）</button>
             {/if}
             {#if aiQueue.length}
-              <button class="lv-btn {aiQueueSummary.counts.confirmed > 0 ? '' : 'lv-btn--primary'} sm" onclick={() => onapproveAll()} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> {t("ai.approveAll")}（{aiQueue.length}）</button>
+              <button class="lv-btn {aiQueueSummary.counts.confirmed === 0 && aiQueueSummary.counts.warning === 0 ? 'lv-btn--primary' : ''} sm" onclick={() => onapproveAll()} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} title={aiQueueSummary.counts.warning > 0 ? `队列含 ${aiQueueSummary.counts.warning} 道警告题，点击将先二次确认` : undefined} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> {t("ai.approveAll")}（{aiQueue.length}）</button>
               <button class="lv-btn sm lv-btn--ghost" onclick={onclearQueue} disabled={aiMutationBusy} title="清空当前待审核候选池">清空队列</button>
             {/if}
           </div>

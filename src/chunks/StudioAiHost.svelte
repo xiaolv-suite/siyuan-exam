@@ -10,6 +10,7 @@
   import { resolveAiKey } from "@/ai/secrets";
   import { ensureAiEndpointConsent } from "@/ai/consent";
   import { AI_CHUNK_MAX_CHARS, sliceText, PROMPT_PRESETS, type GenOptions, type GenIssue } from "@/ai/gen";
+  import { classifyReviewQueue } from "@/core/reviewQueue";
   import { resolveLvAiDestinationLabel } from "@/libs/lv-notice-kit";
   import { beginLvAiWindowSuppression } from "@/libs/ai-window-suppression";
   import { appendAiFailureGuidance } from "@/ui/practice/services/aiWorkflowService";
@@ -527,6 +528,17 @@
     if (aiMutationBusy || queueBankMismatch() || !currentProps.activeBankId || !currentProps.app) return;
     const targets = Array.isArray(subset) && subset.length > 0 ? subset : aiQueue;
     if (!targets.length) return;
+    const warningCount = classifyReviewQueue(targets).counts.warning;
+    if (warningCount > 0) {
+      const { confirmDialogSync } = await import("@/libs/dialog");
+      const ok = await confirmDialogSync({
+        title: "含警告题，确认全部入库？",
+        content: `当前待入库的 ${targets.length} 道题中有 ${warningCount} 道存在校验警告，确定跳过逐题核对并全部写入题库吗？`,
+        confirmText: "仍然全部入库",
+        cancelText: "取消",
+      });
+      if (!ok || aiMutationBusy || queueBankMismatch() || !currentProps.activeBankId || !currentProps.app) return;
+    }
     aiBatchBusy = true;
     try {
       const targetBankId = aiQueueBankId || currentProps.activeBankId;
