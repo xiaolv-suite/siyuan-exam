@@ -155,7 +155,7 @@ describe("topic#158 考试确认框 Esc / 关闭焦点返回", () => {
     vi.useFakeTimers();
     const originalDocDesc = Object.getOwnPropertyDescriptor(globalThis, "document");
     try {
-      const opener = makeOpener("teardown 回归");
+      makeOpener("teardown 回归");
       const pending = openConfirmDialog();
       const instance = dialogInstances[0];
       const confirmBtn = instance.element.querySelector<HTMLButtonElement>(".b3-dialog__action .b3-button--text")!;
