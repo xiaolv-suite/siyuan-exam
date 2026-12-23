@@ -155,7 +155,7 @@ describe("topic#158 考试确认框 Esc / 关闭焦点返回", () => {
     vi.useFakeTimers();
     const originalDocDesc = Object.getOwnPropertyDescriptor(globalThis, "document");
     try {
-      makeOpener("teardown 回归");
+      const opener = makeOpener("teardown 回归");
       const pending = openConfirmDialog();
       const instance = dialogInstances[0];
       const confirmBtn = instance.element.querySelector<HTMLButtonElement>(".b3-dialog__action .b3-button--text")!;
@@ -165,8 +165,11 @@ describe("topic#158 考试确认框 Esc / 关闭焦点返回", () => {
       vi.advanceTimersToNextTimer();
       expect(vi.getTimerCount()).toBe(1);
       // 模拟 jsdom/vitest teardown 卸载全局 document；焦点恢复定时器仍未触发。
+      const teardownDoc = globalThis.document;
       Object.defineProperty(globalThis, "document", {value: undefined, configurable: true, writable: true});
       expect(() => vi.advanceTimersToNextTimer()).not.toThrow();
+      expect(opener.isConnected).toBe(true);
+      expect(teardownDoc.activeElement).toBe(opener);
       await expect(pending).resolves.toBe(false);
     } finally {
       if (originalDocDesc) Object.defineProperty(globalThis, "document", originalDocDesc);
