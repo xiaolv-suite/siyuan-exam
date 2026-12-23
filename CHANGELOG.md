@@ -11,7 +11,8 @@
 - **B-01 capture 安全修复与 focus-trap**：`lv-kit-capture` 的 title/data-doc-id 统一 HTML 转义，上传扩展名白名单清洗防路径穿越（57,406 B）；`mountPortalOverlay` 用 `parentNode` 判重避免重复挂载（ai-hub 91,504 B）。
 - **确认框焦点恢复定时器修复**：`src/libs/dialog.ts` 延迟焦点恢复在调度时捕获 `document`，关闭/teardown 后不再访问失效节点或抛 `ReferenceError`；对应回归用例改用 opener 断言实际聚焦（保留 lint 清洁）。
 - **发布工作流与发版门禁**：8 仓 `release.yml` 切换 `reusable-plugin-release` 模板并完成 dry-run 验证；Linux 预检 Node 24 对齐；本仓保留 `check.yml`；不改预算 JSON/基线。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
+- **本地构建（2026-12-23）**：`dist/index.js` 999281 B（gzip 335812 B，棘轮 335,979 B 余 167 B，hard 336,000 B 余 188 B）、`dist/index.css` 206555 B、`package.zip` 3288002 B / SHA-256 `e655a9573de02f771fbf829f6a04260be4a2568d761ab094bdff6f9d2b08a401`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
 
 ## 2026.12.36 - 2026-12-22
 
