@@ -40,6 +40,7 @@
       "chunks/studio-materials.css",
       "chunks/studio-import.js",
       "chunks/studio-import.css",
+      "chunks/samples.js",
       "chunks/practice.js",
       "chunks/practice.css",
       "chunks/mock.js",

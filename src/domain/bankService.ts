@@ -27,15 +27,40 @@ export interface BankInfo {
 import {
   BANK_REGISTRY_KEY,
 } from "../constants";
-import { SAMPLE_BANK_NAME, SAMPLE_BANK_INTRO, sampleQuestions } from "../core/sampleBank";
-import { CANTONESE_SAMPLE_BANK_NAME, CANTONESE_SAMPLE_BANK_INTRO, cantoneseSampleQuestions } from "../core/cantoneseSample";
-import { ENGLISH_SAMPLE_BANK_NAME, ENGLISH_SAMPLE_BANK_INTRO, englishSampleQuestions } from "../core/englishSample";
-import { QUALIFICATION_SAMPLE_BANK_NAME, QUALIFICATION_SAMPLE_BANK_INTRO, qualificationSampleQuestions } from "../core/qualificationSample";
-import { K12_SAMPLE_BANK_NAME, K12_SAMPLE_BANK_INTRO, k12SampleQuestions } from "../core/k12Sample";
-import { HIGHER_SAMPLE_BANK_NAME, HIGHER_SAMPLE_BANK_INTRO, higherSampleQuestions } from "../core/higherSample";
+import { SAMPLE_BANK_NAME, SAMPLE_BANK_INTRO } from "../core/sampleBank";
+import { CANTONESE_SAMPLE_BANK_NAME, CANTONESE_SAMPLE_BANK_INTRO } from "../core/cantoneseSample";
+import { ENGLISH_SAMPLE_BANK_NAME, ENGLISH_SAMPLE_BANK_INTRO } from "../core/englishSample";
+import { QUALIFICATION_SAMPLE_BANK_NAME, QUALIFICATION_SAMPLE_BANK_INTRO } from "../core/qualificationSample";
+import { K12_SAMPLE_BANK_NAME, K12_SAMPLE_BANK_INTRO } from "../core/k12Sample";
+import { HIGHER_SAMPLE_BANK_NAME, HIGHER_SAMPLE_BANK_INTRO } from "../core/higherSample";
+import { loadChunk } from "../libs/chunk-loader";
 import type { IHostBridge } from "../bridge/hostBridge";
 import type { StorageGateway } from "../storage/storageGateway";
 import { pushDiagError, safeDocTitleFromHPath, sanitizeFileNameSegment, sanitizeHPath } from "../libs/lv-notice-kit";
+
+export type SampleBankKind = "general" | "cantonese" | "english" | "qualification" | "k12" | "higher";
+
+/**
+ * 示例题库题目数据体积大且仅低频创建时使用（12.41 预算瘦身）：
+ * 生产环境随 practice chunk 加载（入口在练习台的示例题库按钮，chunk 通常已就绪）；
+ * dev/test 保持进程内动态导入，避免无 DOM 的 Node 测试走 script 注入。
+ */
+async function loadSampleQuestionList(kind: SampleBankKind): Promise<Question[]> {
+  if (process.env.DEV_MODE || process.env.NODE_ENV === "test") {
+    switch (kind) {
+      case "cantonese": return (await import("../core/cantoneseSample")).cantoneseSampleQuestions();
+      case "english": return (await import("../core/englishSample")).englishSampleQuestions();
+      case "qualification": return (await import("../core/qualificationSample")).qualificationSampleQuestions();
+      case "k12": return (await import("../core/k12Sample")).k12SampleQuestions();
+      case "higher": return (await import("../core/higherSample")).higherSampleQuestions();
+      default: return (await import("../core/sampleBank")).sampleQuestions();
+    }
+  }
+  const mod = await loadChunk<{ sampleBankQuestions?: (kind: SampleBankKind) => Question[] }>("samples");
+  const fn = mod?.sampleBankQuestions;
+  if (typeof fn !== "function") throw new Error("lv samples chunk missing sampleBankQuestions export");
+  return fn(kind);
+}
 
 const EXAM_MANAGED_END_MARKER = "<!-- lv-exam-managed:end -->";
 
@@ -410,38 +435,32 @@ export class BankDomainService {
     if (!this.deps.isKernelOnline()) throw new Error("思源内核未连接，请恢复连接后再创建示例题库。");
     let bankName = SAMPLE_BANK_NAME;
     let bankIntro = SAMPLE_BANK_INTRO;
-    let getQuestions = sampleQuestions;
     let docTitle = "示例题";
     let category: BankCategory = "general";
 
     if (kind === "cantonese") {
       bankName = CANTONESE_SAMPLE_BANK_NAME;
       bankIntro = CANTONESE_SAMPLE_BANK_INTRO;
-      getQuestions = cantoneseSampleQuestions;
       docTitle = "粤语口语研学";
       category = "language";
     } else if (kind === "english") {
       bankName = ENGLISH_SAMPLE_BANK_NAME;
       bankIntro = ENGLISH_SAMPLE_BANK_INTRO;
-      getQuestions = englishSampleQuestions;
       docTitle = "英语核心研学";
       category = "language";
     } else if (kind === "qualification") {
       bankName = QUALIFICATION_SAMPLE_BANK_NAME;
       bankIntro = QUALIFICATION_SAMPLE_BANK_INTRO;
-      getQuestions = qualificationSampleQuestions;
       docTitle = "从业资格认证试题";
       category = "certificate";
     } else if (kind === "k12") {
       bankName = K12_SAMPLE_BANK_NAME;
       bankIntro = K12_SAMPLE_BANK_INTRO;
-      getQuestions = k12SampleQuestions;
       docTitle = "K12全科基础试题";
       category = "k12";
     } else if (kind === "higher") {
       bankName = HIGHER_SAMPLE_BANK_NAME;
       bankIntro = HIGHER_SAMPLE_BANK_INTRO;
-      getQuestions = higherSampleQuestions;
       docTitle = "大学与硕博学术试题";
       category = "higher";
     }
@@ -484,7 +503,8 @@ export class BankDomainService {
       const docId = info.sampleDocId;
       if (!docId) throw new Error("未取得示例题文档 ID");
       const plannedIds = (info.sampleQuestionIds ??= {});
-      const planned = getQuestions().map((q) => ({ ...q, id: (plannedIds[q.hash] ??= q.id) }));
+      const sampleList = await loadSampleQuestionList(kind);
+      const planned = sampleList.map((q) => ({ ...q, id: (plannedIds[q.hash] ??= q.id) }));
       await this.saveBankRegistry();
       const kramdown = await this.deps.bridge.getBlockKramdown(docId);
       if (!kramdown) throw new Error("未读取到示例题文档原文，请恢复连接后重试");

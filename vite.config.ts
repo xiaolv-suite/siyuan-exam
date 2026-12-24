@@ -26,6 +26,7 @@ const ALLOWED_CHUNKS = [
   "studio-ai",
   "studio-materials",
   "studio-import",
+  "samples",
 ];
 const chunkTarget = ALLOWED_CHUNKS.includes(env.VITE_CHUNK ?? "") ? env.VITE_CHUNK! : "";
 const isUiChunk = [
@@ -39,7 +40,7 @@ const isUiChunk = [
   "studio-materials",
   "studio-import",
 ].includes(chunkTarget);
-const needsAlias = isUiChunk || chunkTarget === "print-pro";
+const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples";
 // 本插件无 kernel.js（docs/03 决策 #9）：仅 app target；kernel 死分支已于 26.3 移除
 
 const outputDir = isDev ? "dev" : "dist";

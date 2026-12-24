@@ -22,7 +22,8 @@ export type ChunkName =
   | "studio-market"
   | "studio-ai"
   | "studio-materials"
-  | "studio-import";
+  | "studio-import"
+  | "samples";
 
 const UI_CSS_CHUNKS = new Set<ChunkName>([
   "practice",
