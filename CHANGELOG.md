@@ -9,7 +9,8 @@
 - **预算瘦身（示例题库分包）**：general/cantonese/english/qualification/k12/higher 六类种子数据迁入新 IIFE 分包 `chunks/samples.js`（raw 28,939 B / gzip 13,603 B）；`BankDomainService.writeSampleBank` 生产走 `loadChunk("samples")`，dev/test 保持进程内动态 import；`practice.js` 保持 ≤1,270,000 B 旧门禁。
 - **分包登记与门禁**：`vite.config.ts` ALLOWED_CHUNKS/alias、`package.json` `build:chunks`、`plugin.json` `publish.resources`、`src/libs/chunk-loader.ts` ChunkName 登记 `samples`；`scripts/verify-package.mjs` requiredChunks 与 `tests/v4-slim-exam-chunks.test.ts` 必含列表补 `chunks/samples.js`。
 - **测试**：新增 samples 模块注册/六类非空题目与 `loadChunk("samples")` 失败清 pending/占位节点→二次重试成功行为测试；旧测试未放宽。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
+- **本地构建（2026-12-25）**：`dist/index.js` 975420 B（gzip 324961 B，棘轮 335,979 B 余 11,018 B，hard 336,000 B 余 11,039 B）、`dist/index.css` 208482 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3302648 B / SHA-256 `727a309332aee384effa8b6982e1842e9b3baff5c2337bffd52299a610a8bb3b`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
 
 ## 2026.12.40 - 2026-12-24
 
