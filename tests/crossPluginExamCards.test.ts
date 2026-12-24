@@ -90,4 +90,77 @@ describe("跨插件：考试 → 闪卡自动联动与 write-unknown", () => {
     expect(app.bridge.addRiffCards).not.toHaveBeenCalled();
     expect(app.bridge.appendBlock).not.toHaveBeenCalled();
   });
+
+  it("convertToCards 透传结构化题型字段（多选/判断）并保留选项换行、交互题不走零拷贝", async () => {
+    const calls: any[] = [];
+    stubCards(async (input: any) => {
+      calls.push(input);
+      return { ok: true, data: { kind: "atomic", createdBlockID: `blk-${input.qid}`, blockID: `blk-${input.qid}`, enrolled: true, ok: true } };
+    });
+    const app = makeApp();
+    const bridge = new CardBridgeService(app);
+    const multi: any = {
+      ...question,
+      id: "q-multi",
+      type: "multiple",
+      stem: "【多选示例】哪些做法有助于复盘？",
+      options: ["记录具体错因", "重做一道相似题", "只抄答案，不思考原因", "过一段时间再次尝试独立作答"],
+      answer: "ABD",
+      analysis: "解析内容",
+    };
+    const judge: any = {
+      ...question,
+      id: "q-judge",
+      type: "judge",
+      stem: "【判断示例】地球是行星。",
+      options: [],
+      answer: "对",
+      analysis: "判断解析",
+    };
+    const n = await bridge.convertToCards("nb-1", "测试库", [multi, judge]);
+    expect(n).toBe(2);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({
+      qid: "q-multi",
+      examType: "multiple",
+      options: multi.options,
+      answerKeys: "ABD",
+      analysis: "解析内容",
+    });
+    expect(calls[0].front).toContain("\nA. 记录具体错因\nB. 重做一道相似题");
+    expect(calls[0].sourceBlockId).toBeUndefined();
+    expect(calls[1]).toMatchObject({
+      qid: "q-judge",
+      examType: "judge",
+      judgeAnswer: "对",
+      answerKeys: "对",
+      analysis: "判断解析",
+    });
+    expect(calls[1].front).toBe("【判断示例】地球是行星。");
+    expect(calls[1].sourceBlockId).toBeUndefined();
+  });
+
+  it("无解析的交互题保留零拷贝快路径，同时仍透传结构化题型字段", async () => {
+    const calls: any[] = [];
+    stubCards(async (input: any) => {
+      calls.push(input);
+      return { ok: true, data: { kind: "atomic", createdBlockID: input.sourceBlockId, blockID: input.sourceBlockId, enrolled: true, ok: true } };
+    });
+    const app = makeApp();
+    const bridge = new CardBridgeService(app);
+    const cleanSingle: any = {
+      ...question,
+      id: "q-clean-single",
+      type: "single",
+      stem: "题干",
+      options: ["A", "B"],
+      answer: "A",
+      analysis: "",
+      blockId: "20261210100000-qclean",
+    };
+    const n = await bridge.convertToCards("nb-1", "测试库", [cleanSingle]);
+    expect(n).toBe(1);
+    expect(calls[0].sourceBlockId).toBe("20261210100000-qclean");
+    expect(calls[0]).toMatchObject({ examType: "single", options: ["A", "B"], answerKeys: "A" });
+  });
 });

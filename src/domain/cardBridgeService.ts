@@ -23,8 +23,9 @@ import { filterEligibleQuestions } from "../core/dispute";
 import { seededPickN } from "../core/random";
 import { pickRandom } from "../core/session";
 import { PENDING_RATING_KEY } from "../constants";
-import { createCardSafely, getBridgeSafely } from "../libs/ecosystem-bridge-kit";
+import { getBridgeSafely } from "../libs/ecosystem-bridge-kit";
 import { getExamBridgeCallerProof } from "../core/bridge-caller-proof";
+import { buildExamCardStructuredFields, pushExamCardSafely } from "./examCardPush";
 
 export interface CardPushOutcome {
   created: number;
@@ -246,10 +247,12 @@ export class CardBridgeService {
           ? "\n" + q.options.map((o, idx) => `${String.fromCharCode(65 + idx)}. ${o}`).join("\n")
           : "";
         const backText = [q.answer, q.analysis].filter(Boolean).join("\n\n");
+        // 判断/单选/多选/填空携带结构化题型字段，避免闪卡只拿到 front/back 后退化成普通问答。
+        const structured = buildExamCardStructuredFields(q);
         // M-07：考试题块外层超级块内嵌「解析」子块，零拷贝会让闪卡 direct 题面在翻面前整块渲染泄题。
-        // 有任何解析时禁用零拷贝，改由闪卡创建独立原子卡（front/back 由参数构造，仍保留 qid 映射）。
+        // 有解析时禁用零拷贝，改由闪卡创建独立原子卡（front/back 由参数构造，仍保留 qid 映射）。
         const canZeroCopy = !String(q.analysis ?? "").trim();
-        const res = await createCardSafely({
+        const res = await pushExamCardSafely({
           requestId: `exam-wrong:${q.id}`,
           ...(canZeroCopy && q.blockId ? { sourceBlockId: q.blockId } : {}),
           qid: q.id,
@@ -259,6 +262,7 @@ export class CardBridgeService {
           tags: q.kp ? [q.kp] : [bankName],
           sourceDocId: q.rootId,
           callerProof: getExamBridgeCallerProof(),
+          structured,
         });
         // write-unknown 带 createdBlockID：卡可能已建，按已建计入并登记映射，绝不回退再建一份
         const createdBlockID = res.createdBlockID || (res.ok && canZeroCopy ? q.blockId : "");
