@@ -32,5 +32,45 @@ describe("12.41 预算瘦身：示例题库数据随 samples 分包懒加载", (
     const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
     expect(pkg.scripts?.["build:chunks"]).toContain("VITE_CHUNK=samples vite build");
     expect(readFileSync(join(ROOT, "src/libs/chunk-loader.ts"), "utf8")).toMatch(/\|\s*"samples"/);
+    // 门禁清单（防漏打包 404 不受检）：verify-package requiredChunks + 分包回归必含列表
+    expect(readFileSync(join(ROOT, "scripts/verify-package.mjs"), "utf8")).toMatch(/"chunks\/samples\.js"/);
+    expect(readFileSync(join(ROOT, "tests/v4-slim-exam-chunks.test.ts"), "utf8")).toMatch(/"chunks\/samples\.js"/);
+  });
+
+  it("loadChunk('samples') 生产注入失败清 pending/占位节点，二次重试成功且不注入多余 CSS", async () => {
+    const { loadChunk, invalidateChunk } = await import("../src/libs/chunk-loader");
+    delete (window as any).__lvChunks?.samples;
+    invalidateChunk("samples");
+    const tried: string[] = [];
+    await expect(loadChunk("samples", {
+      version: "2026.12.41",
+      baseCandidates: ["/plugins/siyuan-exam/"],
+      scriptInjector: async (name, baseUrl) => {
+        tried.push(`${baseUrl}chunks/${name}.js`);
+        const s = document.createElement("script");
+        s.id = `lv-chunk-js-${name}`;
+        document.head.appendChild(s);
+        throw new Error("network down");
+      },
+    })).rejects.toThrow("network down");
+    expect(tried).toEqual(["/plugins/siyuan-exam/chunks/samples.js"]);
+    expect(document.getElementById("lv-chunk-js-samples")).toBeNull();
+    expect(document.getElementById("lv-chunk-css-samples")).toBeNull();
+    expect((window as any).__lvChunks?.samples).toBeUndefined();
+
+    const fakeSamples = { sampleBankQuestions: () => [] };
+    let retryCalls = 0;
+    const mod = await loadChunk("samples", {
+      version: "2026.12.41",
+      baseCandidates: ["/plugins/siyuan-exam/"],
+      scriptInjector: async (name) => {
+        retryCalls += 1;
+        (window as any).__lvChunks = { ...(window as any).__lvChunks, [name]: fakeSamples };
+      },
+    });
+    expect(retryCalls).toBe(1);
+    expect(mod).toBe(fakeSamples);
+    expect((window as any).__lvChunks.samples).toBe(fakeSamples);
+    expect(document.getElementById("lv-chunk-css-samples"), "samples 不是 UI chunk，不注入 CSS").toBeNull();
   });
 });

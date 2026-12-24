@@ -130,6 +130,7 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
       "chunks/studio-materials.js",
       "chunks/studio-import.js",
       "chunks/practice.js",
+      "chunks/samples.js",
     ]) {
       expect(resources).toContain(reqChunk);
       expect(existsSync(join(ROOT, "dist", reqChunk))).toBe(true);
