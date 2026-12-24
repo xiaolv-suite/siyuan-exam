@@ -34,6 +34,7 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 - **Chunk registration & gate lists**: `vite.config.ts` ALLOWED_CHUNKS/alias, `package.json` `build:chunks`, `plugin.json` `publish.resources` and `src/libs/chunk-loader.ts` ChunkName register `samples`; `scripts/verify-package.mjs` `requiredChunks` and `tests/v4-slim-exam-chunks.test.ts` required lists include `chunks/samples.js` so a missing chunk cannot pass gates.
 - **Tests**: new tests cover samples module registration/six non-empty sample bank kinds and `loadChunk("samples")` failure clearing pending/placeholder nodes followed by a successful retry; `practice.js` stays within its existing 1,270,000 B gate; no existing assertions were relaxed.
 - **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
+- **Release receipt**: v2026.12.41 published as GitHub Release (release id 496459445, published 2026-12-24T18:12:14Z; tag CI Linux `package.zip` 3302644 B / SHA-256 `f6a9f07336bdb3c79828109a69ac8df9c78b2fc5ff6c287b49a1e44cc2348cea`; local Windows snapshot 3302648 B / `727a3093…` 4 B larger with a different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `64a59a8e…`).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>

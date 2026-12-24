@@ -10,7 +10,8 @@
 - **分包登记与门禁**：`vite.config.ts` ALLOWED_CHUNKS/alias、`package.json` `build:chunks`、`plugin.json` `publish.resources`、`src/libs/chunk-loader.ts` ChunkName 登记 `samples`；`scripts/verify-package.mjs` requiredChunks 与 `tests/v4-slim-exam-chunks.test.ts` 必含列表补 `chunks/samples.js`。
 - **测试**：新增 samples 模块注册/六类非空题目与 `loadChunk("samples")` 失败清 pending/占位节点→二次重试成功行为测试；旧测试未放宽。
 - **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
-- **本地构建（2026-12-25）**：`dist/index.js` 975420 B（gzip 324961 B，棘轮 335,979 B 余 11,018 B，hard 336,000 B 余 11,039 B）、`dist/index.css` 208482 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3302648 B / SHA-256 `727a309332aee384effa8b6982e1842e9b3baff5c2337bffd52299a610a8bb3b`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
+- **本地构建（2026-12-25）**：`dist/index.js` 975420 B（gzip 324961 B，棘轮 335,979 B 余 11,018 B，hard 336,000 B 余 11,039 B）、`dist/index.css` 208482 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3302648 B / SHA-256 `727a309332aee384effa8b6982e1842e9b3baff5c2337bffd52299a610a8bb3b`（本地快照留档）。
+- **发布回执**：v2026.12.41 已由 tag CI 发布 GitHub Release（release id 496459445，published 2026-12-24T18:12:14Z）；Linux CI 构建 `package.zip` 3302644 B / SHA-256 `f6a9f07336bdb3c79828109a69ac8df9c78b2fc5ff6c287b49a1e44cc2348cea`（本地 Windows 快照 3302648 B / SHA-256 `727a309332aee384effa8b6982e1842e9b3baff5c2337bffd52299a610a8bb3b`，差 4 B、散列不同，以 Release 实际资产为准）；`package.zip.sha256` 已按 Release 实际资产回写（Release 另附 `SHA256SUMS` 校验资产 78 B / asset digest `64a59a8e87cfd393b8bd70558f6542e1199426f94740823b8c291639393ee448`）。
 
 ## 2026.12.40 - 2026-12-24
 

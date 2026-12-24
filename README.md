@@ -33,6 +33,7 @@
 - **分包登记与门禁清单**：`vite.config.ts` ALLOWED_CHUNKS/alias、`package.json` `build:chunks`、`plugin.json` `publish.resources`、`src/libs/chunk-loader.ts` ChunkName 同步登记 `samples`；`scripts/verify-package.mjs` `requiredChunks` 与 `tests/v4-slim-exam-chunks.test.ts` 必含列表补 `chunks/samples.js`（防漏打包 404 不受检）。
 - **测试**：新增 samples 注册/六类非空题目与 `loadChunk("samples")` 失败清 pending/占位节点→重试成功行为测试；`practice.js` 保持 ≤1,270,000 B 旧门禁；旧测试未放宽。
 - **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+- **发布回执**：v2026.12.41 已发布 GitHub Release（release id 496459445，published 2026-12-24T18:12:14Z，tag CI Linux 实测 `package.zip` 3302644 B / SHA-256 `f6a9f07336bdb3c79828109a69ac8df9c78b2fc5ff6c287b49a1e44cc2348cea`；本地 Windows 快照 3302648 B / `727a3093…` 差 4 B、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `64a59a8e…`）。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
