@@ -50,6 +50,92 @@ function bindScrimDismiss(dialogEl: HTMLElement, onDismiss: () => void): void {
   });
 }
 
+let dlgSeq = 0;
+const nextSurfaceId = () => `dlg_${++dlgSeq}`;
+
+function openActionDialog(opts: {
+  title: string;
+  bodyHtml: string;
+  cancelLabel: string;
+  confirmLabel: string;
+  width?: string;
+  height?: string;
+  extraHostClasses?: string[];
+  dialogClass?: string;
+  isConfirm?: boolean;
+  onMount?: (target: HTMLElement) => void;
+  onConfirm: (target: HTMLElement) => void;
+  onCancel?: (target: HTMLElement) => void;
+  destroyCallback?: () => void;
+}) {
+  let closed = false;
+  let confirmed = false;
+  let unwatchTheme: (() => void) | undefined;
+  const previousFocus = typeof document !== "undefined" && document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
+  const cancelOnce = () => {
+    if (!closed) {
+      closed = true;
+      opts.onCancel?.(target);
+    }
+    popSurface();
+    dialog.destroy();
+  };
+  const popSurface = lvSurfaceStack.push({
+    id: nextSurfaceId(),
+    type: "dialog",
+    dismiss: () => (closed ? false : (cancelOnce(), true)),
+  });
+  const dialog = new Dialog({
+    title: opts.title,
+    content: `<div class="b3-dialog__content" role="region" aria-label="${escapeHtml(opts.title)}"><div class="ft__breakword" style="white-space:pre-wrap;line-height:1.6">${opts.bodyHtml}</div></div><div class="b3-dialog__action"><button type="button" class="b3-button b3-button--cancel">${escapeHtml(opts.cancelLabel)}</button><div class="fn__space"></div><button type="button" class="b3-button b3-button--text lv-dialog-confirm-btn">${escapeHtml(opts.confirmLabel)}</button></div>`,
+    width: resolveSafeDialogWidth(opts.width),
+    height: opts.height,
+    destroyCallback: () => {
+      unwatchTheme?.();
+      unwatchTheme = undefined;
+      const wasClosed = closed;
+      if (!closed) {
+        closed = true;
+        popSurface();
+      }
+      if (opts.destroyCallback) opts.destroyCallback();
+      else if (!wasClosed && !confirmed) opts.onCancel?.(target);
+      scheduleDialogFocusRestore(dialog.element, previousFocus);
+    },
+  });
+  const extraHostClasses = opts.extraHostClasses;
+  markExamDialogHost(dialog.element, extraHostClasses);
+  const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
+  if (opts.isConfirm) container?.classList.add("lv-exam-dialog", "lv-exam-confirm-dialog");
+  else container?.classList.add("lv-exam-dialog");
+  if (opts.dialogClass) container?.classList.add(opts.dialogClass);
+  unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
+  bindScrimDismiss(dialog.element, cancelOnce);
+  const target = dialog.element.querySelector<HTMLElement>(".b3-dialog__content>div.ft__breakword")!;
+  opts.onMount?.(target);
+  const btns = dialog.element.querySelectorAll(".b3-button");
+  btns[0].addEventListener("click", cancelOnce);
+  btns[1].addEventListener("click", () => {
+    if (!closed) {
+      closed = true;
+      confirmed = true;
+      opts.onConfirm(target);
+    }
+    popSurface();
+    dialog.destroy();
+  });
+  dialog.element.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    const active = document.activeElement;
+    if (!(active instanceof HTMLElement) || !dialog.element.contains(active)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelOnce();
+  });
+}
+
 export const inputDialog = (args: {
   title: string;
   placeholder?: string;
@@ -60,53 +146,21 @@ export const inputDialog = (args: {
   width?: string;
   height?: string;
 }) => {
-  let closed = false;
-  let confirmed = false;
-  let unwatchTheme: (() => void) | undefined;
-  const dialog = new Dialog({
+  let field!: HTMLTextAreaElement;
+  openActionDialog({
     title: args.title,
-    content: `<div class="b3-dialog__content" role="region" aria-label="${escapeHtml(args.title)}">
-    <div class="ft__breakword"><textarea class="b3-text-field fn__block" style="height: 100%;" placeholder="${escapeHtml(args?.placeholder ?? "")}" aria-label="${escapeHtml(args.title)}">${escapeHtml(args?.defaultText ?? "")}</textarea></div>
-</div>
-<div class="b3-dialog__action">
-    <button type="button" class="b3-button b3-button--cancel">${window.siyuan?.languages?.cancel ?? "取消"}</button><div class="fn__space"></div>
-    <button type="button" class="b3-button b3-button--text" id="confirmDialogConfirmBtn">${window.siyuan?.languages?.confirm ?? "确定"}</button>
-</div>`,
-    width: resolveSafeDialogWidth(args.width ?? "520px"),
+    bodyHtml: `<textarea class="b3-text-field fn__block" style="height: 100%;" placeholder="${escapeHtml(args?.placeholder ?? "")}" aria-label="${escapeHtml(args.title)}">${escapeHtml(args?.defaultText ?? "")}</textarea>`,
+    cancelLabel: window.siyuan?.languages?.cancel ?? "取消",
+    confirmLabel: window.siyuan?.languages?.confirm ?? "确定",
+    width: args.width ?? "520px",
     height: args.height,
-    destroyCallback: () => {
-      unwatchTheme?.();
-      unwatchTheme = undefined;
-      if (!closed) {
-        closed = true;
-        if (args.destroyCallback) args.destroyCallback();
-        else if (!confirmed && args.cancel) args.cancel();
-      } else {
-        args.destroyCallback?.();
-      }
+    onMount: (target) => {
+      field = target.querySelector("textarea")!;
+      queueMicrotask(() => field?.focus());
     },
-  });
-  markExamDialogHost(dialog.element);
-  const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
-  container?.classList.add("lv-exam-dialog");
-  unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
-  bindScrimDismiss(dialog.element, () => dialog.destroy());
-  const target: HTMLTextAreaElement = dialog.element.querySelector(".b3-dialog__content>div.ft__breakword>textarea");
-  const btnsElement = dialog.element.querySelectorAll(".b3-button");
-  btnsElement[0].addEventListener("click", () => {
-    if (!closed) {
-      closed = true;
-      if (args?.cancel) args.cancel();
-    }
-    dialog.destroy();
-  });
-  btnsElement[1].addEventListener("click", () => {
-    if (!closed) {
-      closed = true;
-      confirmed = true;
-      if (args?.confirm) args.confirm(target.value);
-    }
-    dialog.destroy();
+    onConfirm: () => args.confirm?.(field.value),
+    onCancel: () => args.cancel?.(),
+    destroyCallback: () => args.destroyCallback?.(),
   });
 };
 
@@ -171,77 +225,26 @@ function scheduleDialogFocusRestore(dialogElement: HTMLElement | null | undefine
 
 export const confirmDialog = (args: IConfirmDialogArgs & { destroyCallback?: () => void }) => {
   const { title, content, confirm, cancel, confirmText, cancelText, dialogClass, width, height, destroyCallback } = args;
-
-  const cancelLabel = cancelText ?? window.siyuan?.languages?.cancel ?? "取消";
-  const confirmLabel = confirmText ?? window.siyuan?.languages?.confirm ?? "确定";
-  const previousFocus = typeof document !== "undefined" && document.activeElement instanceof HTMLElement
-    ? document.activeElement
-    : null;
-
-  let unwatchTheme: (() => void) | undefined;
-  const dialog = new Dialog({
+  openActionDialog({
     title,
-    content: `<div class="b3-dialog__content" role="region" aria-label="${escapeHtml(title)}">
-    <div class="ft__breakword" style="white-space:pre-wrap;line-height:1.6">
-    </div>
-</div>
-<div class="b3-dialog__action">
-    <button type="button" class="b3-button b3-button--cancel">${escapeHtml(cancelLabel)}</button><div class="fn__space"></div>
-    <button type="button" class="b3-button b3-button--text" id="confirmDialogConfirmBtn">${escapeHtml(confirmLabel)}</button>
-</div>`,
-    width: resolveSafeDialogWidth(width),
-    height: height,
-    destroyCallback: () => {
-      unwatchTheme?.();
-      unwatchTheme = undefined;
-      if (destroyCallback) destroyCallback();
-      else if (cancel) cancel(target);
-      scheduleDialogFocusRestore(dialog.element, previousFocus);
+    bodyHtml: "",
+    cancelLabel: cancelText ?? window.siyuan?.languages?.cancel ?? "取消",
+    confirmLabel: confirmText ?? window.siyuan?.languages?.confirm ?? "确定",
+    width,
+    height,
+    isConfirm: true,
+    dialogClass,
+    extraHostClasses: [
+      ...(dialogClass === "lv-exam-exit-dialog" ? ["lv-exam-exit-dialog-host"] : []),
+      "lv-exam-confirm-host",
+    ],
+    onMount: (target) => {
+      if (typeof content === "string") target.innerHTML = sanitizeRichHtml(content);
+      else target.appendChild(content);
     },
-  });
-  const extraHostClasses = [
-    ...(dialogClass === "lv-exam-exit-dialog" ? ["lv-exam-exit-dialog-host"] : []),
-    "lv-exam-confirm-host",
-  ];
-  markExamDialogHost(dialog.element, extraHostClasses);
-  const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
-  container?.classList.add("lv-exam-dialog", "lv-exam-confirm-dialog");
-  if (dialogClass) {
-    container?.classList.add(dialogClass);
-  }
-  unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
-  bindScrimDismiss(dialog.element, () => dialog.destroy());
-
-  const target: HTMLElement = dialog.element.querySelector(".b3-dialog__content>div.ft__breakword");
-  if (typeof content === "string") {
-    // Dialog content can include intentional formatting such as <br>, but it
-    // must still pass the same allowlist as rendered question/AI HTML.
-    target.innerHTML = sanitizeRichHtml(content);
-  } else {
-    target.appendChild(content);
-  }
-
-  const btnsElement = dialog.element.querySelectorAll(".b3-button");
-  btnsElement[0].addEventListener("click", () => {
-    if (cancel) {
-      cancel(target);
-    }
-    dialog.destroy();
-  });
-  btnsElement[1].addEventListener("click", () => {
-    if (confirm) {
-      confirm(target);
-    }
-    dialog.destroy();
-  });
-  dialog.element.addEventListener("keydown", (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
-    const active = document.activeElement;
-    if (!(active instanceof HTMLElement) || !dialog.element.contains(active)) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (cancel) cancel(target);
-    dialog.destroy();
+    onConfirm: (target) => confirm?.(target),
+    onCancel: (target) => cancel?.(target),
+    destroyCallback: destroyCallback ? () => destroyCallback() : undefined,
   });
 };
 
@@ -282,22 +285,23 @@ export const simpleDialog = (args: {
   callback?: () => void;
 }) => {
   let closed = false;
-  const surfaceId = `dialog_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  let unwatchTheme: (() => void) | undefined;
+  const closeOnce = () => {
+    if (closed) return false;
+    closed = true;
+    popSurface();
+    dialog.destroy();
+    return true;
+  };
   const popSurface = lvSurfaceStack.push({
-    id: surfaceId,
+    id: nextSurfaceId(),
     type: "dialog",
-    dismiss: () => {
-      if (closed) return false;
-      closed = true;
-      dialog.destroy();
-      return true;
-    },
+    dismiss: closeOnce,
   });
 
-  let unwatchTheme: (() => void) | undefined;
   const dialog = new Dialog({
     title: args.title,
-    content: `<div class="dialog-content" style="display: flex; flex-direction: column; align-items: stretch; width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box;"/>`,
+    content: `<div class="dialog-content" style="display:flex;flex-direction:column;align-items:stretch;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;"/>`,
     width: resolveSafeDialogWidth(args.width),
     height: args.height,
     destroyCallback: () => {
@@ -314,19 +318,11 @@ export const simpleDialog = (args: {
   const container = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
   container?.classList.add("lv-exam-dialog");
   unwatchTheme = watchSiYuanTheme(container ?? dialog.element);
-  bindScrimDismiss(dialog.element, () => {
-    if (!closed) {
-      closed = true;
-      popSurface();
-      dialog.destroy();
-    }
-  });
+  bindScrimDismiss(dialog.element, closeOnce);
   dialog.element.querySelector(".dialog-content").appendChild(args.ele);
   try {
     const outerClose = dialog.element.querySelector<HTMLElement | SVGElement>(".b3-dialog__container > .b3-dialog__close");
-    if (outerClose && outerClose.style) {
-      outerClose.style.setProperty("display", "none", "important");
-    }
+    outerClose?.style?.setProperty("display", "none", "important");
     const header = dialog.element.querySelector<HTMLElement>(".b3-dialog__header");
     if (header && !header.querySelector(".b3-dialog__close")) {
       const closeBtn = document.createElement("button");
@@ -334,28 +330,14 @@ export const simpleDialog = (args: {
       closeBtn.className = "b3-dialog__close lv-exam-dialog-close";
       closeBtn.setAttribute("aria-label", window.siyuan?.languages?.close ?? "关闭");
       closeBtn.textContent = "✕";
-      closeBtn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;margin-left:auto;border:none;background:transparent;color:var(--b3-theme-on-surface);cursor:pointer;border-radius:6px;touch-action:manipulation;";
       closeBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (!closed) {
-          closed = true;
-          popSurface();
-          dialog.destroy();
-        }
+        closeOnce();
       });
       header.appendChild(closeBtn);
     }
   } catch { /* soft */ }
-  return {
-    dialog,
-    close: () => {
-      if (!closed) {
-        closed = true;
-        popSurface();
-        dialog.destroy();
-      }
-    },
-  };
+  return { dialog, close: closeOnce };
 };
 
 export const svelteDialog = (args: {

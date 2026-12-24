@@ -8,25 +8,29 @@
     :root {
       --bg: #ffffff;
       --card-bg: #f8fafc;
-      --border: #e2e8f0;
+      --border: #cbd5e1;
       --text: #0f172a;
-      --text-muted: #64748b;
-      --primary: #6366f1;
-      --primary-hover: #4f46e5;
-      --accent: #f59e0b;
-      --success: #10b981;
+      --text-muted: #475569;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #e0e7ff;
+      --accent: #b45309;
+      --badge-text: #3730a3;
+      --metric-bg: #ffffff;
     }
     @media (prefers-color-scheme: dark) {
       :root {
         --bg: #18181b;
-        --card-bg: #27272a;
+        --card-bg: #1e1e22;
         --border: #3f3f46;
         --text: #f4f4f5;
-        --text-muted: #a1a1aa;
-        --primary: #818cf8;
-        --primary-hover: #6366f1;
+        --text-muted: #cbd5e1;
+        --primary: #4f46e5;
+        --primary-hover: #4338ca;
+        --primary-soft: #312e81;
         --accent: #fbbf24;
-        --success: #34d399;
+        --badge-text: #e0e7ff;
+        --metric-bg: #27272a;
       }
     }
     * {
@@ -46,7 +50,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -55,21 +59,23 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
     }
     .title-wrap {
       display: flex;
       align-items: center;
       gap: 6px;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 14px;
     }
     .badge {
-      font-size: 11px;
-      padding: 2px 7px;
+      font-size: 12px;
+      padding: 2px 8px;
       border-radius: 9999px;
-      background: rgba(99, 102, 241, 0.12);
-      color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--badge-text);
       font-weight: 600;
+      white-space: nowrap;
     }
     .metrics {
       display: grid;
@@ -77,14 +83,14 @@
       gap: 8px;
     }
     .metric-item {
-      background: rgba(0, 0, 0, 0.02);
+      background: var(--metric-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 8px;
+      padding: 8px 6px;
       text-align: center;
     }
     .metric-label {
-      font-size: 10px;
+      font-size: 12px;
       color: var(--text-muted);
     }
     .metric-value {
@@ -92,6 +98,7 @@
       font-weight: 700;
       margin-top: 2px;
       font-variant-numeric: tabular-nums;
+      color: var(--text);
     }
     .streak { color: var(--accent); }
     .action-btn {
@@ -100,63 +107,89 @@
       align-items: center;
       gap: 6px;
       width: 100%;
-      padding: 7px 12px;
+      min-height: 44px;
+      padding: 10px 14px;
       border-radius: 8px;
       background: var(--primary);
       color: #ffffff;
       border: none;
       font-weight: 600;
-      font-size: 12px;
+      font-size: 13px;
       cursor: pointer;
+      touch-action: manipulation;
       transition: background 0.15s ease;
     }
     .action-btn:hover {
       background: var(--primary-hover);
     }
+    .action-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
   </style>
 </head>
 <body>
-  <div class="widget-card">
+  <div class="widget-card" data-connected="false" id="widgetCard">
     <div class="header">
       <div class="title-wrap">
-        <span>🎯</span>
+        <span aria-hidden="true">🎯</span>
         <span>小驴考试 · 每日研学</span>
       </div>
-      <span class="badge" id="dateBadge">今日计划</span>
+      <span class="badge" id="statusBadge" role="status">未连接</span>
     </div>
     <div class="metrics">
       <div class="metric-item">
         <div class="metric-label">连胜天数</div>
-        <div class="metric-value streak" id="streakVal">🔥 1 天</div>
+        <div class="metric-value streak" id="streakVal">—</div>
       </div>
       <div class="metric-item">
         <div class="metric-label">今日目标</div>
-        <div class="metric-value" id="goalVal">10 题</div>
+        <div class="metric-value" id="goalVal">—</div>
       </div>
       <div class="metric-item">
         <div class="metric-label">待复习错题</div>
-        <div class="metric-value" id="wrongVal">0 题</div>
+        <div class="metric-value" id="wrongVal">—</div>
       </div>
     </div>
     <button type="button" class="action-btn" id="startBtn">
-      <span>⚡</span>
+      <span aria-hidden="true">⚡</span>
       <span>开始今日研学微测</span>
     </button>
   </div>
 
   <script>
-    const d = new Date();
-    document.getElementById('dateBadge').textContent = `${d.getMonth() + 1}月${d.getDate()}日`;
+    const targetOrigin = (window.location && window.location.origin && window.location.origin !== 'null')
+      ? window.location.origin
+      : '*';
+    const cardEl = document.getElementById('widgetCard');
+    const badgeEl = document.getElementById('statusBadge');
+
+    function formatDateLabel() {
+      const d = new Date();
+      return `${d.getMonth() + 1}月${d.getDate()}日`;
+    }
+
+    function applyStats(data) {
+      if (!data || typeof data !== 'object') return;
+      cardEl.setAttribute('data-connected', 'true');
+      badgeEl.textContent = formatDateLabel();
+      document.getElementById('streakVal').textContent = (typeof data.streak === 'number' && Number.isFinite(data.streak))
+        ? `${data.streak} 天`
+        : '—';
+      document.getElementById('goalVal').textContent = (typeof data.goal === 'number' && Number.isFinite(data.goal))
+        ? `${data.goal} 题`
+        : '—';
+      document.getElementById('wrongVal').textContent = (typeof data.wrongs === 'number' && Number.isFinite(data.wrongs))
+        ? `${data.wrongs} 题`
+        : '—';
+    }
 
     function launchPractice() {
       try {
-        if (window.parent && window.parent.siyuanExam) {
-          window.parent.siyuanExam.openPractice();
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'lv-exam:open-tab', tab: 'practice' }, targetOrigin);
           return;
         }
-      } catch (e) {}
-      try {
-        window.parent.postMessage({ type: 'lvexam-open-practice' }, '*');
       } catch (e) {}
       try {
         window.location.href = 'siyuan://plugins/siyuan-exam';
@@ -165,14 +198,20 @@
 
     document.getElementById('startBtn').addEventListener('click', launchPractice);
 
-    // 尝试读取宿主连胜天数与状态
     window.addEventListener('message', (e) => {
-      if (e.data && e.data.type === 'lvexam-stats') {
-        if (e.data.streak !== undefined) document.getElementById('streakVal').textContent = `🔥 ${e.data.streak} 天`;
-        if (e.data.goal !== undefined) document.getElementById('goalVal').textContent = `${e.data.goal} 题`;
-        if (e.data.wrongs !== undefined) document.getElementById('wrongVal').textContent = `${e.data.wrongs} 题`;
+      if (e.source !== window.parent) return;
+      if (targetOrigin !== '*' && e.origin && e.origin !== targetOrigin) return;
+      const d = e.data;
+      if (d && typeof d === 'object' && d.type === 'lv-exam:stats') {
+        applyStats(d);
       }
     });
+
+    if (window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ type: 'lv-exam:request-stats' }, targetOrigin);
+      } catch (e) {}
+    }
   </script>
 </body>
 </html>

@@ -401,9 +401,9 @@ describe("v4.1 小驴考试 P1 全量回归测试 (TDD)", () => {
       expect(recorded[0].selfRating).toBe(2);
     });
 
-    it("5g. index.ts window message 监听校验 event.source === window", () => {
+    it("5g. index.ts window message 监听校验 origin 并仅信任 window 或插件 widget.html iframe", () => {
       const src = readFileSync(resolve(import.meta.dirname, "../src/index.ts"), "utf8");
-      expect(src).toMatch(/onWidget\s*=\s*\(e:\s*MessageEvent\)\s*=>\s*\{[\s\S]*?e\.source\s*!==\s*window/);
+      expect(src).toMatch(/onWidget\s*=\s*\(e:\s*MessageEvent\)\s*=>\s*\{[\s\S]*?e\.origin\s*!==\s*orig[\s\S]*?s\s*===\s*window[\s\S]*?contentWindow\s*===\s*s[\s\S]*?siyuan-exam\\\/widget\\\.html/);
     });
   });
 });

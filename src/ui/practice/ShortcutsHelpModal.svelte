@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "../shared/Icon.svelte";
-  import { handleTablistKeydown } from "./services/practiceKeyboardService";
+  import { handleTablistKeydown, isInputTarget } from "./services/practiceKeyboardService";
 
   interface Props {
     open: boolean;
@@ -32,7 +32,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
+<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "Escape" || (e.key === "?" && !isInputTarget(e.target)))) { e.preventDefault(); e.stopPropagation(); onclose(); } }} />
 
 {#if open}
   <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭" onclick={onclose}></button>
@@ -55,12 +55,12 @@
       <div class="lv-hotkeys-grid" role="region" aria-label="快捷键清单">
         {#if hotkeyCategory === "all" || hotkeyCategory === "session"}
           <div class="lv-hotkeys-row"><span class="lv-kbd">A</span> - <span class="lv-kbd">J</span><span>快速选择单选 / 多选选项</span></div>
-          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span>/<span class="lv-kbd">T</span> · <span class="lv-kbd">2</span>/<span class="lv-kbd">F</span></span><span>判断题快速选择「对 / 错」</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span>/<span class="lv-kbd">T</span> · <span class="lv-kbd">2</span>/<span class="lv-kbd">F</span></span><span>判断题快速选择「对 / 错」（答题态优先于把握度）</span></div>
           <div class="lv-hotkeys-row"><span><span class="lv-kbd">Enter</span> / <span class="lv-kbd">Space</span></span><span>确认作答 / 判分后下一题</span></div>
           <div class="lv-hotkeys-row"><span><span class="lv-kbd">J</span> / <span class="lv-kbd">K</span></span><span>判分后下一题（J）/ 返回上一题（K）</span></div>
           <div class="lv-hotkeys-row"><span><span class="lv-kbd">U</span> / <span class="lv-kbd">Ctrl+Z</span></span><span>撤销本次提交（判分后可用）</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">Shift+S</span><span>打开 / 收起草稿纸</span></div>
-          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span> - <span class="lv-kbd">3</span> / <span class="lv-kbd">G</span></span><span>作答前标把握度（1确定 / 2模糊 / 3或G猜测） / 答错后标错因</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span> - <span class="lv-kbd">3</span> / <span class="lv-kbd">G</span></span><span>优先级：答错判分后 1-3 标错因；答题态判断题 1/2 优先，其余 1确定/2模糊/3或G猜测（≥7 选项时 G 作选项键）</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">E</span><span>收藏 / 取消收藏本题</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">V</span><span>朗读本题题干（语音助记）</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">Alt+X</span><span>展开 / 收起 AI 解析卡片</span></div>

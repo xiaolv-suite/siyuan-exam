@@ -154,7 +154,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     this.disposer.add(() => {
       if (typeof window !== "undefined") {
         const w = window as unknown as Record<string, unknown>;
-        delete w.LvExam; delete w.siyuanExam; delete w.xiaolvExam; delete w.lvExam;
+        for (const k of ["LvExam", "siyuanExam", "xiaolvExam", "lvExam"]) delete w[k];
       }
     });
 
@@ -168,32 +168,36 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     registerProtyleSlash(this);
     this.disposer.add(() => unregisterProtyleSlash(this));
 
-    const onBlockIcon = (d: any) => handleBlockIconClick(this, d?.detail);
-    const onImgMenu = (d: any) => handleImageMenu(this, d?.detail);
-    const onFlashcard = (d: any) => handleFlashcardAction(this, d?.detail);
-    const onContent = (d: any) => handleContentMenu(this, d?.detail);
-    const onBlockRef = (d: any) => handleBlockRefMenu(this, d?.detail);
     const onWidget = (e: MessageEvent) => {
-      if (e.source !== window) return;
       const d = e.data;
-      if (!d || typeof d !== "object") return;
+      const s = e.source as Window | null;
+      const orig = typeof location !== "undefined" ? location.origin : "";
+      if (!d || typeof d !== "object" || !s || (orig && orig !== "null" && e.origin && e.origin !== orig)) return;
+      const trusted = s === window || [...document.querySelectorAll("iframe")].some((f) => f.contentWindow === s && /siyuan-exam\/widget\.html/.test(f.src));
+      if (!trusted) return;
       if (d.type === "lv-exam:open-tab") {
         if (d.tab === "mock") this.openMock();
         else if (d.tab === "report") this.openReport();
+        else if (d.tab === "practice") this.openPractice();
         else this.openExamHome();
+      } else if (d.type === "lv-exam:request-stats" && s !== window && this.lastPublicStats) {
+        const st = this.lastPublicStats as Record<string, unknown>;
+        s.postMessage({ type: "lv-exam:stats", streak: Number(st.streak ?? 0), goal: Number(this.settingUtils?.get("dailyGoal")) || 10, wrongs: Number(st.activeWrong ?? 0) }, orig || "*");
       }
     };
 
-    this.eventBus.on("click-blockicon", onBlockIcon);
-    this.disposer.add(() => this.eventBus.off("click-blockicon", onBlockIcon));
-    this.eventBus.on("open-menu-image", onImgMenu);
-    this.disposer.add(() => this.eventBus.off("open-menu-image", onImgMenu));
-    this.eventBus.on("click-flashcard-action", onFlashcard);
-    this.disposer.add(() => this.eventBus.off("click-flashcard-action", onFlashcard));
-    this.eventBus.on("open-menu-content", onContent);
-    this.disposer.add(() => this.eventBus.off("open-menu-content", onContent));
-    this.eventBus.on("open-menu-blockref", onBlockRef);
-    this.disposer.add(() => this.eventBus.off("open-menu-blockref", onBlockRef));
+    const busPairs: Array<[Parameters<typeof this.eventBus.on>[0], (p: PluginHost, detail: any) => unknown]> = [
+      ["click-blockicon", handleBlockIconClick],
+      ["open-menu-image", handleImageMenu],
+      ["click-flashcard-action", handleFlashcardAction],
+      ["open-menu-content", handleContentMenu],
+      ["open-menu-blockref", handleBlockRefMenu],
+    ];
+    for (const [ev, fn] of busPairs) {
+      const h = (d: any) => fn(this, d?.detail);
+      this.eventBus.on(ev, h);
+      this.disposer.add(() => this.eventBus.off(ev, h));
+    }
     this.disposer.addEvent(window, "message", onWidget);
 
     if (typeof window !== "undefined" && (window as any).siyuan?.ws) {
@@ -326,14 +330,16 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     cleanupExamLocalStorage();
   }
 
+  private onTier2Err = (err: unknown): void => { console.warn("[LvExam] tier2:", err); };
+
   openSetting(): void {
-    void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openSetting ensureTier2Loaded catch:", err));
+    void this.ensureTier2Loaded().catch(this.onTier2Err);
     this.setting?.open(this.displayName || manifest.displayName?.["zh-CN"] || "小驴考试");
     this.settingUtils?.markSettingDialogHost?.();
   }
 
   openTabByType(type: string, icon: string, title: string): boolean {
-    void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openTabByType ensureTier2Loaded catch:", err));
+    void this.ensureTier2Loaded().catch(this.onTier2Err);
     return openTabByType(this, type, icon, title);
   }
 
@@ -346,17 +352,17 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
   }
 
   openPractice(): boolean {
-    void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openPractice ensureTier2Loaded catch:", err));
+    void this.ensureTier2Loaded().catch(this.onTier2Err);
     return this.openTabByType(TAB_PRACTICE, "iconExam", this.i18n["tab.practice"]);
   }
 
   openWrongbook(): void {
-    void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openWrongbook ensureTier2Loaded catch:", err));
+    void this.ensureTier2Loaded().catch(this.onTier2Err);
     openPracticeView(this, "wrongbook");
   }
 
   openMock(blueprint?: import("./core/mock").Blueprint) {
-    void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openMock ensureTier2Loaded catch:", err));
+    void this.ensureTier2Loaded().catch(this.onTier2Err);
     if (blueprint) {
       this.pendingMockBlueprint = blueprint;
       emitExamEvent("apply-blueprint", { blueprint });
@@ -365,12 +371,12 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
   }
 
   openReport() {
-    void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openReport ensureTier2Loaded catch:", err));
+    void this.ensureTier2Loaded().catch(this.onTier2Err);
     this.openTabByType(TAB_REPORT, "iconReport", this.i18n["tab.report"]);
   }
 
   openExamHome(): boolean {
-    void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] openExamHome ensureTier2Loaded catch:", err));
+    void this.ensureTier2Loaded().catch(this.onTier2Err);
     this.pendingResumeSession = false;
     return Boolean(openPracticeView(this, "entry"));
   }
@@ -380,7 +386,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     if (this.openPractice()) emitExamEvent("resume-session", {});
   }
   handleQuickAction(action: string): void {
-    void this.ensureTier2Loaded().catch((err) => console.warn("[LvExam] handleQuickAction ensureTier2Loaded catch:", err));
+    void this.ensureTier2Loaded().catch(this.onTier2Err);
     handleQuickAction(this, action);
   }
   startWrongQuestionsDrill(): Promise<boolean> { return startWrongQuestionsDrill(this); }

@@ -398,6 +398,7 @@
       border-top: 1px solid CanvasText !important;
     }
 
+    .lv-dialog-confirm-btn,
     .b3-button--primary,
     #confirmDialogConfirmBtn {
       background: Highlight !important;
@@ -874,6 +875,7 @@
                 font-weight: 550 !important;
             }
 
+            .lv-dialog-confirm-btn,
             .b3-button--text,
             #confirmDialogConfirmBtn {
                 background: var(--lv-accent) !important;
@@ -901,6 +903,21 @@
 .b3-dialog.lv-exam-dialog-host.lv-exam-confirm-host:not(.lv-exam-mobile-dialog):not(.lv-exam-setting-dialog),
 .b3-dialog.lv-exam-exit-dialog-host.lv-exam-confirm-host {
     z-index: var(--lv-z-confirm, 1350) !important;
+}
+
+.lv-exam-dialog-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    color: var(--b3-theme-on-surface);
+    cursor: pointer;
+    border-radius: 6px;
+    touch-action: manipulation;
 }
 
 /* topic 158 WP3 验收修复：触控/窄屏下考试确认/退出框动作按钮 ≥44×44，
