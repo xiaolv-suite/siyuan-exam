@@ -1129,7 +1129,7 @@
     function onHeatKeydown(e: KeyboardEvent) {
       if (!heat.length) return;
       const cur = heatRovingIndex >= 0 ? heatRovingIndex : heat.length - 1;
-      let next = cur;
+      let next: number;
       if (e.key === "ArrowRight") next = cur + 7;
       else if (e.key === "ArrowLeft") next = cur - 7;
       else if (e.key === "ArrowDown") next = cur + 1;
