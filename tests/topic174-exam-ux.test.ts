@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flushSync, mount, unmount } from "svelte";
+import { get } from "svelte/store";
 import ScratchpadDrawer from "@/ui/practice/ScratchpadDrawer.svelte";
+import ScratchpadTestHost from "./helpers/ScratchpadTestHost.svelte";
+import { scratchpadTestStores } from "./helpers/scratchpadTestStores";
 import ShortcutsHelpModal from "@/ui/practice/ShortcutsHelpModal.svelte";
 
 const zhDict = JSON.parse(readFileSync(resolve(process.cwd(), "public/i18n/zh-CN.json"), "utf8")) as Record<string, string>;
@@ -27,6 +30,9 @@ function mountComp(Comp: any, props: Record<string, any>) {
 beforeEach(() => {
   localStorage.clear();
   vi.restoreAllMocks();
+  scratchpadTestStores.qid.set("q1");
+  scratchpadTestStores.text.set("");
+  scratchpadTestStores.mode.set("per_question");
 });
 
 afterEach(() => {
@@ -187,6 +193,97 @@ describe("EX-UX-04 草稿纸防误清 + 手绘 i18n", () => {
     flushSync();
     expect(localStorage.getItem(key)).toBe(dataUrl);
   });
+
+  it("清空确认后切题（qid 变化）撤销条消失，旧草稿不会写进新题", () => {
+    const oninput = vi.fn();
+    const onclear = vi.fn();
+    scratchpadTestStores.qid.set("q1");
+    scratchpadTestStores.text.set("Q1 的推导步骤");
+    scratchpadTestStores.mode.set("per_question");
+    const { target } = mountComp(ScratchpadTestHost, { t: makeT(zhDict), oninput, onclear });
+
+    const clearBtn = [...target.querySelectorAll("button")].find((b) => b.textContent?.includes("清空草稿"))!;
+    clearBtn.click();
+    flushSync();
+    [...target.querySelectorAll('[data-testid="scratchpad-clear-confirm"] button')]
+      .find((b) => b.textContent?.includes("确认清空"))!.click();
+    flushSync();
+    expect(onclear).toHaveBeenCalledTimes(1);
+    expect(get(scratchpadTestStores.text)).toBe("");
+    expect(target.querySelector('[data-testid="scratchpad-undo-bar"]')).not.toBeNull();
+
+    // 同一组件实例切到下一题：旧快照必须作废，不得把 Q1 文本写进 Q2
+    scratchpadTestStores.qid.set("q2");
+    flushSync();
+    expect(target.querySelector('[data-testid="scratchpad-undo-bar"]')).toBeNull();
+    expect(oninput).not.toHaveBeenCalled();
+    expect(get(scratchpadTestStores.text)).toBe("");
+  });
+
+  it("清空确认后切共享模式/手绘模式同样作废旧撤销快照", () => {
+    const oninput = vi.fn();
+    const onclear = vi.fn();
+    scratchpadTestStores.text.set("Q1 草稿");
+    const { target } = mountComp(ScratchpadTestHost, { t: makeT(zhDict), oninput, onclear });
+    [...target.querySelectorAll("button")].find((b) => b.textContent?.includes("清空草稿"))!.click();
+    flushSync();
+    [...target.querySelectorAll('[data-testid="scratchpad-clear-confirm"] button')]
+      .find((b) => b.textContent?.includes("确认清空"))!.click();
+    flushSync();
+    expect(target.querySelector('[data-testid="scratchpad-undo-bar"]')).not.toBeNull();
+
+    scratchpadTestStores.mode.set("shared");
+    flushSync();
+    expect(target.querySelector('[data-testid="scratchpad-undo-bar"]')).toBeNull();
+    expect(oninput).not.toHaveBeenCalled();
+  });
+
+  it("清空后手输新内容即作废旧撤销快照，撤销不会覆盖新草稿", () => {
+    const oninput = vi.fn();
+    const onclear = vi.fn();
+    scratchpadTestStores.text.set("旧草稿");
+    const { target } = mountComp(ScratchpadTestHost, { t: makeT(zhDict), oninput, onclear });
+    [...target.querySelectorAll("button")].find((b) => b.textContent?.includes("清空草稿"))!.click();
+    flushSync();
+    [...target.querySelectorAll('[data-testid="scratchpad-clear-confirm"] button')]
+      .find((b) => b.textContent?.includes("确认清空"))!.click();
+    flushSync();
+    expect(target.querySelector('[data-testid="scratchpad-undo-bar"]')).not.toBeNull();
+
+    const ta = target.querySelector("textarea") as HTMLTextAreaElement;
+    ta.value = "清空后重新输入的新草稿";
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync();
+    expect(oninput).toHaveBeenCalledWith("清空后重新输入的新草稿");
+    expect(target.querySelector('[data-testid="scratchpad-undo-bar"]')).toBeNull();
+  });
+
+  it("手绘清空确认后切题：撤销条消失，不误恢复旧题草图或误判新题有草图", () => {
+    const key = "lv-exam-sketch:q1";
+    localStorage.setItem(key, "data:image/png;base64,iVBORw0KGgo=");
+    scratchpadTestStores.qid.set("q1");
+    scratchpadTestStores.text.set("");
+    const { target } = mountComp(ScratchpadTestHost, { t: makeT(zhDict) });
+    [...target.querySelectorAll('[role="tab"]')].find((b) => b.textContent?.includes("数理草图"))!.click();
+    flushSync();
+    [...target.querySelectorAll("button")].find((b) => b.textContent?.includes("清空草图"))!.click();
+    flushSync();
+    [...target.querySelectorAll('[data-testid="scratchpad-clear-confirm"] button')]
+      .find((b) => b.textContent?.includes("确认清空"))!.click();
+    flushSync();
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(target.querySelector('[data-testid="scratchpad-undo-bar"]')).not.toBeNull();
+
+    scratchpadTestStores.qid.set("q2");
+    flushSync();
+    expect(target.querySelector('[data-testid="scratchpad-undo-bar"]')).toBeNull();
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem("lv-exam-sketch:q2")).toBeNull();
+    // 新题空画布点清空不应弹确认（hasSketchContent 未被旧题撤销误置真）
+    [...target.querySelectorAll("button")].find((b) => b.textContent?.includes("清空草图"))!.click();
+    flushSync();
+    expect(target.querySelector('[data-testid="scratchpad-clear-confirm"]')).toBeNull();
+  });
 });
 
 describe("EX-UX-03 ShortcutsHelpModal 快捷键速查契约", () => {
@@ -220,6 +317,9 @@ describe("EX-UX-06 widget.html 去假数据 + 桥接契约 + 可读对比度", (
     expect(html).toContain("lv-exam:stats");
     expect(html).toContain("lv-exam:request-stats");
     expect(html).toContain("e.source !== window.parent");
+    // 早于宿主首次统计加载时：有界重试请求 stats，收到真实 stats 即停（最多 5 次 / 1.5s 间隔）
+    expect(html).toMatch(/requestTries\+\+\s*<\s*4/);
+    expect(html).toContain("window.clearTimeout(requestTimer)");
     expect(html).toMatch(/min-height:\s*44px/);
     const fontSizes = [...html.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1]));
     expect(fontSizes.length).toBeGreaterThan(0);

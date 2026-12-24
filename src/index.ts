@@ -182,7 +182,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
         else this.openExamHome();
       } else if (d.type === "lv-exam:request-stats" && s !== window && this.lastPublicStats) {
         const st = this.lastPublicStats as Record<string, unknown>;
-        s.postMessage({ type: "lv-exam:stats", streak: Number(st.streak ?? 0), goal: Number(this.settingUtils?.get("dailyGoal")) || 10, wrongs: Number(st.activeWrong ?? 0) }, orig || "*");
+        s.postMessage({ type: "lv-exam:stats", streak: Number(st.streak ?? 0), goal: Number(this.settingUtils?.get("dailyGoal")) || 10, wrongs: Number(st.activeWrong ?? 0) }, orig && orig !== "null" ? orig : "*");
       }
     };
 

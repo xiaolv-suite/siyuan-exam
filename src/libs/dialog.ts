@@ -74,6 +74,8 @@ function openActionDialog(opts: {
   const previousFocus = typeof document !== "undefined" && document.activeElement instanceof HTMLElement
     ? document.activeElement
     : null;
+  // 取消/关闭只触发一次：按钮、遮罩、Esc 均走这里先调 onCancel 再 destroy；
+  // 若调用方同时传了 destroyCallback，Dialog.destroy 仍会回调它（调用方需自行 settled 去重）。
   const cancelOnce = () => {
     if (!closed) {
       closed = true;

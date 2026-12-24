@@ -78,9 +78,19 @@
     | null
   >(null);
 
+  // 撤销条只在「当前 storageKey + 当前 padType」下有效，避免切题/切模式后把旧草稿写进新题
+  const undoClearAvailable = $derived(Boolean(
+    undoClearSnapshot
+    && undoClearSnapshot.storageKey === storageKey
+    && undoClearSnapshot.kind === padType,
+  ));
+
   $effect(() => {
     void storageKey;
+    void padType;
     clearConfirmTarget = null;
+    // storageKey（切题/切 per_question↔shared）或 padType 变化时，旧清空快照必须作废
+    undoClearSnapshot = null;
     if (open && padType === "sketch") {
       hasSketchContent = Boolean(loadSketchFromStorage(storageKey));
     }
@@ -132,12 +142,14 @@
     const snap = undoClearSnapshot;
     undoClearSnapshot = null;
     if (!snap) return;
+    // 防串题/串模式：快照必须属于当前 storageKey 与当前 padType，否则丢弃，绝不写回
+    if (snap.storageKey !== storageKey || snap.kind !== padType) return;
     if (snap.kind === "text") {
       oninput(snap.value);
     } else {
       saveSketchToStorage(snap.storageKey, snap.value);
       hasSketchContent = true;
-      if (canvasEl && snap.storageKey === storageKey) {
+      if (canvasEl) {
         const ctx = canvasEl.getContext("2d");
         if (ctx) {
           drawGridBackground(ctx, canvasEl.width, canvasEl.height);
@@ -204,6 +216,7 @@
     if (!canvasEl) return;
     const ctx = canvasEl.getContext("2d");
     if (!ctx) return;
+    undoClearSnapshot = null;
 
     canvasEl.setPointerCapture(e.pointerId);
     isDrawing = true;
@@ -278,6 +291,7 @@
     if (!canvasEl) return;
     const ctx = canvasEl.getContext("2d");
     if (!ctx) return;
+    undoClearSnapshot = null;
     drawCoordinateAxis(ctx, canvasEl.width, canvasEl.height, strokeColor);
     saveSketchToStorage(storageKey, canvasEl.toDataURL("image/png"));
     hasSketchContent = true;
@@ -287,6 +301,7 @@
     if (!canvasEl) return;
     const ctx = canvasEl.getContext("2d");
     if (!ctx) return;
+    undoClearSnapshot = null;
     drawGeometryShape(ctx, canvasEl.width, canvasEl.height, shape, strokeColor);
     saveSketchToStorage(storageKey, canvasEl.toDataURL("image/png"));
     hasSketchContent = true;
@@ -375,7 +390,7 @@
         </div>
       </div>
     {/if}
-    {#if undoClearSnapshot}
+    {#if undoClearAvailable}
       <div
         role="status"
         aria-live="polite"
@@ -396,7 +411,7 @@
         placeholder={t("scratchpad.placeholder")}
         aria-label={t("scratchpad.title")}
         value={text}
-        oninput={(e) => oninput((e.target as HTMLTextAreaElement).value)}
+        oninput={(e) => { undoClearSnapshot = null; oninput((e.target as HTMLTextAreaElement).value); }}
       ></textarea>
     {:else}
       <!-- 数理手绘板工具栏 -->

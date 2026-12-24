@@ -198,20 +198,29 @@
 
     document.getElementById('startBtn').addEventListener('click', launchPractice);
 
+    let requestTimer = 0;
+    let requestTries = 0;
+    function requestStats() {
+      // 首次加载可能早于宿主首次统计广播：有界重试，收到宿主真实 stats 后即停；不伪造数据
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({ type: 'lv-exam:request-stats' }, targetOrigin);
+        } catch (e) {}
+      }
+      if (requestTries++ < 4) requestTimer = window.setTimeout(requestStats, 1500);
+    }
+
     window.addEventListener('message', (e) => {
       if (e.source !== window.parent) return;
       if (targetOrigin !== '*' && e.origin && e.origin !== targetOrigin) return;
       const d = e.data;
       if (d && typeof d === 'object' && d.type === 'lv-exam:stats') {
+        if (requestTimer) { window.clearTimeout(requestTimer); requestTimer = 0; }
         applyStats(d);
       }
     });
 
-    if (window.parent && window.parent !== window) {
-      try {
-        window.parent.postMessage({ type: 'lv-exam:request-stats' }, targetOrigin);
-      } catch (e) {}
-    }
+    requestStats();
   </script>
 </body>
 </html>
