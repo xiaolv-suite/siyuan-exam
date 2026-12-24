@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.41 - 2026-12-25
+
+### 用户可读摘要 · 2026.12.41 · 预算瘦身前置：示例题库种子迁入 samples 懒加载分包 + 分包门禁清单与失败重试测试
+
+> 承接 `v2026.12.40`。本版为 12.41 Wave1 预算瘦身（考试仓）：6 类示例题库种子数据从主包迁入独立懒加载分包 `chunks/samples.js`，主包 raw 998,786→975,420 B / gzip 335,758→324,961 B（ratchet 335,979 B 余 11,018 B；目标 ≤331,500 达成）；同步补齐 samples 分包门禁清单与生产懒加载失败重试回归测试；不改题目/题库行为、用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **预算瘦身（示例题库分包）**：general/cantonese/english/qualification/k12/higher 六类种子数据迁入新 IIFE 分包 `chunks/samples.js`（raw 28,939 B / gzip 13,603 B）；`BankDomainService.writeSampleBank` 生产走 `loadChunk("samples")`，dev/test 保持进程内动态 import；`practice.js` 保持 ≤1,270,000 B 旧门禁。
+- **分包登记与门禁**：`vite.config.ts` ALLOWED_CHUNKS/alias、`package.json` `build:chunks`、`plugin.json` `publish.resources`、`src/libs/chunk-loader.ts` ChunkName 登记 `samples`；`scripts/verify-package.mjs` requiredChunks 与 `tests/v4-slim-exam-chunks.test.ts` 必含列表补 `chunks/samples.js`。
+- **测试**：新增 samples 模块注册/六类非空题目与 `loadChunk("samples")` 失败清 pending/占位节点→二次重试成功行为测试；旧测试未放宽。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+
 ## 2026.12.40 - 2026-12-24
 
 ### 用户可读摘要 · 2026.12.40 · 全插件 UI 细节优化专项：考试桥接结构化字段、报告热力图无障碍、题库移动卡片、快捷键焦点陷阱与 i18n 收尾
