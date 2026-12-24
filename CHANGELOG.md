@@ -11,7 +11,8 @@
 - **题库移动卡片（P1）**：BankManagerView 清单在 `@container lv-exam (max-width:680px)` 改为两行卡片（置顶/名称/操作 + 分类/总题数/待复习/错题标签），移除 580px 强制宽；工具栏/搜索/排序/视图/空态文案 i18n。
 - **快捷键帮助与行聚焦（P1）**：ShortcutsHelpModal 接入 `createFocusTrap`（Tab 循环、背景 `tabindex=-1 aria-hidden`、关闭归还焦点与卸载释放）；题行查看箭头补 `:focus-within`/`:focus-visible` 与 `hover:none`/粗指针常显，行支持键盘焦点。
 - **i18n 与输入字号收尾（P2）**：MaterialsView 使用说明、ReportTab 表头、Marketplace 搜索 placeholder 去 emoji 并双语对齐；PaperAssembleModal / ImportReviewPanel 去掉内联 12px 固定字号，移动端走全局 16px token。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
+- **本地构建（2026-12-24）**：`dist/index.js` 998786 B（gzip 335758 B，棘轮 335,979 B 余 221 B，hard 336,000 B 余 242 B）、`dist/index.css` 208482 B、`package.zip` 3299853 B / SHA-256 `515df66bc6f917c9e5330c6a55a3f533f74d1c11d72f5f92ca46cc1a8688a6e7`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
 
 ## 2026.12.39 - 2026-12-24
 
