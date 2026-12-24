@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.37** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.38** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.37-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.38-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,18 +26,19 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.37 (Shared Base AI Security, Legacy Zero-out & Release Workflow Close-out)
+## 🚀 What's New in v2026.12.38 (Warning-Question Import Downgrade & Confirm, Practice Keyboard Pass-through and Responsive Home Folding)
 
-> Follows the previous release. This release syncs the Xiaolv shared-base AI security fixes, TypeScript rebuild of all eight former legacy chunks (legacy zeroed), B-01 capture hardening and the unified reusable release workflow; the Exam repo also fixes the confirm-dialog delayed focus-restore timer teardown flake in `src/libs/dialog.ts`; product behavior, user Markdown, data model and budget JSON are unchanged.
+> Follows the previous release. This release fixes AI question-review and practice/home interaction experience in the Exam repo (no shared-base changes): with zero confirmations and warning questions present, import falls back to "import all" and highlights "batch confirm without warnings", a second confirmation is required before importing warnings (cancel writes nothing), and the duplicate queue title is removed; interactive elements in the practice area natively pass Enter/Space through, and home detail folding is driven by container width; user Markdown, data model and budget JSON are unchanged.
 
-- **AI security and shared base**: every explicit/shared API key must pass the authorized source allowlist; raw model output is no longer echoed in errors, and error text redacts Bearer/sk-/phone/email/ID-card/URL query values; AI wait overlays use unique per-instance ids, clean only their own stack layer, focus an initial control, trap Tab, and restore focus on close; all 8 former legacy `lv-kit` chunks are rebuilt from TypeScript (`legacyPatches: []`), `lv-kit-compass` aligns B-02 (hide only, no click-through) and fixes 51 stray C-08 parentheses, `lv-kit-capture` escapes title/data-doc-id and whitelists upload extensions, and `mountPortalOverlay` deduplicates via `parentNode`.
-- **Confirm-dialog focus-restore timer**: the delayed focus restore in `src/libs/dialog.ts` captures `document` at scheduling time, so teardown no longer touches a dead node or throws `ReferenceError`; the regression test asserts actual focus via the opener.
-- **Release workflow and gates**: all 8 `release.yml` files switch to the org `reusable-plugin-release` template with dry-run validation; this repo keeps `check.yml`; `package.json`, `plugin.json`, version constants, README and CHANGELOG are unified at `2026.12.37`.
+- **AI question review and import confirm**: with zero confirmations and warnings present, the action falls back to "import all" and highlights "batch confirm without warnings"; importing warnings requires a second confirmation and cancel writes nothing; the duplicate queue title is removed (EX-P0-1).
+- **Practice-area keyboard pass-through**: buttons, links, options, menus and other native interactive elements in the practice area pass Enter/Space through, while non-interactive question content still submits on Enter (EX-UX-02).
+- **Responsive home detail folding**: home detail folding is now driven by container width, so desktop split view and narrow screens no longer misalign (EX-UX-05).
 - **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.37 (2026-12-23)**: Shared base AI security hardening, legacy zero-out and release workflow close-out — explicit/shared API keys must pass the authorized source allowlist, errors are redacted, AI wait overlays use unique per-instance ids, clean only their own stack layer and support initial focus and focus-trap restore; all 8 former legacy chunks are rebuilt from TypeScript (`legacyPatches: []`), `lv-kit-compass` aligns B-02 (hide only, no click-through) and fixes 51 stray C-08 parentheses, `lv-kit-capture` escapes title/data-doc-id and whitelists upload extensions; the Exam repo fixes the confirm-dialog delayed focus-restore timer teardown flake in `src/libs/dialog.ts`; all 8 `release.yml` files switch to the org `reusable-plugin-release` template with dry-run validation; product behavior, user Markdown, data model and budget JSON unchanged.
 - **v2026.12.36 (2026-12-22)**: Shared base batch 0 security hotfix and release-gate close-out — vault cross-year combined backups/quarantine/fail-closed, reconcile empty-shell batching and SQL fail-closed, Block Assistant 3.9 encrypted-notebook fail-closed/read-only/attribute preservation/formatting rollback, AI official-ID whitelist/cache source isolation/fail-closed secret writes/Tier2 allowedHosts/URL private-network redirect path validation/public-pool expectedOrigin egress binding, native/third-party `#message` snackbars stay visible while the notice center archives silently, and release-gate files-schema budget rules; product behavior, user Markdown, data model and budget JSON unchanged.
 - **v2026.12.35**: single-repo replacement release — switched to the Bazaar-accepted three-segment semantic version `2026.12.35` and fixed release CI lint and test timing compatibility; no product behavior or user Markdown changes.
 - **v2026.12.34**: wrap-up release — discard confirmation for practice/recite, 44×44 confirm buttons and focus restore, AA text contrast and reduced-motion coverage for the trace overlay, timeout race and bad-block isolation.

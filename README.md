@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.37** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.38** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.37-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.38-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,18 +25,19 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.37 · 共享底座 AI 安全加固、legacy 清零与发布工作流收口）
+## 🚀 本次更新要点（v2026.12.38 · 含警告题入库降级与二次确认、答题区键盘放行与首页折叠自适应）
 
-> 承接上一版。本版同步小驴共享底座 AI 安全修复、8 个 legacy 分包 TypeScript 重建清零、B-01 速记安全加固与统一 reusable 发布工作流；考试仓同时修复 `src/libs/dialog.ts` 确认框延迟焦点恢复定时器 teardown 抖动；不改产品行为、用户 Markdown、数据模型与预算 JSON。
+> 承接上一版。本版为考试仓 AI 出题审核与答题/首页交互体验修复（不涉及共享底座代码变更）：含警告题入库降级为「入库全部」并高亮「批量确认无警告」，含警告入库前二次确认（取消零写入），去掉重复队列标题；答题区交互元素原生放行 Enter/Space，首页详情折叠改由容器宽度驱动；不改用户 Markdown、数据模型与预算 JSON。
 
-- **AI 安全与共享底座**：所有显式/共享 API Key 一律必须通过已授权 source 白名单；模型原始响应不再进入错误文案，错误脱敏 Bearer/sk-/手机号/邮箱/身份证/URL query；AI 等待浮层每实例唯一 id、只清自身栈层并支持初始焦点/Tab 焦点陷阱/关闭恢复焦点；8 个 legacy `lv-kit` 分包全部由 TypeScript 重建清零（`legacyPatches: []`），`lv-kit-compass` 对齐 B-02 只隐藏不代点并修复 C-08 51 处多余右括号，`lv-kit-capture` 补 title/data-doc-id 转义与上传扩展名白名单，`mountPortalOverlay` 改用 `parentNode` 判重。
-- **确认框焦点恢复定时器**：`src/libs/dialog.ts` 延迟焦点恢复在调度时捕获 `document`，teardown 后不再访问失效节点或抛 `ReferenceError`；回归用例改用 opener 断言实际聚焦。
-- **发版工作流与门禁**：8 仓 `release.yml` 切换组织 `reusable-plugin-release` 模板并完成 dry-run 演练；本仓保留 `check.yml`；`package.json` / `plugin.json` / 版本常量 / README / CHANGELOG 统一升级 `2026.12.37`。
+- **AI 出题审核与入库确认**：0 确认且含警告题时降级为「入库全部」并高亮「批量确认无警告」；含警告题入库前二次确认，取消时零写入；删除重复队列标题（EX-P0-1）。
+- **答题区键盘放行**：按钮、链接、选项、菜单等原生交互元素在答题区放行 Enter/Space，题面非交互区仍可按 Enter 提交（EX-UX-02）。
+- **首页详情折叠自适应**：首页详情折叠改由容器宽度驱动，桌面分屏/窄屏不再错位（EX-UX-05）。
 - **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.37（2026-12-23）**：共享底座 AI 安全加固、legacy 清零与发布工作流收口——显式/共享 API Key 一律过已授权 source 白名单、错误脱敏、AI 等待浮层每实例唯一 id/只清自身栈层并支持初始焦点与焦点陷阱恢复；8 个 legacy 分包全部由 TypeScript 重建清零（`legacyPatches: []`），`lv-kit-compass` 对齐 B-02 只隐藏不代点并修复 C-08 51 处多余右括号，`lv-kit-capture` 补 title/data-doc-id 转义与上传扩展名白名单；考试仓修复 `src/libs/dialog.ts` 确认框延迟焦点恢复定时器 teardown 抖动；8 仓 `release.yml` 切换 `reusable-plugin-release` 模板并完成 dry-run 演练；不改产品行为、用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.36（2026-12-22）**：共享底座批次 0 安全热修与发布门禁修复——vault 跨年联合备份/坏行隔离 quarantine/fail-closed、reconcile 空壳分批核验与 SQL fail-closed、块助手 3.9 加密本写入 fail-closed/只读/保留属性/排版回滚、AI 官方 ID 白名单/缓存源隔离/secret 写入 fail-closed/Tier2 allowedHosts/URL 私网重定向路径校验/公共池 expectedOrigin 外发绑定、原生/第三方 `#message` snackbar 保留显示并由通知中心静默归档、release-gate files-schema 预算口径；不改产品行为、用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.35**：单仓补发——改用思源集市认可的合法三段语义化版本号 `2026.12.35`，修复发版 CI lint 与测试时序兼容；不改产品行为与用户 Markdown。
 - **v2026.12.34**：12.34 收口版：放弃练习/背诵须二次确认且失败不静默；确认框按钮窄屏/粗指针 ≥44×44，Esc 关闭后焦点回到打开按钮；浅色蓝/琥珀文本与题库画像对比度达标；`prefers-reduced-motion` 纳入 trace 浮层；超时落败静默与单坏块隔离。
