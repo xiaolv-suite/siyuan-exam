@@ -9,7 +9,8 @@
 - **AI 出题审核与入库确认**：0 确认且含警告题时降级为「入库全部」并高亮「批量确认无警告」；含警告题入库前二次确认，取消时零写入；删除重复队列标题（EX-P0-1）。
 - **答题区键盘放行**：按钮、链接、选项、菜单等原生交互元素在答题区放行 Enter/Space，题面非交互区仍可按 Enter 提交（EX-UX-02）。
 - **首页详情折叠自适应**：首页详情折叠改由容器宽度驱动，桌面分屏/窄屏不再错位（EX-UX-05）。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
+- **本地构建（2026-12-24）**：`dist/index.js` 999281 B（gzip 335812 B，棘轮 335,979 B 余 167 B，hard 336,000 B 余 188 B）、`dist/index.css` 206555 B、`package.zip` 3288634 B / SHA-256 `6fd05001a808dc08be85a26d711374226fcf7dcef0c7a3c8f262744d18387478`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
 
 ## 2026.12.37 - 2026-12-23
 
