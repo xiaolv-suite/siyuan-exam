@@ -9,6 +9,7 @@
     drawGeometryShape,
     saveSketchToStorage,
     loadSketchFromStorage,
+    clearSketchFromStorage,
   } from "./services/sketchpadService";
 
   interface Props {
@@ -69,6 +70,84 @@
   let snapshot: ImageData | null = null;
 
   const storageKey = $derived(mode === "per_question" ? (qid || "current") : "shared");
+  let hasSketchContent = $state(false);
+  let clearConfirmTarget = $state<"text" | "sketch" | null>(null);
+  let undoClearSnapshot = $state<
+    | { kind: "text"; value: string; storageKey: string }
+    | { kind: "sketch"; value: string; storageKey: string }
+    | null
+  >(null);
+
+  $effect(() => {
+    void storageKey;
+    clearConfirmTarget = null;
+    if (open && padType === "sketch") {
+      hasSketchContent = Boolean(loadSketchFromStorage(storageKey));
+    }
+  });
+
+  function requestClearText() {
+    if (!text.trim()) {
+      onclear();
+      return;
+    }
+    clearConfirmTarget = "text";
+  }
+
+  function requestClearSketch() {
+    const saved = loadSketchFromStorage(storageKey);
+    if (!hasSketchContent && !saved) {
+      clearCanvasImmediate();
+      return;
+    }
+    clearConfirmTarget = "sketch";
+  }
+
+  function clearCanvasImmediate() {
+    if (canvasEl) {
+      const ctx = canvasEl.getContext("2d");
+      if (ctx) drawGridBackground(ctx, canvasEl.width, canvasEl.height);
+    }
+    clearSketchFromStorage(storageKey);
+    hasSketchContent = false;
+  }
+
+  function confirmClear() {
+    const target = clearConfirmTarget;
+    clearConfirmTarget = null;
+    if (target === "text") {
+      undoClearSnapshot = { kind: "text", value: text, storageKey };
+      onclear();
+    } else if (target === "sketch") {
+      let saved = loadSketchFromStorage(storageKey) || "";
+      if (!saved && canvasEl) {
+        try { saved = canvasEl.toDataURL("image/png"); } catch { /* ignore */ }
+      }
+      clearCanvasImmediate();
+      if (saved) undoClearSnapshot = { kind: "sketch", value: saved, storageKey };
+    }
+  }
+
+  function undoClear() {
+    const snap = undoClearSnapshot;
+    undoClearSnapshot = null;
+    if (!snap) return;
+    if (snap.kind === "text") {
+      oninput(snap.value);
+    } else {
+      saveSketchToStorage(snap.storageKey, snap.value);
+      hasSketchContent = true;
+      if (canvasEl && snap.storageKey === storageKey) {
+        const ctx = canvasEl.getContext("2d");
+        if (ctx) {
+          drawGridBackground(ctx, canvasEl.width, canvasEl.height);
+          const img = new Image();
+          img.onload = () => ctx.drawImage(img, 0, 0);
+          img.src = snap.value;
+        }
+      }
+    }
+  }
 
   function initCanvas() {
     if (!canvasEl) return;
@@ -89,6 +168,7 @@
 
     // 恢复历史手绘草图
     const saved = loadSketchFromStorage(storageKey);
+    hasSketchContent = Boolean(saved);
     if (saved) {
       const img = new Image();
       img.onload = () => {
@@ -188,6 +268,7 @@
     // 保存手绘草图到本地存储
     try {
       saveSketchToStorage(storageKey, canvasEl.toDataURL("image/png"));
+      hasSketchContent = true;
     } catch {
       /* ignore */
     }
@@ -199,6 +280,7 @@
     if (!ctx) return;
     drawCoordinateAxis(ctx, canvasEl.width, canvasEl.height, strokeColor);
     saveSketchToStorage(storageKey, canvasEl.toDataURL("image/png"));
+    hasSketchContent = true;
   }
 
   function stampShape(shape: "triangle" | "circle" | "box") {
@@ -207,14 +289,7 @@
     if (!ctx) return;
     drawGeometryShape(ctx, canvasEl.width, canvasEl.height, shape, strokeColor);
     saveSketchToStorage(storageKey, canvasEl.toDataURL("image/png"));
-  }
-
-  function clearCanvas() {
-    if (!canvasEl) return;
-    const ctx = canvasEl.getContext("2d");
-    if (!ctx) return;
-    drawGridBackground(ctx, canvasEl.width, canvasEl.height);
-    saveSketchToStorage(storageKey, canvasEl.toDataURL("image/png"));
+    hasSketchContent = true;
   }
 </script>
 
@@ -233,9 +308,9 @@
             class="lv-chip sm"
             class:acc={padType === "text"}
             aria-selected={padType === "text"}
-            onclick={() => (padType = "text")}
+            onclick={() => { padType = "text"; clearConfirmTarget = null; }}
           >
-            📝 文本演算
+            📝 {t("scratchpad.modeText")}
           </button>
           <button
             type="button"
@@ -243,9 +318,9 @@
             class="lv-chip sm"
             class:acc={padType === "sketch"}
             aria-selected={padType === "sketch"}
-            onclick={() => (padType = "sketch")}
+            onclick={() => { padType = "sketch"; clearConfirmTarget = null; }}
           >
-            ✏️ 数理草图
+            ✏️ {t("scratchpad.modeSketch")}
           </button>
         </div>
         <button type="button" class="lv-chip sm" class:acc={mode === "per_question"} aria-pressed={mode === "per_question"} onclick={() => onmodeChange("per_question")}>
@@ -262,28 +337,56 @@
           class:acc={expanded}
           aria-expanded={expanded}
           onclick={() => { isExpanded = !isExpanded; }}
-          title={expanded ? "还原草稿纸大小" : "放大草稿纸（全屏视图）"}
+          title={expanded ? t("scratchpad.restoreTip") : t("scratchpad.expandTip")}
           style="display:inline-flex;align-items:center;gap:4px"
         >
-          <Icon name={expanded ? "shrink" : "expand"} size={12} /> {expanded ? "还原" : "放大"}
+          <Icon name={expanded ? "shrink" : "expand"} size={12} /> {expanded ? t("scratchpad.restore") : t("scratchpad.expand")}
         </button>
         {#if padType === "text"}
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={oncopy} title={t("scratchpad.copy")}>
             <Icon name="copy" size={11} /> {t("scratchpad.copy")}
           </button>
-          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onclear} title={t("scratchpad.clear")} style="display:inline-flex;align-items:center;gap:4px">
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={requestClearText} title={t("scratchpad.clear")} style="display:inline-flex;align-items:center;gap:4px">
             <Icon name="trash" size={12} /> {t("scratchpad.clear")}
           </button>
         {:else}
-          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={clearCanvas} title="清空当前手绘画板" style="display:inline-flex;align-items:center;gap:4px">
-            <Icon name="trash" size={12} /> 清空草图
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={requestClearSketch} title={t("scratchpad.clearSketchTip")} style="display:inline-flex;align-items:center;gap:4px">
+            <Icon name="trash" size={12} /> {t("scratchpad.clearSketch")}
           </button>
         {/if}
-        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onclose} title="收起草稿纸" style="display:inline-flex;align-items:center;gap:4px">
-          <Icon name="close" size={12} /> {t("common.close", "收起")}
+        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onclose} title={t("scratchpad.closeTip")} style="display:inline-flex;align-items:center;gap:4px">
+          <Icon name="close" size={12} /> {t("common.close")}
         </button>
       </div>
     </div>
+
+    {#if clearConfirmTarget}
+      <div
+        role="alertdialog"
+        aria-label={t("scratchpad.clearConfirmTitle")}
+        data-testid="scratchpad-clear-confirm"
+        class="lv-row"
+        style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;padding:8px 10px;border-radius:var(--lv-r-2, 8px);background:var(--lv-surface);border:1px solid var(--lv-border)"
+      >
+        <span style="font-size:12.5px">{clearConfirmTarget === "text" ? t("scratchpad.clearConfirmText") : t("scratchpad.clearConfirmSketch")}</span>
+        <div class="lv-row" style="margin:0;gap:6px">
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { clearConfirmTarget = null; }}>{t("common.cancel")}</button>
+          <button type="button" class="lv-btn sm" style="background:var(--lv-accent);color:var(--lv-on-accent, #fff)" onclick={confirmClear}>{t("scratchpad.clearConfirmBtn")}</button>
+        </div>
+      </div>
+    {/if}
+    {#if undoClearSnapshot}
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="scratchpad-undo-bar"
+        class="lv-row"
+        style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;padding:6px 10px;border-radius:var(--lv-r-2, 8px);background:var(--lv-surface);border:1px solid var(--lv-border-subtle);font-size:12.5px"
+      >
+        <span>{t("scratchpad.clearedUndo")}</span>
+        <button type="button" class="lv-btn sm lv-btn--ghost" onclick={undoClear}>{t("scratchpad.undoClear")}</button>
+      </div>
+    {/if}
 
     {#if padType === "text"}
       <textarea

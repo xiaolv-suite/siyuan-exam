@@ -532,10 +532,12 @@
     if (warningCount > 0) {
       const { confirmDialogSync } = await import("@/libs/dialog");
       const ok = await confirmDialogSync({
-        title: "含警告题，确认全部入库？",
-        content: `当前待入库的 ${targets.length} 道题中有 ${warningCount} 道存在校验警告，确定跳过逐题核对并全部写入题库吗？`,
-        confirmText: "仍然全部入库",
-        cancelText: "取消",
+        title: currentProps.t("ai.batchWarnTitle"),
+        content: currentProps.t("ai.batchWarnContent")
+          .replace("{t}", String(targets.length))
+          .replace("{w}", String(warningCount)),
+        confirmText: currentProps.t("ai.batchWarnConfirm"),
+        cancelText: currentProps.t("common.cancel"),
       });
       if (!ok || aiMutationBusy || queueBankMismatch() || !currentProps.activeBankId || !currentProps.app) return;
     }
