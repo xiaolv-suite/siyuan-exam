@@ -512,7 +512,7 @@
                   {:else}
                     <span class="lv-chip lv-chip--amb sm" style="font-size:12px;padding:1px 6px">🟡 待校对</span>
                   {/if}
-                  <select class="lv-select sm" bind:value={q.type} style="max-width:110px;font-size:12px;padding:2px 8px" aria-label="题型选择">
+                  <select class="lv-select sm" bind:value={q.type} style="max-width:110px;padding:2px 8px" aria-label="题型选择">
                     <option value="single">单选题</option>
                     <option value="multiple">多选题</option>
                     <option value="judge">判断题</option>

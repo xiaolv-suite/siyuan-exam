@@ -691,7 +691,7 @@ ${extractedStyle}
             <input id="assemble-main-title" class="lv-input" style="width:100%;margin-bottom:8px" bind:value={mainTitle} placeholder="例如：高三物理电磁学专题冲刺测验" />
 
             <label class="lv-label" for="assemble-sub-title" style="font-size:12px;font-weight:700">副标题 / 考试说明</label>
-            <input id="assemble-sub-title" class="lv-input" style="width:100%;font-size:12px" bind:value={subtitle} placeholder="例如：考试时长：120分钟 满分：100分" />
+            <input id="assemble-sub-title" class="lv-input" style="width:100%" bind:value={subtitle} placeholder="例如：考试时长：120分钟 满分：100分" />
           </div>
 
           <!-- 2. 版式选择器 -->
@@ -828,7 +828,7 @@ ${extractedStyle}
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
               <span class="lv-muted" style="font-size:12px;min-width:60px">分栏布局</span>
-              <select class="lv-select" style="flex:1;font-size:12px" bind:value={columns} onchange={() => (activeQuickPreset = null)}>
+              <select class="lv-select" style="flex:1" bind:value={columns} onchange={() => (activeQuickPreset = null)}>
                 <option value="single">A4 纵向单栏 (标准考卷/大字通栏)</option>
                 <option value="double">A4 纵向双栏 (紧凑省纸40%)</option>
               </select>
@@ -836,7 +836,7 @@ ${extractedStyle}
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
               <span class="lv-muted" style="font-size:12px;min-width:60px">字体字号</span>
-              <select class="lv-select" style="flex:1;font-size:12px" bind:value={fontSizeMode} onchange={() => (activeQuickPreset = null)}>
+              <select class="lv-select" style="flex:1" bind:value={fontSizeMode} onchange={() => (activeQuickPreset = null)}>
                 <option value="standard">标准 10.5pt (五号，正规试卷)</option>
                 <option value="compact">紧凑 9.5pt (小五，高密度印刷)</option>
                 <option value="large">大字 12pt (小四，护眼清晰)</option>
@@ -861,7 +861,7 @@ ${extractedStyle}
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
               <span class="lv-muted" style="font-size:12px;min-width:60px">防盗水印</span>
-              <input class="lv-input" style="flex:1;font-size:12px" bind:value={watermarkText} placeholder="例如：某某学校高三教研组" />
+              <input class="lv-input" style="flex:1" bind:value={watermarkText} placeholder="例如：某某学校高三教研组" />
             </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px">

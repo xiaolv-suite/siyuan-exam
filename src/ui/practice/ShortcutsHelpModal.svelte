@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from "../shared/Icon.svelte";
   import { handleTablistKeydown, isInputTarget } from "./services/practiceKeyboardService";
+  import { createFocusTrap, type FocusTrapInstance } from "@/libs/lv-focus-trap";
 
   interface Props {
     open: boolean;
@@ -15,6 +16,7 @@
   let dialogEl = $state<HTMLDivElement | null>(null);
   let returnFocusEl: HTMLElement | null = null;
   let wasOpen = false;
+  let focusTrap: FocusTrapInstance | null = null;
 
   $effect(() => {
     if (open && dialogEl) {
@@ -23,19 +25,30 @@
         returnFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
         queueMicrotask(() => dialogEl?.focus());
       }
+      if (!focusTrap) {
+        focusTrap = createFocusTrap(dialogEl, { restoreFocus: false, fallbackToContainer: true });
+        focusTrap.activate();
+      }
     } else if (!open && wasOpen) {
       wasOpen = false;
+      focusTrap?.release();
+      focusTrap = null;
       const target = returnFocusEl;
       returnFocusEl = null;
       queueMicrotask(() => target?.focus?.());
     }
+  });
+
+  $effect(() => () => {
+    focusTrap?.release();
+    focusTrap = null;
   });
 </script>
 
 <svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "Escape" || (e.key === "?" && !isInputTarget(e.target)))) { e.preventDefault(); e.stopPropagation(); onclose(); } }} />
 
 {#if open}
-  <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭" onclick={onclose}></button>
+  <button type="button" class="lv-hotkeys-backdrop" tabindex="-1" aria-hidden="true" onclick={onclose}></button>
   <div class="lv-hotkeys-wrap" role="dialog" aria-modal="true" aria-labelledby="lv-hotkeys-title">
     <div bind:this={dialogEl} tabindex="-1" class="lv-hotkeys-card">
       <div class="lv-row" style="justify-content:space-between;margin:0 0 14px">

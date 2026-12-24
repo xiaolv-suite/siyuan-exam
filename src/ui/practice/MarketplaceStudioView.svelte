@@ -496,7 +496,7 @@
           class="lv-input"
           style="width:100%;box-sizing:border-box;padding-left:32px;padding-right:32px;font-size:14px"
           bind:value={searchQuery}
-          placeholder="🔍 搜索题库、卡包或考点关键词（如：TCP、导数、四六级、民法典）..."
+          placeholder="搜索题库、卡包或考点关键词（如：TCP、导数、四六级、民法典）..."
         />
         {#if searchQuery}
           <button

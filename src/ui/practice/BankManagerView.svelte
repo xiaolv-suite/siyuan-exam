@@ -55,6 +55,7 @@
     offline,
     readLocal,
     writeLocal,
+    t,
     onenterBank,
     oncreateBank,
     oncreateSampleBank,
@@ -460,23 +461,23 @@
         type="text"
         class="lv-input lv-bm-search-input"
         bind:value={filterKeyword}
-        placeholder="搜索题库名称…"
-        aria-label="搜索题库名称"
+        placeholder={t("bankManager.searchPlaceholder", "搜索题库名称…")}
+        aria-label={t("bankManager.searchAria", "搜索题库名称")}
       />
       {#if filterKeyword}
         <button
           type="button"
           class="lv-bm-search-clear"
           onclick={() => (filterKeyword = "")}
-          title="清空搜索"
-          aria-label="清空搜索"
+          title={t("bankManager.clearSearch", "清空搜索")}
+          aria-label={t("bankManager.clearSearch", "清空搜索")}
         >
           <Icon name="close" size={12} />
         </button>
       {/if}
     </div>
 
-    <div class="lv-bm-cat-pills" role="tablist" tabindex="-1" aria-label="按分类筛选题库" onkeydown={handleTablistKeydown}>
+    <div class="lv-bm-cat-pills" role="tablist" tabindex="-1" aria-label={t("bankManager.filterAria", "按分类筛选题库")} onkeydown={handleTablistKeydown}>
       {#each categoryTabs as tab (tab.id)}
         <button
           type="button"
@@ -495,16 +496,16 @@
     <div class="lv-bm-toolbar-right">
       <select
         class="lv-select sm lv-bm-sort-select"
-        aria-label="题库排序方式"
+        aria-label={t("bankManager.sortAria", "题库排序方式")}
         value={sortMode}
         onchange={(e) => handleSortChange((e.target as HTMLSelectElement).value as BankSortMode)}
       >
-        <option value="recent">最近使用</option>
-        <option value="count">题量最多</option>
-        <option value="name">按名称</option>
+        <option value="recent">{t("bankManager.sortRecent", "最近使用")}</option>
+        <option value="count">{t("bankManager.sortCount", "题量最多")}</option>
+        <option value="name">{t("bankManager.sortName", "按名称")}</option>
       </select>
 
-      <div class="lv-bm-seg" role="group" aria-label="视图模式切换">
+      <div class="lv-bm-seg" role="group" aria-label={t("bankManager.viewAria", "视图模式切换")}>
         <button
           type="button"
           class="lv-bm-seg-btn"
@@ -512,7 +513,7 @@
           aria-pressed={viewMode === "grid"}
           onclick={() => handleSetViewMode("grid")}
         >
-          网格
+          {t("bankManager.viewGrid", "网格")}
         </button>
         <button
           type="button"
@@ -521,7 +522,7 @@
           aria-pressed={viewMode === "list"}
           onclick={() => handleSetViewMode("list")}
         >
-          清单
+          {t("bankManager.viewList", "清单")}
         </button>
       </div>
     </div>
@@ -531,22 +532,22 @@
   {#if banks.length === 0}
     <section class="lv-bm-empty" role="status">
       <div class="lv-bm-empty-icon"><Icon name="folder" size={28} /></div>
-      <h2>还没有题库</h2>
-      <p>每个题库对应思源笔记中的独立数据集合。你可以立即新建一个空题库、从集市克隆公版题库，或展开下方内置示例体验。</p>
+      <h2>{t("bankManager.emptyTitle", "还没有题库")}</h2>
+      <p>{t("bankManager.emptyDesc", "每个题库对应思源笔记中的独立数据集合。你可以立即新建一个空题库、从集市克隆公版题库，或展开下方内置示例体验。")}</p>
       <div class="lv-bm-empty-actions">
         <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => (createOpen = true)} disabled={offline}>
-          <Icon name="plus" size={14} /> 新建空题库
+          <Icon name="plus" size={14} /> {t("bankManager.emptyNew", "新建空题库")}
         </button>
         <button type="button" class="lv-btn sm" onclick={onopenMarketplace}>
-          <Icon name="sparkles" size={14} /> 逛逛题库集市
+          <Icon name="sparkles" size={14} /> {t("bankManager.emptyMarket", "逛逛题库集市")}
         </button>
       </div>
     </section>
   {:else if filteredBanks.length === 0}
     <section class="lv-bm-empty" role="status">
       <div class="lv-bm-empty-icon"><Icon name="search" size={26} /></div>
-      <h2>没有找到匹配的题库</h2>
-      <p>可以调整关键词或分类筛选条件，或直接新建一个题库。</p>
+      <h2>{t("bankManager.noMatchTitle", "没有找到匹配的题库")}</h2>
+      <p>{t("bankManager.noMatchDesc", "可以调整关键词或分类筛选条件，或直接新建一个题库。")}</p>
       <div class="lv-bm-empty-actions">
         <button
           type="button"
@@ -763,16 +764,16 @@
     </div>
   {:else}
     <!-- 紧凑清单视图（20~50+ 个题库） -->
-    <div class="lv-bm-list-scroll" role="region" aria-label="题库紧凑清单">
+    <div class="lv-bm-list-scroll" role="region" aria-label={t("bankManager.listAria", "题库紧凑清单")}>
       <div class="lv-bm-list-wrap">
         <div class="lv-bm-list-head">
-          <span>置顶</span>
-          <span>题库名称与状态</span>
-          <span>分类</span>
-          <span class="num">总题数</span>
-          <span class="num">待复习</span>
-          <span class="num">错题</span>
-          <span>操作</span>
+          <span>{t("bankManager.colPin", "置顶")}</span>
+          <span>{t("bankManager.colName", "题库名称与状态")}</span>
+          <span>{t("bankManager.colCat", "分类")}</span>
+          <span class="num">{t("bankManager.colTotal", "总题数")}</span>
+          <span class="num">{t("bankManager.colDue", "待复习")}</span>
+          <span class="num">{t("bankManager.colWrong", "错题")}</span>
+          <span>{t("bankManager.colActions", "操作")}</span>
         </div>
 
         {#each filteredBanks as b (b.id)}
@@ -833,20 +834,25 @@
               {/if}
             </div>
 
-            <div>
-              <span class={`lv-bm-cat-tag ${catClass(b.category)}`}>
-                {formatBankCategoryTagLabel(b.category)}
-              </span>
-            </div>
+            <div class="lv-bm-list-meta">
+              <div class="lv-bm-list-cat">
+                <span class={`lv-bm-cat-tag ${catClass(b.category)}`}>
+                  {formatBankCategoryTagLabel(b.category)}
+                </span>
+              </div>
 
-            <div class="num">
-              <strong class:is-muted={metrics?.status !== "ready"}>{formatMetricValue(metrics, "total")}</strong>
-            </div>
-            <div class="num lv-bm-list-metric" class:is-due={metrics?.status === "ready" && (metrics.due ?? 0) > 0}>
-              {formatMetricValue(metrics, "due")}
-            </div>
-            <div class="num lv-bm-list-metric" class:is-wrong={metrics?.status === "ready" && (metrics.wrong ?? 0) > 0}>
-              {formatMetricValue(metrics, "wrong")}
+              <div class="num lv-bm-list-total">
+                <span class="lv-bm-mk">{t("bankManager.totalLabel", "总题数")}</span>
+                <strong class:is-muted={metrics?.status !== "ready"}>{formatMetricValue(metrics, "total")}</strong>
+              </div>
+              <div class="num lv-bm-list-metric" class:is-due={metrics?.status === "ready" && (metrics.due ?? 0) > 0}>
+                <span class="lv-bm-mk">{t("bankManager.dueLabel", "待复习")}</span>
+                {formatMetricValue(metrics, "due")}
+              </div>
+              <div class="num lv-bm-list-metric" class:is-wrong={metrics?.status === "ready" && (metrics.wrong ?? 0) > 0}>
+                <span class="lv-bm-mk">{t("bankManager.wrongLabel", "错题")}</span>
+                {formatMetricValue(metrics, "wrong")}
+              </div>
             </div>
 
             <div class="lv-bm-foot-actions">
@@ -1550,6 +1556,14 @@
     background: color-mix(in srgb, var(--lv-accent-soft) 45%, var(--lv-surface));
   }
 
+  .lv-bm-list-meta {
+    display: contents;
+  }
+
+  .lv-bm-mk {
+    display: none;
+  }
+
   .lv-bm-list-name-wrap {
     min-width: 0;
   }
@@ -1686,22 +1700,79 @@
     .lv-bm-grid {
       grid-template-columns: minmax(0, 1fr);
     }
+  }
 
+  /* ≤680：清单视图改两行卡片（首行置顶/名称/操作，次行分类与指标），避免 390 长距离横滑 */
+  @container lv-exam (max-width: 680px) {
     .lv-bm-list-scroll {
-      overflow-x: auto;
+      overflow-x: visible;
       max-width: 100%;
     }
 
     .lv-bm-list-wrap {
-      min-width: 580px;
+      min-width: 0;
       width: 100%;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
     }
 
-    .lv-bm-list-head,
+    .lv-bm-list-head {
+      display: none;
+    }
+
     .lv-bm-list-row {
-      grid-template-columns: 28px minmax(130px, 1.5fr) 56px 52px 52px 48px 132px;
-      gap: 6px;
-      padding: 9px 10px;
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      grid-template-areas:
+        "pin name actions"
+        "meta meta meta";
+      gap: 6px 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--lv-border);
+      border-radius: var(--lv-r-3, 10px);
+      background: var(--lv-surface);
+    }
+
+    .lv-bm-list-row:last-child {
+      border-bottom: 1px solid var(--lv-border);
+      border-radius: var(--lv-r-3, 10px);
+    }
+
+    .lv-bm-list-row .lv-bm-pin-btn {
+      grid-area: pin;
+      align-self: start;
+    }
+
+    .lv-bm-list-name-wrap {
+      grid-area: name;
+      min-width: 0;
+    }
+
+    .lv-bm-list-meta {
+      display: flex;
+      grid-area: meta;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 12px;
+      min-width: 0;
+    }
+
+    .lv-bm-list-meta .num {
+      white-space: nowrap;
+    }
+
+    .lv-bm-mk {
+      display: inline;
+      margin-right: 3px;
+      color: var(--lv-text-3);
+      font-weight: 400;
+    }
+
+    .lv-bm-list-row .lv-bm-foot-actions {
+      grid-area: actions;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
     }
   }
 

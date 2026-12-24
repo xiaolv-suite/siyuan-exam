@@ -88,8 +88,11 @@ describe("topic#151 考试移动端密度 v1（题库管理）", () => {
         expect(source).toContain("max-width: 1120px");
         expect(source).toContain("font-size: var(--lv-font-size-h1)");
         expect(source).toContain("overflow-x: auto");
-        expect(source).toContain("grid-template-columns: 28px minmax(130px, 1.5fr) 56px 52px 52px 48px 132px");
+        expect(source).toContain("grid-template-columns: 32px minmax(160px, 1.8fr) 68px 64px 64px 60px 140px");
         expect(source).toContain("@container lv-exam (max-width: 820px)");
+        expect(source).toContain("@container lv-exam (max-width: 680px)");
+        expect(source).toContain("grid-template-areas:");
         expect(source).toContain("@container lv-exam (max-width: 560px)");
+        expect(source).not.toContain("min-width: 580px");
     });
 });

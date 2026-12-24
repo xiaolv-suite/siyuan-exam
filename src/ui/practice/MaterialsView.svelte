@@ -179,6 +179,10 @@
       handleAction(4);
     }
   }
+  const materialsIntroHtml = $derived(t(
+    "materials.introHtml",
+    `<b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 学习资料库如何使用？</b>1. <b>上传教材与讲义</b>：支持上传 Word (.docx)、PDF、Markdown、音视频等资料，自动安全保存在思源 <code>data/assets</code> 目录中。<br />2. <b>一键转化为试题</b>：选中资料后，点击「<b>带入手工出题工坊</b>」或「<b>带入 AI 智能出题</b>」，可自动将资料作为题目背景或直接提取考点出题。<br />3. <b>考点笔记与定位</b>：点击「<b>整理笔记</b>」，可边读资料边随堂记录核心采分点与摘录，笔记可随时一键裂变为对应题目的题干！`,
+  ));
   $effect(() => {
     if (!selectionToolbar || typeof document === "undefined") return;
     const hideOnScroll = () => {
@@ -205,12 +209,7 @@
   <!-- 使用说明向导卡片 -->
   <div class="lv-card lv-studio-intro-card" style="margin:8px 0 10px;padding:12px 16px;background:color-mix(in srgb, var(--lv-accent-soft) 30%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);display:flex;align-items:flex-start;gap:12px">
     <Icon name="info" size={16} />
-    <div style="font-size:12.5px;line-height:1.6;color:var(--lv-text-2)">
-      <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 学习资料库如何使用？</b>
-      1. <b>上传教材与讲义</b>：支持上传 Word (.docx)、PDF、Markdown、音视频等资料，自动安全保存在思源 <code>data/assets</code> 目录中。<br />
-      2. <b>一键转化为试题</b>：选中资料后，点击「<b>带入手工出题工坊</b>」或「<b>带入 AI 智能出题</b>」，可自动将资料作为题目背景或直接提取考点出题。<br />
-      3. <b>考点笔记与定位</b>：点击「<b>整理笔记</b>」，可边读资料边随堂记录核心采分点与摘录，笔记可随时一键裂变为对应题目的题干！
-    </div>
+    <div class="lv-studio-intro-html" style="font-size:12.5px;line-height:1.6;color:var(--lv-text-2)">{@html materialsIntroHtml}</div>
   </div>
   <div class="lv-row">
     <button class="lv-btn lv-btn--ghost lv-mobile-back" onclick={onback} style="display:inline-flex;align-items:center;gap:4px"><Icon name="chev-left" size={13} /> {t("import.back")}</button>

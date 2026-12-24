@@ -251,7 +251,7 @@
             class="lv-input"
             style="width:100%;box-sizing:border-box;padding-left:30px"
             bind:value={searchQuery}
-            placeholder="🔍 搜索题库、卡包或考点关键词（如：TCP、导数、词汇）..."
+            placeholder="搜索题库、卡包或考点关键词（如：TCP、导数、词汇）..."
           />
         </div>
         <div class="lv-session-dock" role="group" aria-label="订阅源">

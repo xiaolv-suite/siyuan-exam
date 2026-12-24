@@ -1084,6 +1084,65 @@
     }
 
     const heatColor = (n: number) => (n === 0 ? "" : n < 5 ? "l1" : n < 15 ? "l2" : n < 30 ? "l3" : "l4");
+    let heatGridEl: HTMLDivElement | null = $state(null);
+    let heatRovingIndex = $state(-1);
+    const heatStartPad = $derived.by(() => {
+      if (!heat.length) return 0;
+      const d = new Date(`${heat[0].date}T00:00:00`);
+      return Number.isNaN(d.getTime()) ? 0 : (d.getDay() + 6) % 7;
+    });
+    const heatWeeks = $derived(Math.max(1, Math.ceil((heat.length + heatStartPad) / 7)));
+    const heatActiveDays = $derived(heat.filter((c) => c.count > 0).length);
+    const heatTotalCount = $derived(heat.reduce((sum, c) => sum + c.count, 0));
+    const heatWeekdayLabels = $derived(t("report.heatWeekdays", "一,,三,,五,,日").split(",").map((s) => s.trim()));
+    const heatMonthMarkers = $derived.by(() => {
+      const out: { col: number; label: string }[] = [];
+      if (!heat.length) return out;
+      const labels = t("report.heatMonths", "1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月").split(",");
+      let lastMonth = "";
+      let lastCol = -4;
+      for (let i = 0; i < heat.length; i++) {
+        const ym = heat[i].date.slice(0, 7);
+        const col = Math.floor((i + heatStartPad) / 7);
+        if (ym !== lastMonth) {
+          lastMonth = ym;
+          const dom = Number(heat[i].date.slice(8, 10));
+          if (col === 0 && dom > 15 && heat.length > 35) continue;
+          const m = Number(heat[i].date.slice(5, 7));
+          if (m >= 1 && m <= 12 && col - lastCol >= 3) {
+            out.push({ col, label: (labels[m - 1] || `${m}月`).trim() });
+            lastCol = col;
+          }
+        }
+      }
+      return out;
+    });
+    const heatFocusText = $derived.by(() => {
+      if (heatRovingIndex < 0 || heatRovingIndex >= heat.length) return "";
+      const c = heat[heatRovingIndex];
+      return t("report.heatCellAria", "{date}：作答 {count} 题", { date: c.date, count: c.count });
+    });
+    $effect(() => {
+      if (heat.length === 0) heatRovingIndex = -1;
+      else if (heatRovingIndex < 0 || heatRovingIndex >= heat.length) heatRovingIndex = heat.length - 1;
+    });
+    function onHeatKeydown(e: KeyboardEvent) {
+      if (!heat.length) return;
+      const cur = heatRovingIndex >= 0 ? heatRovingIndex : heat.length - 1;
+      let next = cur;
+      if (e.key === "ArrowRight") next = cur + 7;
+      else if (e.key === "ArrowLeft") next = cur - 7;
+      else if (e.key === "ArrowDown") next = cur + 1;
+      else if (e.key === "ArrowUp") next = cur - 1;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = heat.length - 1;
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      next = Math.max(0, Math.min(heat.length - 1, next));
+      heatRovingIndex = next;
+      heatGridEl?.querySelector<HTMLButtonElement>(`[data-heat-idx="${next}"]`)?.focus();
+    }
     const maxHour = $derived(Math.max(1, ...hours));
     const hoursSvg = $derived(hours.map((n, i) => `${(i / 23) * 300},${40 - Math.round((n / maxHour) * 36)}`).join(" "));
     let trendGrain = $state<"day" | "week" | "month">("day");
@@ -1601,7 +1660,7 @@
         </div>
         {#if tableOpen === "trend"}
           <table class="lv-dtable">
-            <thead><tr><th>时序周期</th><th>{t("report.attempts")}</th><th>{t("report.accuracy")}</th></tr></thead>
+            <thead><tr><th>{t("report.trendPeriod", "时序周期")}</th><th>{t("report.attempts")}</th><th>{t("report.accuracy")}</th></tr></thead>
             <tbody>
               {#each displayedTrend.filter((p) => p.attempts > 0) as p, _i (_i)}
                 <tr><td class="num">{p.date}</td><td class="num">{p.attempts}</td><td class="num">{Math.round(((p.correct ?? 0) / p.attempts) * 100)}%</td></tr>
@@ -1612,25 +1671,71 @@
       </div>
     {/if}
 
-    <div class="lv-card lv-section" class:lv-report-section--hidden={reportSection !== "overview"}>
-      <b>{t("report.heat")}</b>
+    <div class="lv-card lv-section" data-testid="report-heatmap" class:lv-report-section--hidden={reportSection !== "overview"}>
+      <div class="lv-heat-head">
+        <b>{t("report.heat")}</b>
+        <span class="lv-heat-summary lv-muted">{t("report.heatSummary", "活跃 {active} 天 · 共作答 {total} 题", { active: heatActiveDays, total: heatTotalCount })}</span>
+      </div>
       <div class="lv-heat-scroll">
-        <div class="lv-heat">
-          {#each heat as c, _i (_i)}
-            <i class={heatColor(c.count)} title="{c.date} · {c.count}"></i>
+        {#if heatWeeks >= 6}
+          <div class="lv-heat-months" aria-hidden="true" style={`--lv-heat-cols:${heatWeeks};`}>
+            <span class="lv-heat-month-corner"></span>
+            {#each heatMonthMarkers as m (m.col)}
+              <span style={`grid-column:${m.col + 2};`}>{m.label}</span>
+            {/each}
+          </div>
+        {/if}
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <div
+          class="lv-heat-grid"
+          bind:this={heatGridEl}
+          role="group"
+          aria-label={t("report.heatAria", "每日作答热力图，方向键浏览日期明细")}
+          style={`--lv-heat-cols:${heatWeeks};`}
+          onkeydown={onHeatKeydown}
+        >
+          {#each heatWeekdayLabels as wd, i (i)}
+            <span class="lv-heat-weekday" aria-hidden="true">{wd}</span>
+          {/each}
+          {#each Array.from({ length: heatStartPad }, (_, i) => i) as padIdx (padIdx)}
+            <span class="lv-heat-pad" aria-hidden="true"></span>
+          {/each}
+          {#each heat as c, idx (c.date)}
+            <button
+              type="button"
+              class={`lv-heat-cell ${heatColor(c.count)}`}
+              class:is-today={idx === heat.length - 1}
+              data-heat-idx={idx}
+              tabindex={idx === heatRovingIndex ? 0 : -1}
+              aria-label={t("report.heatCellAria", "{date}：作答 {count} 题", { date: c.date, count: c.count })}
+              title="{c.date} · {c.count}"
+              onfocus={() => (heatRovingIndex = idx)}
+            ></button>
           {/each}
         </div>
       </div>
-        <div class="lv-row" style="margin:6px 0 0">
-        <button class="lv-btn sm lv-btn--ghost" aria-expanded={tableOpen === "heat"} onclick={() => tableOpen = tableOpen === "heat" ? "" : "heat"}><Icon name="table" size={13} /> {t("data.table")}</button>
+      <div class="lv-heat-detail" role="status" aria-live="polite" data-testid="report-heatmap-detail">{heatFocusText}</div>
+      <div class="lv-heat-legend" aria-hidden="true">
+        <span>{t("report.heatLegendLess", "少")}</span>
+        <i class="lv-heat-sw l0"></i><i class="lv-heat-sw l1"></i><i class="lv-heat-sw l2"></i><i class="lv-heat-sw l3"></i><i class="lv-heat-sw l4"></i>
+        <span>{t("report.heatLegendMore", "多")}</span>
+      </div>
+      <div class="lv-row" style="margin:6px 0 0">
+        <button class="lv-btn sm lv-btn--ghost" aria-expanded={tableOpen === "heat"} aria-controls="report-heatmap-table" onclick={() => tableOpen = tableOpen === "heat" ? "" : "heat"}><Icon name="table" size={13} /> {t("data.table")}</button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => downloadChartCsv(heatmapToCsv(heat), "heatmap")}><Icon name="export" size={13} /> CSV</button>
       </div>
       {#if tableOpen === "heat"}
-        <div class="lv-row" style="margin:6px 0 0;flex-direction:column;align-items:stretch;gap:2px;max-height:180px;overflow:auto">
+        <div class="lv-heat-table-wrap" id="report-heatmap-table" data-testid="report-heatmap-table">
           {#if heat.some((c) => c.count > 0)}
-            {#each heat.filter((c) => c.count > 0) as c, _i (_i)}
-              <span class="lv-muted num">{c.date} · {c.count}</span>
-            {/each}
+            <table class="lv-dtable">
+              <caption>{t("report.heatTableCaption", "每日作答数据表")}</caption>
+              <thead><tr><th scope="col">{t("report.heatDate", "日期")}</th><th scope="col">{t("report.heatCount", "作答题数")}</th></tr></thead>
+              <tbody>
+                {#each heat.filter((c) => c.count > 0) as c, _i (_i)}
+                  <tr><td class="num">{c.date}</td><td class="num">{c.count}</td></tr>
+                {/each}
+              </tbody>
+            </table>
           {:else}<span class="lv-muted" role="status">{t("report.noData")}</span>{/if}
         </div>
       {/if}
@@ -2103,7 +2208,7 @@
               {#each mockHistory as h, i (i)}
                 <tr>
                   <td class="num">{h.startedAt ? new Date(h.startedAt).toLocaleDateString() : "—"}</td>
-                  <td>{h.name ?? `第${i + 1}次`}</td>
+                  <td>{h.name ?? t("report.mockRoundIndex", "第{n}次", { n: i + 1 })}</td>
                   <td class="num">{Math.round(h.percent)}%{#if h.pass}<Icon name="check" size={11} />{/if}</td>
                 </tr>
               {/each}
@@ -2346,8 +2451,7 @@
     .lv-card,
     .lv-section,
     .lv-radar-container,
-    .lv-dtable,
-    .lv-heat {
+    .lv-dtable {
       min-width: 0;
       max-width: 100%;
     }
@@ -2360,10 +2464,10 @@
       max-width: 100%;
       padding-bottom: 4px;
     }
-    .lv-heat {
+    .lv-heat-grid,
+    .lv-heat-months {
       gap: 2px;
-      min-width: 480px;
-      grid-template-columns: repeat(53, minmax(8px, 1fr));
+      min-width: max(100%, calc(24px + var(--lv-heat-cols, 53) * 9px));
     }
     .lv-quad-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2397,14 +2501,32 @@
   .lv-quad--amb { background: color-mix(in srgb, var(--lv-amber-soft) 22%, var(--lv-surface)); border-color: color-mix(in srgb, var(--lv-amber) 20%, var(--lv-border)); } .lv-quad--amb .v { color: var(--lv-amber-deep); }
   @container lv-exam (max-width: 960px) { .lv-quad-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @container lv-exam (max-width: 759px) { .lv-quad { padding: 10px 12px; } .lv-quad .v { font-size: 20px; } }
-  .lv-heat { display: grid; grid-template-columns: repeat(53, 1fr); gap: 2.5px; }
+  .lv-heat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .lv-heat-head b { margin-bottom: 0; }
+  .lv-heat-summary { font-size: var(--lv-font-size-caption); color: var(--lv-text-3); }
+  .lv-heat-months { display: grid; grid-template-columns: 22px repeat(var(--lv-heat-cols, 53), minmax(0, 1fr)); min-width: max(100%, calc(24px + var(--lv-heat-cols, 53) * 10px)); height: 16px; gap: 2.5px; font-size: var(--lv-font-size-caption); color: var(--lv-text-3); white-space: nowrap; }
+  .lv-heat-months span { grid-row: 1; }
+  .lv-heat-grid { display: grid; grid-template-columns: 22px repeat(var(--lv-heat-cols, 53), minmax(0, 1fr)); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 2.5px; min-width: max(100%, calc(24px + var(--lv-heat-cols, 53) * 10px)); }
+  .lv-heat-weekday { display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; font-size: var(--lv-font-size-caption); line-height: 1; color: var(--lv-text-3); user-select: none; }
+  .lv-heat-pad { aspect-ratio: 1; }
   /* 空格子 = 卡片上的轻微抬升（border 混合），暗色不再呈黑洞；有值格子在抬升底上叠主色 */
-  .lv-heat i { aspect-ratio: 1; border-radius: 3px; background: color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface)); transition: transform var(--lv-dur-micro) var(--lv-ease-out), filter var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out); position: relative; }
-  .lv-heat i:hover { transform: scale(1.15); filter: brightness(1.1); z-index: 3; box-shadow: 0 0 4px color-mix(in srgb, var(--lv-accent) 40%, transparent); cursor: pointer; }
-  .lv-heat i.l1 { background: color-mix(in srgb, var(--lv-accent) 26%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
-  .lv-heat i.l2 { background: color-mix(in srgb, var(--lv-accent) 48%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
-  .lv-heat i.l3 { background: color-mix(in srgb, var(--lv-accent) 72%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
-  .lv-heat i.l4 { background: var(--lv-accent); box-shadow: 0 1px 3px color-mix(in srgb, var(--lv-accent) 40%, transparent); }
+  .lv-heat-cell { appearance: none; border: 0; padding: 0; margin: 0; aspect-ratio: 1; min-width: 0; border-radius: 3px; background: color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface)); transition: transform var(--lv-dur-micro) var(--lv-ease-out), filter var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out); position: relative; cursor: pointer; }
+  .lv-heat-cell:hover { transform: scale(1.15); filter: brightness(1.1); z-index: 3; box-shadow: 0 0 4px color-mix(in srgb, var(--lv-accent) 40%, transparent); }
+  .lv-heat-cell:focus-visible { outline: 2px solid var(--lv-accent); outline-offset: 1px; z-index: 4; }
+  .lv-heat-cell.l1 { background: color-mix(in srgb, var(--lv-accent) 26%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
+  .lv-heat-cell.l2 { background: color-mix(in srgb, var(--lv-accent) 48%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
+  .lv-heat-cell.l3 { background: color-mix(in srgb, var(--lv-accent) 72%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
+  .lv-heat-cell.l4 { background: var(--lv-accent); box-shadow: 0 1px 3px color-mix(in srgb, var(--lv-accent) 40%, transparent); }
+  .lv-heat-cell.is-today { box-shadow: 0 0 0 1.5px var(--lv-accent); }
+  .lv-heat-detail { min-height: 16px; margin-top: 4px; font-size: var(--lv-font-size-caption); color: var(--lv-text-2); }
+  .lv-heat-legend { display: flex; align-items: center; gap: 4px; margin-top: 2px; font-size: var(--lv-font-size-caption); color: var(--lv-text-3); }
+  .lv-heat-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface)); }
+  .lv-heat-sw.l1 { background: color-mix(in srgb, var(--lv-accent) 26%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
+  .lv-heat-sw.l2 { background: color-mix(in srgb, var(--lv-accent) 48%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
+  .lv-heat-sw.l3 { background: color-mix(in srgb, var(--lv-accent) 72%, color-mix(in srgb, var(--lv-border) 45%, var(--lv-surface))); }
+  .lv-heat-sw.l4 { background: var(--lv-accent); }
+  .lv-heat-table-wrap { margin-top: 6px; max-height: 180px; overflow: auto; }
+  .lv-heat-table-wrap caption { text-align: left; padding: 6px 4px; color: var(--lv-text-3); font-size: var(--lv-font-size-caption); }
   .progress { height: 7px; border-radius: var(--lv-radius-pill); background: var(--lv-surface-2); box-shadow: inset 0 1px 2px color-mix(in srgb, var(--lv-text) 10%, transparent); overflow: hidden; }
   .progress i { display: block; height: 100%; border-radius: var(--lv-radius-pill); background: var(--lv-accent); }
   .progress i.ok { background: var(--lv-green); }

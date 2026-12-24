@@ -126,7 +126,9 @@ describe("二轮盲区与 ui-checker UI 专项整改回归护栏", { timeout: 25
     expect(bankSrc).toContain("max-width: 1120px");
     expect(bankSrc).toContain("font-size: var(--lv-font-size-h1)");
     expect(bankSrc).toContain("overflow-x: auto");
-    expect(bankSrc).toContain("grid-template-columns: 28px minmax(130px, 1.5fr) 56px 52px 52px 48px 132px");
+    expect(bankSrc).toContain("grid-template-columns: 32px minmax(160px, 1.8fr) 68px 64px 64px 60px 140px");
+    expect(bankSrc).toContain("@container lv-exam (max-width: 680px)");
+    expect(bankSrc).toContain("grid-template-areas:");
 
     const aiSrc = readSrc("ui", "practice", "AiStudioView.svelte");
     expect(aiSrc).toContain('<section class="lv-card lv-pad-card lv-ai-review">');

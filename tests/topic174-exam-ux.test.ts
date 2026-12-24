@@ -302,6 +302,35 @@ describe("EX-UX-03 ShortcutsHelpModal 快捷键速查契约", () => {
     expect(target.textContent).toContain("优先级");
     expect(target.textContent).toMatch(/G.*7|7.*选项/);
   });
+
+  it("焦点陷阱：背景不可聚焦、Tab/Shift+Tab 在弹窗内循环，Esc 触发关闭", async () => {
+    const onclose = vi.fn();
+    const { target } = mountComp(ShortcutsHelpModal, {
+      open: true,
+      version: "2026.12.39",
+      title: "快捷键指南",
+      onclose,
+    });
+    await Promise.resolve();
+    flushSync();
+    const backdrop = target.querySelector(".lv-hotkeys-backdrop") as HTMLElement;
+    expect(backdrop.getAttribute("tabindex")).toBe("-1");
+    expect(backdrop.getAttribute("aria-hidden")).toBe("true");
+    const card = target.querySelector(".lv-hotkeys-card") as HTMLElement;
+    expect(card).toBeTruthy();
+    const focusables = [...card.querySelectorAll<HTMLElement>('button:not([disabled]):not([tabindex="-1"]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+    expect(focusables.length).toBeGreaterThan(1);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    last.focus();
+    last.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(first);
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+    expect(document.activeElement).toBe(last);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    expect(onclose).toHaveBeenCalled();
+  });
 });
 
 describe("EX-UX-06 widget.html 去假数据 + 桥接契约 + 可读对比度", () => {

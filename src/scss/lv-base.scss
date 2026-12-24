@@ -2593,13 +2593,29 @@ button.lv-chip {
 .lv-qrow-src + .lv-qrow-peek-arrow {
   margin-left: 6px;
 }
-.lv-qrow:hover .lv-qrow-peek-arrow {
+.lv-qrow:hover .lv-qrow-peek-arrow,
+.lv-qrow:focus-within .lv-qrow-peek-arrow,
+.lv-qrow-head:focus-visible .lv-qrow-peek-arrow {
   opacity: 1;
   transform: translateX(0);
 }
-.lv-qrow-head:hover .lv-qrow-peek-arrow {
+.lv-qrow-head:hover .lv-qrow-peek-arrow,
+.lv-qrow-head:focus-visible .lv-qrow-peek-arrow {
   color: var(--lv-accent);
   background: var(--lv-accent-soft);
+}
+.lv-qrow:focus-within {
+  border-color: var(--lv-border-hover, var(--lv-accent));
+}
+.lv-qrow-head:focus-visible {
+  outline: 2px solid var(--lv-accent);
+  outline-offset: 2px;
+}
+@media (hover: none), (pointer: coarse) {
+  .lv-qrow-peek-arrow {
+    opacity: 1;
+    transform: none;
+  }
 }
 .lv-more { position: relative; display: inline-flex; }
 .lv-more-dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: var(--lv-radius-round); background: var(--lv-accent); }
