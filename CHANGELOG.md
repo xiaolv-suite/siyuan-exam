@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.40 - 2026-12-24
+
+### 用户可读摘要 · 2026.12.40 · 全插件 UI 细节优化专项：考试桥接结构化字段、报告热力图无障碍、题库移动卡片、快捷键焦点陷阱与 i18n 收尾
+
+> 承接 `v2026.12.39`。本版为 2026.12.40 全插件 UI 细节优化专项之考试仓 P0/P1/P2：考试→闪卡桥透传单选/多选/判断/填空结构化字段防退化；报告中心热力图补月份/星期轴、图例、roving 键盘与数据表；题库管理清单在 ≤680px 改两行卡片；快捷键帮助接入焦点陷阱；题行查看箭头可键盘聚焦/粗指针常显；次要界面 i18n 与移动输入字号收口；不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **考试→闪卡结构化桥接（P0）**：`examCardPush.ts` 生成 single/multiple/judge/fill 结构化字段，`pushExamCardSafely` 复用 `callBridgeOutcome` 透传并保留无解析零拷贝路径；`cardBridgeService.ts` 的 `convertToCards` 改走结构化推送，避免再生成旧版退化卡。
+- **报告热力图无障碍（P1）**：ReportTab 热力图按周列流式 grid，补月份轴、星期轴、图例与摘要；371 个格改单停靠点 roving tabindex（方向键/Home/End 浏览），新增可展开数据表（`<table>`）与 aria-live 明细条；原“时序周期/第 N 次”等文案接 i18n。
+- **题库移动卡片（P1）**：BankManagerView 清单在 `@container lv-exam (max-width:680px)` 改为两行卡片（置顶/名称/操作 + 分类/总题数/待复习/错题标签），移除 580px 强制宽；工具栏/搜索/排序/视图/空态文案 i18n。
+- **快捷键帮助与行聚焦（P1）**：ShortcutsHelpModal 接入 `createFocusTrap`（Tab 循环、背景 `tabindex=-1 aria-hidden`、关闭归还焦点与卸载释放）；题行查看箭头补 `:focus-within`/`:focus-visible` 与 `hover:none`/粗指针常显，行支持键盘焦点。
+- **i18n 与输入字号收尾（P2）**：MaterialsView 使用说明、ReportTab 表头、Marketplace 搜索 placeholder 去 emoji 并双语对齐；PaperAssembleModal / ImportReviewPanel 去掉内联 12px 固定字号，移动端走全局 16px token。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+
 ## 2026.12.39 - 2026-12-24
 
 ### 用户可读摘要 · 2026.12.39 · 草稿纸防误清与可撤销、AI 确认/草稿纸文案 i18n、外嵌 widget 真实统计桥、快捷键与对话框契约收口

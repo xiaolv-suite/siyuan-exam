@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.39** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.40** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.39-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.40-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,19 +25,21 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.39 · 草稿纸防误清与撤销、AI 确认与草稿纸 i18n、外嵌 widget 真实统计、快捷键与对话框契约收口）
+## 🚀 本次更新要点（v2026.12.40 · 考试桥接结构化字段、报告热力图无障碍、题库移动卡片、快捷键焦点陷阱与 i18n 收尾）
 
-> 承接上一版。本版为考试仓草稿纸、外嵌 widget、快捷键与对话框契约体验修复（不涉及共享底座代码变更）：草稿纸/手绘清空前确认且可撤销、清空后切题不误恢复旧草稿；AI 批量入库确认与草稿纸文案接入中英 i18n；外嵌 widget 移除假数据并接入真实统计/打开练习桥，提升可读性与触控；快捷键帮助「?」可关且键位说明对齐，输入对话框补齐焦点/Esc/去重 id；不改用户 Markdown、数据模型与预算 JSON。
+> 承接上一版。本版为 2026.12.40 全插件 UI 细节优化专项之考试仓 P0/P1/P2：考试→闪卡桥透传单选/多选/判断/填空结构化字段防退化；报告中心热力图补月份/星期轴、图例、roving 键盘与数据表；题库管理清单在 ≤680px 改两行卡片、消除 580px 强制横滑；快捷键帮助接入焦点陷阱；题行查看箭头可键盘聚焦且粗指针常显；次要界面 i18n 与移动输入字号收口；不改用户 Markdown、数据模型与预算 JSON。
 
-- **草稿纸防误清与撤销**：文本/手绘草图非空时清空前先确认并支持一键撤销，确认前不写本地存储，空内容直接清空；清空后切换题目或模式不会误恢复旧草稿；手绘及相关文案接入 i18n（EX-UX-04）。
-- **AI 批量入库确认 i18n**：含警告题批量入库确认框的标题、正文、确认与取消文案迁入中英词条（EX-UX-12）。
-- **外嵌 widget 真实桥接**：未连接态显示「未连接/—」，去除假数据；统一 `postMessage` 类型并校验来源与 iframe，宿主只回真实统计并支持打开练习/模考/报告/入口；字号、44px 触控热区与深浅主题对比度达标（EX-UX-06）。
-- **快捷键与对话框契约**：快捷键帮助支持 `?` 关闭并修正错因/判断/把握度优先级与 ≥7 选项 G 键例外；输入对话框补齐焦点、Esc 与 `lvSurfaceStack`，去除重复 `id="confirmDialogConfirmBtn"`（EX-UX-03）。
+- **考试→闪卡结构化桥接（P0）**：`examCardPush.ts` 生成 single/multiple/judge/fill 结构化字段，复用 `callBridgeOutcome` 透传并保留无解析零拷贝路径；`cardBridgeService.ts` 的 `convertToCards` 改走结构化推送，避免再生成旧版退化卡。
+- **报告热力图无障碍（P1）**：按周列流式 grid，补月份轴、星期轴、图例与摘要；371 个格改单停靠点 roving tabindex（方向键/Home/End 浏览），新增可展开数据表与 aria-live 明细条；「时序周期/第 N 次」等文案接 i18n。
+- **题库移动卡片（P1）**：清单在 `@container lv-exam (max-width:680px)` 改为两行卡片（置顶/名称/操作 + 分类/总题数/待复习/错题标签），移除 580px 强制宽；工具栏/搜索/排序/视图/空态文案 i18n。
+- **快捷键帮助与行聚焦（P1）**：ShortcutsHelpModal 接入 `createFocusTrap`（Tab 循环、背景 `tabindex=-1 aria-hidden`、关闭归还焦点与卸载释放）；题行查看箭头补 `:focus-within`/`:focus-visible` 与 `hover:none`/粗指针常显，行支持键盘焦点。
+- **i18n 与输入字号收尾（P2）**：MaterialsView 使用说明、ReportTab 表头、Marketplace 搜索 placeholder 去 emoji 并双语对齐；PaperAssembleModal / ImportReviewPanel 去掉内联 12px 固定字号，移动端走全局 16px token。
 - **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.39（2026-12-24）**：草稿纸防误清与撤销、AI 批量入库确认 i18n、外嵌 widget 真实统计桥与快捷键/对话框契约收口（EX-UX-03/04/06/12）；版本与发布材料同步，不改用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.38（2026-12-24）**：含警告题入库降级与二次确认、答题区键盘放行与首页折叠自适应——0 确认且含警告题时降级为「入库全部」并高亮「批量确认无警告」，含警告题入库前二次确认、取消零写入，删除重复队列标题（EX-P0-1）；答题区按钮/链接/选项/菜单等原生交互元素放行 Enter/Space，题面非交互区仍可按 Enter 提交（EX-UX-02）；首页详情折叠改由容器宽度驱动（EX-UX-05）；不改用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.37（2026-12-23）**：共享底座 AI 安全加固、legacy 清零与发布工作流收口——显式/共享 API Key 一律过已授权 source 白名单、错误脱敏、AI 等待浮层每实例唯一 id/只清自身栈层并支持初始焦点与焦点陷阱恢复；8 个 legacy 分包全部由 TypeScript 重建清零（`legacyPatches: []`），`lv-kit-compass` 对齐 B-02 只隐藏不代点并修复 C-08 51 处多余右括号，`lv-kit-capture` 补 title/data-doc-id 转义与上传扩展名白名单；考试仓修复 `src/libs/dialog.ts` 确认框延迟焦点恢复定时器 teardown 抖动；8 仓 `release.yml` 切换 `reusable-plugin-release` 模板并完成 dry-run 演练；不改产品行为、用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.36（2026-12-22）**：共享底座批次 0 安全热修与发布门禁修复——vault 跨年联合备份/坏行隔离 quarantine/fail-closed、reconcile 空壳分批核验与 SQL fail-closed、块助手 3.9 加密本写入 fail-closed/只读/保留属性/排版回滚、AI 官方 ID 白名单/缓存源隔离/secret 写入 fail-closed/Tier2 allowedHosts/URL 私网重定向路径校验/公共池 expectedOrigin 外发绑定、原生/第三方 `#message` snackbar 保留显示并由通知中心静默归档、release-gate files-schema 预算口径；不改产品行为、用户 Markdown、数据模型与预算 JSON。
