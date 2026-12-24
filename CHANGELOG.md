@@ -10,7 +10,8 @@
 - **AI 批量入库确认 i18n**：含警告题批量入库确认框的标题、正文、确认与取消文案迁入中英词条（EX-UX-12）。
 - **外嵌 widget 去假数据 + 真实桥接**：未连接显示「未连接/—」，不再展示假连胜/题量；`postMessage` 统一类型并校验来源/iframe，宿主仅回真实统计，支持打开练习/模考/报告/入口；字号、触控热区与深浅对比度达标（EX-UX-06）。
 - **快捷键帮助与对话框契约**：`?` 可关闭快捷键帮助并修正键位优先级/≥7 选项例外说明；输入对话框补齐焦点、Esc 关闭与 `lvSurfaceStack`，去除重复 `id="confirmDialogConfirmBtn"`（EX-UX-03）。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
+- **本地构建（2026-12-24）**：`dist/index.js` 998045 B（gzip 335534 B，棘轮 335,979 B 余 445 B，hard 336,000 B 余 466 B）、`dist/index.css` 207240 B、`package.zip` 3292605 B / SHA-256 `f7f3d522810cdc34c69c3b772325bf4cf4acab7585ca20f45eee9b9cf5b90681`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
 
 ## 2026.12.38 - 2026-12-24
 

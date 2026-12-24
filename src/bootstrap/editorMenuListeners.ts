@@ -16,12 +16,12 @@ export function handleImageMenu(
 
   detail.menu.addItem({
     icon: "iconExam",
-    label: plugin.i18n["menu.ocrQuestion"] ?? "用小驴考试识别试题入库",
+    label: plugin.i18n["menu.ocrQuestion"],
     click: async () => {
       let cancelled = false;
       try {
         if (!plugin.examApp) {
-          showMessage(plugin.i18n["state.loading"] ?? "小驴考试正在启动，请稍候…", 2500, "info");
+          showMessage(plugin.i18n["state.loading"], 2500, "info");
           return;
         }
         const cleanPath = src.startsWith("assets/") ? src : src.includes("/assets/") ? `assets/${src.split("/assets/").pop()}` : src;
@@ -95,10 +95,10 @@ export function handleContentMenu(
 
   detail.menu.addItem({
     icon: "iconExam",
-    label: plugin.i18n["menu.convertToQuestion"] ?? "转为小驴试题（入库）",
+    label: plugin.i18n["menu.convertToQuestion"],
     click: async () => {
       if (!plugin.examApp || !plugin.examApp.kernelOnline) {
-        showMessage(plugin.i18n["state.offlineHint"] ?? "请稍候，应用初始化中…", 3000, "info");
+        showMessage(plugin.i18n["state.offlineHint"], 3000, "info");
         return;
       }
       let bank = plugin.examApp.resolvePreferredBank();
@@ -106,7 +106,7 @@ export function handleContentMenu(
         try {
           bank = await plugin.examApp.createBank("默认题库");
         } catch {
-          showMessage(plugin.i18n["guard.needBankFirst"] ?? "请先创建一个题库", 3600, "error");
+          showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
           return;
         }
       }
@@ -121,15 +121,15 @@ export function handleContentMenu(
 
   detail.menu.addItem({
     icon: "iconExam",
-    label: plugin.i18n["menu.aiFromSelection"] ?? "以划选内容为材料 AI 出题",
+    label: plugin.i18n["menu.aiFromSelection"],
     click: async () => {
       if (!plugin.examApp || !plugin.examApp.kernelOnline) {
-        showMessage(plugin.i18n["state.offlineHint"] ?? "请稍候，应用初始化中…", 3000, "info");
+        showMessage(plugin.i18n["state.offlineHint"], 3000, "info");
         return;
       }
       const bank = plugin.examApp.resolvePreferredBank();
       if (!bank) {
-        showMessage(plugin.i18n["guard.needBankFirst"] ?? "请先创建一个题库", 3600, "error");
+        showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
         return;
       }
       openPracticeView(plugin, "ai", {

@@ -127,7 +127,7 @@ export function registerTabs(plugin: PluginHost): void {
         void mountTabDom(custom || this).catch((err) => {
           console.error(`[LvExam] failed to init tab ${type}:`, err);
           showMessage(
-            (plugin.i18n?.["state.openTabFailed"] ?? "页签加载失败，请重试。") +
+            (plugin.i18n?.["state.openTabFailed"]) +
               ` ${err instanceof Error ? err.message : String(err)}`,
             5000,
             "error",
@@ -145,7 +145,7 @@ export function registerTabs(plugin: PluginHost): void {
         void mountTabDom(this).catch((err) => {
           console.error(`[LvExam] failed to update tab ${type}:`, err);
           showMessage(
-            (plugin.i18n?.["state.openTabFailed"] ?? "页签刷新失败，请重试。") +
+            (plugin.i18n?.["state.openTabFailed"]) +
               ` ${err instanceof Error ? err.message : String(err)}`,
             5000,
             "error",
@@ -165,7 +165,7 @@ export function openTabByType(plugin: PluginHost, type: string, icon: string, ti
     if (!plugin.layoutReadyPromise) {
       void plugin.onLayoutReady();
     }
-    showMessage(plugin.i18n["state.initializing"] ?? "正在初始化小驴考试，完成后自动打开…", 2400, "info");
+    showMessage(plugin.i18n["state.initializing"], 2400, "info");
     return false;
   }
 
@@ -187,7 +187,7 @@ export function openTabByType(plugin: PluginHost, type: string, icon: string, ti
     return true;
   }
   if (plugin.openingTabs.has(type)) {
-    showMessage(plugin.i18n["state.openTabOpening"] ?? "练习台正在打开，请稍候…", 1800, "info");
+    showMessage(plugin.i18n["state.openTabOpening"], 1800, "info");
     return false;
   }
   plugin.openingTabs.add(type);
@@ -205,7 +205,7 @@ export function openTabByType(plugin: PluginHost, type: string, icon: string, ti
       plugin.openingTabs.delete(type);
       const reason = String(error instanceof Error ? error.message : error);
       showMessage(
-        (plugin.i18n["state.openTabFailed"] ?? "无法打开插件页签，请重试。") + ` ${reason}`,
+        (plugin.i18n["state.openTabFailed"]) + ` ${reason}`,
         6000,
         "error",
       );

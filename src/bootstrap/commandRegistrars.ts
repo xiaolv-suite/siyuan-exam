@@ -93,7 +93,7 @@ export function registerCommands(plugin: PluginHost): void {
         await plugin.settingUtils.save();
         showMessage(plugin.i18n["setting.resetDone"], 4000, "info");
       } catch (e) {
-        showMessage((plugin.i18n["setting.saveFailed"] ?? "设置保存失败；输入已保留，重新打开插件设置后可再次保存。") + " " + String(e instanceof Error ? e.message : e), 6000, "error");
+        showMessage((plugin.i18n["setting.saveFailed"]) + " " + String(e instanceof Error ? e.message : e), 6000, "error");
       }
     },
   });
@@ -128,17 +128,17 @@ export function registerProtyleSlash(plugin: PluginHost): void {
   unregisterProtyleSlash(plugin);
   plugin.protyleSlash.push({
     filter: ["转为试题", "录入试题", "提取试题", "zhuanwei", "exam", "tiqu", "shiti"],
-    html: `<div class="b3-list-item__first"><svg class="b3-list-item__graphic"><use xlink:href="#iconExam"></use></svg><span class="b3-list-item__text">${plugin.i18n["slash.convertToQuestion"] ?? "转为小驴试题（录入题库）"}</span></div>`,
+    html: `<div class="b3-list-item__first"><svg class="b3-list-item__graphic"><use xlink:href="#iconExam"></use></svg><span class="b3-list-item__text">${plugin.i18n["slash.convertToQuestion"]}</span></div>`,
     id: PROTYLE_SLASH_CONVERT_ID,
     callback: async (_protyle: unknown, nodeElement: HTMLElement) => {
       const blockId = nodeElement?.getAttribute?.("data-node-id") || nodeElement?.dataset?.nodeId || "";
       if (!blockId || !plugin.examApp) {
-        showMessage(plugin.i18n["state.offlineHint"] ?? "请稍候，应用初始化中…", 3000, "info");
+        showMessage(plugin.i18n["state.offlineHint"], 3000, "info");
         return;
       }
       const bank = plugin.examApp.resolvePreferredBank();
       if (!bank) {
-        showMessage(plugin.i18n["guard.needBankFirst"] ?? "请先创建一个题库", 3600, "error");
+        showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
         return;
       }
       try {

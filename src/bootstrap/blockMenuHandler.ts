@@ -36,7 +36,7 @@ export async function handleBlockIconClick(
   // 块菜单三级化：动作先收集，最后收进单个「小驴考试」子菜单，避免平铺塞满宿主菜单。
   const items: BlockMenuSubmenuItem[] = [];
   await collectBlockMenuItems(plugin, detail, (item) => items.push(item));
-  addPluginBlockSubmenu(detail.menu, items, plugin.i18n["blockMenu.submenu"] ?? "小驴考试");
+  addPluginBlockSubmenu(detail.menu, items, plugin.i18n["blockMenu.submenu"]);
 }
 
 export interface BlockMenuSubmenuItem {
@@ -89,7 +89,7 @@ async function collectBlockMenuItems(
     }
     addItem({
       icon: "iconExam",
-      label: plugin.i18n["blockMenu.queryPractice"] ?? "小驴考试：用此查询开始练习",
+      label: plugin.i18n["blockMenu.queryPractice"],
       click: async () => {
         try {
           const bank = plugin.examApp!.resolvePreferredBank();
@@ -134,14 +134,14 @@ async function collectBlockMenuItems(
     const blockTitle = (el?.getAttribute?.("aria-label") || el?.getAttribute?.("data-type") || "当前块").trim();
     addItem({
       icon: "iconExam",
-      label: plugin.i18n["blockMenu.convertToQuestion"] ?? "小驴考试：转为小驴试题（录入题库）",
+      label: plugin.i18n["blockMenu.convertToQuestion"],
       click: async () => {
         let bank = exam.resolvePreferredBank();
         if (!bank) {
           try {
             bank = await exam.createBank("默认题库");
           } catch {
-            showMessage(plugin.i18n["guard.needBankFirst"] ?? "请先创建一个题库", 3600, "error");
+            showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
             return;
           }
         }

@@ -22,7 +22,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
       showMessage(plugin.i18n["settingSaved"], 2600, "info");
     },
     onSaveError: (error) => {
-      showMessage((plugin.i18n["setting.saveFailed"] ?? "设置保存失败；输入已保留，重新打开插件设置后可再次保存。") + " " + String(error instanceof Error ? error.message : error), 6000, "error");
+      showMessage((plugin.i18n["setting.saveFailed"]) + " " + String(error instanceof Error ? error.message : error), 6000, "error");
     },
   });
 
@@ -105,8 +105,8 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     direction: "row",
   });
   plugin.settingUtils.addItem({
-    title: `[做题偏好] ${plugin.i18n["setting.eliminateStreak.title"] ?? "错题连对出库门槛"}`,
-    description: plugin.i18n["setting.eliminateStreak.desc"] ?? "错题在独立重练中连续答对多少次自动移出错题本（默认 2 次，可设 1–5 次）",
+    title: `[做题偏好] ${plugin.i18n["setting.eliminateStreak.title"]}`,
+    description: plugin.i18n["setting.eliminateStreak.desc"],
     type: "number",
     key: "eliminateStreak",
     value: 2,
@@ -114,8 +114,8 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     direction: "row",
   });
   plugin.settingUtils.addItem({
-    title: `[提醒与通知] ${plugin.i18n["setting.reviewReminder.title"] ?? "每日错题到期提醒"}`,
-    description: plugin.i18n["setting.reviewReminder.desc"] ?? "题库中存在艾宾浩斯临界衰减期错题时，在桌面右上角弹窗提醒复习巩固（关闭后彻底静默）",
+    title: `[提醒与通知] ${plugin.i18n["setting.reviewReminder.title"]}`,
+    description: plugin.i18n["setting.reviewReminder.desc"],
     type: "checkbox",
     key: "reviewReminderEnabled",
     value: true,

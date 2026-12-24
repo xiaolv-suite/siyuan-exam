@@ -240,7 +240,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     } catch (e) {
       safePerfMark("siyuan-exam-tier1-ready");
       console.error("[LvExam] settings load failed; using defaults", e);
-      showMessage(this.i18n["setting.loadFailed"] ?? "设置读取失败，已使用默认值；请检查存储权限后重试。", 5200, "error");
+      showMessage(this.i18n["setting.loadFailed"], 5200, "error");
     }
     try {
       this.examApp = await createExamApp(this);
