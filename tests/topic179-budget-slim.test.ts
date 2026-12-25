@@ -43,7 +43,7 @@ describe("12.41 预算瘦身：示例题库数据随 samples 分包懒加载", (
     invalidateChunk("samples");
     const tried: string[] = [];
     await expect(loadChunk("samples", {
-      version: "2026.12.41",
+      version: "2026.12.42",
       baseCandidates: ["/plugins/siyuan-exam/"],
       scriptInjector: async (name, baseUrl) => {
         tried.push(`${baseUrl}chunks/${name}.js`);
@@ -61,7 +61,7 @@ describe("12.41 预算瘦身：示例题库数据随 samples 分包懒加载", (
     const fakeSamples = { sampleBankQuestions: () => [] };
     let retryCalls = 0;
     const mod = await loadChunk("samples", {
-      version: "2026.12.41",
+      version: "2026.12.42",
       baseCandidates: ["/plugins/siyuan-exam/"],
       scriptInjector: async (name) => {
         retryCalls += 1;

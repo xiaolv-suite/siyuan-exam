@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.41** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.42** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.41-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.42-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,19 +25,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.41 · 预算瘦身：示例题库分包懒加载 + samples 分包门禁与失败重试测试）
+## 🚀 本次更新要点（v2026.12.42 · 维护补丁：8 仓统一版本同步，无功能改动）
 
-> 承接上一版。本版为 2026.12.41 预算瘦身前置（考试仓）：将 6 类示例题库的题目种子数据从主包迁入独立懒加载分包 `chunks/samples.js`，主包 gzip 335,758 → 324,961 B（余量恢复至 11,018 B）；同步补齐 samples 分包门禁清单与生产懒加载失败重试回归测试；不改题目/题库行为、用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+> 承接上一版。本版为 2026.12.42 维护补丁（8 仓统一，维护性版本同步，无功能改动；修正发版后 CI 兼容/文档门禁）。考试仓仅同步版本号、README/CHANGELOG 与 docs 当前基线及构建/门禁记录，不改变题目/题库行为；不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
 
-- **示例题库种子数据迁出主包**：general/cantonese/english/qualification/k12/higher 六类种子与构建逻辑迁入新 IIFE 分包 `chunks/samples.js`（raw 28,939 B / gzip 13,603 B）；`BankDomainService.writeSampleBank` 生产走 `loadChunk("samples")` 取 `sampleBankQuestions`，dev/test 保持进程内动态 import 兼容无 DOM 单测；失败被既有「示例题库已保留，题目写入尚未完成…重试」包裹可重试。
-- **分包登记与门禁清单**：`vite.config.ts` ALLOWED_CHUNKS/alias、`package.json` `build:chunks`、`plugin.json` `publish.resources`、`src/libs/chunk-loader.ts` ChunkName 同步登记 `samples`；`scripts/verify-package.mjs` `requiredChunks` 与 `tests/v4-slim-exam-chunks.test.ts` 必含列表补 `chunks/samples.js`（防漏打包 404 不受检）。
-- **测试**：新增 samples 注册/六类非空题目与 `loadChunk("samples")` 失败清 pending/占位节点→重试成功行为测试；`practice.js` 保持 ≤1,270,000 B 旧门禁；旧测试未放宽。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
-- **发布回执**：v2026.12.41 已发布 GitHub Release（release id 496459445，published 2026-12-24T18:12:14Z，tag CI Linux 实测 `package.zip` 3302644 B / SHA-256 `f6a9f07336bdb3c79828109a69ac8df9c78b2fc5ff6c287b49a1e44cc2348cea`；本地 Windows 快照 3302648 B / `727a3093…` 差 4 B、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `64a59a8e…`）。
+- **维护性版本同步**：`package.json` / `plugin.json` / `src/libs/const.ts` 的 `PLUGIN_VERSION` / `src/libs/chunk-loader.ts` 版本兜底 → `2026.12.42`；README 双语当前版本/更新要点同步，v2026.12.41 摘要归档到历史清单；测试版本字面量（`tests/topic174-exam-ux.test.ts`、`tests/topic179-budget-slim.test.ts`）同步。
+- **门禁与构建**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 全绿；主包 gzip 维持约 325 KB 安全余量（≤ 335,979 B）；未改预算 JSON、棘轮、门禁或测试基线。
+- **验证口径**：上述门禁结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.41（2026-12-25）**：预算瘦身前置：示例题库六类种子迁入 `chunks/samples.js` 懒加载（主包 gzip 335,758→324,961），补齐 samples 分包门禁清单与生产懒加载失败重试回归测试；不改题目/题库行为、用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.40（2026-12-24）**：全插件 UI 细节优化专项：考试→闪卡结构化桥接防退化、报告热力图轴/图例/roving/数据表、题库管理移动两行卡片、快捷键焦点陷阱、题行箭头焦点与次要界面 i18n/移动输入字号收口。
 - **v2026.12.39（2026-12-24）**：草稿纸防误清与撤销、AI 批量入库确认 i18n、外嵌 widget 真实统计桥与快捷键/对话框契约收口（EX-UX-03/04/06/12）；版本与发布材料同步，不改用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.38（2026-12-24）**：含警告题入库降级与二次确认、答题区键盘放行与首页折叠自适应——0 确认且含警告题时降级为「入库全部」并高亮「批量确认无警告」，含警告题入库前二次确认、取消零写入，删除重复队列标题（EX-P0-1）；答题区按钮/链接/选项/菜单等原生交互元素放行 Enter/Space，题面非交互区仍可按 Enter 提交（EX-UX-02）；首页详情折叠改由容器宽度驱动（EX-UX-05）；不改用户 Markdown、数据模型与预算 JSON。

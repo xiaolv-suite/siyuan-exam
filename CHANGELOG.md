@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.42 - 2026-12-25
+
+### 用户可读摘要 · 2026.12.42 · 维护补丁（8 仓统一版本同步，无功能改动）
+
+> 承接 `v2026.12.41`。本版为 8 仓统一发布的 2026.12.42 维护补丁：修正发版后 CI 兼容/文档门禁并做维护性版本同步；考试仓无功能改动，仅同步版本号、README/CHANGELOG 与 docs 当前基线及构建/门禁记录；不改题目/题库行为、用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **维护性版本同步**：`package.json` / `plugin.json` / `src/libs/const.ts` 的 `PLUGIN_VERSION` / `src/libs/chunk-loader.ts` 版本兜底 → `2026.12.42`；README 双语当前版本/更新要点同步并把 v2026.12.41 归档到历史摘要；`tests/topic174-exam-ux.test.ts`、`tests/topic179-budget-slim.test.ts` 版本字面量同步；`docs/CURRENT-STATUS.md` 更新 12.42 候选状态与本地构建行。
+- **门禁与验证**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值在 build commit 回填）。
+
 ## 2026.12.41 - 2026-12-25
 
 ### 用户可读摘要 · 2026.12.41 · 预算瘦身前置：示例题库种子迁入 samples 懒加载分包 + 分包门禁清单与失败重试测试

@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.41** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.42** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.41-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.42-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,19 +26,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.41 (Budget Slimming: Lazy Samples Chunk & Samples Gate/Retry Regression Tests)
+## 🚀 What's New in v2026.12.42 (Maintenance Patch: Unified 8-Repo Version Sync, No Functional Changes)
 
-> Follows the previous release. This 2026.12.41 budget-slimming prep for Lv Exam moves the six sample-bank question seed sets out of the main bundle into a dedicated lazy chunk `chunks/samples.js`, restoring main gzip from 335,758 to 324,961 B (11,018 B headroom); it also completes the samples chunk gate lists and production lazy-load failure/retry regression tests; question/bank behavior, user Markdown, data model and budget JSON remain unchanged.
+> Follows the previous release. This 2026.12.42 maintenance patch is a unified 8-repo release: maintenance version sync, post-release CI compatibility/document gate fixes, and no functional changes. The Lv Exam repo only syncs version numbers, README/CHANGELOG, current docs baselines and build/gate records; question/bank behavior, user Markdown, data model and budget JSON remain unchanged.
 
-- **Sample-bank seeds moved out of the main bundle**: seeds and builders for general/cantonese/english/qualification/k12/higher move into the new IIFE chunk `chunks/samples.js` (raw 28,939 B / gzip 13,603 B); `BankDomainService.writeSampleBank` loads `sampleBankQuestions` via `loadChunk("samples")` in production while dev/test keeps in-process dynamic imports for DOM-less unit tests; failures stay wrapped by the existing retryable "sample bank kept, questions not finished" message.
-- **Chunk registration & gate lists**: `vite.config.ts` ALLOWED_CHUNKS/alias, `package.json` `build:chunks`, `plugin.json` `publish.resources` and `src/libs/chunk-loader.ts` ChunkName register `samples`; `scripts/verify-package.mjs` `requiredChunks` and `tests/v4-slim-exam-chunks.test.ts` required lists include `chunks/samples.js` so a missing chunk cannot pass gates.
-- **Tests**: new tests cover samples module registration/six non-empty sample bank kinds and `loadChunk("samples")` failure clearing pending/placeholder nodes followed by a successful retry; `practice.js` stays within its existing 1,270,000 B gate; no existing assertions were relaxed.
-- **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
-- **Release receipt**: v2026.12.41 published as GitHub Release (release id 496459445, published 2026-12-24T18:12:14Z; tag CI Linux `package.zip` 3302644 B / SHA-256 `f6a9f07336bdb3c79828109a69ac8df9c78b2fc5ff6c287b49a1e44cc2348cea`; local Windows snapshot 3302648 B / `727a3093…` 4 B larger with a different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `64a59a8e…`).
+- **Maintenance version sync**: `package.json` / `plugin.json` / `PLUGIN_VERSION` in `src/libs/const.ts` / version fallback in `src/libs/chunk-loader.ts` move to `2026.12.42`; both READMEs update current version and highlights, with the v2026.12.41 summary archived under historical notes; test version literals (`tests/topic174-exam-ux.test.ts`, `tests/topic179-budget-slim.test.ts`) are synced.
+- **Gates and build**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` all pass; main gzip keeps ~325 KB headroom (≤ 335,979 B); budget JSON, ratchet, gates and test baselines are unchanged.
+- **Verification**: results per `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.41 (2026-12-25)**: budget-slimming prep: six sample-bank seed sets move into the `chunks/samples.js` lazy chunk (main gzip 335,758→324,961), with samples chunk gate lists and production lazy-load failure/retry regression tests; question/bank behavior, user Markdown, data model and budget JSON unchanged.
 - **v2026.12.40 (2026-12-24)**: UI detail polish release: structured exam-to-flashcard bridge, accessible report heatmap axes/legend/roving/data table, mobile two-line bank manager cards, shortcut help focus trap, row focus arrows and secondary i18n/mobile input typography.
 - **v2026.12.39 (2026-12-24)**: Scratchpad clear guard and undo, AI batch-import confirm i18n, embedded widget real stats bridge, and shortcut/dialog contract close-out (EX-UX-03/04/06/12); version and release materials synced, user Markdown, data model and budget JSON unchanged.
 - **v2026.12.38 (2026-12-24)**: Warning-question import downgrade & confirm, practice keyboard pass-through and responsive home folding — with zero confirmations and warnings present, import falls back to "import all" and highlights "batch confirm without warnings"; importing warnings requires a second confirmation and cancel writes nothing; the duplicate queue title is removed (EX-P0-1); buttons, links, options, menus and other native interactive elements in the practice area pass Enter/Space through while non-interactive question content still submits on Enter (EX-UX-02); home detail folding is driven by container width (EX-UX-05); user Markdown, data model and budget JSON unchanged.

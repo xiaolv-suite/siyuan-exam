@@ -291,7 +291,7 @@ describe("EX-UX-03 ShortcutsHelpModal 快捷键速查契约", () => {
     const onclose = vi.fn();
     const { target } = mountComp(ShortcutsHelpModal, {
       open: true,
-      version: "2026.12.41",
+      version: "2026.12.42",
       title: "快捷键指南",
       onclose,
     });
@@ -307,7 +307,7 @@ describe("EX-UX-03 ShortcutsHelpModal 快捷键速查契约", () => {
     const onclose = vi.fn();
     const { target } = mountComp(ShortcutsHelpModal, {
       open: true,
-      version: "2026.12.41",
+      version: "2026.12.42",
       title: "快捷键指南",
       onclose,
     });
