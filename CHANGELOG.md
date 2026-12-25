@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.43 - 2026-12-25
+
+### 用户可读摘要 · 2026.12.43 · 第一波核心流程打磨：组卷就地换题/行内分值/曝光警告与试卷快照、统一近似重复策略、A–J 选项上限
+
+> 承接 `v2026.12.42`。本版为 2026.12.43 第一波核心流程打磨（考试仓）：组卷工坊支持就地「换一题」（同题型/知识点/难度）、行内改分值、卷内重复与最近练过曝光警告、保存试卷快照（复用 `core/paperSnapshot`）；Manual/Import/AI Studio 统一近似重复检查（题干相似度 ≥0.78，跳过/覆盖/共存）并把选项上限对齐 A–J（最多 10 项，>10 才报异常）；同步 lv-kit 2026.12.43 共享底座；不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **组卷工坊微调**：新增纯函数 `src/core/paperAssembleKit.ts`（同题型→优先同知识点→难度最接近换题、分值 0.5–100 归一化、卷内重复+最近练过警告、复用 `createPaperSnapshot` 构建/持久化快照与曝光记录）；`PaperAssembleModal.svelte` 新增可选 `candidates`/`recentQuestionIds` props、换一题/行内分值输入/重复与曝光警告 chip/底部「保存试卷快照」按钮；`PracticeTab.svelte`、`MockTab.svelte`、`BrowseStudioView.svelte` 传入完整题池。
+- **统一近似重复策略**：新增 `src/core/questionDedup.ts`（`findNearDuplicate`/`findNearDuplicates` 复用 `computeStemSimilarity`，阈值 0.78；`MAX_CHOICE_OPTIONS=10`）；Manual 警告区新增共存/跳过/覆盖策略 chips 并按策略保存（覆盖调用 `app.updateQuestionContent`）；Import 新增 `applyNearDuplicatePolicy` 统一处置（共存警告/跳过计入 duplicates/覆盖写入 `report.updates` 复用更新链路）；AI Studio 新增 `aiDupStrategy`/`aiNearDupeCount`，逐题与批量入库按策略跳过/覆盖/共存；`ImportReviewPanel` 增近似重复 chip。
+- **选项上限对齐 A–J**：`ImportReviewPanel.svelte` 与 `questionLinter.ts` 将 >4/>6 选项误报放宽为 >10（A–J 最多 10 项，>10 才报 `TOO_MANY_OPTIONS` 并归档裁切）；5–10 项选择题不再被判异常。
+- **共享底座同步**：同步 lv-kit 2026.12.43（块助手回退菜单显式报错/批量打卡/列表项可撤销移动/Mermaid 内置弹层/加密本准入收紧等）。
+- **测试与验证**：新增 `tests/topic180-w1-exam.spec.ts`；`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值在 build commit 回填）。
+
 ## 2026.12.42 - 2026-12-25
 
 ### 用户可读摘要 · 2026.12.42 · 维护补丁（8 仓统一版本同步，无功能改动）

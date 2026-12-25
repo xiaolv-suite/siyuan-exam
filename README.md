@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.42** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.43** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.42-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.43-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,18 +25,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.42 · 维护补丁：8 仓统一版本同步，无功能改动）
+## 🚀 本次更新要点（v2026.12.43 · 第一波核心流程打磨：组卷就地换题/改分/快照、统一近似重复策略与 A–J 选项上限）
 
-> 承接上一版。本版为 2026.12.42 维护补丁（8 仓统一，维护性版本同步，无功能改动；修正发版后 CI 兼容/文档门禁）。考试仓仅同步版本号、README/CHANGELOG 与 docs 当前基线及构建/门禁记录，不改变题目/题库行为；不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+> 承接 v2026.12.42。本版为 2026.12.43 第一波核心流程打磨（考试仓）：组卷工坊支持就地「换一题」（同题型、优先同知识点、难度最接近）、行内改分值、卷内重复与最近练过曝光警告、保存试卷快照（复用 core/paperSnapshot）；Manual/Import/AI Studio 统一近似重复检查（题干相似度 ≥0.78，跳过/覆盖/共存）并把选项上限对齐 A–J（最多 10 项，>10 才报异常）；同步 lv-kit 2026.12.43 共享底座；不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
 
-- **维护性版本同步**：`package.json` / `plugin.json` / `src/libs/const.ts` 的 `PLUGIN_VERSION` / `src/libs/chunk-loader.ts` 版本兜底 → `2026.12.42`；README 双语当前版本/更新要点同步，v2026.12.41 摘要归档到历史清单；测试版本字面量（`tests/topic174-exam-ux.test.ts`、`tests/topic179-budget-slim.test.ts`）同步。
-- **门禁与构建**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 全绿；主包 gzip 维持约 325 KB 安全余量（≤ 335,979 B）；未改预算 JSON、棘轮、门禁或测试基线。
-- **验证口径**：上述门禁结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
-- **发布回执**：v2026.12.42 已发布 GitHub Release（release id 496755000，published 2026-12-25T00:20:53Z，tag CI Linux 实测 `package.zip` 3302162 B / SHA-256 `c62432e1070bc46a021e31bfe0eb34becb323b821812a90e7f93977c1479f4f7`；本地 Windows 快照 3302162 B / `8d9a17ff…` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `bf3e91ee…`）。
+- **组卷工坊微调**：`PaperAssembleModal.svelte` 新增可选题池 `candidates` 与 `recentQuestionIds`；微调面板内每题可「换一题」（同题型→优先同知识点→难度最接近且排除在卷题）、行内改分值（0.5–100 两位小数）、显示重复/最近练过警告；底部新增「保存试卷快照」，复用 `createPaperSnapshot` 生成不可变快照并记录最近曝光；`PracticeTab` / `MockTab` / `BrowseStudioView` 已传完整题池。
+- **统一近似重复策略**：新增 `core/questionDedup.ts`（`findNearDuplicate`/`findNearDuplicates`，阈值 0.78）。Manual 提示区新增「共存/跳过/覆盖」策略并支持覆盖已有题（`app.updateQuestionContent`）；Import 解析统一按策略处置（跳过计入 duplicates、覆盖转既有 `report.updates` 更新链路、共存保留并警告）；AI Studio 审核逐题/批量均按策略跳过/覆盖/共存并在队列显示近似重复计数。
+- **选项上限对齐 A–J**：`ImportReviewPanel` 与 `questionLinter` 将 >4/>6 的选项误报放宽为 >10（A–J 最多 10 项）；5–10 项选择题不再被判异常，>10 项仍告警并归档裁切。
+- **共享底座同步**：同步 lv-kit 2026.12.43（块助手回退菜单显式报错/批量打卡/列表项可撤销移动/内置 Mermaid 放大/加密本准入收紧等）。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.42（2026-12-25）**：8 仓统一维护补丁：维护性版本同步，无功能改动；修正发版后 CI 兼容/文档门禁。
 - **v2026.12.41（2026-12-25）**：预算瘦身前置：示例题库六类种子迁入 `chunks/samples.js` 懒加载（主包 gzip 335,758→324,961），补齐 samples 分包门禁清单与生产懒加载失败重试回归测试；不改题目/题库行为、用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.40（2026-12-24）**：全插件 UI 细节优化专项：考试→闪卡结构化桥接防退化、报告热力图轴/图例/roving/数据表、题库管理移动两行卡片、快捷键焦点陷阱、题行箭头焦点与次要界面 i18n/移动输入字号收口。
 - **v2026.12.39（2026-12-24）**：草稿纸防误清与撤销、AI 批量入库确认 i18n、外嵌 widget 真实统计桥与快捷键/对话框契约收口（EX-UX-03/04/06/12）；版本与发布材料同步，不改用户 Markdown、数据模型与预算 JSON。

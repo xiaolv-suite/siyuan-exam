@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.42** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.43** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.42-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.43-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,18 +26,20 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.42 (Maintenance Patch: Unified 8-Repo Version Sync, No Functional Changes)
+## 🚀 What's New in v2026.12.43 (Wave 1 Core Flow Polish: In-Place Paper Swap/Score/Snapshot, Unified Near-Duplicate Strategy & A–J Option Limit)
 
-> Follows the previous release. This 2026.12.42 maintenance patch is a unified 8-repo release: maintenance version sync, post-release CI compatibility/document gate fixes, and no functional changes. The Lv Exam repo only syncs version numbers, README/CHANGELOG, current docs baselines and build/gate records; question/bank behavior, user Markdown, data model and budget JSON remain unchanged.
+> Follows v2026.12.42. This 2026.12.43 Wave 1 core-flow release for Lv Exam adds in-place "swap question" (same type, prefer same knowledge point, closest difficulty), inline score editing, duplicate/recent-exposure warnings and reusable paper snapshots in the paper assemble studio; unifies near-duplicate checks (stem similarity ≥0.78; skip/overwrite/coexist) across Manual, Import and AI Studio; and aligns the choice-option limit with A–J (up to 10 options; only >10 is flagged). Syncs the lv-kit 2026.12.43 shared base. User Markdown, data model and budget JSON remain unchanged.
 
-- **Maintenance version sync**: `package.json` / `plugin.json` / `PLUGIN_VERSION` in `src/libs/const.ts` / version fallback in `src/libs/chunk-loader.ts` move to `2026.12.42`; both READMEs update current version and highlights, with the v2026.12.41 summary archived under historical notes; test version literals (`tests/topic174-exam-ux.test.ts`, `tests/topic179-budget-slim.test.ts`) are synced.
-- **Gates and build**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` all pass; main gzip keeps ~325 KB headroom (≤ 335,979 B); budget JSON, ratchet, gates and test baselines are unchanged.
-- **Verification**: results per `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
-- **Release receipt**: v2026.12.42 published as GitHub Release (release id 496755000, published 2026-12-25T00:20:53Z; tag CI Linux `package.zip` 3302162 B / SHA-256 `c62432e1070bc46a021e31bfe0eb34becb323b821812a90e7f93977c1479f4f7`; local Windows snapshot 3302162 B / `8d9a17ff…` same size, different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `bf3e91ee…`).
+- **Paper assemble studio tweaks**: `PaperAssembleModal.svelte` accepts optional `candidates` / `recentQuestionIds`; each question can be swapped in place (same type → same kp preferred → closest difficulty, excluding questions already in the paper), scored inline (0.5–100, two decimals) with duplicate/recent-exposure warnings; a "Save paper snapshot" action reuses `createPaperSnapshot` and records recent exposure. `PracticeTab`, `MockTab` and `BrowseStudioView` pass their full question pools.
+- **Unified near-duplicate strategy**: new `core/questionDedup.ts` (`findNearDuplicate`/`findNearDuplicates`, threshold 0.78). Manual adds coexist/skip/overwrite strategy chips with overwrite via `app.updateQuestionContent`; Import applies the strategy during parsing (skip counts as duplicate, overwrite flows into the existing `report.updates` path, coexist keeps and warns); AI Studio applies skip/overwrite/coexist per item and for batch approval with a near-duplicate counter in the queue.
+- **A–J option limit**: `ImportReviewPanel` and `questionLinter` relax the >4/>6 option false positives to >10 (A–J up to 10 options); 5–10-option questions are no longer flagged, while >10 still warns and archives excess options.
+- **Shared base sync**: syncs lv-kit 2026.12.43 (block-assistant fallback menus with explicit errors, batch check-in, undoable list moves, built-in Mermaid zoom, stricter encrypted-notebook admission, etc.).
+- **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.42 (2026-12-25)**: unified 8-repo maintenance patch: maintenance version sync, no functional changes; post-release CI compatibility/document gate fixes.
 - **v2026.12.41 (2026-12-25)**: budget-slimming prep: six sample-bank seed sets move into the `chunks/samples.js` lazy chunk (main gzip 335,758→324,961), with samples chunk gate lists and production lazy-load failure/retry regression tests; question/bank behavior, user Markdown, data model and budget JSON unchanged.
 - **v2026.12.40 (2026-12-24)**: UI detail polish release: structured exam-to-flashcard bridge, accessible report heatmap axes/legend/roving/data table, mobile two-line bank manager cards, shortcut help focus trap, row focus arrows and secondary i18n/mobile input typography.
 - **v2026.12.39 (2026-12-24)**: Scratchpad clear guard and undo, AI batch-import confirm i18n, embedded widget real stats bridge, and shortcut/dialog contract close-out (EX-UX-03/04/06/12); version and release materials synced, user Markdown, data model and budget JSON unchanged.
