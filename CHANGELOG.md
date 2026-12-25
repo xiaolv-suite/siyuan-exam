@@ -10,7 +10,8 @@
 - **统一近似重复策略**：新增 `src/core/questionDedup.ts`（`findNearDuplicate`/`findNearDuplicates` 复用 `computeStemSimilarity`，阈值 0.78；`MAX_CHOICE_OPTIONS=10`）；Manual 警告区新增共存/跳过/覆盖策略 chips 并按策略保存（覆盖调用 `app.updateQuestionContent`）；Import 新增 `applyNearDuplicatePolicy` 统一处置（共存警告/跳过计入 duplicates/覆盖写入 `report.updates` 复用更新链路）；AI Studio 新增 `aiDupStrategy`/`aiNearDupeCount`，逐题与批量入库按策略跳过/覆盖/共存；`ImportReviewPanel` 增近似重复 chip。
 - **选项上限对齐 A–J**：`ImportReviewPanel.svelte` 与 `questionLinter.ts` 将 >4/>6 选项误报放宽为 >10（A–J 最多 10 项，>10 才报 `TOO_MANY_OPTIONS` 并归档裁切）；5–10 项选择题不再被判异常。
 - **共享底座同步**：同步 lv-kit 2026.12.43（块助手回退菜单显式报错/批量打卡/列表项可撤销移动/Mermaid 内置弹层/加密本准入收紧等）。
-- **测试与验证**：新增 `tests/topic180-w1-exam.spec.ts`；`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值在 build commit 回填）。
+- **测试与验证**：新增 `tests/topic180-w1-exam.spec.ts`；`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
+- **本地构建（2026-12-25）**：`dist/index.js` 975740 B（gzip 325073 B，棘轮 335,979 B 余 10,906 B，hard 336,000 B 余 10,927 B）、`dist/index.css` 208482 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3315027 B / SHA-256 `d9b66e026ed9e83f3dc6f5b74ff05909f7746846a7259725fe0878db973f3015`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
 
 ## 2026.12.42 - 2026-12-25
 
