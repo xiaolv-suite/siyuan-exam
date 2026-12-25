@@ -57,9 +57,17 @@ node scripts/mcp-poc-e2e.mjs
 - `petals.json` 将 `siyuan-exam.enabled=false` 后 `tools/list` 不再出现插件工具（38 个原生工具仍正常）；
 - 宿主 `C:\Users\Admin\.config\siyuan` 前后哈希不变、临时沙箱目录已删除、内核进程已退出。
 
+## 协议兼容（3.9.1 实测）
+
+- 传统 Streamable HTTP（无 `MCP-Protocol-Version` 现代头）：`initialize` 协商 `2025-11-25` 并返回 `Mcp-Session-Id`，`notifications/initialized` + `tools/list`/`tools/call` 全流程通过。
+- 现代 2026-07-28 无状态协议：携带 `MCP-Protocol-Version: 2026-07-28` + `Mcp-Method: <method>`（`initialize`/`tools/list`/`tools/call`）+ `Mcp-Name: <tool>`（`tools/call`），且 params 含 `_meta: {"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}`：`tools/list`（39 工具，`resultType=complete`）与 `tools/call(list_banks)` 均 HTTP 200 成功，无会话 ID；`initialize` 在该模式下返回 JSON-RPC `-32601 method not found`（现代无状态协议不提供 initialize）；缺少 `Mcp-Method` 返回 HTTP 400 + JSON-RPC `-32020 missing required Mcp-Method header`。
+- 旧 `2025-03-26` 兼容模式与现有客户端兼容，无需改动。
+
 ## 已知限制 / 下一步
 
 - 仅只读 POC；写 action（创建/批量导入/删除题目）需复用答案门禁、近似重复检查、备份回滚，并默认关闭 + 显式开启 + dryRun/confirm，留待下一阶段。
 - `questionFromBlock` 解析依赖现有纯函数；旧块缺 markdown 时未实现 `getBlockKramdown` 回读（POC 搜索以 SQL markdown/content 为准）。
 - 工具名尾部 hash 随插件名/能力名固定；客户端应通过 `tools/list` 发现而非硬编码。
 - `mcp.exposurePolicy` 默认 `allow`：生产接入前需由用户/设置引导 `default=deny` + 按 `plugin/backend/<plugin>/<cap>` 白名单放行，且写 handler 必须自带保护。
+- 并入 12.44 的最小 diff（相对 `origin/main@e9f4160b`，8 文件，无依赖/预算/门禁规则变更）：
+  `src/kernel.ts`（新增）、`vite.config.ts`（+kernel target 分支）、`package.json`（+build:kernel/dev:kernel/mcp:poc）、`plugin.json`（+kernels 7 平台，不改 publish.resources）、`scripts/check-arch.mjs`（内核入口断言替换“无 kernel”断言）、`scripts/verify-package.mjs`（+kernel.js 白名单与必需）、`scripts/mcp-poc-e2e.mjs`、`docs/mcp-poc-exam.md`。建议经 12.44 集成分支 cherry-pick/ff 后复跑 `pnpm check`/`build`/`verify:package`/`check:bundle`/`release:check` 与 `mcp:poc`；feature 分支不合并 main。

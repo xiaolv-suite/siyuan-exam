@@ -625,6 +625,123 @@ async function runNormalScenario() {
         }
         must("additionalProperties:false 拒绝未知参数 bogus", extraRejected, extraDetail);
 
+        // 2026-07-28 现代协议（3.9.1 支持：MCP-Protocol-Version + Mcp-Method + params._meta；无状态、无会话）
+        const modernMeta = {
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientCapabilities": {},
+        };
+        let modernReqId = 1;
+        const modernPost = async (method, params, extraHeaders = {}) => {
+            const body = { jsonrpc: "2.0", id: modernReqId++, method, params: { ...params, _meta: modernMeta } };
+            const res = await fetch(BASE + "/mcp", {
+                method: "POST",
+                headers: {
+                    Authorization: `Token ${TOKEN}`,
+                    "Content-Type": "application/json",
+                    Accept: "application/json, text/event-stream",
+                    "MCP-Protocol-Version": "2026-07-28",
+                    "Mcp-Method": method,
+                    ...extraHeaders,
+                },
+                body: JSON.stringify(body),
+            });
+            const text = await res.text();
+            let json = null;
+            try {
+                json = JSON.parse(text);
+            } catch {
+                /* keep text */
+            }
+            return { status: res.status, json, text, sessionId: res.headers.get("mcp-session-id") };
+        };
+
+        const modernInit = await modernPost("initialize", {
+            protocolVersion: "2026-07-28",
+            capabilities: {},
+            clientInfo: { name: "xiaolv-mcp-poc-modern", version: "0.1.0" },
+        });
+        report.evidence.modernInitialize = {
+            status: modernInit.status,
+            protocolVersion: modernInit.json?.result?.protocolVersion ?? null,
+            sessionId: modernInit.sessionId,
+            error: modernInit.json?.error ?? null,
+        };
+        must(
+            "2026-07-28 现代协议为无状态协议：initialize 返回 JSON-RPC -32601（无会话）",
+            modernInit.json?.error?.code === -32601 && !modernInit.sessionId,
+            `HTTP ${modernInit.status}, error=${snippet(modernInit.json?.error ?? modernInit.text, 120)}, sid=${modernInit.sessionId || "none"}`,
+        );
+
+        const modernList = await modernPost("tools/list", {});
+        const modernTools = modernList.json?.result?.tools || [];
+        must(
+            "现代协议 tools/list（Mcp-Method + _meta）返回插件工具",
+            modernList.status === 200 &&
+                Array.isArray(modernTools) &&
+                modernTools.some((t) => isPluginToolName(t?.name)),
+            `HTTP ${modernList.status}, tools=${modernTools.length}, resultType=${modernList.json?.result?.resultType ?? "?"}`,
+        );
+        report.evidence.modernList = {
+            status: modernList.status,
+            toolsCount: modernTools.length,
+            resultType: modernList.json?.result?.resultType ?? null,
+            cacheScope: modernList.json?.result?.cacheScope ?? null,
+        };
+
+        const modernCall = await modernPost(
+            "tools/call",
+            { name: pluginTool.name, arguments: { action: "list_banks" } },
+            { "Mcp-Name": pluginTool.name },
+        );
+        const modernCallText = toolText(modernCall.json?.result);
+        let modernCallParsed = null;
+        try {
+            modernCallParsed = JSON.parse(modernCallText);
+        } catch {
+            /* keep null */
+        }
+        must(
+            "现代协议 tools/call（Mcp-Method + Mcp-Name + _meta）返回 list_banks 成功信封",
+            modernCall.status === 200 && modernCallParsed?.ok === true && modernCallParsed?.data?.total === 1,
+            `HTTP ${modernCall.status}, text=${snippet(modernCallText, 140)}`,
+        );
+        report.evidence.modernCall = {
+            status: modernCall.status,
+            parsed: modernCallParsed,
+            resultType: modernCall.json?.result?.resultType ?? null,
+        };
+
+        const modernNoMethod = await (async () => {
+            const body = { jsonrpc: "2.0", id: 99, method: "tools/list", params: { _meta: modernMeta } };
+            const res = await fetch(BASE + "/mcp", {
+                method: "POST",
+                headers: {
+                    Authorization: `Token ${TOKEN}`,
+                    "Content-Type": "application/json",
+                    Accept: "application/json, text/event-stream",
+                    "MCP-Protocol-Version": "2026-07-28",
+                },
+                body: JSON.stringify(body),
+            });
+            const text = await res.text();
+            let json = null;
+            try {
+                json = JSON.parse(text);
+            } catch {
+                /* keep text */
+            }
+            return { status: res.status, json, text };
+        })();
+        must(
+            "现代协议缺少 Mcp-Method 被 400 header mismatch 拒绝",
+            modernNoMethod.status === 400 && Boolean(modernNoMethod.json?.error),
+            `HTTP ${modernNoMethod.status}, error=${snippet(modernNoMethod.json?.error ?? modernNoMethod.text, 120)}`,
+        );
+        report.evidence.modernMissingMethod = {
+            status: modernNoMethod.status,
+            error: modernNoMethod.json?.error ?? null,
+        };
+
         // 返回中不得出现 token
         const allRaw = JSON.stringify([listBanks.result, stats.result, search.result, getQ.result, wrong.result]);
         must("tool 响应不泄露测试 API token", !allRaw.includes(TOKEN), "token absent from outputs");
