@@ -34,6 +34,7 @@
 - **选项上限对齐 A–J**：`ImportReviewPanel` 与 `questionLinter` 将 >4/>6 的选项误报放宽为 >10（A–J 最多 10 项）；5–10 项选择题不再被判异常，>10 项仍告警并归档裁切。
 - **共享底座同步**：同步 lv-kit 2026.12.43（块助手回退菜单显式报错/批量打卡/列表项可撤销移动/内置 Mermaid 放大/加密本准入收紧等）。
 - **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+- **发布回执**：v2026.12.43 已发布 GitHub Release（release id 496886220，published 2026-12-25T03:26:23Z，tag CI Linux 实测 `package.zip` 3317951 B / SHA-256 `4a357185b1ca4076b21f042668590c8a8910d6bad83a3f179c3be1ab776bb445`；本地 Windows 快照 3317951 B / `48484241…` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `54883572…`）。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>

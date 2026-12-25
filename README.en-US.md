@@ -35,6 +35,7 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 - **A–J option limit**: `ImportReviewPanel` and `questionLinter` relax the >4/>6 option false positives to >10 (A–J up to 10 options); 5–10-option questions are no longer flagged, while >10 still warns and archives excess options.
 - **Shared base sync**: syncs lv-kit 2026.12.43 (block-assistant fallback menus with explicit errors, batch check-in, undoable list moves, built-in Mermaid zoom, stricter encrypted-notebook admission, etc.).
 - **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
+- **Release receipt**: v2026.12.43 published as GitHub Release (release id 496886220, published 2026-12-25T03:26:23Z; tag CI Linux `package.zip` 3317951 B / SHA-256 `4a357185b1ca4076b21f042668590c8a8910d6bad83a3f179c3be1ab776bb445`; local Windows snapshot 3317951 B / `48484241…` same size, different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `54883572…`).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>

@@ -12,7 +12,8 @@
 - **共享底座同步**：同步 lv-kit 2026.12.43（块助手回退菜单显式报错/批量打卡/列表项可撤销移动/Mermaid 内置弹层/加密本准入收紧等）。
 - **测试与验证**：新增 `tests/topic180-w1-exam.spec.ts`；`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
 - **i18n 清零**：根门禁 `check-i18n-stop-gain` 计数的 28 处新增裸中文（Manual/Import/AI 近似重复策略与组卷微调提示/标签/按钮）改入 `public/i18n` 语言包（zh-CN/en/zh_CN 同步 +32 键至 1948 键），并给 `PaperAssembleModal` 补齐 `t` prop 由各宿主传入；0 新增。
-- **本地构建（2026-12-25）**：`dist/index.js` 975740 B（gzip 325073 B，棘轮 335,979 B 余 10,906 B，hard 336,000 B 余 10,927 B）、`dist/index.css` 208482 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3317951 B / SHA-256 `48484241ff91c9dbe2837cb1c674ee4384db885f8f4deda570bb34cf6cbe6652`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
+- **本地构建（2026-12-25）**：`dist/index.js` 975740 B（gzip 325073 B，棘轮 335,979 B 余 10,906 B，hard 336,000 B 余 10,927 B）、`dist/index.css` 208482 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3317951 B / SHA-256 `48484241ff91c9dbe2837cb1c674ee4384db885f8f4deda570bb34cf6cbe6652`（本地快照留档）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
+- **发布回执**：v2026.12.43 已由 tag CI 发布 GitHub Release（release id 496886220，published 2026-12-25T03:26:23Z）；Linux CI 构建 `package.zip` 3317951 B / SHA-256 `4a357185b1ca4076b21f042668590c8a8910d6bad83a3f179c3be1ab776bb445`（本地 Windows 快照 3317951 B / SHA-256 `48484241ff91c9dbe2837cb1c674ee4384db885f8f4deda570bb34cf6cbe6652`，字节数相同、散列不同，以 Release 实际资产为准）；`package.zip.sha256` 已按 Release 实际资产回写（Release 另附 `SHA256SUMS` 校验资产 78 B / asset digest `548835729abe1cefa6bd797237ebb4bfb903802a3da5284bf5b449d4996994e2`）。
 
 ## 2026.12.42 - 2026-12-25
 
