@@ -8,7 +8,8 @@
 
 - **维护性版本同步**：`package.json` / `plugin.json` / `src/libs/const.ts` 的 `PLUGIN_VERSION` / `src/libs/chunk-loader.ts` 版本兜底 → `2026.12.42`；README 双语当前版本/更新要点同步并把 v2026.12.41 归档到历史摘要；`tests/topic174-exam-ux.test.ts`、`tests/topic179-budget-slim.test.ts` 版本字面量同步；`docs/CURRENT-STATUS.md` 更新 12.42 候选状态与本地构建行。
 - **门禁与验证**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
-- **本地构建（2026-12-25）**：`dist/index.js` 975420 B（gzip 324961 B，棘轮 335,979 B 余 11,018 B，hard 336,000 B 余 11,039 B）、`dist/index.css` 208482 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3302162 B / SHA-256 `8d9a17ffeca33e6ba1fea1bf17399efe598b47e2fdb34c937b14675e4446c990`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
+- **本地构建（2026-12-25）**：`dist/index.js` 975420 B（gzip 324961 B，棘轮 335,979 B 余 11,018 B，hard 336,000 B 余 11,039 B）、`dist/index.css` 208482 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3302162 B / SHA-256 `8d9a17ffeca33e6ba1fea1bf17399efe598b47e2fdb34c937b14675e4446c990`（本地快照留档）。
+- **发布回执**：v2026.12.42 已由 tag CI 发布 GitHub Release（release id 496755000，published 2026-12-25T00:20:53Z）；Linux CI 构建 `package.zip` 3302162 B / SHA-256 `c62432e1070bc46a021e31bfe0eb34becb323b821812a90e7f93977c1479f4f7`（本地 Windows 快照 3302162 B / SHA-256 `8d9a17ffeca33e6ba1fea1bf17399efe598b47e2fdb34c937b14675e4446c990`，字节数相同、散列不同，以 Release 实际资产为准）；`package.zip.sha256` 已按 Release 实际资产回写（Release 另附 `SHA256SUMS` 校验资产 78 B / asset digest `bf3e91eef41ac0f2fe6b8b28ece4c342d0788003312f9eb16491af0f44c28801`）。
 
 ## 2026.12.41 - 2026-12-25
 

@@ -32,6 +32,7 @@
 - **维护性版本同步**：`package.json` / `plugin.json` / `src/libs/const.ts` 的 `PLUGIN_VERSION` / `src/libs/chunk-loader.ts` 版本兜底 → `2026.12.42`；README 双语当前版本/更新要点同步，v2026.12.41 摘要归档到历史清单；测试版本字面量（`tests/topic174-exam-ux.test.ts`、`tests/topic179-budget-slim.test.ts`）同步。
 - **门禁与构建**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 全绿；主包 gzip 维持约 325 KB 安全余量（≤ 335,979 B）；未改预算 JSON、棘轮、门禁或测试基线。
 - **验证口径**：上述门禁结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
+- **发布回执**：v2026.12.42 已发布 GitHub Release（release id 496755000，published 2026-12-25T00:20:53Z，tag CI Linux 实测 `package.zip` 3302162 B / SHA-256 `c62432e1070bc46a021e31bfe0eb34becb323b821812a90e7f93977c1479f4f7`；本地 Windows 快照 3302162 B / `8d9a17ff…` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `bf3e91ee…`）。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>

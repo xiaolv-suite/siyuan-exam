@@ -33,6 +33,7 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 - **Maintenance version sync**: `package.json` / `plugin.json` / `PLUGIN_VERSION` in `src/libs/const.ts` / version fallback in `src/libs/chunk-loader.ts` move to `2026.12.42`; both READMEs update current version and highlights, with the v2026.12.41 summary archived under historical notes; test version literals (`tests/topic174-exam-ux.test.ts`, `tests/topic179-budget-slim.test.ts`) are synced.
 - **Gates and build**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` all pass; main gzip keeps ~325 KB headroom (≤ 335,979 B); budget JSON, ratchet, gates and test baselines are unchanged.
 - **Verification**: results per `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
+- **Release receipt**: v2026.12.42 published as GitHub Release (release id 496755000, published 2026-12-25T00:20:53Z; tag CI Linux `package.zip` 3302162 B / SHA-256 `c62432e1070bc46a021e31bfe0eb34becb323b821812a90e7f93977c1479f4f7`; local Windows snapshot 3302162 B / `8d9a17ff…` same size, different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `bf3e91ee…`).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
