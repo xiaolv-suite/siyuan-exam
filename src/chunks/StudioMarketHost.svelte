@@ -12,6 +12,7 @@
     readLocal: (k: string) => string | null;
     writeLocal: (k: string, v: string) => void;
     showMessage: (msg: string, time?: number, type?: "info" | "error") => void;
+    t?: (k: string, fb?: string) => string;
     onback?: () => void;
     onbankCreated?: (bankId: string) => void;
     onstartCartDrillPrepared?: (targetBankId: string, qs: Question[], createdNewBank: boolean) => Promise<void>;
@@ -73,6 +74,7 @@
   readLocal={currentProps.readLocal}
   writeLocal={currentProps.writeLocal}
   showMessage={currentProps.showMessage}
+  t={currentProps.t}
   onback={currentProps.onback}
   onbankCreated={currentProps.onbankCreated}
   onstartCartDrill={handleStartCartDrill}

@@ -4818,7 +4818,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!app) return false;
       const withBlock = existing as Question & { blockId?: string };
       if (!withBlock.blockId) {
-        showMessage("近似重复题缺少思源块身份，无法覆盖；请改用「共存」或「跳过」", 3400, "error");
+        showMessage(t("practice.nearDupeMissingBlock", "近似重复题缺少思源块身份，无法覆盖；请改用「共存」或「跳过」"), 3400, "error");
         return false;
       }
       const form = currentManualFormData("published");
@@ -4833,12 +4833,12 @@ import { confirmDialogSync } from "@/libs/dialog";
           status: "published",
         });
         mSaved = existing.id;
-        showMessage("已按「覆盖」策略更新近似重复的已有题 ✓", 2800, "info");
+        showMessage(t("practice.nearDupeOverwritten", "已按「覆盖」策略更新近似重复的已有题 ✓"), 2800, "info");
         clearManualFormWithoutConfirm();
         await refreshQuestionsAfterWrite(questions.length);
         return true;
       } catch (e) {
-        showMessage(`覆盖近似重复题失败：${String(e instanceof Error ? e.message : e)}`, 3600, "error");
+        showMessage(t("practice.nearDupeOverwriteFailed", "覆盖近似重复题失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 3600, "error");
         return false;
       }
     }
@@ -7062,6 +7062,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         readLocal,
         writeLocal,
         showMessage,
+        t,
         onback: () => switchView(marketplaceReturnView),
         onbankCreated: async (newId: string) => {
           activeBankId = newId;
@@ -7179,6 +7180,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           candidates: questions,
           onclose: () => (tabAssembleOpen = false),
           showMessage,
+          t,
         }}
       />
     {/if}

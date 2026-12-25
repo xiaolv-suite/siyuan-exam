@@ -625,17 +625,17 @@
           <div class="lv-card" style="margin:6px 0;padding:8px 12px;background:color-mix(in srgb, var(--lv-amber-soft) 85%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;flex-direction:column;gap:6px" role="alert" data-testid="manual-near-dupe">
             <div class="lv-row" style="margin:0;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
               <span style="font-size:12px;color:var(--lv-text);display:inline-flex;align-items:center;gap:6px">
-                <Icon name="alert-triangle" size={13} /> 题库中已存在高相似度题目（{Math.round(nearDupeSimilarity * 100)}%）：<b>《{nearDupeMatched.stem.slice(0, 24)}…》</b>
+                <Icon name="alert-triangle" size={13} /> {t("manual.nearDupeExisting", "题库中已存在高相似度题目（{pct}%）：").replace("{pct}", String(Math.round(nearDupeSimilarity * 100)))}<b>{`《${nearDupeMatched.stem.slice(0, 24)}…》`}</b>
               </span>
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={applyNearDupeMetadata} title="沿用该题的考点、解析与选项">
-                沿用考点/解析
+                {t("manual.nearDupeReuseMeta", "沿用考点/解析")}
               </button>
             </div>
             <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap" role="group" aria-label="近似重复处理策略">
-              <span class="lv-muted" style="font-size:12px">近似重复处理：</span>
-              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "coexist"} aria-pressed={nearDupeStrategy === "coexist"} onclick={() => (nearDupeStrategy = "coexist")} data-testid="manual-dedupe-coexist" title="已有题保留，同时保存当前新题">共存</button>
-              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "skip"} aria-pressed={nearDupeStrategy === "skip"} onclick={() => (nearDupeStrategy = "skip")} data-testid="manual-dedupe-skip" title="跳过本次保存，不写入题库">跳过</button>
-              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "overwrite"} aria-pressed={nearDupeStrategy === "overwrite"} onclick={() => (nearDupeStrategy = "overwrite")} data-testid="manual-dedupe-overwrite" title="用当前表单覆盖匹配到的已有题">覆盖</button>
+              <span class="lv-muted" style="font-size:12px">{t("manual.nearDupeStrategyLabel", "近似重复处理：")}</span>
+              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "coexist"} aria-pressed={nearDupeStrategy === "coexist"} onclick={() => (nearDupeStrategy = "coexist")} data-testid="manual-dedupe-coexist" title="已有题保留，同时保存当前新题">{t("manual.nearDupeCoexist", "共存")}</button>
+              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "skip"} aria-pressed={nearDupeStrategy === "skip"} onclick={() => (nearDupeStrategy = "skip")} data-testid="manual-dedupe-skip" title="跳过本次保存，不写入题库">{t("manual.nearDupeSkip", "跳过")}</button>
+              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "overwrite"} aria-pressed={nearDupeStrategy === "overwrite"} onclick={() => (nearDupeStrategy = "overwrite")} data-testid="manual-dedupe-overwrite" title="用当前表单覆盖匹配到的已有题">{t("manual.nearDupeOverwrite", "覆盖")}</button>
             </div>
           </div>
         {/if}

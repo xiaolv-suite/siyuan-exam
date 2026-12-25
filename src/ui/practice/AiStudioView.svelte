@@ -392,11 +392,11 @@
             {/if}
             {#if aiRejected.length}<span class="lv-chip lv-chip--red num" style="display:inline-flex;align-items:center;gap:4px"><Icon name="close" size={11} /> {aiRejected.length}</span>{/if}
             {#if aiDuplicates}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px"><Icon name="copy" size={11} /> {aiDuplicates}</span>{/if}
-            {#if aiNearDupeCount > 0}<span class="lv-chip lv-chip--amb sm" data-testid="ai-near-dupe-chip" title="统一近似重复检查（题干相似度 ≥78%，与手工/导入同口径）">近似重复 {aiNearDupeCount}</span>{/if}
+            {#if aiNearDupeCount > 0}<span class="lv-chip lv-chip--amb sm" data-testid="ai-near-dupe-chip" title="统一近似重复检查（题干相似度 ≥78%，与手工/导入同口径）">{t("ai.nearDupeChip", "近似重复 {n}").replace("{n}", String(aiNearDupeCount))}</span>{/if}
             <select class="lv-select" style="max-width:148px;font-size:12px" bind:value={aiDupStrategy} data-testid="ai-dedupe-strategy" aria-label="近似重复处理策略" title="审核入库时的近似重复处理：跳过 / 覆盖 / 共存">
-              <option value="skip">近似重复：跳过</option>
-              <option value="overwrite">近似重复：覆盖</option>
-              <option value="coexist">近似重复：共存</option>
+              <option value="skip">{t("ai.nearDupeStrategySkip", "近似重复：跳过")}</option>
+              <option value="overwrite">{t("ai.nearDupeStrategyOverwrite", "近似重复：覆盖")}</option>
+              <option value="coexist">{t("ai.nearDupeStrategyCoexist", "近似重复：共存")}</option>
             </select>
             {#if aiCost}<span class="lv-chip num">{aiCost}</span>{/if}
           </div>

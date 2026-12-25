@@ -1052,6 +1052,7 @@
         candidates: questions,
         onclose: () => (assembleModalOpen = false),
         showMessage,
+        t,
       }}
     />
   {/if}

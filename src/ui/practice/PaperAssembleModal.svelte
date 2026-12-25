@@ -43,6 +43,7 @@
     recentQuestionIds?: readonly string[];
     onclose: () => void;
     showMessage: MessageReporter;
+    t?: (k: string, fb?: string) => string;
   }
 
   let {
@@ -53,6 +54,7 @@
     recentQuestionIds = [],
     onclose,
     showMessage,
+    t = (k: string, fb = "") => fb || k,
   }: Props = $props();
 
   let activeQuestions = $state<Question[]>([]);
@@ -418,7 +420,7 @@
       cursor: swapCursors[current.id] ?? 0,
     });
     if (!res) {
-      showMessage("题池中没有同题型可替换的题目（请确认题型/知识点/难度）", 2600, "info");
+      showMessage(t("paperAssemble.noSwapCandidate", "题池中没有同题型可替换的题目（请确认题型/知识点/难度）"), 2600, "info");
       return;
     }
     swapCursors = { ...swapCursors, [current.id]: (swapCursors[current.id] ?? 0) + 1 };
@@ -428,7 +430,14 @@
       score: normalizePaperQuestionScore(current.score, res.candidate.score || 1),
     };
     activeQuestions = updated;
-    showMessage(`已换一题（同题型${res.sameKp ? " · 同知识点" : " · 难度最接近"}）`, 2200, "info");
+    showMessage(
+      t(
+        res.sameKp ? "paperAssemble.swappedSameKp" : "paperAssemble.swappedNearest",
+        res.sameKp ? "已换一题（同题型 · 同知识点）" : "已换一题（同题型 · 难度最接近）",
+      ),
+      2200,
+      "info",
+    );
   }
 
   /** 行内改分值：合法 0.5–100，保留 2 位小数；非法输入回退原分值 */
@@ -446,7 +455,7 @@
   /** 保存试卷快照：复用 core/paperSnapshot.createPaperSnapshot 并记录最近曝光题 */
   function handleSavePaperSnapshot() {
     if (!activeQuestions.length) {
-      showMessage("当前试卷为空，无法保存快照", 2200, "info");
+      showMessage(t("paperAssemble.emptySnapshot", "当前试卷为空，无法保存快照"), 2200, "info");
       return;
     }
     try {
@@ -459,12 +468,15 @@
       recordQuestionExposure(activeQuestions.map(q => q.id));
       localRecentIds = readRecentExposureIds();
       showMessage(
-        `已保存试卷快照：${snapshot.questionCount} 题 / ${snapshot.totalScore} 分 · 指纹 ${snapshot.contentFingerprint.slice(0, 8)}…`,
+        t("paperAssemble.snapshotSaved", "已保存试卷快照：{n} 题 / {score} 分 · 指纹 {fp}…")
+          .replace("{n}", String(snapshot.questionCount))
+          .replace("{score}", String(snapshot.totalScore))
+          .replace("{fp}", snapshot.contentFingerprint.slice(0, 8)),
         3000,
         "info",
       );
     } catch (e) {
-      showMessage(`保存试卷快照失败：${String(e instanceof Error ? e.message : e)}`, 3000, "error");
+      showMessage(t("paperAssemble.snapshotSaveFailed", "保存试卷快照失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 3000, "error");
     }
   }
 
@@ -867,10 +879,10 @@ ${extractedStyle}
               {#if duplicateWarnCount > 0 || recentWarnCount > 0}
                 <div class="lv-row" data-testid="paper-assemble-warnings" style="margin:6px 0 0;gap:6px;flex-wrap:wrap">
                   {#if duplicateWarnCount > 0}
-                    <span class="lv-chip sm lv-chip--amb" data-testid="paper-duplicate-warning">⚠️ 重复题 {duplicateWarnCount} 题</span>
+                    <span class="lv-chip sm lv-chip--amb" data-testid="paper-duplicate-warning">{t("paperAssemble.dupeWarn", "⚠️ 重复题 {n} 题").replace("{n}", String(duplicateWarnCount))}</span>
                   {/if}
                   {#if recentWarnCount > 0}
-                    <span class="lv-chip sm lv-chip--amb" data-testid="paper-recent-warning">👁 最近练过 {recentWarnCount} 题</span>
+                    <span class="lv-chip sm lv-chip--amb" data-testid="paper-recent-warning">{t("paperAssemble.recentWarn", "👁 最近练过 {n} 题").replace("{n}", String(recentWarnCount))}</span>
                   {/if}
                 </div>
               {/if}
@@ -886,7 +898,7 @@ ${extractedStyle}
                       <span class="lv-chip sm lv-chip--amb" data-testid={`paper-warning-${qItem.id}`} title="卷内重复题或最近练过提醒">{warn.message}</span>
                     {/if}
                     <label style="display:inline-flex;align-items:center;gap:3px;font-size:12px;white-space:nowrap" title="行内调整本题分值（0.5–100）">
-                      分值
+                      {t("paperAssemble.score", "分值")}
                       <input
                         class="lv-input sm"
                         type="number"
@@ -907,7 +919,7 @@ ${extractedStyle}
                       onclick={() => swapQuestion(qIdx)}
                       data-testid={`paper-swap-${qItem.id}`}
                       title="同题型/知识点/难度就近换一题"
-                    >换一题</button>
+                    >{t("paperAssemble.swapBtn", "换一题")}</button>
                     <div class="lv-row" style="margin:0;gap:2px">
                       <button
                         type="button"
@@ -1062,7 +1074,7 @@ ${extractedStyle}
         </div>
         <div class="lv-row lv-assemble-actions" style="margin:0;gap:8px">
           <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="paper-save-snapshot-btn" onclick={handleSavePaperSnapshot} title="复用试卷快照引擎保存当前题序/分值，并记录最近练过曝光">
-            <Icon name="save" size={13} /> 保存试卷快照
+            <Icon name="save" size={13} /> {t("paperAssemble.saveSnapshotBtn", "保存试卷快照")}
           </button>
           <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="print-prefs-save" onclick={handleSavePrintPrefs} title="保存当前版式设置，下次打开工坊自动沿用">
             <Icon name="save" size={13} /> 保存设置

@@ -402,7 +402,7 @@
       <span class="lv-chip lv-chip--grn num" style="display:inline-flex;align-items:center;gap:3px"><Icon name="check" size={11} /> {importReport.ok.length}</span>
       <span class="lv-chip lv-chip--red num" style="display:inline-flex;align-items:center;gap:3px"><Icon name="close" size={11} /> {importReport.errors.length}</span>
       {#if importReport.duplicates}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title={t("import.dupeHint")}><Icon name="copy" size={11} /> {importReport.duplicates}</span>{/if}
-      {#if importReport.nearDuplicates?.length}<span class="lv-chip lv-chip--amb num" data-testid="import-near-dupe-chip" style="display:inline-flex;align-items:center;gap:4px" title="统一近似重复检查（题干相似度 ≥78%，与手工/AI 出题同口径）"><Icon name="copy" size={11} /> 近似重复 {importReport.nearDuplicates.length}</span>{/if}
+      {#if importReport.nearDuplicates?.length}<span class="lv-chip lv-chip--amb num" data-testid="import-near-dupe-chip" style="display:inline-flex;align-items:center;gap:4px" title="统一近似重复检查（题干相似度 ≥78%，与手工/AI 出题同口径）"><Icon name="copy" size={11} /> {t("import.nearDupeChip", "近似重复 {n}").replace("{n}", String(importReport.nearDuplicates.length))}</span>{/if}
       {#if importReport.lvcardsConflict?.renamed}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title="外部闪卡包同号但内容不同，已自动重命名并保留原始题号"><Icon name="edit" size={11} /> 重命名 {importReport.lvcardsConflict.renamed}</span>{/if}
     </div>
     {#if importReport.ok.length}

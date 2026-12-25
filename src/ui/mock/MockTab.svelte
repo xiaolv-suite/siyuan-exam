@@ -3795,6 +3795,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         candidates: questions,
         onclose: () => (mockAssembleOpen = false),
         showMessage: (msg: string) => showMessage(msg),
+        t,
       }}
     />
   {/if}

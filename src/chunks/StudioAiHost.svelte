@@ -511,7 +511,7 @@
   async function overwriteAiNearDuplicate(existing: Question, candidate: Question): Promise<void> {
     if (!currentProps.app) throw new Error(currentProps.t("state.appNotReady"));
     const withBlock = existing as Question & { blockId?: string };
-    if (!withBlock.blockId) throw new Error("已有题缺少思源块身份，无法覆盖；请改用「共存」或「跳过」");
+    if (!withBlock.blockId) throw new Error(currentProps.t("ai.nearDupeMissingBlock", "已有题缺少思源块身份，无法覆盖；请改用「共存」或「跳过」"));
     await currentProps.app.updateQuestionContent(withBlock as any, {
       stem: candidate.stem,
       options: candidate.options,
@@ -530,7 +530,7 @@
     if (nearMatch && aiDupStrategy === "skip") {
       aiQueue = aiQueue.filter((x) => x.id !== q.id);
       void persistAiQueue();
-      if (!silent) currentProps.showMessage("已按「跳过」策略略过近似重复题", 2800, "info");
+      if (!silent) currentProps.showMessage(currentProps.t("ai.nearDupeSkipSingle", "已按「跳过」策略略过近似重复题"), 2800, "info");
       return;
     }
     if (nearMatch && aiDupStrategy === "overwrite") {
@@ -541,9 +541,9 @@
         aiSaved++;
         await currentProps.onQuestionsApproved(currentProps.questionsCount);
         void persistAiQueue();
-        if (!silent) currentProps.showMessage("已按「覆盖」策略更新近似重复的已有题", 2800, "info");
+        if (!silent) currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteSingle", "已按「覆盖」策略更新近似重复的已有题"), 2800, "info");
       } catch (e) {
-        if (!silent) currentProps.showMessage(`覆盖失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+        if (!silent) currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteFail", "覆盖失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 4000, "error");
       } finally {
         approving.delete(q.id);
       }
@@ -583,7 +583,7 @@
       aiQueue = aiQueue.filter((q) => !skipIds.has(q.id));
       targets = targets.filter((q) => !skipIds.has(q.id));
       void persistAiQueue();
-      currentProps.showMessage(`已按「跳过」策略略过 ${nearTargets.length} 道近似重复题`, 3200, "info");
+      currentProps.showMessage(currentProps.t("ai.nearDupeSkipBatch", "已按「跳过」策略略过 {n} 道近似重复题").replace("{n}", String(nearTargets.length)), 3200, "info");
       if (!targets.length) return;
     } else if (nearTargets.length > 0 && aiDupStrategy === "overwrite") {
       const overwriteIds = new SvelteSet<string>();
@@ -594,7 +594,7 @@
           overwriteIds.add(it.q.id);
           overwritten++;
         } catch (e) {
-          currentProps.showMessage(`覆盖近似重复题失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+          currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteBatchFail", "覆盖近似重复题失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 4000, "error");
         }
       }
       if (overwriteIds.size > 0) {
@@ -602,7 +602,7 @@
         targets = targets.filter((q) => !overwriteIds.has(q.id));
         aiSaved += overwritten;
         void persistAiQueue();
-        currentProps.showMessage(`已按「覆盖」策略更新 ${overwritten} 道近似重复的已有题`, 3200, "info");
+        currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteBatch", "已按「覆盖」策略更新 {n} 道近似重复的已有题").replace("{n}", String(overwritten)), 3200, "info");
       }
       if (!targets.length) return;
     }

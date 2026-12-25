@@ -1124,6 +1124,7 @@
         questions: wbAssembleQuestions,
         onclose: () => (wbAssembleOpen = false),
         showMessage: (msg: string, timeout?: number, type?: "info" | "error") => showExamNotice(msg, timeout, type),
+        t,
       }}
     />
   {/if}

@@ -41,6 +41,7 @@
     readLocal: (k: string) => string | null;
     writeLocal: (k: string, v: string) => void;
     showMessage: (msg: string, time?: number, type?: "info" | "error") => void;
+    t?: (k: string, fb?: string) => string;
     onbankCreated?: (bankId: string) => void;
     onback?: () => void;
     onstartCartDrill?: (items: MarketplaceCartItem[]) => void;
@@ -52,6 +53,7 @@
     readLocal,
     writeLocal,
     showMessage,
+    t,
     onbankCreated,
     onback,
     onstartCartDrill,
@@ -1088,6 +1090,7 @@
         questions: cartAssembleQuestions,
         onclose: () => (cartAssembleOpen = false),
         showMessage,
+        t,
       }}
     />
   {/if}
