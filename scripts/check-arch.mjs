@@ -50,13 +50,13 @@ for (const f of [
 ])
   must(`存在 ${f}`, existsSync(f));
 
-// 2. 构建入口与 plugin.json 声明一致（无 kernel.js：docs/03 决策 #9）
+// 2. 构建入口与 plugin.json 声明一致（MCP POC：内核插件 kernel.js + src/kernel.ts）
 const manifest = JSON.parse(readFileSync("plugin.json", "utf8"));
-must("plugin.json 无 kernels 字段（无内核插件）", !("kernels" in manifest));
-must("无 src/kernel.ts 死分支", !existsSync("src/kernel.ts"));
+must("plugin.json 声明 kernels 全平台", Array.isArray(manifest.kernels) && manifest.kernels.length > 0);
+must("存在 src/kernel.ts 内核入口", existsSync("src/kernel.ts"));
 must(
-  "vite.config 无 kernel target",
-  !readFileSync("vite.config.ts", "utf8").includes('VITE_BUILD_TARGET === "kernel"'),
+  "vite.config 支持 kernel target",
+  readFileSync("vite.config.ts", "utf8").includes('VITE_BUILD_TARGET === "kernel"'),
 );
 
 // 3. i18n 路径与双语文件

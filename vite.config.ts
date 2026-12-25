@@ -41,7 +41,8 @@ const isUiChunk = [
   "studio-import",
 ].includes(chunkTarget);
 const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples";
-// 本插件无 kernel.js（docs/03 决策 #9）：仅 app target；kernel 死分支已于 26.3 移除
+// MCP POC：新增 kernel target（VITE_BUILD_TARGET=kernel）产出根目录 kernel.js；前端 app/chunks 构建路径不变。
+const buildTarget = env.VITE_BUILD_TARGET === "kernel" ? "kernel" : "app";
 
 const outputDir = isDev ? "dev" : "dist";
 const pluginManifest = JSON.parse(readFileSync(resolve(import.meta.dirname, "plugin.json"), "utf8"));
@@ -55,7 +56,39 @@ const packageImageTargets = [
 console.log("isDev=>", isDev);
 console.log("outputDir=>", outputDir);
 
-export default defineConfig(chunkTarget ? {
+export default defineConfig(buildTarget === "kernel" ? {
+    build: {
+        outDir: outputDir,
+        emptyOutDir: false,
+        minify: true,
+        sourcemap: isSrcmap ? "inline" : false,
+        lib: {
+            entry: resolve(import.meta.dirname, "src/kernel.ts"),
+            name: "LvExamKernel",
+            fileName: () => "kernel.js",
+            formats: ["iife"],
+        },
+        rollupOptions: {
+            plugins: isDev ? [
+                watchExternalFiles(["src/kernel.ts", "src/core/blockTemplate.ts"])
+            ] : [
+                cleanupDistFiles({
+                    patterns: ["i18n/*.yaml", "i18n/*.md"],
+                    distDir: outputDir
+                }),
+                zipPack({
+                    inDir: "./dist",
+                    outDir: "./",
+                    outFileName: "package.zip"
+                })
+            ],
+            external: [],
+            output: {
+                entryFileNames: "kernel.js",
+            },
+        },
+    }
+} : chunkTarget ? {
     resolve: needsAlias ? {
         alias: {
             "@": resolve(import.meta.dirname, "src"),

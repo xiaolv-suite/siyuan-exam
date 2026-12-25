@@ -6,6 +6,7 @@ import { execSync } from "node:child_process";
 const ALLOW = [
   /^index\.js$/,
   /^index\.css$/,
+  /^kernel\.js$/,
   /^plugin\.json$/,
   /^widget\.html$/,
   /^icon\.png$/,
@@ -44,7 +45,7 @@ const names = out
   .map((s) => s.replace(/^\.\//, "").trim())
   .filter((n) => n && !n.endsWith("/"));
 const bad = names.filter((n) => !ALLOW.some((re) => re.test(n)));
-const mustHave = ["index.js", "plugin.json", "i18n/zh-CN.json", "i18n/en.json", "icon.png"];
+const mustHave = ["index.js", "kernel.js", "plugin.json", "i18n/zh-CN.json", "i18n/en.json", "icon.png"];
 const missing = mustHave.filter((m) => !names.includes(m));
 
 if (bad.length) {
