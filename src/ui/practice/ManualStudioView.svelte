@@ -3,7 +3,8 @@
   import Icon from "../shared/Icon.svelte";
   import { validateLatexSyntax } from "@/core/math";
   import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
-  import { computeStemSimilarity, splitRawOptionsText } from "@/core/textDiff";
+  import { splitRawOptionsText } from "@/core/textDiff";
+  import { findNearDuplicate, type DedupStrategy } from "@/core/questionDedup";
   import type { Question, QuestionLifecycleStatus } from "../../core/types";
   import StudioSubNav from "./StudioSubNav.svelte";
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
@@ -67,6 +68,9 @@
     onclearManualValidation: () => void;
     onsetCorrectOption: (idx: number) => void;
     onsaveManual: (status: QuestionLifecycleStatus, opts?: { syncAppendToNote?: boolean }) => Promise<boolean> | boolean | void;
+    /** 近似重复策略「覆盖」：以当前表单覆盖匹配到的已有题；缺省时覆盖策略会提示不可用 */
+    onoverwriteQuestion?: (existing: Question) => Promise<boolean> | boolean;
+    onshowMessage?: (msg: string, ms?: number, kind?: "info" | "error") => void;
     onblankManualDraft: () => void;
     onshowChartMessage: () => void;
     mSourceBlockId?: string;
@@ -132,6 +136,8 @@
     onclearManualValidation,
     onsetCorrectOption,
     onsaveManual,
+    onoverwriteQuestion = undefined,
+    onshowMessage = undefined,
     onblankManualDraft,
     onshowChartMessage,
     mSourceBlockId = $bindable(""),
@@ -200,16 +206,45 @@
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
       if (!mSaving && hasStem) {
         e.preventDefault();
-        void onsaveManual("published", { syncAppendToNote });
+        void requestManualSave("published", { syncAppendToNote });
       }
     }
+  }
+
+  async function savePublishedWithNote(): Promise<boolean> {
+    return (await onsaveManual("published", { syncAppendToNote })) === true;
+  }
+
+  async function requestManualSave(status: QuestionLifecycleStatus, opts?: { syncAppendToNote?: boolean }): Promise<boolean> {
+    if (nearDupeMatched) {
+      if (nearDupeStrategy === "skip") {
+        onshowMessage?.("题库中已存在近似重复题，已按「跳过」策略取消保存", 3200, "info");
+        manualErrorMsg = "题库中已存在近似重复题，已按「跳过」策略取消保存";
+        return false;
+      }
+      if (nearDupeStrategy === "overwrite") {
+        if (!onoverwriteQuestion) {
+          onshowMessage?.("当前环境不支持覆盖已有题，请改用「共存」或「跳过」", 3200, "error");
+          return false;
+        }
+        const ok = await Promise.resolve(onoverwriteQuestion(nearDupeMatched));
+        if (ok) {
+          onshowMessage?.("已按「覆盖」策略更新近似重复的已有题", 2800, "info");
+        }
+        return Boolean(ok);
+      }
+    }
+    if (status === "published" && opts?.syncAppendToNote) {
+      return await savePublishedWithNote();
+    }
+    return (await onsaveManual(status, opts)) === true;
   }
 
   async function handleSaveAndContinue() {
     if (mSaving || !hasStem) return;
     const savedStem = mStem;
     await executeSaveAndContinueManual({
-      save: async () => (await onsaveManual("published", { syncAppendToNote })) === true,
+      save: async () => await requestManualSave("published", { syncAppendToNote }),
       resetForm: async () => {
         if (mStem !== "" && mStem !== savedStem) return;
         const reset = computePostSaveManualReset(mType, pinAttributes);
@@ -233,9 +268,10 @@
     });
   }
 
-  // 题干近重复查重预警
+  // 题干近重复查重预警（统一复用 core/questionDedup，与 Import/AI 同阈值 0.78）
   let nearDupeMatched = $state<Question | null>(null);
   let nearDupeSimilarity = $state<number>(0);
+  let nearDupeStrategy = $state<DedupStrategy>("coexist");
   let checkTimer: ReturnType<typeof setTimeout> | null = null;
 
   onDestroy(() => {
@@ -245,24 +281,10 @@
   function runNearDupeCheck() {
     if (checkTimer) clearTimeout(checkTimer);
     checkTimer = setTimeout(() => {
-      const stem = mStem.trim();
-      if (stem.length < 5 || !existingQuestions || !existingQuestions.length) {
-        nearDupeMatched = null;
-        nearDupeSimilarity = 0;
-        return;
-      }
-      let bestQ: Question | null = null;
-      let maxSim = 0;
-      for (const eq of existingQuestions) {
-        const sim = computeStemSimilarity(stem, eq.stem);
-        if (sim > maxSim) {
-          maxSim = sim;
-          bestQ = eq;
-        }
-      }
-      if (maxSim >= 0.78 && bestQ) {
-        nearDupeMatched = bestQ;
-        nearDupeSimilarity = maxSim;
+      const hit = findNearDuplicate({ stem: mStem.trim() }, existingQuestions);
+      if (hit) {
+        nearDupeMatched = hit.existing;
+        nearDupeSimilarity = hit.similarity;
       } else {
         nearDupeMatched = null;
         nearDupeSimilarity = 0;
@@ -600,13 +622,21 @@
           </div>
         {/if}
         {#if nearDupeMatched}
-          <div class="lv-row" style="margin:6px 0;padding:6px 12px;background:color-mix(in srgb, var(--lv-amber-soft) 85%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);align-items:center;justify-content:space-between;gap:8px" role="alert">
-            <span style="font-size:12px;color:var(--lv-text);display:inline-flex;align-items:center;gap:6px">
-              <Icon name="alert-triangle" size={13} /> 题库中已存在高相似度题目（{Math.round(nearDupeSimilarity * 100)}%）：<b>《{nearDupeMatched.stem.slice(0, 24)}…》</b>
-            </span>
-            <button type="button" class="lv-btn sm lv-btn--ghost" onclick={applyNearDupeMetadata} title="沿用该题的考点、解析与选项">
-              沿用考点/解析
-            </button>
+          <div class="lv-card" style="margin:6px 0;padding:8px 12px;background:color-mix(in srgb, var(--lv-amber-soft) 85%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;flex-direction:column;gap:6px" role="alert" data-testid="manual-near-dupe">
+            <div class="lv-row" style="margin:0;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <span style="font-size:12px;color:var(--lv-text);display:inline-flex;align-items:center;gap:6px">
+                <Icon name="alert-triangle" size={13} /> 题库中已存在高相似度题目（{Math.round(nearDupeSimilarity * 100)}%）：<b>《{nearDupeMatched.stem.slice(0, 24)}…》</b>
+              </span>
+              <button type="button" class="lv-btn sm lv-btn--ghost" onclick={applyNearDupeMetadata} title="沿用该题的考点、解析与选项">
+                沿用考点/解析
+              </button>
+            </div>
+            <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap" role="group" aria-label="近似重复处理策略">
+              <span class="lv-muted" style="font-size:12px">近似重复处理：</span>
+              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "coexist"} aria-pressed={nearDupeStrategy === "coexist"} onclick={() => (nearDupeStrategy = "coexist")} data-testid="manual-dedupe-coexist" title="已有题保留，同时保存当前新题">共存</button>
+              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "skip"} aria-pressed={nearDupeStrategy === "skip"} onclick={() => (nearDupeStrategy = "skip")} data-testid="manual-dedupe-skip" title="跳过本次保存，不写入题库">跳过</button>
+              <button type="button" class="lv-chip sm" class:acc={nearDupeStrategy === "overwrite"} aria-pressed={nearDupeStrategy === "overwrite"} onclick={() => (nearDupeStrategy = "overwrite")} data-testid="manual-dedupe-overwrite" title="用当前表单覆盖匹配到的已有题">覆盖</button>
+            </div>
           </div>
         {/if}
         {#if mStem.length > 15 && (/(?:^|\s+)[A-D][.、:：\s]/m.test(mStem) || /答案|解析|【答案】/i.test(mStem) || /[（(]\s*[A-D√×对错]\s*[)）]/.test(mStem))}
@@ -864,14 +894,14 @@
       <div class="lv-row" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
         {#if manualErrorMsg}<p class="lv-error" id="manual-validation-error-bottom" role="alert" style="margin:0;display:inline-flex;align-items:center;gap:4px"><Icon name="alert-triangle" size={13} /> {manualErrorMsg}</p>{/if}
         <button class="lv-btn lv-btn--primary" onclick={() => {
-          onsaveManual("published", { syncAppendToNote });
+          void requestManualSave("published", { syncAppendToNote });
         }} disabled={mSaving || !hasStem} aria-busy={mSaving} title="保存题目并直接存为思源笔记题库块 (Ctrl+Enter 连录)">
           <Icon name="save" size={14} /> {mSaving ? "正在写入思源块…" : "入库并存为思源块"} {#if !mSaving}<span class="lv-kbd">Ctrl+Enter</span>{/if}
         </button>
         <button class="lv-btn" onclick={() => void handleSaveAndContinue()} disabled={mSaving || !hasStem} title={pinAttributes ? "属性已锁定：入库并保留当前题型与考点，直接连续录入下一题" : "保存当前题后保留考点与出处，直接继续录入下一题"}>
           <Icon name="plus" size={13} /> {pinAttributes ? "📌 连录下一题" : "入库并继续下一题"}
         </button>
-        <button class="lv-btn" onclick={() => onsaveManual("draft")} disabled={mSaving || !hasStem} title="未填答案亦可保存为思源草稿块，方便随时暂存">
+        <button class="lv-btn" onclick={() => void requestManualSave("draft")} disabled={mSaving || !hasStem} title="未填答案亦可保存为思源草稿块，方便随时暂存">
           存为草稿块
         </button>
         <button class="lv-btn" onclick={onblankManualDraft} disabled={mSaving || (!mStem && !mAnswer && !mAnalysis)} title={t("manual.blankTitle", "清空并开始录入新题")}>

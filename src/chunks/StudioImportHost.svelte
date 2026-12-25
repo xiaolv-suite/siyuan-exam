@@ -8,6 +8,7 @@
   import { getBridgeSafely } from "@/libs/ecosystem-bridge-kit";
   import { PendingMediaRegistry, resolvePendingMediaForCommit } from "@/core/pendingMedia";
   import { evaluateQuestionQuality } from "@/core/questionQualityGate";
+  import { findNearDuplicates } from "@/core/questionDedup";
   import { newBatchId } from "@/core/ids";
   import { segmentExamPaper } from "@/importer/examSegmenter";
   import {
@@ -318,6 +319,50 @@
     }
   }
 
+  /**
+   * 统一近似重复策略（与 Manual/AI 同口径 findNearDuplicates ≥0.78）：
+   * - coexist：保留新题并在预览里显示近似重复警告
+   * - skip：跳过近似重复题（计入 duplicates，不写入）
+   * - update（覆盖）：转为 updates 更新已有题的答案/解析（与既有更新式重导共用提交链路）
+   */
+  function applyNearDuplicatePolicy(report: ImportReport | null): ImportReport | null {
+    if (!report) return report;
+    const existing = currentProps.questions as Question[];
+    if (!existing?.length || !report.ok?.length) return report;
+    const hits = findNearDuplicates(report.ok, existing);
+    if (!hits.length) return report;
+    if (dupeStrategy === "coexist") {
+      return { ...report, nearDuplicates: hits };
+    }
+    const hitById = new Map(hits.map((h) => [h.questionId, h]));
+    const kept: Question[] = [];
+    const updates = [...(report.updates ?? [])];
+    let skipped = 0;
+    for (let i = 0; i < report.ok.length; i++) {
+      const q = report.ok[i]!;
+      const hit = hitById.get(q.id);
+      if (!hit) {
+        kept.push(q);
+        continue;
+      }
+      if (dupeStrategy === "update") {
+        const existingQ = existing.find((e) => e.id === hit.existingId);
+        if (existingQ) {
+          updates.push({ row: i + 1, q: { ...q, id: existingQ.id, hash: existingQ.hash ?? q.hash } });
+          continue;
+        }
+      }
+      skipped++;
+    }
+    return {
+      ...report,
+      ok: kept,
+      duplicates: report.duplicates + skipped,
+      nearDuplicates: hits,
+      ...(updates.length ? { updates } : {}),
+    };
+  }
+
   async function collectLvCardsReservedIds(): Promise<string[]> {
     const reserved: string[] = [];
     const app = currentProps.app;
@@ -398,11 +443,11 @@
       }
     }
 
-    importReport = await parseText(importText, {
+    importReport = applyNearDuplicatePolicy(await parseText(importText, {
       existingHashes: dupeStrategy === "coexist" ? new Set<string>() : new Set(currentProps.questions.map((q) => q.hash)),
       duplicateStrategy: dupeStrategy,
       parser: selectedTextParser,
-    });
+    }));
     importPreviewBankId = targetBankId;
   }
 
@@ -609,12 +654,12 @@
         ok.push(q);
       }
       importPreviewBankId = currentProps.activeBankId;
-      importReport = {
+      importReport = applyNearDuplicatePolicy({
         batch: newBatchId(),
         ok,
         errors,
         duplicates,
-      };
+      });
       importResult = null;
       updateResult = null;
       trialConfirmed = [];
@@ -759,7 +804,7 @@
       return;
     }
     if (res.usedMap) lastMap = res.usedMap;
-    if (res.report) importReport = res.report;
+    if (res.report) importReport = applyNearDuplicatePolicy(res.report);
   }
 
   function toggleMapEditor() {
@@ -874,7 +919,7 @@
       trialConfirmed = [];
       trialNote = "";
       retryPool = [];
-      importReport = res.report;
+      importReport = applyNearDuplicatePolicy(res.report);
       importText = "";
       importSubTab = "standard";
       currentProps.showMessage(res.message, 4200, "info");

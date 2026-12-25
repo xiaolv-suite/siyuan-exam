@@ -43,6 +43,8 @@ export interface ImportReport {
   updates?: { row: number; q: Question }[];
   /** 外部 .lvcards 导入回执：同 qid 冲突统计（重命名/去重），供预览与回执展示 */
   lvcardsConflict?: { conflicts: number; renamed: number; deduped: number };
+  /** 统一近似重复检查命中（Manual/Import/AI 同口径 ≥0.78）；策略共存时保留并警告，跳过/覆盖时已按策略处置 */
+  nearDuplicates?: Array<{ questionId: string; existingId: string; existingStem: string; similarity: number }>;
 }
 
 /** 38-04 / U08 导入断点检查点：记录中途取消、写入故障或未完成入库的批次状态 */

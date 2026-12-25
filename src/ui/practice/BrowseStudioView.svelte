@@ -1049,6 +1049,7 @@
         open: assembleModalOpen,
         bankName: bankName || "题库试题",
         questions: assembleQuestions,
+        candidates: questions,
         onclose: () => (assembleModalOpen = false),
         showMessage,
       }}

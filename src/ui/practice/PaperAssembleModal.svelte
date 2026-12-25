@@ -21,6 +21,15 @@
   import { loadPrintPro, type PrintProModule } from "@/libs/chunk-loader";
   import { openOrDownloadHtml, loadPrintLayoutPrefs, commitPrintLayoutPrefs, defaultPrintLayoutPrefs, type SavedPrintLayoutPrefs, type MessageReporter } from "./services/printPaperService";
   import { localDateKeyOf } from "@/core/checkinBridge";
+  import {
+    pickSwapCandidate,
+    normalizePaperQuestionScore,
+    detectPaperWarnings,
+    buildAssemblePaperSnapshot,
+    persistPaperSnapshot,
+    recordQuestionExposure,
+    readRecentExposureIds,
+  } from "@/core/paperAssembleKit";
 
   type PaperFormat = "exam" | "card" | "lecture" | "homework" | "answer" | "interactive";
 
@@ -28,6 +37,10 @@
     open: boolean;
     bankName: string;
     questions: readonly Question[];
+    /** 可选完整题池（用于就地「换一题」同题型/知识点/难度替换）；缺省时无候选可换 */
+    candidates?: readonly Question[];
+    /** 可选最近练过题 ID 列表（与本地 localStorage 曝光记录合并用于警告） */
+    recentQuestionIds?: readonly string[];
     onclose: () => void;
     showMessage: MessageReporter;
   }
@@ -36,12 +49,16 @@
     open,
     bankName,
     questions,
+    candidates = [],
+    recentQuestionIds = [],
     onclose,
     showMessage,
   }: Props = $props();
 
   let activeQuestions = $state<Question[]>([]);
   let reorderListOpen = $state(false);
+  let swapCursors = $state<Record<string, number>>({});
+  let localRecentIds = $state<string[]>([]);
 
   let variantMode = $state<"orig" | "A" | "B">("orig");
   let secretLevel = $state<SecretLevel>("none");
@@ -149,6 +166,8 @@
       wasOpen = true;
       const incoming = [...questions];
       activeQuestions = incoming;
+      swapCursors = {};
+      localRecentIds = readRecentExposureIds();
       const label = bankName || "模拟自测卷";
       mainTitle = label;
       const totalScore = incoming.reduce((sum, q) => sum + (q.score || 1), 0);
@@ -380,6 +399,73 @@
     updated.splice(index, 1);
     updated.splice(targetIdx, 0, item);
     activeQuestions = updated;
+  }
+
+  const effectiveRecentIds = $derived([...new Set([...localRecentIds, ...recentQuestionIds])]);
+  const paperWarnings = $derived(detectPaperWarnings(activeQuestions, effectiveRecentIds));
+  const duplicateWarnCount = $derived(paperWarnings.filter(w => w.kind === "duplicate" || w.kind === "both").length);
+  const recentWarnCount = $derived(paperWarnings.filter(w => w.kind === "recent" || w.kind === "both").length);
+
+  function warningFor(index: number) {
+    return paperWarnings.find(w => w.index === index) ?? null;
+  }
+
+  /** 就地换一题：同题型，优先同知识点，再选难度最接近的未在卷题 */
+  function swapQuestion(index: number) {
+    const current = activeQuestions[index];
+    if (!current) return;
+    const res = pickSwapCandidate(current, candidates, activeQuestions.map(q => q.id), {
+      cursor: swapCursors[current.id] ?? 0,
+    });
+    if (!res) {
+      showMessage("题池中没有同题型可替换的题目（请确认题型/知识点/难度）", 2600, "info");
+      return;
+    }
+    swapCursors = { ...swapCursors, [current.id]: (swapCursors[current.id] ?? 0) + 1 };
+    const updated = [...activeQuestions];
+    updated[index] = {
+      ...res.candidate,
+      score: normalizePaperQuestionScore(current.score, res.candidate.score || 1),
+    };
+    activeQuestions = updated;
+    showMessage(`已换一题（同题型${res.sameKp ? " · 同知识点" : " · 难度最接近"}）`, 2200, "info");
+  }
+
+  /** 行内改分值：合法 0.5–100，保留 2 位小数；非法输入回退原分值 */
+  function updateQuestionScore(index: number, raw: string | number) {
+    const current = activeQuestions[index];
+    if (!current) return;
+    const nextScore = normalizePaperQuestionScore(raw, normalizePaperQuestionScore(current.score, 1));
+    if (current.score === nextScore) return;
+    const updated = [...activeQuestions];
+    updated[index] = { ...current, score: nextScore };
+    activeQuestions = updated;
+    activeQuickPreset = null;
+  }
+
+  /** 保存试卷快照：复用 core/paperSnapshot.createPaperSnapshot 并记录最近曝光题 */
+  function handleSavePaperSnapshot() {
+    if (!activeQuestions.length) {
+      showMessage("当前试卷为空，无法保存快照", 2200, "info");
+      return;
+    }
+    try {
+      const snapshot = buildAssemblePaperSnapshot({
+        title: displayTitle,
+        paperNo,
+        questions: activeQuestions,
+      });
+      persistPaperSnapshot(snapshot);
+      recordQuestionExposure(activeQuestions.map(q => q.id));
+      localRecentIds = readRecentExposureIds();
+      showMessage(
+        `已保存试卷快照：${snapshot.questionCount} 题 / ${snapshot.totalScore} 分 · 指纹 ${snapshot.contentFingerprint.slice(0, 8)}…`,
+        3000,
+        "info",
+      );
+    } catch (e) {
+      showMessage(`保存试卷快照失败：${String(e instanceof Error ? e.message : e)}`, 3000, "error");
+    }
   }
 
   function removeQuestion(index: number) {
@@ -778,13 +864,50 @@ ${extractedStyle}
               <Icon name={reorderListOpen ? "arrow-down" : "chev-right"} size={12} />
             </button>
             {#if reorderListOpen}
-              <div style="margin-top:8px;max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:5px">
+              {#if duplicateWarnCount > 0 || recentWarnCount > 0}
+                <div class="lv-row" data-testid="paper-assemble-warnings" style="margin:6px 0 0;gap:6px;flex-wrap:wrap">
+                  {#if duplicateWarnCount > 0}
+                    <span class="lv-chip sm lv-chip--amb" data-testid="paper-duplicate-warning">⚠️ 重复题 {duplicateWarnCount} 题</span>
+                  {/if}
+                  {#if recentWarnCount > 0}
+                    <span class="lv-chip sm lv-chip--amb" data-testid="paper-recent-warning">👁 最近练过 {recentWarnCount} 题</span>
+                  {/if}
+                </div>
+              {/if}
+              <div style="margin-top:8px;max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:5px">
                 {#each activeQuestions as qItem, qIdx (qItem.id)}
-                  <div style="padding:5px 8px;background:var(--lv-surface);border-radius:4px;border:1px solid var(--lv-border-subtle);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px">
+                  {@const warn = warningFor(qIdx)}
+                  <div style="padding:5px 8px;background:var(--lv-surface);border-radius:4px;border:1px solid var(--lv-border-subtle);display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;flex-wrap:wrap">
                     <span class="lv-muted num" style="font-weight:700;min-width:18px">#{qIdx + 1}</span>
-                    <span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title={qItem.stem}>
+                    <span style="flex:1 1 120px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title={qItem.stem}>
                       [{qItem.type}] {qItem.stem}
                     </span>
+                    {#if warn}
+                      <span class="lv-chip sm lv-chip--amb" data-testid={`paper-warning-${qItem.id}`} title="卷内重复题或最近练过提醒">{warn.message}</span>
+                    {/if}
+                    <label style="display:inline-flex;align-items:center;gap:3px;font-size:12px;white-space:nowrap" title="行内调整本题分值（0.5–100）">
+                      分值
+                      <input
+                        class="lv-input sm"
+                        type="number"
+                        min="0.5"
+                        max="100"
+                        step="0.5"
+                        value={qItem.score ?? 1}
+                        onchange={(e) => updateQuestionScore(qIdx, (e.currentTarget as HTMLInputElement).value)}
+                        style="width:66px;padding:2px 4px;font-size:12px"
+                        data-testid={`paper-score-${qItem.id}`}
+                        aria-label={`第 ${qIdx + 1} 题分值`}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="lv-btn sm lv-btn--ghost"
+                      style="padding:1px 6px;font-size:12px"
+                      onclick={() => swapQuestion(qIdx)}
+                      data-testid={`paper-swap-${qItem.id}`}
+                      title="同题型/知识点/难度就近换一题"
+                    >换一题</button>
                     <div class="lv-row" style="margin:0;gap:2px">
                       <button
                         type="button"
@@ -938,6 +1061,9 @@ ${extractedStyle}
           <span>支持直接打印 (Ctrl+P)，或下载为单文件离线 HTML 发送给打印店 / 投影使用</span>
         </div>
         <div class="lv-row lv-assemble-actions" style="margin:0;gap:8px">
+          <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="paper-save-snapshot-btn" onclick={handleSavePaperSnapshot} title="复用试卷快照引擎保存当前题序/分值，并记录最近练过曝光">
+            <Icon name="save" size={13} /> 保存试卷快照
+          </button>
           <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="print-prefs-save" onclick={handleSavePrintPrefs} title="保存当前版式设置，下次打开工坊自动沿用">
             <Icon name="save" size={13} /> 保存设置
           </button>

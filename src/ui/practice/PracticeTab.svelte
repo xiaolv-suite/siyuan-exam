@@ -4814,6 +4814,35 @@ import { confirmDialogSync } from "@/libs/dialog";
       } finally { mSaving = false; }
     }
 
+    async function overwriteNearDuplicateFromManual(existing: Question): Promise<boolean> {
+      if (!app) return false;
+      const withBlock = existing as Question & { blockId?: string };
+      if (!withBlock.blockId) {
+        showMessage("近似重复题缺少思源块身份，无法覆盖；请改用「共存」或「跳过」", 3400, "error");
+        return false;
+      }
+      const form = currentManualFormData("published");
+      try {
+        await app.updateQuestionContent(withBlock as any, {
+          stem: form.stem,
+          options: form.options,
+          answer: form.answer,
+          analysis: form.analysis ?? "",
+          kp: form.kp ?? "",
+          difficulty: existing.difficulty,
+          status: "published",
+        });
+        mSaved = existing.id;
+        showMessage("已按「覆盖」策略更新近似重复的已有题 ✓", 2800, "info");
+        clearManualFormWithoutConfirm();
+        await refreshQuestionsAfterWrite(questions.length);
+        return true;
+      } catch (e) {
+        showMessage(`覆盖近似重复题失败：${String(e instanceof Error ? e.message : e)}`, 3600, "error");
+        return false;
+      }
+    }
+
     function clearManualFormWithoutConfirm() {
       const b = createBlankManualFormState();
       mStem = b.stem; mOptions = b.options; mAnswer = b.answer; mAnalysis = b.analysis;
@@ -6566,6 +6595,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       onclearManualValidation={clearManualValidation}
       onsetCorrectOption={(i) => setCorrectOption(i)}
       onsaveManual={(st, opts) => saveManual(st, opts)}
+      onoverwriteQuestion={overwriteNearDuplicateFromManual}
+      onshowMessage={showMessage}
       onblankManualDraft={blankManualDraft}
       onshowChartMessage={() => showMessage("已在题干插入图表模板", 2500, "info")}
       bind:mSourceBlockId
@@ -6599,6 +6630,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         banks,
         offline,
         questionsCount: questions.length,
+        existingQuestions: questions,
         aiTaskLog,
         seedPayload: aiSeedPayload,
         readLocal,
@@ -7144,6 +7176,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           open: tabAssembleOpen,
           bankName: bankName || "试题组卷",
           questions: tabAssembleQuestions,
+          candidates: questions,
           onclose: () => (tabAssembleOpen = false),
           showMessage,
         }}

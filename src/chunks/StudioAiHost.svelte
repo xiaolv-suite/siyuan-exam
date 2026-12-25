@@ -11,6 +11,7 @@
   import { ensureAiEndpointConsent } from "@/ai/consent";
   import { AI_CHUNK_MAX_CHARS, sliceText, PROMPT_PRESETS, type GenOptions, type GenIssue } from "@/ai/gen";
   import { classifyReviewQueue } from "@/core/reviewQueue";
+  import { findNearDuplicate, type DedupStrategy } from "@/core/questionDedup";
   import { resolveLvAiDestinationLabel } from "@/libs/lv-notice-kit";
   import { beginLvAiWindowSuppression } from "@/libs/ai-window-suppression";
   import { appendAiFailureGuidance } from "@/ui/practice/services/aiWorkflowService";
@@ -58,6 +59,8 @@
     banks: BankInfo[];
     offline: boolean;
     questionsCount: number;
+    /** 当前题库已有题目，用于统一近似重复检查（缺省时不做近似重复命中） */
+    existingQuestions?: Question[];
     aiTaskLog: AiTaskLogEntry[];
     seedPayload?: AiSeedPayload | null;
     readLocal: (k: string) => string | null;
@@ -108,6 +111,11 @@
   let aiQueue = $state<Question[]>([]);
   let aiRejected = $state<{ index: number; reason: string }[]>([]);
   let aiDuplicates = $state(0);
+  let aiDupStrategy = $state<DedupStrategy>("coexist");
+  const aiExistingQuestions = $derived((currentProps.existingQuestions ?? []) as Question[]);
+  const aiNearDupeCount = $derived(
+    aiQueue.reduce((n, q) => n + (findNearDuplicate(q, aiExistingQuestions) ? 1 : 0), 0),
+  );
   let aiSaved = $state(0);
   let aiQueueBankId = $state("");
   let aiQueueMaterial = $state("");
@@ -500,9 +508,47 @@
     }
   }
 
+  async function overwriteAiNearDuplicate(existing: Question, candidate: Question): Promise<void> {
+    if (!currentProps.app) throw new Error(currentProps.t("state.appNotReady"));
+    const withBlock = existing as Question & { blockId?: string };
+    if (!withBlock.blockId) throw new Error("已有题缺少思源块身份，无法覆盖；请改用「共存」或「跳过」");
+    await currentProps.app.updateQuestionContent(withBlock as any, {
+      stem: candidate.stem,
+      options: candidate.options,
+      answer: candidate.answer,
+      analysis: candidate.analysis ?? "",
+      kp: candidate.kp ?? "",
+      difficulty: candidate.difficulty,
+      status: "published",
+    });
+  }
+
   async function approveAi(q: Question, silent = false) {
     if (aiBusy || aiPreparing || aiRegenBusy || approving.has(q.id) || queueBankMismatch() || !currentProps.activeBankId || !currentProps.app) return;
     const targetBankId = aiQueueBankId || currentProps.activeBankId;
+    const nearMatch = findNearDuplicate(q, aiExistingQuestions);
+    if (nearMatch && aiDupStrategy === "skip") {
+      aiQueue = aiQueue.filter((x) => x.id !== q.id);
+      void persistAiQueue();
+      if (!silent) currentProps.showMessage("已按「跳过」策略略过近似重复题", 2800, "info");
+      return;
+    }
+    if (nearMatch && aiDupStrategy === "overwrite") {
+      approving.add(q.id);
+      try {
+        await overwriteAiNearDuplicate(nearMatch.existing, q);
+        aiQueue = aiQueue.filter((x) => x.id !== q.id);
+        aiSaved++;
+        await currentProps.onQuestionsApproved(currentProps.questionsCount);
+        void persistAiQueue();
+        if (!silent) currentProps.showMessage("已按「覆盖」策略更新近似重复的已有题", 2800, "info");
+      } catch (e) {
+        if (!silent) currentProps.showMessage(`覆盖失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+      } finally {
+        approving.delete(q.id);
+      }
+      return;
+    }
     approving.add(q.id);
     aiQueue = aiQueue.filter((x) => x.id !== q.id);
     try {
@@ -526,8 +572,40 @@
 
   async function approveAllAi(subset?: Question[]) {
     if (aiMutationBusy || queueBankMismatch() || !currentProps.activeBankId || !currentProps.app) return;
-    const targets = Array.isArray(subset) && subset.length > 0 ? subset : aiQueue;
+    let targets = (Array.isArray(subset) && subset.length > 0 ? subset : aiQueue).slice();
     if (!targets.length) return;
+    // 统一近似重复策略（与 Manual/Import 同口径）
+    const nearTargets = targets
+      .map((q) => ({ q, match: findNearDuplicate(q, aiExistingQuestions) }))
+      .filter((it) => it.match);
+    if (nearTargets.length > 0 && aiDupStrategy === "skip") {
+      const skipIds = new Set(nearTargets.map((it) => it.q.id));
+      aiQueue = aiQueue.filter((q) => !skipIds.has(q.id));
+      targets = targets.filter((q) => !skipIds.has(q.id));
+      void persistAiQueue();
+      currentProps.showMessage(`已按「跳过」策略略过 ${nearTargets.length} 道近似重复题`, 3200, "info");
+      if (!targets.length) return;
+    } else if (nearTargets.length > 0 && aiDupStrategy === "overwrite") {
+      const overwriteIds = new SvelteSet<string>();
+      let overwritten = 0;
+      for (const it of nearTargets) {
+        try {
+          await overwriteAiNearDuplicate(it.match!.existing, it.q);
+          overwriteIds.add(it.q.id);
+          overwritten++;
+        } catch (e) {
+          currentProps.showMessage(`覆盖近似重复题失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+        }
+      }
+      if (overwriteIds.size > 0) {
+        aiQueue = aiQueue.filter((q) => !overwriteIds.has(q.id));
+        targets = targets.filter((q) => !overwriteIds.has(q.id));
+        aiSaved += overwritten;
+        void persistAiQueue();
+        currentProps.showMessage(`已按「覆盖」策略更新 ${overwritten} 道近似重复的已有题`, 3200, "info");
+      }
+      if (!targets.length) return;
+    }
     const warningCount = classifyReviewQueue(targets).counts.warning;
     if (warningCount > 0) {
       const { confirmDialogSync } = await import("@/libs/dialog");
@@ -667,6 +745,8 @@
   bind:aiQueue
   {aiRejected}
   {aiDuplicates}
+  bind:aiDupStrategy
+  {aiNearDupeCount}
   {aiCost}
   {aiQueueBankId}
   {aiSaved}

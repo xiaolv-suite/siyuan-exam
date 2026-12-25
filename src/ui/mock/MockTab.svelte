@@ -3792,6 +3792,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         open: mockAssembleOpen,
         bankName: bp.name || "全真模拟考试卷",
         questions: mockAssembleQuestions,
+        candidates: questions,
         onclose: () => (mockAssembleOpen = false),
         showMessage: (msg: string) => showMessage(msg),
       }}

@@ -4,6 +4,7 @@
   import type { BankInfo } from "../../app";
   import type { ImportReport } from "../../importer/pipeline";
   import { hasBlankPlaceholder } from "@/core/questionLinter";
+  import { MAX_CHOICE_OPTIONS } from "@/core/questionDedup";
   import { classifyReviewQueue, batchConfirmNonWarning, type ReviewQueueState } from "@/core/reviewQueue";
   import { repairQuestionWithGate } from "@/core/questionQualityGate";
 
@@ -179,7 +180,7 @@
 
   const malformedCount = $derived(
     importReport?.ok?.filter((q) =>
-      (q.options?.length ?? 0) > 4 ||
+      (q.options?.length ?? 0) > MAX_CHOICE_OPTIONS ||
       (q.type === "fill" && !hasBlankPlaceholder(q.stem)) ||
       (q.lintIssues && q.lintIssues.some(isMalformedLintIssue))
     ).length ?? 0,
@@ -202,7 +203,7 @@
     }
     if (confidenceFilter === "malformed") {
       return list.filter(({ q }) =>
-        (q.options?.length ?? 0) > 4 ||
+        (q.options?.length ?? 0) > MAX_CHOICE_OPTIONS ||
         (q.type === "fill" && !hasBlankPlaceholder(q.stem)) ||
         (q.lintIssues && q.lintIssues.some(isMalformedLintIssue))
       );
@@ -401,6 +402,7 @@
       <span class="lv-chip lv-chip--grn num" style="display:inline-flex;align-items:center;gap:3px"><Icon name="check" size={11} /> {importReport.ok.length}</span>
       <span class="lv-chip lv-chip--red num" style="display:inline-flex;align-items:center;gap:3px"><Icon name="close" size={11} /> {importReport.errors.length}</span>
       {#if importReport.duplicates}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title={t("import.dupeHint")}><Icon name="copy" size={11} /> {importReport.duplicates}</span>{/if}
+      {#if importReport.nearDuplicates?.length}<span class="lv-chip lv-chip--amb num" data-testid="import-near-dupe-chip" style="display:inline-flex;align-items:center;gap:4px" title="统一近似重复检查（题干相似度 ≥78%，与手工/AI 出题同口径）"><Icon name="copy" size={11} /> 近似重复 {importReport.nearDuplicates.length}</span>{/if}
       {#if importReport.lvcardsConflict?.renamed}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title="外部闪卡包同号但内容不同，已自动重命名并保留原始题号"><Icon name="edit" size={11} /> 重命名 {importReport.lvcardsConflict.renamed}</span>{/if}
     </div>
     {#if importReport.ok.length}
@@ -447,7 +449,7 @@
                 </button>
               {/if}
               {#if malformedCount > 0}
-                <button type="button" class="lv-chip lv-chip--red sm" class:acc={confidenceFilter === "malformed"} onclick={() => confidenceFilter = "malformed"} title="选项异常偏多（>4个）或存在空干缺陷的题目">
+                <button type="button" class="lv-chip lv-chip--red sm" class:acc={confidenceFilter === "malformed"} onclick={() => confidenceFilter = "malformed"} title="选项超过 A–J 上限（>10 个）或存在空干缺陷的题目">
                   🚩 异常项 ({malformedCount})
                 </button>
               {/if}

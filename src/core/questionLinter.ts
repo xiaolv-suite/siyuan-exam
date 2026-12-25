@@ -132,14 +132,14 @@ export function lintQuestion(q: Partial<Question>): QuestionLintReport {
         severity: "error",
       });
       score -= 35;
-    } else if (options.length > 6) {
+    } else if (options.length > 10) {
       issues.push({
         code: "TOO_MANY_OPTIONS",
-        message: `选择题选项异常偏多（共 ${options.length} 项，建议裁切为4项或转为简答）`,
-        severity: options.length > 8 ? "error" : "warning",
+        message: `选择题选项异常偏多（共 ${options.length} 项，超过 A–J 上限 10 项）`,
+        severity: options.length > 12 ? "error" : "warning",
         autoFixable: true,
       });
-      score -= options.length > 8 ? 40 : 20;
+      score -= options.length > 12 ? 40 : 20;
     }
 
     // 检查重复选项
@@ -329,8 +329,8 @@ export function autoFixQuestion(q: Question): { question: Question; fixedIssues:
       options = cleanedOpts;
     }
 
-    // 选项过多（> 6 项）自愈：如果答案在有效选项范围内，则裁切多余选项并保留到解析；如果无答案则转为简答题
-    if (options.length > 6) {
+    // 选项过多（> 10 项，超过 A–J 上限）自愈：如果答案在有效选项范围内，则裁切多余选项并保留到解析；如果无答案则转为简答题
+    if (options.length > 10) {
       const validChoiceAns = /^[A-Ja-j]{1,10}$/.test(answer.replace(/[,，、\s]+/g, ""));
       if (!validChoiceAns || !answer) {
         // 转为简答题，保留全部选项到答案/解析
