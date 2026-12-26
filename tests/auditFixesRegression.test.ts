@@ -77,8 +77,8 @@ describe("独立审计 P0/P1 修复回归护栏", { timeout: 20000 }, () => {
 
     // 确认考试专属根容器定义了品牌色与暗色 data-lv-theme 覆盖，免疫 html 内联污染
     expect(compiled).toContain(".lv-exam-tab");
-    expect(compiled).toMatch(/--lv-brand:\s*#0284c7/);
-    expect(compiled).toMatch(/--lv-brand:\s*#38bdf8/);
+    expect(compiled).toMatch(/--lv-brand:\s*#2c5580/);
+    expect(compiled).toMatch(/--lv-brand:\s*#7aa7d6/);
     expect(compiled).toMatch(/\[data-lv-theme="?dark"?\]/);
   });
 

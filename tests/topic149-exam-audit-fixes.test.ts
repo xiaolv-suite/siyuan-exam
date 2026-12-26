@@ -77,14 +77,15 @@ function listSourceFiles(dir: string, out: string[] = []): string[] {
 
 describe("topic#149 考试审计修复 · 浅色品牌文字对比度", () => {
     it("浅色 --lv-brand-deep 作文字对白底 5.93:1 / 浅灰底 5.63:1 / 品牌浅底 5.24:1，暗色 7.71:1", () => {
-        expect(tokenValue(lightBlock, "--lv-brand")).toBe("#0284c7");
+        expect(tokenValue(lightBlock, "--lv-brand")).toBe("#2c5580");
         expect(tokenValue(lightBlock, "--lv-brand-deep")).toBe("#0369a1");
-        expect(tokenValue(darkBlock, "--lv-brand")).toBe("#38bdf8");
+        expect(tokenValue(darkBlock, "--lv-brand")).toBe("#7aa7d6");
         expect(tokenValue(darkBlock, "--lv-brand-deep")).toBe("#38bdf8");
 
         const brandDeep = tokenValue(lightBlock, "--lv-brand-deep");
-        // 旧值 #0284c7 作 12px 文字对白底仅 4.10:1，未达 AA。
-        expect(round2(contrast(tokenValue(lightBlock, "--lv-brand"), "#ffffff"))).toBe(4.1);
+        // 主蓝收口为 #2c5580，对白底 7.73:1；暗色 #7aa7d6 对深面仍 ≥4.5:1。
+        expect(round2(contrast(tokenValue(lightBlock, "--lv-brand"), "#ffffff"))).toBe(7.73);
+        expect(contrast(tokenValue(darkBlock, "--lv-brand"), tokenValue(darkBlock, "--lv-surface"))).toBeGreaterThanOrEqual(4.5);
         expect(round2(contrast(brandDeep, "#ffffff"))).toBe(5.93);
         expect(round2(contrast(brandDeep, tokenValue(lightBlock, "--lv-surface-subtle")))).toBe(5.63);
         expect(round2(contrast(brandDeep, "#e6f3f9"))).toBe(5.24);
