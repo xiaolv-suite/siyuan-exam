@@ -151,7 +151,7 @@
 .lv-card {
   background: var(--lv-surface);
   border: 1px solid var(--lv-border-subtle, var(--lv-border));
-  border-radius: var(--lv-r-card, 20px);
+  border-radius: var(--lv-r-card);
   padding: var(--lv-card-pad);
   box-shadow: var(--lv-sh-card, var(--lv-sh-1)), var(--lv-inset-highlight, inset 0 1px 0 transparent);
   transition:
@@ -694,7 +694,7 @@ button.lv-chip {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border-radius: var(--lv-r-card, 20px);
+  border-radius: var(--lv-r-card);
   padding: 48px 24px;
   text-align: center;
   color: var(--lv-text-3);
@@ -1144,7 +1144,7 @@ button.lv-chip {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--lv-font-size-body-compact);
-  border-radius: var(--lv-r-3, 14px);
+  border-radius: var(--lv-r-3);
   overflow: hidden;
   border: 1px solid var(--lv-border-subtle);
   box-shadow: var(--lv-sh-1), var(--lv-inset-subtle, inset 0 1px 0 transparent);
@@ -1286,7 +1286,7 @@ button.lv-chip {
   padding: 18px 22px;
   margin-bottom: 16px;
   background: var(--lv-surface);
-  border-radius: var(--lv-r-card, 20px);
+  border-radius: var(--lv-r-card);
   box-shadow: var(--lv-sh-card);
   border: 1px solid var(--lv-border-subtle);
 
@@ -1357,7 +1357,7 @@ button.lv-chip {
   padding: 20px 18px;
   background: color-mix(in srgb, var(--lv-surface-2) 65%, var(--lv-surface));
   border-left: 1px solid var(--lv-border-subtle);
-  border-radius: var(--lv-r-card, 20px) 0 0 var(--lv-r-card, 20px);
+  border-radius: var(--lv-r-card) 0 0 var(--lv-r-card);
   overflow-y: auto;
   min-width: 0;
 }
@@ -1933,7 +1933,7 @@ button.lv-chip {
   width: min(620px, 100%);
   background: var(--lv-surface);
   border: 1px solid var(--lv-border-subtle);
-  border-radius: var(--lv-r-card, 20px);
+  border-radius: var(--lv-r-card);
   box-shadow: var(--lv-sh-pop), var(--lv-inset-highlight, inset 0 1px 0 transparent);
   overflow: hidden;
   animation: lv-pop-in 0.2s var(--lv-ease-out);
@@ -1984,7 +1984,7 @@ button.lv-chip {
   text-align: left;
   background: transparent;
   border: 0;
-  border-radius: var(--lv-r-2, 12px);
+  border-radius: var(--lv-r-2);
   padding: 10px 14px;
   min-height: 42px;
   scroll-margin-block: 8px;
@@ -2052,7 +2052,7 @@ button.lv-chip {
   gap: var(--lv-space-4);
   align-items: center;
   padding: 16px 20px;
-  border-radius: var(--lv-r-card, 20px);
+  border-radius: var(--lv-r-card);
   background: var(--lv-surface);
   border: 1px solid var(--lv-border-subtle, var(--lv-border));
   box-shadow: var(--lv-sh-card);
@@ -2133,7 +2133,7 @@ button.lv-chip {
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: var(--lv-r-3, 14px);
+  border-radius: var(--lv-r-3);
   background: color-mix(in srgb, var(--lv-amber) 12%, transparent);
   color: var(--lv-amber-deep);
   flex-shrink: 0;
@@ -2261,7 +2261,7 @@ button.lv-chip {
   padding: 14px 18px;
   margin-bottom: 10px;
   border: 1px solid var(--lv-border-subtle, var(--lv-border));
-  border-radius: var(--lv-r-card, 14px);
+  border-radius: var(--lv-r-card);
   background: var(--lv-surface);
   box-shadow: var(--lv-sh-1);
   transition:
@@ -2369,14 +2369,14 @@ button.lv-chip {
 .lv-material-detail { padding: 20px 22px; }
 .lv-material-detail .lv-section-head h2 { overflow-wrap: anywhere; }
 .lv-material-tags { margin: -4px 0 14px; }
-.lv-material-locations { padding: 12px 14px; border: 1px solid var(--lv-border-subtle); border-radius: var(--lv-r-3, 14px); background: var(--lv-surface-2); }
+.lv-material-locations { padding: 12px 14px; border: 1px solid var(--lv-border-subtle); border-radius: var(--lv-r-3); background: var(--lv-surface-2); }
 .lv-material-locations > b { display: block; margin-bottom: 8px; font-size: var(--lv-font-size-sm); }
 .lv-material-location { display: flex; align-items: flex-start; gap: 7px; padding: 5px 0; color: var(--lv-text-3); font-size: var(--lv-font-size-sm); line-height: 1.5; overflow-wrap: anywhere; }
 .lv-material-location + .lv-material-location { border-top: 1px solid var(--lv-border-subtle); }
 .lv-material-actions { margin-top: 14px; }
 .lv-material-notes { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--lv-border-subtle); }
 .lv-material-notes .lv-section-head { margin-bottom: 10px; }
-.lv-material-note { padding: 12px 14px; border: 1px solid var(--lv-border-subtle); border-radius: var(--lv-r-3, 14px); background: var(--lv-surface-2); box-shadow: var(--lv-sh-1); }
+.lv-material-note { padding: 12px 14px; border: 1px solid var(--lv-border-subtle); border-radius: var(--lv-r-3); background: var(--lv-surface-2); box-shadow: var(--lv-sh-1); }
 .lv-material-note + .lv-material-note { margin-top: 8px; }
 .lv-material-note-text { margin: 8px 0; color: var(--lv-text); font-size: var(--lv-font-size-body-compact); line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .lv-material-note-empty { padding: 12px 0; }
@@ -2397,7 +2397,7 @@ button.lv-chip {
 }
 
 /* —— 错题本与背诵模式通用样式 (Wrongbook & Recite) —— */
-.lv-done-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 10px; padding: 12px 14px; background: var(--lv-surface-2); border-radius: var(--lv-r-2, 10px); border: 1px solid var(--lv-border-subtle, var(--lv-border)); }
+.lv-done-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 10px; padding: 12px 14px; background: var(--lv-surface-2); border-radius: var(--lv-r-2); border: 1px solid var(--lv-border-subtle, var(--lv-border)); }
 .lv-done-stats > div { display: grid; gap: 3px; justify-items: center; padding: 6px 0; }
 .lv-done-stats > div + div { border-left: 1px solid var(--lv-border-subtle, var(--lv-border)); }
 .lv-done-stats strong { font-size: 36px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; color: var(--lv-data-accent); }
@@ -2441,7 +2441,7 @@ button.lv-chip {
     width: 100% !important;
     max-width: 100% !important;
     padding: 4px !important;
-    border-radius: var(--lv-r-2, 12px) !important;
+    border-radius: var(--lv-r-2) !important;
     margin-bottom: 8px !important;
     box-sizing: border-box !important;
 
@@ -2518,7 +2518,7 @@ button.lv-chip {
 @keyframes lv-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @container lv-exam (max-width: 759px) {
   .lv-peek-sheet-handle { display: block; }
-  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card, 18px) var(--lv-r-card, 18px) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
+  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card) var(--lv-r-card) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
   .lv-peek-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px; }
   .lv-peek-body { padding: 12px 14px; }
   .lv-peek-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
@@ -2526,7 +2526,7 @@ button.lv-chip {
 }
 @media (max-width: 759px) {
   .lv-peek-sheet-handle { display: block; }
-  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card, 18px) var(--lv-r-card, 18px) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
+  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card) var(--lv-r-card) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
   .lv-peek-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px; }
   .lv-peek-body { padding: 12px 14px; }
   .lv-peek-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
@@ -2657,7 +2657,7 @@ button.lv-chip {
   pointer-events: auto;
   background: var(--lv-surface);
   border: 1px solid var(--lv-border-subtle);
-  border-radius: var(--lv-r-card, 20px);
+  border-radius: var(--lv-r-card);
   box-shadow: var(--lv-sh-pop), var(--lv-inset-card);
   padding: 24px 26px;
   max-height: 85vh;

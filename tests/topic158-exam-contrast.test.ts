@@ -132,9 +132,9 @@ describe("topic#158 考试 WP2 对比度（light 文本 ≥4.5:1）", () => {
         expect(marketplaceCartTs).toContain('color: "var(--lv-brand-deep, #0369a1)"');
         expect(marketplaceCartTs).not.toContain('color: "var(--lv-brand, #3b82f6)"');
         expect(marketplaceCartTs).not.toContain('color: "var(--lv-brand-secondary, #8b5cf6)"');
-        expect(tokenValue(lightBlock, "--lv-brand")).toBe("#0284c7");
+        expect(tokenValue(lightBlock, "--lv-brand")).toBe("#2c5580");
         expect(tokenValue(lightBlock, "--lv-brand-deep")).toBe("#0369a1");
-        expect(tokenValue(lightBlock, "--lv-brand-secondary")).toBe("#0284c7");
+        expect(tokenValue(lightBlock, "--lv-brand-secondary")).toBe("#2c5580");
         // 12px/700 在 surface-2 #f1f3f6 上：旧 brand #0284c7 3.68 不达标；brand-deep #0369a1 5.34 达标。
         expect(round2(contrast("#0284c7", "#f1f3f6"))).toBe(3.68);
         expect(contrast("#0369a1", "#f1f3f6")).toBeGreaterThanOrEqual(4.5);

@@ -232,7 +232,7 @@
     width: 100% !important;
     max-width: 100% !important;
     padding: 4px !important;
-    border-radius: var(--lv-r-2, 12px) !important;
+    border-radius: var(--lv-r-2) !important;
     margin-bottom: 8px !important;
   }
 
@@ -823,7 +823,7 @@
     .b3-dialog__container:is(.lv-exam-dialog, .lv-exam-exit-dialog) {
         position: relative !important;
         margin: auto !important;
-        border-radius: var(--lv-r-card, 16px) !important;
+        border-radius: var(--lv-r-card) !important;
         background: var(--lv-surface, #ffffff) !important;
         border: 1px solid var(--lv-border, rgba(0, 0, 0, 0.1)) !important;
         box-shadow: 0 16px 40px -8px color-mix(in srgb, var(--lv-text, #0f172a) 25%, transparent) !important;
@@ -834,7 +834,7 @@
         .b3-dialog__header {
             padding: 14px 18px 10px !important;
             font-size: 15.5px !important;
-            font-weight: 750 !important;
+            font-weight: 700 !important;
             color: var(--lv-text, #0f172a) !important;
             border-bottom: 1px solid var(--lv-border-subtle, rgba(0, 0, 0, 0.06)) !important;
         }
@@ -872,7 +872,7 @@
                 background: var(--lv-surface, #ffffff) !important;
                 border: 1px solid var(--lv-border, rgba(0, 0, 0, 0.15)) !important;
                 color: var(--lv-text, #0f172a) !important;
-                font-weight: 550 !important;
+                font-weight: 600 !important;
             }
 
             .lv-dialog-confirm-btn,
