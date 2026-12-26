@@ -542,8 +542,8 @@
   .lv-variant-card {
     pointer-events: auto;
     background: var(--lv-surface);
-    border: 1px solid var(--lv-border-subtle, var(--lv-border));
-    border-radius: var(--lv-r-card, 16px);
+    border: 1px solid var(--lv-border-subtle);
+    border-radius: var(--lv-r-card);
     box-shadow: var(--lv-sh-pop), var(--lv-inset-card);
     width: 100%;
     max-width: 680px;
@@ -569,9 +569,9 @@
     justify-content: center;
     width: 28px;
     height: 28px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--lv-data-accent, #10B981) 15%, transparent);
-    color: var(--lv-data-accent, #10B981);
+    border-radius: var(--lv-r-2);
+    background: color-mix(in srgb, var(--lv-data-accent) 15%, transparent);
+    color: var(--lv-data-accent);
   }
 
   .lv-variant-title {
@@ -580,9 +580,9 @@
   }
 
   .lv-variant-seed-box {
-    background: var(--lv-surface-2, rgba(0, 0, 0, 0.03));
-    border: 1px solid var(--lv-border-subtle, rgba(0, 0, 0, 0.08));
-    border-radius: 10px;
+    background: var(--lv-surface-2);
+    border: 1px solid var(--lv-border-subtle);
+    border-radius: var(--lv-r-3);
     padding: 10px 14px;
     margin-bottom: 12px;
   }
@@ -590,7 +590,7 @@
   .lv-variant-seed-content {
     margin-top: 8px;
     padding-top: 8px;
-    border-top: 1px dashed var(--lv-border-subtle, rgba(0, 0, 0, 0.08));
+    border-top: 1px dashed var(--lv-border-subtle);
     font-size: 13px;
     line-height: 1.5;
   }
@@ -638,11 +638,11 @@
     text-align: left;
     background: var(--lv-surface);
     color: var(--lv-text);
-    border: 1px solid var(--lv-border-subtle, var(--lv-border));
-    border-radius: 10px;
+    border: 1px solid var(--lv-border-subtle);
+    border-radius: var(--lv-r-3);
     padding: 8px 12px;
     cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    transition: background-color 0.18s var(--lv-ease-out), border-color 0.18s var(--lv-ease-out), color 0.18s var(--lv-ease-out), transform 0.18s var(--lv-ease-out), box-shadow 0.18s var(--lv-ease-out);
 
     &:hover {
       border-color: var(--lv-brand);
@@ -684,25 +684,25 @@
     align-items: center;
     gap: 8px;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--lv-r-2);
     font-size: 12px;
     margin: 8px 0;
 
     &.error {
-      background: color-mix(in srgb, var(--lv-red, #ef4444) 10%, transparent);
-      color: var(--lv-red, #ef4444);
-      border: 1px solid color-mix(in srgb, var(--lv-red, #ef4444) 25%, transparent);
+      background: color-mix(in srgb, var(--lv-red) 10%, transparent);
+      color: var(--lv-red);
+      border: 1px solid color-mix(in srgb, var(--lv-red) 25%, transparent);
     }
 
     &.warning {
-      background: color-mix(in srgb, var(--lv-amber, #f59e0b) 10%, transparent);
-      color: var(--lv-amber-deep, #854d0e);
-      border: 1px solid color-mix(in srgb, var(--lv-amber, #f59e0b) 25%, transparent);
+      background: color-mix(in srgb, var(--lv-amber) 10%, transparent);
+      color: var(--lv-amber-deep);
+      border: 1px solid color-mix(in srgb, var(--lv-amber) 25%, transparent);
     }
   }
 
   .lv-variant-body {
-    border-top: 1px solid var(--lv-border-subtle, rgba(0, 0, 0, 0.08));
+    border-top: 1px solid var(--lv-border-subtle);
     padding-top: 14px;
     margin-top: 6px;
   }
@@ -732,37 +732,37 @@
     align-items: flex-start;
     gap: 10px;
     padding: 10px 14px;
-    border-radius: 10px;
+    border-radius: var(--lv-r-3);
     background: var(--lv-surface);
     color: var(--lv-text);
-    border: 1px solid var(--lv-border-subtle, var(--lv-border));
+    border: 1px solid var(--lv-border-subtle);
     text-align: left;
     cursor: pointer;
     font-size: 13px;
     line-height: 1.45;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    transition: background-color 0.18s var(--lv-ease-out), border-color 0.18s var(--lv-ease-out), color 0.18s var(--lv-ease-out), transform 0.18s var(--lv-ease-out), box-shadow 0.18s var(--lv-ease-out);
 
     &:hover:not(:disabled) {
-      border-color: var(--lv-brand, #0d9488);
-      background: color-mix(in srgb, var(--lv-brand, #0d9488) 5%, transparent);
+      border-color: var(--lv-brand);
+      background: color-mix(in srgb, var(--lv-brand) 5%, transparent);
     }
 
     &.selected {
-      border-color: var(--lv-brand, #0d9488);
-      background: color-mix(in srgb, var(--lv-brand, #0d9488) 10%, transparent);
+      border-color: var(--lv-brand);
+      background: color-mix(in srgb, var(--lv-brand) 10%, transparent);
       font-weight: 600;
     }
 
     &.correct {
-      border-color: var(--lv-green, #10b981) !important;
-      background: color-mix(in srgb, var(--lv-green, #10b981) 12%, transparent) !important;
-      color: var(--lv-green, #10b981) !important;
+      border-color: var(--lv-green);
+      background: color-mix(in srgb, var(--lv-green) 12%, transparent);
+      color: var(--lv-green);
     }
 
     &.wrong {
-      border-color: var(--lv-red, #ef4444) !important;
-      background: color-mix(in srgb, var(--lv-red, #ef4444) 10%, transparent) !important;
-      color: var(--lv-red, #ef4444) !important;
+      border-color: var(--lv-red);
+      background: color-mix(in srgb, var(--lv-red) 10%, transparent);
+      color: var(--lv-red);
     }
   }
 
@@ -772,8 +772,8 @@
     justify-content: center;
     width: 22px;
     height: 22px;
-    border-radius: 6px;
-    background: var(--lv-surface-2, rgba(0, 0, 0, 0.05));
+    border-radius: var(--lv-r-1);
+    background: var(--lv-surface-2);
     font-weight: 700;
     font-size: 12px;
     flex-shrink: 0;
@@ -786,16 +786,16 @@
   .lv-variant-result-box {
     margin-top: 14px;
     padding: 12px 16px;
-    border-radius: 12px;
-    background: var(--lv-surface-2, rgba(0, 0, 0, 0.03));
-    border: 1px solid var(--lv-border-subtle, rgba(0, 0, 0, 0.1));
+    border-radius: var(--lv-r-card);
+    background: var(--lv-surface-2);
+    border: 1px solid var(--lv-border-subtle);
 
     &.is-correct {
-      border-left: 4px solid var(--lv-green, #10b981);
+      border-left: 4px solid var(--lv-green);
     }
 
     &.is-wrong {
-      border-left: 4px solid var(--lv-red, #ef4444);
+      border-left: 4px solid var(--lv-red);
     }
   }
 
@@ -811,11 +811,11 @@
     font-weight: 700;
 
     &.correct {
-      color: var(--lv-green, #10b981);
+      color: var(--lv-green);
     }
 
     &.wrong {
-      color: var(--lv-red, #ef4444);
+      color: var(--lv-red);
     }
   }
 
@@ -827,7 +827,7 @@
   .promotion-notice {
     margin: 8px 0;
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--lv-r-2);
     background: color-mix(in srgb, var(--lv-data-accent) 12%, transparent);
     color: var(--lv-text);
     font-size: 12px;
@@ -838,7 +838,7 @@
   .variant-analysis {
     margin-top: 10px;
     padding-top: 8px;
-    border-top: 1px dashed var(--lv-border-subtle, var(--lv-border));
+    border-top: 1px dashed var(--lv-border-subtle);
   }
 
   .analysis-title {
@@ -856,5 +856,10 @@
     line-height: 1.6;
     color: var(--lv-text);
     white-space: pre-wrap;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lv-variant-card,
+    .lv-variant-kind-btn,
+    .variant-opt-btn { transition: none; }
   }
 </style>

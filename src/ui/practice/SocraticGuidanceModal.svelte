@@ -328,14 +328,14 @@
     max-height: min(640px, 86dvh);
     display: flex;
     flex-direction: column;
-    border-radius: var(--lv-r-card, 16px);
-    background: var(--lv-surface, #ffffff);
-    border: 1px solid var(--lv-border, rgba(0, 0, 0, 0.1));
-    box-shadow: var(--lv-sh-pop, 0 16px 40px -10px rgba(15, 23, 42, 0.35));
+    border-radius: var(--lv-r-card);
+    background: var(--lv-surface);
+    border: 1px solid var(--lv-border);
+    box-shadow: var(--lv-sh-pop);
     /* Q-01：统一模态层令牌（1300），低于确认框 1350 */
     z-index: var(--lv-z-modal, 1300);
     overflow: hidden;
-    animation: socraticPopIn 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: socraticPopIn 0.18s var(--lv-ease-out);
   }
 
   @keyframes socraticPopIn {
@@ -355,8 +355,8 @@
     justify-content: space-between;
     flex-shrink: 0;
     padding: 14px 18px 12px;
-    border-bottom: 1px solid var(--lv-border, rgba(0, 0, 0, 0.08));
-    background: color-mix(in srgb, var(--lv-brand, #3b82f6) 4%, var(--lv-surface, #ffffff));
+    border-bottom: 1px solid var(--lv-border);
+    background: color-mix(in srgb, var(--lv-brand) 4%, var(--lv-surface));
   }
 
   .lv-socratic-title-wrap {
@@ -369,8 +369,8 @@
   .lv-socratic-title {
     margin: 0;
     font-size: 15px;
-    font-weight: 750;
-    color: var(--lv-text, #0f172a);
+    font-weight: var(--lv-font-weight-semibold);
+    color: var(--lv-text);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -378,7 +378,7 @@
 
   .lv-socratic-sub {
     font-size: 12px;
-    color: var(--lv-text-3, #64748b);
+    color: var(--lv-text-3);
   }
 
   .lv-socratic-close {
@@ -394,8 +394,8 @@
 
   .lv-socratic-context {
     padding: 8px 16px;
-    background: var(--lv-surface-subtle, #f8fafc);
-    border-bottom: 1px solid var(--lv-border, rgba(0, 0, 0, 0.06));
+    background: var(--lv-surface-subtle);
+    border-bottom: 1px solid var(--lv-border);
     font-size: 12px;
     display: flex;
     flex-direction: column;
@@ -406,7 +406,7 @@
     display: flex;
     align-items: baseline;
     gap: 6px;
-    color: var(--lv-text-2, #334155);
+    color: var(--lv-text-2);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -417,11 +417,11 @@
     align-items: center;
     gap: 4px;
     font-size: 12px;
-    color: var(--lv-text-3, #64748b);
+    color: var(--lv-text-3);
   }
 
   .lv-socratic-kp b {
-    color: var(--lv-brand-deep, #0369a1);
+    color: var(--lv-brand-deep);
   }
 
   .lv-socratic-body {
@@ -461,7 +461,7 @@
     width: 26px;
     height: 26px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--lv-brand, #3b82f6) 12%, transparent);
+    background: color-mix(in srgb, var(--lv-brand) 12%, transparent);
     display: grid;
     place-items: center;
     font-size: 14px;
@@ -478,15 +478,15 @@
   }
 
   .is-assistant .lv-socratic-bubble-content {
-    background: var(--lv-surface-subtle, #f8fafc);
-    border: 1px solid var(--lv-border, rgba(0, 0, 0, 0.08));
-    color: var(--lv-text, #0f172a);
+    background: var(--lv-surface-subtle);
+    border: 1px solid var(--lv-border);
+    color: var(--lv-text);
     border-top-left-radius: 3px;
   }
 
   .is-user .lv-socratic-bubble-content {
-    background: var(--lv-brand, #3b82f6);
-    color: var(--lv-brand-contrast, #ffffff);
+    background: var(--lv-brand);
+    color: var(--lv-brand-contrast);
     border-top-right-radius: 3px;
   }
 
@@ -496,8 +496,8 @@
     flex-shrink: 0;
     gap: 8px;
     padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px));
-    border-top: 1px solid var(--lv-border, rgba(0, 0, 0, 0.08));
-    background: var(--lv-surface-subtle, #f8fafc);
+    border-top: 1px solid var(--lv-border);
+    background: var(--lv-surface-subtle);
   }
 
   @media (max-width: 759px) {
@@ -520,5 +520,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lv-socratic-modal { animation: none; }
   }
 </style>
