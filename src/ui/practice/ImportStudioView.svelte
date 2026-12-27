@@ -250,13 +250,22 @@
   };
 
   let docSearchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-  const PARSER_LABELS: Record<TextParserKind, string> = {
-    markdownExam: "Markdown 试卷",
-    examSegmenter: "整卷切题",
-    gift: "GIFT",
-    aiken: "Aiken",
-    tsv: "TSV",
-  };
+  function parserLabel(kind: TextParserKind): string {
+    switch (kind) {
+      case "markdownExam":
+        return tr("import.parserMarkdownExam", "Markdown 试卷");
+      case "examSegmenter":
+        return tr("import.parserExamSegmenter", "整卷切题");
+      case "gift":
+        return tr("import.parserGift", "GIFT");
+      case "aiken":
+        return tr("import.parserAiken", "Aiken");
+      case "tsv":
+        return tr("import.parserTsv", "TSV");
+      default:
+        return kind;
+    }
+  }
   const liveDetectedParser = $derived<TextParserKind>(
     importReport?.detectedParser ?? detectTextParserKindSync(importText),
   );
@@ -494,7 +503,7 @@
         <!-- 52-09 正文划重点挖空出题工作台 -->
         <div class="lv-card" style="margin:2px 0 8px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
           <b style="color:var(--lv-text);display:block;margin-bottom:2px">{tr("import.highlightedClozeExtractionGuide", "💡 正文划重点挖空出题说明：")}</b>
-          {tr("import.pasteAnyStudyParagraphBelowUse", "将任意复习段落粘贴到下方，使用")} <code>{tr("cloze.modeHighlight", "==高亮==")}</code>、<code>{`{大括号}`}</code> {tr("import.or", "或")} <code>{tr("import.parentheses", "((圆括号))")}</code> {tr("import.markKeyTermsTestPointsThen", "标记想要作为考点的重点词汇，点击「生成挖空试题」即可一键批量转换入库！")}
+          {tr("import.pasteAnyStudyParagraphBelowUse", "将任意复习段落粘贴到下方，使用")} <code>{tr("cloze.modeHighlight", "==高亮==")}</code>、<code>{tr("cloze.curlyBraceSyntax", "{大括号}")}</code> {tr("import.or", "或")} <code>{tr("import.parentheses", "((圆括号))")}</code> {tr("import.markKeyTermsTestPointsThen", "标记想要作为考点的重点词汇，点击「生成挖空试题」即可一键批量转换入库！")}
         </div>
         <div class="lv-row" role="group" aria-label="识别语法模式" style="margin:4px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
           <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">{tr("import.clozeSyntax", "识别语法：")}</span>
@@ -738,13 +747,13 @@
         {#if importText.trim() || importReport}
           <div class="lv-row" data-testid="import-parser-badge" style="margin:6px 0 4px;gap:6px;align-items:center;flex-wrap:wrap">
             <span class="lv-chip lv-chip--acc sm" title="当前文本粘贴导入命中的解析器">
-              {tr("import.detectedParser", "命中解析器：{v0}{v1}", { v0: (PARSER_LABELS[activeParserKind]), v1: (selectedTextParser === "auto" ? "（自动分流）" : "（手动指定）") })}
+              {tr("import.detectedParser", "命中解析器：{v0}{v1}", { v0: (parserLabel(activeParserKind)), v1: (selectedTextParser === "auto" ? tr("import.parserAuto", "（自动分流）") : tr("import.parserManual", "（手动指定）")) })}
             </span>
             <span class="lv-muted" style="font-size:12px">{tr("import.parserOverride", "一键切解析器：")}</span>
             <button type="button" class="lv-chip sm" class:acc={selectedTextParser === "auto"} aria-pressed={selectedTextParser === "auto"} disabled={importBusy} onclick={() => switchTextParser("auto")}>{tr("import.auto", "自动")}</button>
             {#each (["markdownExam", "examSegmenter", "gift", "aiken", "tsv"] as const) as pk (pk)}
               <button type="button" class="lv-chip sm" class:acc={selectedTextParser === pk} aria-pressed={selectedTextParser === pk} disabled={importBusy} onclick={() => switchTextParser(pk)}>
-                {PARSER_LABELS[pk]}
+                {parserLabel(pk)}
               </button>
             {/each}
           </div>

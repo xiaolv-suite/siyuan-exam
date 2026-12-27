@@ -3194,7 +3194,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
             <div class="lv-dialog-title-wrap">
               <span class="lv-dialog-title-icon"><Icon name="target" size={14} /></span>
               <span>{t("mock.quickPassUnansweredFlaggedQuestions", "考前高危遗漏与标旗速排")}</span>
-              <span class="lv-chip lv-chip--red sm num">{t("mock.unanswered", "未答 {v0}", { v0: (unansweredIndices.length) })}</span>
+              <span class="lv-chip lv-chip--red sm num">{t("mock.unansweredCount", "未答 {v0}", { v0: (unansweredIndices.length) })}</span>
               <span class="lv-chip lv-chip--amb sm num">{t("mock.flagged", "标旗 {v0}", { v0: (flaggedIndices.length) })}</span>
             </div>
             <button class="lv-btn sm" onclick={() => (mockSweepOpen = false)} aria-label="关闭"><Icon name="close" size={13} /></button>
@@ -3266,7 +3266,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           </div>
           <div class="lv-row" style="margin-bottom:8px;font-size:12px;color:var(--lv-text-3);gap:8px;flex-shrink:0">
             <span>{t("mock.answered", "已答 {v0}", { v0: (session.state.qids.length - unansweredIndices.length) })}</span>
-            <span>{t("mock.unanswered", "未答 {v0}", { v0: (unansweredIndices.length) })}</span>
+            <span>{t("mock.unansweredCount", "未答 {v0}", { v0: (unansweredIndices.length) })}</span>
             <span>{t("mock.flagged2", "标记 {v0}", { v0: (flaggedIndices.length) })}</span>
           </div>
           <div class="lv-sheet" style="flex:1;min-height:0;overflow-y:auto">

@@ -159,7 +159,7 @@
         showMessage(tr("marketplace.fetchedAddedBankQuestions", "已成功获取《{v0}》并入库（共 {v1} 题）✓", { v0: (item.title), v1: (res.count) }), 3200, "info");
         onbankCreated?.(res.bankId);
       } else {
-        showMessage(tr("marketplace.fetchFailed", "获取失败：{v0}", { v0: (res.error || "未知错误") }), 3500, "error");
+        showMessage(tr("marketplace.fetchFailed", "获取失败：{v0}", { v0: (res.error || tr("marketplace.unknownError", "未知错误")) }), 3500, "error");
       }
     } catch (e) {
       showMessage(tr("marketplace.fetchError", "获取异常：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
@@ -357,7 +357,7 @@
       const { installCartQuestionsToBank } = await import("./services/marketplaceService");
       const res = await installCartQuestionsToBank(app, bankTitle, questions);
       if (!res.success || !res.bankId) {
-        showMessage(tr("marketplace.failedCreateCustomBank", "创建专属题库失败：{v0}", { v0: (res.error || "未知原因") }), 3500, "error");
+        showMessage(tr("marketplace.failedCreateCustomBank", "创建专属题库失败：{v0}", { v0: (res.error || tr("marketplace.unknownReason", "未知原因")) }), 3500, "error");
         return;
       }
       showMessage(tr("marketplace.createdCustomBankQuestions", "已成功创建专属题库《{v0}》（共 {v1} 题）✓", { v0: (bankTitle), v1: (questions.length) }), 3200, "info");
@@ -573,7 +573,7 @@
             class:acc={statusFilter === "all"}
             onclick={() => (statusFilter = "all")}
           >
-            {tr("export.allTime", "全部")}
+            {tr("marketplace.statusAll", "全部")}
           </button>
           <button
             type="button"
@@ -582,7 +582,7 @@
             onclick={() => (statusFilter = "uninstalled")}
             title="仅显示本地尚未安装的题库"
           >
-            {tr("marketplace.installed", "未入库")}
+            {tr("marketplace.notInstalled", "未入库")}
           </button>
           <button
             type="button"
@@ -591,7 +591,7 @@
             onclick={() => (statusFilter = "installed")}
             title="仅显示本地已安装的题库"
           >
-            {tr("marketplace.installed2", "已在库")}
+            {tr("marketplace.installed", "已在库")}
           </button>
         </div>
 
