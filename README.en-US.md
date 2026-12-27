@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.49** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.51** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.49-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.51-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,20 +26,21 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.49 (Read-Only Kernel MCP Formalized + E-06 Cross-Day Ladder/Stubborn Hosting + Bare-CJK Cleanup)
+## 🚀 What's New in v2026.12.51 (Mobile Polish, C2 Bare-CJK Cleanup & Shared lv-kit Hardening Sync)
 
-> Follows v2026.12.48. This 2026.12.49 release closes Lv Exam feature and security work: the read-only MCP capability `lv_exam` migrates to the shared `lv-kernel-mcp.ts` runtime and formally exposes 5 read-only actions (`list_banks` / `stats` / `search_questions` / `get_question` / `wrong_summary`), all guarded by `lsNotebooks` encrypted/closed/locked-notebook checks and `banks.json` scope admission, with isolated SiYuan 3.9.1 `/mcp` E2E 29/29 passing; the Wrongbook adds the **E-06 cross-day ladder** (same-day repeat correct does not promote; promotion/mastery-out requires independent correct answers on different local calendar days) and a **stubborn-question hosting to flashcards** entry; the bare-CJK gate drops `1,254 → 1,162`. User Markdown, data model and budget JSON (`bundle-budget.json`) remain unchanged.
+> Follows the previous release. The v2026.12.51 unified release for Lv Exam adds mobile/coarse-pointer autofocus guards, session-header grid and bottom safe-area fixes; splits `bank-manager`/`recite`/`wrongbook` lazy chunks while keeping `practice.js ≤ 1,270,000 B`; continues bare-CJK cleanup with the C2 audit rework; and syncs the shared lv-kit hardening projection (PR #10). User Markdown, data model and budget JSON (`bundle-budget.json`) remain unchanged.
 
-- **Read-only kernel MCP (`lv_exam`)**: new `src/kernel.ts` reuses the shared `lv-kernel-mcp.ts` runtime to register the capability (no duplicated protocol/schema/redaction boilerplate, no write actions); `plugin.json` adds `kernels: ["windows","linux","darwin"]` and keeps `kernel.js`/`plugin.json` out of `publish.resources`; `build` adds `build:kernel` producing root `kernel.js` inside `package.zip`; `scripts/verify-package.mjs` / `scripts/check-arch.mjs` align whitelist and contracts; `tests/lv-exam-mcp.test.ts` + isolated 3.9.1 `/mcp` E2E (`scripts/mcp-poc-e2e.mjs`, 29/29 checks).
-- **Encrypted/closed notebook and scope guards**: every one of the 5 read-only actions calls `lsNotebooks` first and fail-closed excludes `closed/encrypted/unlocked/locked-state/missing` notebooks; `stats`/`search_questions`/`get_question`/`wrong_summary` stay strictly inside `banks.json`-registered and admitted notebooks, with escaped SQL, bounded shard aggregation and `redactSensitiveText` error redaction.
-- **E-06 cross-day ladder & stubborn hosting**: `src/core/eliminationLadder.ts` adds pure cross-day gate helpers (`canPromoteLadderOnDay` / `getLadderGateState` / `summarizeCrossDayLadder`); Wrongbook shows "promotable today / waiting for next-day retest / same-day gate" states and filters plus the three-stage ladder board, and adds a stubborn-question hosting-to-flashcards entry (`WrongbookStudioView` / `wrongbookEcosystemService`); covered by `tests/e06-crossDay-ladder.test.ts`.
-- **i18n & bare-CJK**: gate count drops `1,254 → 1,162`; new/adjusted strings sync across `public/i18n/{zh-CN,zh_CN,en}.json`.
-- **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.49` tag CI Release assets.
-- **Release receipt**: v2026.12.49 published as GitHub Release (release id 499410761, published 2026-12-27T10:08:48Z; tag CI Linux `package.zip` 3341912 B / SHA-256 `adbbbd577265f20ed5c212b65d22c484fd8d19b338691cf366b7ed0c8c0bdb20`; local Windows snapshot 3341912 B / SHA-256 `a3c8e7311c6c125a5fdfae30397d5e685eb31fa5c177c30ae7df38528cd97e7e` same size, different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `b4b20c504c4feaaa6e001228342cfb90a79ce6ca39681c907fccbd402f8f0337`).
+- **A2 practice chunks**: extracts the practice views into three standalone IIFE lazy chunks (`bank-manager`/`recite`/`wrongbook`) while keeping the `practice.js ≤ 1,270,000 B` budget.
+- **Mobile polish**: dialogs no longer autofocus inputs on mobile/coarse pointers; the session-header grid and bottom safe area are polished with 390×844 interaction walkthrough regression.
+- **C2 i18n & bare-CJK**: zeroes bare Chinese in the mock/marketplace/import/paper-assembly files with C2 audit rework and complete zh/en i18n keys.
+- **Shared lv-kit hardening sync**: `lv-kernel-mcp.ts` / `lv-ui.ts` and `.lv-kit.lock.json` sync the root PR #10 projection, preserving the read-only kernel MCP `lv_exam` encrypted/closed-notebook/scope guards and its 5 read-only actions.
+- **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.51` tag CI Release assets.
+- **Release checksum convention**: the release checksum asset remains `SHA256SUMS` (not `package.zip.sha256`); actual tag CI package size and SHA-256 will be written back after release.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.49 (2026-12-27)**: Read-only kernel MCP `lv_exam` formalized (5 read-only actions, `lsNotebooks` encrypted/closed-notebook and `banks.json` scope guards, isolated 3.9.1 `/mcp` E2E 29/29); E-06 cross-day ladder and stubborn-question hosting; bare-CJK gate `1,254→1,162`.
 - **v2026.12.48 (2026-12-27)**: Track 0 close-out release for Lv Exam — exam UI modernization pilot (two blues converged to `#2c5580`, unused `--lv-r54-*` fallbacks removed, Socratic/variant dialog fallbacks and redundant `!important` removed with unified semantic tokens and 0.18s motion); syncs lv-kit 2026.12.48 (`lv-notice-kit.ts` slimming, live `getDoc()`, `lv-kernel-mcp.ts` wrapper).
 - **v2026.12.43 (2026-12-25)**: Wave 1 core-flow polish (Lv Exam): in-place paper question swap/inline score/duplicate & recent-exposure warnings/save paper snapshot; unified near-duplicate checks across Manual/Import/AI Studio (threshold 0.78; skip/overwrite/coexist) and A–J option limit alignment; syncs lv-kit 2026.12.43 shared base.
 - **v2026.12.42 (2026-12-25)**: unified 8-repo maintenance patch: maintenance version sync, no functional changes; post-release CI compatibility/document gate fixes.

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.51 - 2026-12-28
+
+### 用户可读摘要 · 2026.12.51 · 移动端体验修复、C2 裸中文清零与共享 lv-kit 加固同步
+
+> 承接 `v2026.12.49`。本版为 2026.12.51 考试仓收口：练习相关视图拆分 `bank-manager`/`recite`/`wrongbook` 懒加载分包并保持 `practice.js ≤ 1,270,000 B`；补齐移动/粗指针自动聚焦守卫、会话头网格与底部安全区修复；C2 审计返修清零模考/集市/导入/组卷四文件裸中文；同步共享 lv-kit 加固投影（PR #10）。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **A2 练习分包**：练习相关视图拆出 `bank-manager`/`recite`/`wrongbook` 三个独立 IIFE 懒加载分包，`practice.js` 保持 ≤ 1,270,000 B 预算约束。
+- **移动端体验**：移动/粗指针下弹窗不再自动聚焦输入框；会话头网格与底部安全区收口，390×844 交互走查回归。
+- **C2 i18n 与裸中文**：模考/集市/导入/组卷四文件裸中文清零并完成 C2 审计返修，补齐中英文 i18n 键。
+- **共享 lv-kit 加固同步**：`lv-kernel-mcp.ts` / `lv-ui.ts` 与 `.lv-kit.lock.json` 同步根仓 PR #10 投影，保留只读内核 MCP `lv_exam` 的加密/关闭本/作用域守卫与 5 个只读 action。
+- **测试与验证**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check`（含 `tests/prereleaseAuditExam.test.ts`）与集市 `bazaar-check`（`BAZAAR_GATE_OK`）通过；预算 JSON 未改。
+- **发布校验**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；tag CI 实际 `package.zip` 大小与 SHA-256 待发版后回写。
+
 ## 2026.12.49 - 2026-12-27
 
 ### 用户可读摘要 · 2026.12.49 · 只读内核 MCP 正式化 + E-06 跨日阶梯/顽固题托管闪卡 + 裸中文持续清零
