@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.43** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.48** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.43-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.48-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,20 +25,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.43 · 第一波核心流程打磨：组卷就地换题/改分/快照、统一近似重复策略与 A–J 选项上限）
+## 🚀 本次更新要点（v2026.12.48 · 共享底座瘦身/实时 getDoc/内核 MCP + 考试 UI 现代化试点）
 
-> 承接 v2026.12.42。本版为 2026.12.43 第一波核心流程打磨（考试仓）：组卷工坊支持就地「换一题」（同题型、优先同知识点、难度最接近）、行内改分值、卷内重复与最近练过曝光警告、保存试卷快照（复用 core/paperSnapshot）；Manual/Import/AI Studio 统一近似重复检查（题干相似度 ≥0.78，跳过/覆盖/共存）并把选项上限对齐 A–J（最多 10 项，>10 才报异常）；同步 lv-kit 2026.12.43 共享底座；不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+> 承接 v2026.12.43。本版为第 0 档收尾小包统一版本（考试仓）：考试 UI 现代化试点收口（双蓝聚拢为 `#2c5580`、清理零引用 `--lv-r54-*` 与回退、苏格拉底/变式弹窗移除冗余 `!important` 并统一语义 token 与 0.18s 动效），同步 lv-kit 2026.12.48 共享底座（`lv-notice-kit.ts` 无损瘦身至 185,051 B、动态 `getDoc()`、`lv-kernel-mcp.ts` 内核 MCP capability 封装）。不改题目/题库行为、用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
 
-- **组卷工坊微调**：`PaperAssembleModal.svelte` 新增可选题池 `candidates` 与 `recentQuestionIds`；微调面板内每题可「换一题」（同题型→优先同知识点→难度最接近且排除在卷题）、行内改分值（0.5–100 两位小数）、显示重复/最近练过警告；底部新增「保存试卷快照」，复用 `createPaperSnapshot` 生成不可变快照并记录最近曝光；`PracticeTab` / `MockTab` / `BrowseStudioView` 已传完整题池。
-- **统一近似重复策略**：新增 `core/questionDedup.ts`（`findNearDuplicate`/`findNearDuplicates`，阈值 0.78）。Manual 提示区新增「共存/跳过/覆盖」策略并支持覆盖已有题（`app.updateQuestionContent`）；Import 解析统一按策略处置（跳过计入 duplicates、覆盖转既有 `report.updates` 更新链路、共存保留并警告）；AI Studio 审核逐题/批量均按策略跳过/覆盖/共存并在队列显示近似重复计数。
-- **选项上限对齐 A–J**：`ImportReviewPanel` 与 `questionLinter` 将 >4/>6 的选项误报放宽为 >10（A–J 最多 10 项）；5–10 项选择题不再被判异常，>10 项仍告警并归档裁切。
-- **共享底座同步**：同步 lv-kit 2026.12.43（块助手回退菜单显式报错/批量打卡/列表项可撤销移动/内置 Mermaid 放大/加密本准入收紧等）。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；本地构建实测值在 build commit 回填。
-- **发布回执**：v2026.12.43 已发布 GitHub Release（release id 496886220，published 2026-12-25T03:26:23Z，tag CI Linux 实测 `package.zip` 3317951 B / SHA-256 `4a357185b1ca4076b21f042668590c8a8910d6bad83a3f179c3be1ab776bb445`；本地 Windows 快照 3317951 B / `48484241…` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `54883572…`）。
+- **考试 UI 现代化试点**：双蓝收口为 `#2c5580`、清理零引用 `--lv-r54-*` 与回退；苏格拉底/变式弹窗去回退与冗余 `!important`，统一语义 token 与 0.18s 动效。
+- **共享底座同步**：同步 lv-kit 2026.12.48（`lv-notice-kit.ts` 瘦身 + 动态 `getDoc()` 根治陈旧 `document` 引用；新增 `lv-kernel-mcp.ts` 内核 MCP capability 统一封装并兼容 8 仓 TS5/TS7）。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.48` tag CI Release 实际资产为准。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.43（2026-12-25）**：第一波核心流程打磨（考试仓）：组卷工坊就地换题/行内改分/卷内重复与最近练过曝光警告/保存试卷快照；Manual/Import/AI Studio 统一近似重复检查（阈值 0.78、跳过/覆盖/共存）并对齐 A–J 选项上限；同步 lv-kit 2026.12.43 共享底座。
 - **v2026.12.42（2026-12-25）**：8 仓统一维护补丁：维护性版本同步，无功能改动；修正发版后 CI 兼容/文档门禁。
 - **v2026.12.41（2026-12-25）**：预算瘦身前置：示例题库六类种子迁入 `chunks/samples.js` 懒加载（主包 gzip 335,758→324,961），补齐 samples 分包门禁清单与生产懒加载失败重试回归测试；不改题目/题库行为、用户 Markdown、数据模型与预算 JSON。
 - **v2026.12.40（2026-12-24）**：全插件 UI 细节优化专项：考试→闪卡结构化桥接防退化、报告热力图轴/图例/roving/数据表、题库管理移动两行卡片、快捷键焦点陷阱、题行箭头焦点与次要界面 i18n/移动输入字号收口。

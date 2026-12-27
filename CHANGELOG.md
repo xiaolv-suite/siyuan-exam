@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.48 - 2026-12-27
+
+### 用户可读摘要 · 2026.12.48 · 第 0 档收尾小包：共享底座瘦身/实时 getDoc/内核 MCP + 考试 UI 现代化试点
+
+> 承接 `v2026.12.43`。本版为第 0 档收尾小包统一版本（考试仓）：考试 UI 现代化试点收口（双蓝聚拢为 `#2c5580`、清理零引用 `--lv-r54-*` 与回退、苏格拉底/变式弹窗移除冗余 `!important` 并统一语义 token 与 0.18s 动效）；同步 lv-kit 2026.12.48 共享底座（`lv-notice-kit.ts` 无损瘦身至 185,051 B、动态 `getDoc()`、`lv-kernel-mcp.ts` 内核 MCP capability 封装）。不改题目/题库行为、用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **考试 UI 现代化试点**：双蓝收口为 `#2c5580`、清理零引用 `--lv-r54-*` 与回退；苏格拉底/变式弹窗去回退与冗余 `!important`，统一语义 token 与 0.18s 动效。
+- **共享底座同步**：同步 lv-kit 2026.12.48（`lv-notice-kit.ts` 瘦身 + 动态 `getDoc()` 根治陈旧 `document` 引用；新增 `lv-kernel-mcp.ts` 内核 MCP capability 统一封装并兼容 8 仓 TS5/TS7）。
+- **测试与验证**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
+- **本地构建（2026-12-27）**：`dist/index.js` 972799 B（gzip 325123 B，棘轮 335,979 B 余 10,856 B，hard 336,000 B 余 10,877 B）、`dist/index.css` 207272 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`package.zip` 3316973 B / SHA-256 `6ba1d734611a0e80fac508ecf9d2d6bf964f5e543e24b121bfb755eeccca23ea`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
+
 ## 2026.12.43 - 2026-12-25
 
 ### 用户可读摘要 · 2026.12.43 · 第一波核心流程打磨：组卷就地换题/行内分值/曝光警告与试卷快照、统一近似重复策略、A–J 选项上限
