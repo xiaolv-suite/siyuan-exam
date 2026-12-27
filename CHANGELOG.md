@@ -11,7 +11,8 @@
 - **E-06 跨日阶梯与顽固题托管**：`src/core/eliminationLadder.ts` 新增跨日门禁纯函数与跨日阶梯聚合（`canPromoteLadderOnDay`/`getLadderGateState`/`summarizeCrossDayLadder`/`transitionLadderAttemptOnDay`）；错题本展示「今日可晋级 / 待明日跨日复测 / 同日门禁」状态与筛选、三阶段阶梯看板，并新增顽固错题托管闪卡入口；`tests/e06-crossDay-ladder.test.ts` 覆盖。
 - **i18n 与裸中文**：门禁口径裸中文 `1,254 → 1,162`，新增/调整文案同步 `public/i18n/{zh-CN,zh_CN,en}.json`。
 - **测试与验证**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
-- **本地构建（2026-12-27）**：`dist/index.js` 973078 B（gzip 325190 B，棘轮 335,979 B 余 10,789 B，hard 336,000 B 余 10,810 B）、`dist/index.css` 207272 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`dist/chunks/practice.js` 1,269,181 B（1,270,000 B 上限余 819 B）、`package.zip` 3341912 B / SHA-256 `a3c8e7311c6c125a5fdfae30397d5e685eb31fa5c177c30ae7df38528cd97e7e`（本地快照留档；`package.zip.sha256` 保持 Release 实际 sidecar 未改）`
+- **本地构建（2026-12-27）**：`dist/index.js` 973078 B（gzip 325190 B，棘轮 335,979 B 余 10,789 B，hard 336,000 B 余 10,810 B）、`dist/index.css` 207272 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`dist/chunks/practice.js` 1,269,181 B（1,270,000 B 上限余 819 B）、`package.zip` 3341912 B / SHA-256 `a3c8e7311c6c125a5fdfae30397d5e685eb31fa5c177c30ae7df38528cd97e7e`（本地快照留档；发行校验以 Release 实际资产为准）
+- **发布回执**：v2026.12.49 已发布 GitHub Release（release id 499410761，published 2026-12-27T10:08:48Z，tag CI Linux 实测 `package.zip` 3341912 B / SHA-256 `adbbbd577265f20ed5c212b65d22c484fd8d19b338691cf366b7ed0c8c0bdb20`；本地 Windows 快照 3341912 B / SHA-256 `a3c8e7311c6c125a5fdfae30397d5e685eb31fa5c177c30ae7df38528cd97e7e` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `b4b20c504c4feaaa6e001228342cfb90a79ce6ca39681c907fccbd402f8f0337`）。
 
 ## 2026.12.48 - 2026-12-27
 

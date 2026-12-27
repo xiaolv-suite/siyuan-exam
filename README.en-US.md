@@ -35,6 +35,7 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 - **E-06 cross-day ladder & stubborn hosting**: `src/core/eliminationLadder.ts` adds pure cross-day gate helpers (`canPromoteLadderOnDay` / `getLadderGateState` / `summarizeCrossDayLadder`); Wrongbook shows "promotable today / waiting for next-day retest / same-day gate" states and filters plus the three-stage ladder board, and adds a stubborn-question hosting-to-flashcards entry (`WrongbookStudioView` / `wrongbookEcosystemService`); covered by `tests/e06-crossDay-ladder.test.ts`.
 - **i18n & bare-CJK**: gate count drops `1,254 → 1,162`; new/adjusted strings sync across `public/i18n/{zh-CN,zh_CN,en}.json`.
 - **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.49` tag CI Release assets.
+- **Release receipt**: v2026.12.49 published as GitHub Release (release id 499410761, published 2026-12-27T10:08:48Z; tag CI Linux `package.zip` 3341912 B / SHA-256 `adbbbd577265f20ed5c212b65d22c484fd8d19b338691cf366b7ed0c8c0bdb20`; local Windows snapshot 3341912 B / SHA-256 `a3c8e7311c6c125a5fdfae30397d5e685eb31fa5c177c30ae7df38528cd97e7e` same size, different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `b4b20c504c4feaaa6e001228342cfb90a79ce6ca39681c907fccbd402f8f0337`).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
