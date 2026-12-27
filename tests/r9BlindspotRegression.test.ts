@@ -73,7 +73,7 @@ import { EXAM_BLUEPRINT_PRESETS } from "../src/core/examPresets";
 
 const ROOT = path.resolve(__dirname, "..");
 
-function makeMockApp(overrides: { getEliminateStreak?: () => number } = {}) {
+function makeMockApp(overrides: { getEliminateStreak?: () => number; now?: () => number } = {}) {
   const storage = new MemoryStorage();
   const transport: KernelTransport = {
     async post(endpoint) {
@@ -87,6 +87,7 @@ function makeMockApp(overrides: { getEliminateStreak?: () => number } = {}) {
     app: new ExamApp({
       client,
       storage,
+      now: overrides.now,
       getEliminateStreak: overrides.getEliminateStreak,
     }),
   };
@@ -314,6 +315,7 @@ describe("R9 盲区补查全量回归验证 (P0×2 + P1×12 + P2×4)", () => {
     });
 
     it("已消灭错题「恢复在册」后重练连对达标可再次自动出库", async () => {
+      const DAY = 86_400_000;
       let clock = 1000;
       const storage = new MemoryStorage();
       const client = new KernelApiClient({ async post() { return { code: 0, msg: "", data: {} }; } });
@@ -322,34 +324,34 @@ describe("R9 盲区补查全量回归验证 (P0×2 + P1×12 + P2×4)", () => {
 
       const q = makeQuestion({ type: "single", stem: "复发题", options: ["A", "B"], answer: "A" });
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "quick", verdict: "wrong", myAnswer: "B", sessionId: "s1" });
-      clock = 2000;
+      clock += DAY;
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "A", sessionId: "s2" });
-      clock = 3000;
+      clock += DAY;
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "A", sessionId: "s3" });
       expect(app.wrongItems()).toHaveLength(0);
       expect(app.derived().wrongbook.get(q.id)?.status).toBe("eliminated");
 
       // 恢复在册
-      clock = 4000;
+      clock += DAY;
       await app.setWrongStatus(q.id, "active");
       expect(app.wrongItems().map((w) => w.qid)).toEqual([q.id]);
       expect(app.derived().wrongbook.get(q.id)?.streakCorrect).toBe(0);
 
       // 重练连对第 1 次：仍在册
-      clock = 5000;
+      clock += DAY;
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "A", sessionId: "s4" });
       expect(app.wrongItems().map((w) => w.qid)).toEqual([q.id]);
       expect(app.derived().wrongbook.get(q.id)?.streakCorrect).toBe(1);
 
       // 重练连对第 2 次：再次自动出库
-      clock = 6000;
+      clock += DAY;
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "A", sessionId: "s5" });
       expect(app.wrongItems()).toHaveLength(0);
       expect(app.derived().wrongbook.get(q.id)?.status).toBe("eliminated");
 
       // filterEffectiveActiveWrongs 纯函数层面也不再被旧 active overlay 锁死
       const item = app.derived().wrongbook.get(q.id)!;
-      expect(filterEffectiveActiveWrongs([item], app.wrongOverlay as any, 7000)).toHaveLength(0);
+      expect(filterEffectiveActiveWrongs([item], app.wrongOverlay as any, clock + 1000)).toHaveLength(0);
     });
 
     it("IAL 掩码优先保护行内代码与跨行 $$，不误删 {: word}，保留行尾 \\\\|", () => {
@@ -531,12 +533,16 @@ describe("R9 盲区补查全量回归验证 (P0×2 + P1×12 + P2×4)", () => {
   describe("[P2-R9-EXAM] eliminateStreak 连通、蓝图扣除、横幅进度与 GIFT/i18n", () => {
     it("ExamApp.derived() 连通设置项 eliminateStreak（不再写死 2）", async () => {
       let threshold = 3;
-      const { app } = makeMockApp({ getEliminateStreak: () => threshold });
+      let clock = 1_000_000;
+      const DAY = 86_400_000;
+      const { app } = makeMockApp({ getEliminateStreak: () => threshold, now: () => clock });
       await app.init("dev-streak");
       const q = makeQuestion({ type: "single", stem: "门槛测试", options: ["A", "B"], answer: "A" });
 
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "quick", verdict: "wrong", myAnswer: "B", sessionId: "s1" });
+      clock += DAY;
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "A", sessionId: "s2" });
+      clock += DAY;
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "A", sessionId: "s3" });
 
       // 门槛=3 时连对 2 次仍在册
@@ -552,7 +558,8 @@ describe("R9 盲区补查全量回归验证 (P0×2 + P1×12 + P2×4)", () => {
       app.invalidate();
       expect(app.derived().wrongbook.get(q.id)?.status).toBe("active");
 
-      // 再连对第 3 次后出库
+      // 再连对第 3 次后出库（跨日）
+      clock += DAY;
       app.recordAttempt({ qid: q.id, kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "A", sessionId: "s4" });
       expect(app.derived().wrongbook.get(q.id)?.status).toBe("eliminated");
       expect(app.wrongItems()).toHaveLength(0);

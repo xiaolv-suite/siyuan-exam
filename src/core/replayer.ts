@@ -73,6 +73,7 @@ export function replay(
       if (w && (w.status === "eliminated" || w.status === "mastered")) {
         w.status = "active";
         w.streakCorrect = 0;
+        w.lastCorrectAt = undefined;
         w.eliminatedAt = undefined;
       }
       reopenApplied.add(e.qid);
@@ -115,11 +116,13 @@ export function replay(
         w.lastWrongAt = e.ts;
         w.myAnswer = e.myAnswer;
         w.streakCorrect = 0; // 39-05：active 期再答错 → 连续正确数归零（错→对→错→对仍在册，错→对→对才消灭）
+        w.lastCorrectAt = undefined;
       } else if (w.status === "eliminated" || w.status === "mastered") {
         // 消灭后再错：重新收录（新一轮）
         w.status = "active";
         w.wrongCount = 1;
         w.streakCorrect = 0;
+        w.lastCorrectAt = undefined;
         w.eliminatedAt = undefined;
         w.firstWrongAt = e.ts;
         w.lastWrongAt = e.ts;
@@ -128,10 +131,20 @@ export function replay(
     } else if (e.verdict === "correct" && entersWrongbook) {
       // 受助答对（看过提示/讲解/揭示）保持在册，不计入独立连续答对消灭进度
       if (w && w.status === "active" && !e.help) {
-        w.streakCorrect++;
-        if (w.streakCorrect >= eliminateThreshold) {
-          w.status = "eliminated";
-          w.eliminatedAt = e.ts;
+        // E-06 跨日间隔门禁：首次独立答对可晋升强化中；之后每次晋级必须跨本地自然日，
+        // 同日重复答对不计入连对（也不清零），避免一天内连刷两次虚假出库。
+        const canCount =
+          w.streakCorrect <= 0 ||
+          typeof w.lastCorrectAt !== "number" ||
+          !Number.isFinite(w.lastCorrectAt) ||
+          localDate(w.lastCorrectAt) < localDate(e.ts);
+        if (canCount) {
+          w.streakCorrect++;
+          w.lastCorrectAt = e.ts;
+          if (w.streakCorrect >= eliminateThreshold) {
+            w.status = "eliminated";
+            w.eliminatedAt = e.ts;
+          }
         }
       }
     }
@@ -144,6 +157,7 @@ export function replay(
       if (w && (w.status === "eliminated" || w.status === "mastered")) {
         w.status = "active";
         w.streakCorrect = 0;
+        w.lastCorrectAt = undefined;
         w.eliminatedAt = undefined;
       }
     }

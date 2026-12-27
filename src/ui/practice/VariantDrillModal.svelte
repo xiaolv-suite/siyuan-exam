@@ -16,6 +16,7 @@
   import { emitExamEvent } from "@/core/bus";
   import { grade } from "@/core/answer";
   import {
+    canPromoteLadderOnDay,
     getEliminationStage,
     getLadderProgress,
     ELIMINATION_STAGES,
@@ -28,7 +29,7 @@
     eliminateThreshold?: number;
     app?: any;
     onclose: () => void;
-    onpromoted?: (result: { seedQid: string; nextStage: string; streak: number; isMastered: boolean }) => void;
+    onpromoted?: (result: { seedQid: string; nextStage: string; streak: number; isMastered: boolean; crossDayGated?: boolean }) => void;
     onsaveVariantToBank?: (variantQ: Question) => Promise<void>;
     t?: (key: string, fallback?: string) => string;
   }
@@ -219,6 +220,36 @@
       });
 
       if (isCorrect) {
+        // E-06 跨天间隔门禁：同日再次答对不重复计连对、不晋级（需次日跨日复测）
+        const nowMs = Date.now();
+        const sameDayBlocked =
+          !!wrongItem &&
+          wrongItem.status === "active" &&
+          (wrongItem.streakCorrect ?? 0) > 0 &&
+          !canPromoteLadderOnDay(wrongItem, nowMs, eliminateThreshold);
+        if (sameDayBlocked && wrongItem) {
+          const holdStage = getEliminationStage(wrongItem, eliminateThreshold);
+          const holdStreak = wrongItem.streakCorrect ?? 0;
+          promotionNotice = t(
+            "variant.crossDayGated",
+            "⏳ 跨天间隔门禁：今日已完成「{stage}」独立答对；下一自然日再答对才计入连对晋级（同日重复答对不累计）",
+            { stage: ELIMINATION_STAGES[holdStage].label },
+          );
+          if (onpromoted) {
+            onpromoted({
+              seedQid: seed.id,
+              nextStage: holdStage,
+              streak: holdStreak,
+              isMastered: false,
+              crossDayGated: true,
+            });
+          }
+          emitExamEvent("wrongbook-changed", {
+            qid: seed.id,
+            status: "active",
+          });
+          return;
+        }
         const nextStreak = (wrongItem?.streakCorrect ?? 0) + 1;
         const isMastered = nextStreak >= eliminateThreshold;
         if (isMastered) {

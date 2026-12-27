@@ -189,6 +189,8 @@ export interface WrongItem {
   status: "active" | "eliminated" | "mastered";
   /** 最近一次自动出库（达标消灭）的时间戳，用于区分「恢复在册后再次达标出库」 */
   eliminatedAt?: number;
+  /** E-06 跨日阶梯门禁：最近一次计入连对的有效独立答对时刻（跨日才递增 streakCorrect；旧数据缺省按旧口径兼容） */
+  lastCorrectAt?: number;
 }
 
 /** 练习会话（单活动；可暂停续做） */

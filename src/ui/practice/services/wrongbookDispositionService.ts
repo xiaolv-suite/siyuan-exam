@@ -1,6 +1,7 @@
 import type { ExamApp } from "@/app";
 import type { Question } from "@/core/types";
 import { isStubbornWrong } from "@/core/stubborn";
+import { getLadderGateState } from "@/core/eliminationLadder";
 import type { MessageReporter } from "./printPaperService";
 
 /**
@@ -65,11 +66,13 @@ export async function restoreWrongItemToActive(
   app: ExamApp,
   qid: string,
   showMessage: MessageReporter,
+  t?: (key: string, fallback?: string) => string,
 ): Promise<void> {
   if (!app) return;
+  const tx = t ?? ((key: string, fallback?: string) => fallback ?? key);
   try {
     await app.setWrongStatus(qid, "active");
-    showMessage("已将该题重新收录入在册错题库", 2800, "info");
+    showMessage(tx("wrongbook.restoredActive", "已将该题重新收录入在册错题库"), 2800, "info");
   } catch (e) {
     showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
   }
@@ -109,6 +112,8 @@ export interface WrongQueueFilterCriteria {
   highriskQids?: ReadonlySet<string>;
   tagFilter?: string;
   docFilter?: string;
+  /** E-06 跨日阶梯筛选：due_out=今日可晋级出库；waiting_day=同日已答对，须明日跨日复测 */
+  ladderFilter?: string;
 }
 
 /**
@@ -159,6 +164,14 @@ export function filterAndSortWrongQueue<T extends { qid: string; wrongCount?: nu
   if (criteria.filterStubborn) {
     list = list.filter((w) => isStubbornWrong(w as any));
   }
+  if (criteria.ladderFilter === "due_out" || criteria.ladderFilter === "waiting_day") {
+    const now = Date.now();
+    list = list.filter((w) => {
+      const gate = getLadderGateState(w as any, now);
+      if (criteria.ladderFilter === "due_out") return gate.stage === "strengthening" && gate.eligibleToday;
+      return gate.blockedBySameDay;
+    });
+  }
   if (criteria.kpFilter) {
     list = list.filter((w) => questionMap.get(w.qid)?.kp?.startsWith(criteria.kpFilter));
   }
@@ -191,6 +204,7 @@ export interface WrongbookFilterState {
   kpFilter: string;
   tagFilter: string;
   docFilter: string;
+  ladderFilter: string;
 }
 
 /**
@@ -202,7 +216,8 @@ export function hasActiveWrongbookFilters(state: Partial<WrongbookFilterState>):
     Boolean(state.filterStubborn) ||
     Boolean(state.kpFilter) ||
     Boolean(state.tagFilter) ||
-    Boolean(state.docFilter)
+    Boolean(state.docFilter) ||
+    (state.ladderFilter != null && state.ladderFilter !== "all" && state.ladderFilter !== "")
   );
 }
 
@@ -216,6 +231,7 @@ export function createDefaultWrongbookFilterState(): WrongbookFilterState {
     kpFilter: "",
     tagFilter: "",
     docFilter: "",
+    ladderFilter: "all",
   };
 }
 

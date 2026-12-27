@@ -105,7 +105,7 @@ describe("错题生态联动服务 (wrongbookEcosystemService)", () => {
     const count = await assembleAndLaunchWrongMock(mockApp, "bank-1", openMockMock, showMessage, t);
     expect(count).toBe(15);
     expect(openMockMock).toHaveBeenCalled();
-    expect(msgs[0]).toContain("已为 15 道错题生成专属限时特训卷");
+    expect(msgs[0]).toBe("[wrongbook.launchMockDone]");
 
     // 2. 无可用错题
     const emptyApp = {

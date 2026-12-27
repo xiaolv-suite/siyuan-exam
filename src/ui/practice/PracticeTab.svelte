@@ -204,6 +204,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       calculateClearPercentage,
       queryArchivedWrongList,
       queryEliminatedWrongList,
+      manageStubbornWrongsToCards,
     } from "./services/wrongbookEcosystemService";
     import {
       pickSameKpDrillQuestions,
@@ -2514,6 +2515,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     let wbTab = $state<"active" | "archived" | "eliminated" | "highrisk" | "fragile" | "ebbinghaus" | "ladder">("active");
     let wbReasonFilter = $state<"all" | "careless" | "unknown" | "trap">("all");
     let wbFilterStubborn = $state(false);
+    let wbLadderFilter = $state("all");
     let wbKpFilter = $state("");
     let wbTagFilter = $state("");
     let wbSortMode = $state<"default" | "wrongCount" | "kp">((readLocal("lv-exam/wrong-sort") as any) || "default");
@@ -2556,6 +2558,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       kpFilter: wbKpFilter,
       tagFilter: wbTagFilter,
       docFilter: wbDocFilter,
+      ladderFilter: wbLadderFilter,
       sortMode: wbSortMode,
       highriskQids: cbmHighriskQids,
     }));
@@ -2570,7 +2573,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     const archiveWrong = async (qid: string) => { await archiveWrongItem(app, qid, showMessage, t); dataRev++; };
     const unarchiveWrong = async (qid: string) => { await unarchiveWrongItem(app, qid, showMessage, t); dataRev++; };
     const snoozeWrong = async (qid: string, days = 7) => { await snoozeWrongItem(app, qid, days, showMessage, t); dataRev++; };
-    const restoreWrongToActive = async (qid: string) => { await restoreWrongItemToActive(app, qid, showMessage); dataRev++; };
+    const restoreWrongToActive = async (qid: string) => { await restoreWrongItemToActive(app, qid, showMessage, t); dataRev++; };
 
     function switchView(next: View) {
       if (next === "session") {
@@ -4299,10 +4302,14 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     const syncWrongbookToCards = () =>
-      pushWrongsToCards(app, activeBankId, bankName, questions.filter((q) => filteredWrongQueue.some((w) => w.qid === q.id)), hasCardsPlugin, showMessage);
+      pushWrongsToCards(app, activeBankId, bankName, questions.filter((q) => filteredWrongQueue.some((w) => w.qid === q.id)), hasCardsPlugin, showMessage, t);
 
     const syncSingleWrongToCard = (qid: string) =>
-      pushSingleWrongToCard(app, activeBankId, bankName, questions.find((q) => q.id === qid), hasCardsPlugin, showMessage);
+      pushSingleWrongToCard(app, activeBankId, bankName, questions.find((q) => q.id === qid), hasCardsPlugin, showMessage, t);
+
+    /** E-06：顽固错题托管闪卡（FSRS 间隔排期；未装闪卡提示降级） */
+    const manageStubbornToCards = () =>
+      manageStubbornWrongsToCards(app, activeBankId, bankName, wrongList, questionMap, hasCardsPlugin, showMessage, t);
 
     /** 44-09 撤销作答：在反馈态下撤回刚才误触的提交，恢复原草稿并安全回滚作答流水 */
     async function undoRecentSubmit() {
@@ -6475,6 +6482,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       bind:wbTab
       bind:wbReasonFilter
       bind:wbFilterStubborn
+      bind:wbLadderFilter
       {wbKpOptions}
       bind:wbKpFilter
       {wbTagOptions}
@@ -6513,6 +6521,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onexportCheatSheet={exportCheatSheet}
       onsaveWrongbookAsDoc={saveWrongbookAsDoc}
       onsyncWrongbookToCards={() => void syncWrongbookToCards()}
+      onmanageStubbornToCards={() => void manageStubbornToCards()}
       onlaunchWrongbookMockExam={() => void launchWrongbookMockExam()}
       onstartFilteredWrongDrill={() => void startFilteredWrongDrill()}
       onstartWrongFor={(qid) => void startWrongFor(qid)}

@@ -184,6 +184,141 @@ export interface LadderTransitionResult {
   unaltered: boolean;
 }
 
+/** E-06：跨日阶梯门禁状态（纯函数） */
+export interface LadderGateState {
+  stage: EliminationStage;
+  streak: number;
+  threshold: number;
+  /** 今日是否允许独立答对并计入下一阶进度 */
+  eligibleToday: boolean;
+  /** 是否因同日已晋级而被跨天间隔门禁拦下（需次日再答对） */
+  blockedBySameDay: boolean;
+  /** 下一次允许晋级的时间戳（已可晋级为 now；已掌握为 null） */
+  nextPromotionAt: number | null;
+  /** 距下次允许晋级还剩几天（向上取整；已可晋级为 0） */
+  daysUntilPromotion: number;
+  /** 已可晋级且距上次有效答对超过 1 个日历日的逾期天数 */
+  overdueDays: number;
+}
+
+/** 本地时区自然日键（YYYY-MM-DD），用于跨天间隔门禁 */
+export function ladderDayKey(ts: number): string {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** 给定时间戳之后的下一个本地自然日零点 */
+export function nextLocalDayStart(ts: number): number {
+  const d = new Date(ts);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime();
+}
+
+/**
+ * E-06：跨天间隔门禁。
+ * - 首次独立答对（streak=0）可当场进入强化中；
+ * - 强化中之后的每次晋级（如再次答对出库）必须发生在「不同的本地自然日」，
+ *   同日重复答对不计入连对、不晋级、不倒退（避免同一天连刷两次虚假掌握）。
+ * - 旧数据缺少 lastCorrectAt 时按旧口径放行（存储兼容）。
+ */
+export function canPromoteLadderOnDay(
+  item: Pick<WrongItem, "status" | "streakCorrect" | "lastCorrectAt">,
+  at: number,
+  eliminateThreshold = 2,
+): boolean {
+  if (item.status === "eliminated" || item.status === "mastered") return false;
+  const threshold = Math.max(1, eliminateThreshold);
+  const streak = Math.max(0, item.streakCorrect ?? 0);
+  if (streak >= threshold) return false;
+  if (streak <= 0) return true;
+  if (typeof item.lastCorrectAt !== "number" || !Number.isFinite(item.lastCorrectAt)) return true;
+  return ladderDayKey(at) > ladderDayKey(item.lastCorrectAt);
+}
+
+/** E-06：读取单题跨日阶梯门禁状态（UI 展示/筛选共用单一事实源） */
+export function getLadderGateState(
+  item: Pick<WrongItem, "status" | "streakCorrect" | "lastCorrectAt">,
+  now: number = Date.now(),
+  eliminateThreshold = 2,
+  isOverlayMastered = false,
+): LadderGateState {
+  const threshold = Math.max(1, eliminateThreshold);
+  const stage = getEliminationStage(item, threshold, isOverlayMastered);
+  const streak = Math.max(0, Math.min(threshold, item.streakCorrect ?? 0));
+  if (stage === "mastered") {
+    return {
+      stage,
+      streak: threshold,
+      threshold,
+      eligibleToday: false,
+      blockedBySameDay: false,
+      nextPromotionAt: null,
+      daysUntilPromotion: 0,
+      overdueDays: 0,
+    };
+  }
+  const blockedBySameDay =
+    streak > 0 &&
+    typeof item.lastCorrectAt === "number" &&
+    Number.isFinite(item.lastCorrectAt) &&
+    ladderDayKey(now) <= ladderDayKey(item.lastCorrectAt);
+  const eligibleToday = !blockedBySameDay && canPromoteLadderOnDay(item, Math.max(now, item.lastCorrectAt ?? 0), threshold);
+  const anchor =
+    typeof item.lastCorrectAt === "number" && Number.isFinite(item.lastCorrectAt)
+      ? item.lastCorrectAt
+      : null;
+  const nextPromotionAt = blockedBySameDay && anchor != null ? nextLocalDayStart(anchor) : now;
+  const daysUntilPromotion = nextPromotionAt > now ? Math.max(1, Math.ceil((nextPromotionAt - now) / 86_400_000)) : 0;
+  const overdueDays =
+    eligibleToday && anchor != null
+      ? Math.max(0, Math.floor((now - nextLocalDayStart(anchor)) / 86_400_000))
+      : 0;
+  return {
+    stage,
+    streak,
+    threshold,
+    eligibleToday,
+    blockedBySameDay,
+    nextPromotionAt,
+    daysUntilPromotion,
+    overdueDays,
+  };
+}
+
+export interface CrossDayLadderSummary extends EliminationLadderSummary {
+  /** 今日可独立答对晋级的在册题 qid（首答/跨日已到期） */
+  dueTodayQids: string[];
+  /** 今日已答对晋级，须等明日跨日复测的在册题 qid */
+  waitingTomorrowQids: string[];
+  dueTodayCount: number;
+  waitingTomorrowCount: number;
+}
+
+/** E-06：跨日阶梯全景聚合（三阶分布 + 今日可晋级/待明日复测拆分） */
+export function summarizeCrossDayLadder(
+  items: readonly WrongItem[],
+  overlays: WrongOverlayMap | undefined,
+  eliminateThreshold = 2,
+  now: number = Date.now(),
+): CrossDayLadderSummary {
+  const base = summarizeEliminationLadder(items, overlays, eliminateThreshold);
+  const dueTodayQids: string[] = [];
+  const waitingTomorrowQids: string[] = [];
+  for (const item of items) {
+    const overlay = overlays?.get(item.qid);
+    const gate = getLadderGateState(item, now, eliminateThreshold, overlay?.status === "mastered");
+    if (gate.stage === "mastered") continue;
+    if (gate.eligibleToday) dueTodayQids.push(item.qid);
+    else if (gate.blockedBySameDay) waitingTomorrowQids.push(item.qid);
+  }
+  return {
+    ...base,
+    dueTodayQids,
+    waitingTomorrowQids,
+    dueTodayCount: dueTodayQids.length,
+    waitingTomorrowCount: waitingTomorrowQids.length,
+  };
+}
+
 /**
  * 模拟或应用一次针对错题的作答（或变式题作答）对阶梯产生的影响
  */
@@ -246,5 +381,86 @@ export function transitionLadderAttempt(
     promoted: previousStage !== nextStage,
     demoted: false,
     unaltered: previousStage === nextStage,
+  };
+}
+
+/**
+ * E-06：带跨天间隔门禁的阶梯状态跃迁。
+ * 答错立即清零回退；受助答对锁定；独立答对仅在门禁放行时递增并晋级，
+ * 同日重复答对返回 unaltered + gated（不晋级也不清零）。
+ */
+export function transitionLadderAttemptOnDay(
+  item: WrongItem,
+  verdict: "correct" | "wrong",
+  at: number = Date.now(),
+  isIndependent = true,
+  eliminateThreshold = 2,
+): LadderTransitionResult & { gated: boolean } {
+  const threshold = Math.max(1, eliminateThreshold);
+  const previousStage = getEliminationStage(item, threshold);
+
+  if (verdict === "wrong") {
+    const nextItem: WrongItem = {
+      ...item,
+      wrongCount: item.wrongCount + 1,
+      streakCorrect: 0,
+      lastCorrectAt: undefined,
+      status: "active",
+      lastWrongAt: at,
+    };
+    const nextStage = getEliminationStage(nextItem, threshold);
+    return {
+      nextItem,
+      previousStage,
+      nextStage,
+      promoted: false,
+      demoted: previousStage !== "to_conquer",
+      unaltered: previousStage === "to_conquer",
+      gated: false,
+    };
+  }
+
+  if (!isIndependent) {
+    return {
+      nextItem: { ...item },
+      previousStage,
+      nextStage: previousStage,
+      promoted: false,
+      demoted: false,
+      unaltered: true,
+      gated: false,
+    };
+  }
+
+  if (!canPromoteLadderOnDay(item, at, threshold)) {
+    return {
+      nextItem: { ...item },
+      previousStage,
+      nextStage: previousStage,
+      promoted: false,
+      demoted: false,
+      unaltered: true,
+      gated: true,
+    };
+  }
+
+  const nextStreak = (item.streakCorrect ?? 0) + 1;
+  const isMastered = nextStreak >= threshold;
+  const nextItem: WrongItem = {
+    ...item,
+    streakCorrect: nextStreak,
+    lastCorrectAt: at,
+    status: isMastered ? "eliminated" : "active",
+    eliminatedAt: isMastered ? at : item.eliminatedAt,
+  };
+  const nextStage = getEliminationStage(nextItem, threshold);
+  return {
+    nextItem,
+    previousStage,
+    nextStage,
+    promoted: previousStage !== nextStage,
+    demoted: false,
+    unaltered: previousStage === nextStage,
+    gated: false,
   };
 }

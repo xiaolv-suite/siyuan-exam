@@ -14,8 +14,9 @@ const stepClock = () => {
   return () => (t += 1_000);
 };
 
-function makeLog(events: Parameters<AttemptLog["append"]>[0][]) {
-  const clock = stepClock();
+function makeLog(events: Parameters<AttemptLog["append"]>[0][], stepMs = 1000) {
+  let t = T0;
+  const clock = () => (t += stepMs);
   const log = new AttemptLog(new MemoryStorage(), "attempts/log", clock);
   // load 需要一次以设定 device
   return {
@@ -36,7 +37,7 @@ describe("AttemptLog + replay：错题状态机", () => {
       { qid: "q1", kind: "practice", mode: "wrong", verdict: "wrong", myAnswer: "B", sessionId: "s1" },
       { qid: "q1", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "C", sessionId: "s1" },
       { qid: "q1", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "C", sessionId: "s1" },
-    ]);
+    ], 86_400_000);
     const log = await run();
     const r = replay(log.all());
     const w = r.wrongbook.get("q1")!;
@@ -51,7 +52,7 @@ describe("AttemptLog + replay：错题状态机", () => {
       { qid: "q1", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "", sessionId: "s1" },
       { qid: "q1", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "", sessionId: "s1" },
       { qid: "q1", kind: "practice", mode: "single", verdict: "wrong", myAnswer: "D", sessionId: "s1" },
-    ]);
+    ], 86_400_000);
     const r = replay((await run()).all());
     const w = r.wrongbook.get("q1")!;
     expect(w.status).toBe("active");
@@ -72,7 +73,7 @@ describe("AttemptLog + replay：错题状态机", () => {
       { qid: "q1", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "B", sessionId: "s1" }, // streak 1
       { qid: "q1", kind: "practice", mode: "wrong", verdict: "wrong", myAnswer: "C", sessionId: "s1" },   // 重置为 0
       { qid: "q1", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "B", sessionId: "s1" }, // streak 1
-    ]);
+    ], 86_400_000);
     const r = replay((await run()).all());
     const w = r.wrongbook.get("q1")!;
     expect(w.status).toBe("active");       // 修复前：streak 未重置 → 第 4 题后误判 eliminated
@@ -83,7 +84,7 @@ describe("AttemptLog + replay：错题状态机", () => {
       { qid: "q2", kind: "practice", mode: "single", verdict: "wrong", myAnswer: "A", sessionId: "s2" },
       { qid: "q2", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "B", sessionId: "s2" },
       { qid: "q2", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "B", sessionId: "s2" },
-    ]);
+    ], 86_400_000);
     const r2 = replay((await run2()).all());
     expect(r2.wrongbook.get("q2")!.status).toBe("eliminated");
   });
@@ -282,9 +283,10 @@ describe("ExamApp 集成（mock 内核 + 内存存储）", () => {
       },
     };
   }
-  const setup = async () => {
+  const setup = async (stepMs = 1000) => {
     const storage = new MemoryStorage();
-    const app = new ExamApp({ client: new KernelApiClient(mockTransport()), storage, now: stepClock() });
+    let tick = T0;
+    const app = new ExamApp({ client: new KernelApiClient(mockTransport()), storage, now: () => (tick += stepMs) });
     await app.init("d-test-01");
     return { app, storage };
   };
@@ -334,7 +336,7 @@ describe("ExamApp 集成（mock 内核 + 内存存储）", () => {
   });
 
   it("39-05：消灭后再手动 mastered，再错按约定恢复在册（即使错次在新一轮重计为 1）", async () => {
-    const { app } = await setup();
+    const { app } = await setup(86_400_000);
     // 错一次，连续对两次 → 消灭
     app.recordAttempt({ qid: "q1", kind: "practice", mode: "single", verdict: "wrong", myAnswer: "A", sessionId: "s" });
     app.recordAttempt({ qid: "q1", kind: "practice", mode: "wrong", verdict: "correct", myAnswer: "B", sessionId: "s" });
@@ -353,7 +355,7 @@ describe("ExamApp 集成（mock 内核 + 内存存储）", () => {
   });
 
   it("流水→错题：recordAttempt 后 wrongItems 可见，重练消灭", async () => {
-    const { app } = await setup();
+    const { app } = await setup(86_400_000);
     app.recordAttempt({
       qid: "q9",
       kind: "practice",

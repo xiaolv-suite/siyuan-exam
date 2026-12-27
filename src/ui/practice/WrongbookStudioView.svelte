@@ -9,7 +9,8 @@
   import { showExamNotice } from "../../libs/notice";
   import {
     getEliminationStage,
-    summarizeEliminationLadder,
+    getLadderGateState,
+    summarizeCrossDayLadder,
   } from "../../core/eliminationLadder";
   import VariantDrillModal from "./VariantDrillModal.svelte";
   import {
@@ -30,6 +31,7 @@
     app?: any;
     wbReasonFilter: "all" | "careless" | "unknown" | "trap";
     wbFilterStubborn: boolean;
+    wbLadderFilter?: string;
     wbKpOptions: string[];
     wbKpFilter: string;
     wbTagOptions?: string[];
@@ -89,7 +91,8 @@
     ontracebackBlock?: (blockId: string, rootId?: string) => void;
     ondiagnosePrereqs?: (q: Question) => void;
     oneditReflection?: (qid: string) => void;
-    onvariantPromoted?: (res: { seedQid: string; nextStage: string; streak: number; isMastered: boolean }) => void;
+    onvariantPromoted?: (res: { seedQid: string; nextStage: string; streak: number; isMastered: boolean; crossDayGated?: boolean }) => void;
+    onmanageStubbornToCards?: () => void;
     reflections?: Record<string, { text: string; at: number }>;
     lastSavedWrongbookDoc?: { docId: string; title: string } | null;
   }
@@ -103,6 +106,7 @@
     wbTab = $bindable(),
     wbReasonFilter = $bindable(),
     wbFilterStubborn = $bindable(),
+    wbLadderFilter = $bindable("all"),
     wbKpOptions,
     wbKpFilter = $bindable(),
     wbTagOptions = [],
@@ -161,6 +165,7 @@
     ondiagnosePrereqs,
     oneditReflection,
     onvariantPromoted,
+    onmanageStubbornToCards,
     reflections = {},
     lastSavedWrongbookDoc = null,
     activeBankId = "",
@@ -183,6 +188,7 @@
       kpFilter: wbKpFilter,
       tagFilter: wbTagFilter,
       docFilter: wbDocFilter,
+      ladderFilter: wbLadderFilter,
     }),
   );
 
@@ -190,6 +196,7 @@
     const defaults = createDefaultWrongbookFilterState();
     wbReasonFilter = defaults.reasonFilter;
     wbFilterStubborn = defaults.filterStubborn;
+    wbLadderFilter = defaults.ladderFilter;
     wbKpFilter = defaults.kpFilter;
     wbTagFilter = defaults.tagFilter;
     wbDocFilter = defaults.docFilter;
@@ -197,10 +204,12 @@
 
   // 错题消除阶梯统计
   const ladderSummary = $derived.by(() => {
-    return summarizeEliminationLadder(
+    void wrongQueue;
+    return summarizeCrossDayLadder(
       wrongList,
-      undefined,
+      app?.wrongOverlay,
       effectiveEliminateStreak,
+      Date.now(),
     );
   });
 
@@ -225,7 +234,7 @@
 
     if (targetBankId && typeof app.writeManualQuestion === "function") {
       await app.writeManualQuestion(targetBankId, variantQ);
-      showExamNotice("💾 变式题已成功保存至题库！", 2500, "info");
+      showExamNotice(t("wrongbook.variantSaved"), 2500, "info");
       return;
     }
 
@@ -238,7 +247,7 @@
     }
     if (app.bridge?.appendQuestions) {
       await app.bridge.appendQuestions(targetDocId, [variantQ]);
-      showExamNotice("💾 变式题已成功保存至题库！", 2500, "info");
+      showExamNotice(t("wrongbook.variantSaved"), 2500, "info");
     }
   }
 
@@ -334,9 +343,9 @@
           <div style="margin-top:14px;padding-top:10px;border-top:1px dashed var(--lv-border-subtle)">
             <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 6px">
               <span style="font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:4px">
-                <Icon name="layers" size={12} /> 错题消除阶梯
+                <Icon name="layers" size={12} /> {t("wrongbook.ladderTitle")}
               </span>
-              <span class="lv-muted" style="font-size:12px">综合攻克度 {ladderSummary.weightedProgress}%</span>
+              <span class="lv-muted" style="font-size:12px">{t("wrongbook.weightedProgress")} {ladderSummary.weightedProgress}%</span>
             </div>
             <div style="display:flex;height:8px;border-radius:var(--lv-radius-pill);overflow:hidden;background:var(--lv-border-subtle);margin:6px 0 8px;gap:2px">
               {#if ladderSummary.toConquerCount > 0}
@@ -350,9 +359,9 @@
               {/if}
             </div>
             <div class="lv-row" style="justify-content:space-between;font-size:12px;margin:0">
-              <span style="color:var(--lv-red);font-weight:600">🔴 待攻克 {ladderSummary.toConquerCount}</span>
-              <span style="color:var(--lv-amber-deep);font-weight:600">🟡 强化中 {ladderSummary.strengtheningCount}</span>
-              <span style="color:var(--lv-green);font-weight:600">🟢 已掌握 {eliminatedCount}</span>
+              <span style="color:var(--lv-red);font-weight:600">{t("wrongbook.stage.toConquerBadge")} {ladderSummary.toConquerCount}</span>
+              <span style="color:var(--lv-amber-deep);font-weight:600">{t("wrongbook.stage.strengtheningBadge")} {ladderSummary.strengtheningCount}</span>
+              <span style="color:var(--lv-green);font-weight:600">{t("wrongbook.stage.masteredBadge")} {eliminatedCount}</span>
             </div>
           </div>
           <div class="divider" style="margin:16px 0 12px"></div>
@@ -421,36 +430,36 @@
                 {t("wrongbook.tabEliminated")} ({eliminatedWrongList.length})
               </button>
               <!-- benchmark-fusion（Moodle CBM 标杆）：确定度双维分栏——高危盲区与脆弱伪掌握 -->
-              <button type="button" role="tab" tabindex={wbTab === "highrisk" ? 0 : -1} class="lv-chip" class:acc={wbTab === "highrisk"} class:lv-chip--red={wbTab !== "highrisk" && cbmHighrisk.length > 0} aria-selected={wbTab === "highrisk"} title={t("cbm.highrisk.tip", "自评「确定」却答错：疑似概念性误区，优先复核")} onclick={() => wbTab = "highrisk"}>
-                {t("cbm.highrisk", "高危盲区")} ({cbmHighrisk.length})
+              <button type="button" role="tab" tabindex={wbTab === "highrisk" ? 0 : -1} class="lv-chip" class:acc={wbTab === "highrisk"} class:lv-chip--red={wbTab !== "highrisk" && cbmHighrisk.length > 0} aria-selected={wbTab === "highrisk"} title={t("cbm.highrisk.tip")} onclick={() => wbTab = "highrisk"}>
+                {t("cbm.highrisk")} ({cbmHighrisk.length})
               </button>
-              <button type="button" role="tab" tabindex={wbTab === "fragile" ? 0 : -1} class="lv-chip" class:acc={wbTab === "fragile"} class:lv-chip--amb={wbTab !== "fragile" && cbmFragile.length > 0} aria-selected={wbTab === "fragile"} title={t("cbm.fragile.tip", "自评「模糊/猜测」却蒙对：疑似运气分，建议重练验证真实掌握")} onclick={() => wbTab = "fragile"}>
-                {t("cbm.fragile", "脆弱伪掌握")} ({cbmFragile.length})
+              <button type="button" role="tab" tabindex={wbTab === "fragile" ? 0 : -1} class="lv-chip" class:acc={wbTab === "fragile"} class:lv-chip--amb={wbTab !== "fragile" && cbmFragile.length > 0} aria-selected={wbTab === "fragile"} title={t("cbm.fragile.tip")} onclick={() => wbTab = "fragile"}>
+                {t("cbm.fragile")} ({cbmFragile.length})
               </button>
               <button type="button" role="tab" tabindex={wbTab === "ebbinghaus" ? 0 : -1} class="lv-chip" class:acc={wbTab === "ebbinghaus"} aria-selected={wbTab === "ebbinghaus"} title="按艾宾浩斯 1/3/7/15 天记忆周期自动归集错题，分列看板攻坚" onclick={() => wbTab = "ebbinghaus"}>
-                <Icon name="clock" size={12} /> 遗忘周期看板
+                <Icon name="clock" size={12} /> {t("wrongbook.ebbinghausTab")}
               </button>
               <button type="button" role="tab" tabindex={wbTab === "ladder" ? 0 : -1} class="lv-chip" class:acc={wbTab === "ladder"} aria-selected={wbTab === "ladder"} title="三阶错题消除与出库看板：待攻克 -> 强化中 -> 已掌握" onclick={() => wbTab = "ladder"}>
-                <Icon name="layers" size={12} /> 错题消除阶梯 ({ladderSummary.toConquerCount + ladderSummary.strengtheningCount})
+                <Icon name="layers" size={12} /> {t("wrongbook.ladderTitle")} ({ladderSummary.toConquerCount + ladderSummary.strengtheningCount})
               </button>
             </div>
             <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
               <div class="lv-row" style="margin:0;gap:3px;align-items:center">
                 <select class="lv-select sm" style="font-size:12px;padding:2px 8px;max-width:130px" bind:value={wrongPrintFormat} aria-label="选择错题导出排版格式" disabled={printWrongBusy || cheatSheetBusy || !filteredWrongQueue.length}>
-                  <option value="retest">📝 错题重测卷</option>
-                  <option value="question">📄 A4紧凑试卷</option>
-                  <option value="answer">📖 配套答案册</option>
-                  <option value="interactive">🌐 交互式讲题卷</option>
-                  <option value="cheat">📑 急救小抄手账</option>
+                  <option value="retest">{t("wrongbook.format.retest")}</option>
+                  <option value="question">{t("wrongbook.format.question")}</option>
+                  <option value="answer">{t("wrongbook.format.answer")}</option>
+                  <option value="interactive">{t("wrongbook.format.interactive")}</option>
+                  <option value="cheat">{t("wrongbook.format.cheat")}</option>
                 </select>
                 <button class="lv-btn sm lv-btn--ghost" onclick={handlePrintWrongFormat} disabled={printWrongBusy || cheatSheetBusy || !filteredWrongQueue.length} aria-busy={printWrongBusy || cheatSheetBusy} title="按选定版式导出打印或生成纯净纸面卷">
-                  <Icon name="file" size={13} /> 快捷导出
+                  <Icon name="file" size={13} /> {t("wrongbook.quickExport")}
                 </button>
                 <button class="lv-btn sm lv-btn--ghost" onclick={openWrongbookAssemble} disabled={!filteredWrongQueue.length} title="进入专业组卷排版工坊，自定义 A4 双栏错题清零卷、总分表与答题留白并直接打印">
-                  <Icon name="printer" size={13} /> 🖨️ 组卷排版
+                  <Icon name="printer" size={13} /> {t("wrongbook.assembleLayout")}
                 </button>
                 <button class="lv-btn sm lv-btn--ghost" onclick={() => (presentationOpen = true)} disabled={!filteredWrongQueue.length} title="进入大屏放映模式逐题讲评与复盘错题">
-                  <Icon name="monitor" size={13} /> 错题放映
+                  <Icon name="monitor" size={13} /> {t("wrongbook.presentation")}
                 </button>
               </div>
               <button class="lv-btn sm lv-btn--ghost" onclick={onsaveWrongbookAsDoc} disabled={!filteredWrongQueue.length} title="将当前筛选的错题组建排版为思源笔记文档，折叠答案，卸载插件永久保留"><Icon name="file" size={13} /> {t("wrongbook.saveAsSiyuanDoc")}</button>
@@ -463,16 +472,21 @@
               >
                 <Icon name="layers" size={13} /> {wbFilterStubborn ? "顽疾推闪卡" : t("wrongbook.pushCards")}
               </button>
+              {#if onmanageStubbornToCards}
+                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onmanageStubbornToCards} disabled={!wrongList.length} title={t("wrongbook.manageStubbornTip")}>
+                  <Icon name="compass" size={13} /> {t("wrongbook.manageStubborn")}
+                </button>
+              {/if}
               <button class="lv-btn sm lv-btn--primary" onclick={onlaunchWrongbookMockExam} disabled={!filteredWrongQueue.length} title="将当前筛选的错题组建为全真限时模拟考卷，拉起答题卡进行考场高压攻坚"><Icon name="clock" size={13} /> {t("wrongbook.launchExam")}</button>
             </div>
           </div>
           {#if lastSavedWrongbookDoc?.docId && onopenInSiYuan}
             <div class="lv-row" style="margin:0 0 10px;padding:6px 12px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 10px);border:1px solid var(--lv-border-subtle);justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px" role="status">
               <span style="font-size:var(--lv-font-size-sm);display:inline-flex;align-items:center;gap:6px">
-                <Icon name="check" size={13} /> 已同步至思源文档：<b>《{lastSavedWrongbookDoc.title}》</b>
+                <Icon name="check" size={13} /> {t("wrongbook.syncedDoc")}<b>《{lastSavedWrongbookDoc.title}》</b>
               </span>
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => onopenInSiYuan(lastSavedWrongbookDoc.docId)}>
-                <Icon name="link" size={12} /> 在思源中打开 ↗
+                <Icon name="link" size={12} /> {t("wrongbook.openInSiyuan")}
               </button>
             </div>
           {/if}
@@ -493,9 +507,14 @@
               <button class="lv-chip" class:acc={wbFilterStubborn} class:lv-chip--amb={wbFilterStubborn} aria-pressed={wbFilterStubborn} onclick={() => wbFilterStubborn = !wbFilterStubborn} title={t("wrongbook.filterStubbornTip")}>
                 <Icon name="flame" size={12} /> {t("wrongbook.filterStubborn")}
               </button>
+              <select class="lv-select sm" style="max-width:160px" bind:value={wbLadderFilter} aria-label={t("wrongbook.ladderFilter")}>
+                <option value="all">{t("wrongbook.ladderFilterAll")}</option>
+                <option value="due_out">{t("wrongbook.ladderFilterDueOut")} ({ladderSummary.dueTodayCount})</option>
+                <option value="waiting_day">{t("wrongbook.ladderFilterWaiting")} ({ladderSummary.waitingTomorrowCount})</option>
+              </select>
               {#if wbKpOptions.length > 0}
                 <select class="lv-select sm" style="max-width:140px" bind:value={wbKpFilter} aria-label="筛选考点章节">
-                  <option value="">全部考点章节</option>
+                  <option value="">{t("wrongbook.allKpChapters")}</option>
                   {#each wbKpOptions as kp (kp)}
                     <option value={kp}>{kp}</option>
                   {/each}
@@ -503,7 +522,7 @@
               {/if}
               {#if wbTagOptions && wbTagOptions.length > 0}
                 <select class="lv-select sm" style="max-width:140px" bind:value={wbTagFilter} aria-label="筛选专属/模考标签">
-                  <option value="">全部题目标签</option>
+                  <option value="">{t("wrongbook.allTags")}</option>
                   {#each wbTagOptions as tag (tag)}
                     <option value={tag}>{tag}</option>
                   {/each}
@@ -511,7 +530,7 @@
               {/if}
               {#if wbDocOptions && wbDocOptions.length > 0}
                 <select class="lv-select sm" style="max-width:160px" bind:value={wbDocFilter} aria-label="筛选来源文档">
-                  <option value="">全部来源文档 ({wbDocOptions.length})</option>
+                  <option value="">{t("wrongbook.allSourceDocs")} ({wbDocOptions.length})</option>
                   {#each wbDocOptions as doc (doc.docId)}
                     <option value={doc.docId}>{doc.label} ({doc.count})</option>
                   {/each}
@@ -525,11 +544,11 @@
                   title="清空错因、顽固、考点、标签与来源文档全部筛选条件"
                   aria-label="清空筛选"
                 >
-                  <Icon name="rotate" size={12} /> 清空筛选
+                  <Icon name="rotate" size={12} /> {t("wrongbook.clearFilters", "清空筛选")}
                 </button>
               {/if}
               <div class="lv-row" style="margin:0 0 0 auto;gap:6px;align-items:center">
-                <span class="lv-muted" style="font-size:12px">排序:</span>
+                <span class="lv-muted" style="font-size:12px">{t("wrongbook.sortLabel")}</span>
                 <select
                   class="lv-select sm"
                   style="max-width:130px"
@@ -538,9 +557,9 @@
                   title="切换错题排序方式"
                   aria-label="切换错题排序方式"
                 >
-                  <option value="default">最新错题优先</option>
-                  <option value="wrongCount">犯错频次降序</option>
-                  <option value="kp">按考点聚类</option>
+                  <option value="default">{t("wrongbook.sort.default")}</option>
+                  <option value="wrongCount">{t("wrongbook.sort.wrongCount")}</option>
+                  <option value="kp">{t("wrongbook.sort.kp")}</option>
                 </select>
                 {#if filteredWrongQueue.length > 0}
                   <button class="lv-btn sm lv-btn--primary" onclick={onstartFilteredWrongDrill} title={t("wrongbook.drillFiltered")}>
@@ -553,6 +572,7 @@
               {@const q = qOf(w.qid)}
               {@const stubborn = isStubbornWrong(w)}
               {@const stage = getEliminationStage(w, effectiveEliminateStreak)}
+              {@const gate = getLadderGateState(w, Date.now(), effectiveEliminateStreak)}
               <div class="lv-wrong-row">
                 <div class="lv-wrong-header">
                   <span class="task-number num">{wi + 1}</span>
@@ -568,21 +588,30 @@
                         </span>
                       {/if}
                       {#if cbmHighriskQids.has(w.qid)}
-                        <span class="lv-chip lv-chip--red sm" title={t("cbm.highrisk.tip", "自评「确定」却答错：疑似概念性误区，优先复核")}>
-                          <Icon name="xcircle" size={11} /> {t("cbm.highrisk", "高危盲区")}
+                        <span class="lv-chip lv-chip--red sm" title={t("cbm.highrisk.tip")}>
+                          <Icon name="xcircle" size={11} /> {t("cbm.highrisk")}
                         </span>
                       {/if}
                       {#if stage === "to_conquer"}
                         <span class="lv-chip lv-chip--red sm" title={`🔴 待攻克：近期做错，连对 0/${effectiveEliminateStreak}`}>
-                          <Icon name="target" size={11} /> 待攻克
+                          <Icon name="target" size={11} /> {t("wrongbook.stage.toConquer")}
                         </span>
                       {:else if stage === "strengthening"}
                         <span class="lv-chip lv-chip--amb sm" title={`🟡 强化中：连对 ${w.streakCorrect}/${effectiveEliminateStreak}，再对 ${Math.max(1, effectiveEliminateStreak - w.streakCorrect)} 次彻底出库`}>
-                          <Icon name="zap" size={11} /> 强化中 ({w.streakCorrect}/{effectiveEliminateStreak})
+                          <Icon name="zap" size={11} /> {t("wrongbook.stage.strengthening")} ({w.streakCorrect}/{effectiveEliminateStreak})
                         </span>
                       {:else}
                         <span class="lv-chip lv-chip--grn sm" title="🟢 已掌握：达成连续答对出库标准">
-                          <Icon name="check" size={11} /> 已掌握
+                          <Icon name="check" size={11} /> {t("wrongbook.stage.mastered")}
+                        </span>
+                      {/if}
+                      {#if gate.blockedBySameDay}
+                        <span class="lv-chip lv-chip--amb sm" title={t("wrongbook.crossDayWaitingTip")}>
+                          <Icon name="clock" size={11} /> {t("wrongbook.crossDayWaiting")}
+                        </span>
+                      {:else if gate.stage === "strengthening" && gate.eligibleToday}
+                        <span class="lv-chip lv-chip--grn sm" title={t("wrongbook.crossDayDueTip")}>
+                          <Icon name="zap" size={11} /> {t("wrongbook.crossDayDue")}
                         </span>
                       {/if}
                       {#if reasonOf(w.qid)}<span class="lv-chip num">{t("reason." + reasonOf(w.qid))}</span>{/if}
@@ -606,13 +635,13 @@
                           title="一键定位并穿透跳转至该题摘录的思源笔记原块上下文"
                           onclick={() => ontracebackBlock?.(q.blockId, q.rootId)}
                         >
-                          📍 笔记原块上下文
+                          {t("wrongbook.tracebackBlock")}
                         </button>
                       {/if}
                     </div>
                     {#if reflections[w.qid]?.text}
                       <div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px">
-                        <Icon name="pencil" size={11} /> 复盘反思：{reflections[w.qid].text}
+                        <Icon name="pencil" size={11} /> {t("wrongbook.reflectionLabel")}{reflections[w.qid].text}
                       </div>
                     {/if}
                   </div>
@@ -624,24 +653,24 @@
                       <Icon name="play" size={13} /> {t("wrongbook.retry")}
                     </button>
                     {#if q?.blockId && onopenInSiYuan}
-                      <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}>
-                        <Icon name="pin" size={12} /> 原题 ↗
+                      <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}>
+                        <Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}
                       </button>
                     {/if}
                     {#if oneditReflection}
                       <button class="lv-btn sm lv-btn--ghost" title="记录或修改本题复盘反思（同步写回思源题块）" onclick={() => oneditReflection(w.qid)}>
-                        <Icon name="pencil" size={12} /> {reflections[w.qid]?.text ? t("reflection.edit", "改反思") : t("reflection.add", "写反思")}
+                        <Icon name="pencil" size={12} /> {reflections[w.qid]?.text ? t("reflection.edit") : t("reflection.add")}
                       </button>
                     {/if}
                   </div>
                   <div class="lv-row" style="margin:0;gap:4px;align-items:center">
                     {#if w.wrongCount >= 2}
                       <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand-deep);font-weight:600" title="顽疾错题：推送到小驴闪卡卡包进行智能间隔复习" onclick={() => onsyncSingleWrongToCard(w.qid)}>
-                        <Icon name="layers" size={12} /> 推闪卡
+                        <Icon name="layers" size={12} /> {t("wrongbook.pushCardShort")}
                       </button>
                     {/if}
                     <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.traceMother")} onclick={() => { const q = qOf(w.qid); if (q) ontraceMotherQuestion(q); }}>
-                      <Icon name="compass" size={12} /> 母题
+                      <Icon name="compass" size={12} /> {t("wrongbook.motherQuestion")}
                     </button>
                     <button
                       class="lv-btn sm lv-btn--ghost"
@@ -649,18 +678,18 @@
                       title="✨ AI 考点变式衍生题机：4维换元变式测验与阶梯攻坚"
                       onclick={() => { const q = qOf(w.qid); if (q) openVariantModal(q, w); }}
                     >
-                      <Icon name="zap" size={12} /> 变式题机
+                      <Icon name="zap" size={12} /> {t("wrongbook.variantMachine")}
                     </button>
                     {#if ondiagnosePrereqs}
                       <button class="lv-btn sm lv-btn--ghost" title="自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径" onclick={() => { const q = qOf(w.qid); if (q) ondiagnosePrereqs(q); }}>
-                        <Icon name="compass" size={12} /> 根因
+                        <Icon name="compass" size={12} /> {t("wrongbook.rootCause")}
                       </button>
                     {/if}
                     <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.snooze7")} onclick={() => onsnoozeWrong(w.qid, 7)}>
-                      <Icon name="clock" size={12} /> 暂缓7天
+                      <Icon name="clock" size={12} /> {t("wrongbook.snooze7")}
                     </button>
                     <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.archiveTip")} onclick={() => onarchiveWrong(w.qid)}>
-                      <Icon name="folder" size={12} /> 归档
+                      <Icon name="folder" size={12} /> {t("wrongbook.archive")}
                     </button>
                     <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-green);font-weight:600" title={t("wrongbook.masteredTip")} disabled={wrongBusyId === w.qid || !!wrongBusyId} aria-busy={wrongBusyId === w.qid} onclick={() => onmasterWrong(w.qid)}>
                       <Icon name="check" size={12} /> {wrongBusyId === w.qid ? "…" : t("wrongbook.mastered")}
@@ -682,7 +711,7 @@
                 {#if hasActiveWbFilters}
                   <div class="lv-row" style="justify-content:center;margin-top:14px">
                     <button type="button" class="lv-btn lv-btn--primary sm" onclick={clearAllWbFilters} aria-label="清空筛选">
-                      <Icon name="rotate" size={13} /> 清空筛选
+                      <Icon name="rotate" size={13} /> {t("wrongbook.clearFilters", "清空筛选")}
                     </button>
                   </div>
                 {/if}
@@ -692,7 +721,7 @@
               <!-- ux §3 virtualize-lists：长队列分批渲染，与浏览页 200/+=200 同口径；上方计数/操作按钮仍按全量口径 -->
               <div class="lv-row" style="justify-content:center;margin:12px 0 4px">
                 <button class="lv-btn sm lv-btn--ghost" onclick={onloadMoreWbQueue}>
-                  <Icon name="expand" size={13} /> {t("wrongbook.loadMore", "加载更多错题")}（{t("wrongbook.remaining", "还有")} <span class="num">{filteredWrongQueue.length - shownWrongQueue.length}</span> {t("browse.count")}）
+                  <Icon name="expand" size={13} /> {t("wrongbook.loadMore")}（{t("wrongbook.remaining")} <span class="num">{filteredWrongQueue.length - shownWrongQueue.length}</span> {t("browse.count")}）
                 </button>
               </div>
             {/if}
@@ -700,11 +729,11 @@
             <!-- benchmark-fusion：高危盲区（Moodle CBM Misconception）——自信答错即概念误区，置顶呈现 -->
             <div class="lv-row" style="justify-content:space-between;align-items:center;margin:8px 0 4px;flex-wrap:wrap;gap:8px">
               <p class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:0">
-                {t("cbm.highrisk.desc", "以下题目最近一次作答自评「确定」却答错——大概率是概念性误区而非粗心，建议优先溯源与重练。")}
+                {t("cbm.highrisk.desc")}
               </p>
               {#if cbmHighrisk.length > 0 && onstartCbmDrill}
                 <button class="lv-btn sm lv-btn--primary" onclick={() => onstartCbmDrill("highrisk")}>
-                  <Icon name="play" size={13} /> 一键攻坚高危盲区 ({cbmHighrisk.length})
+                  <Icon name="play" size={13} /> {t("wrongbook.cbm.highriskDrill")} ({cbmHighrisk.length})
                 </button>
               {/if}
             </div>
@@ -717,7 +746,7 @@
                     <div class="lv-wrong-main">
                       <div class="lv-wrong-stem" title={q?.stem ?? s.qid}>{q?.stem.slice(0, 80) ?? s.qid}</div>
                       <div class="lv-wrong-meta">
-                        <span class="lv-chip sm lv-chip--red" style="display:inline-flex;align-items:center;gap:4px"><Icon name="xcircle" size={11} /> {t("cbm.highrisk", "高危盲区")}</span>
+                        <span class="lv-chip sm lv-chip--red" style="display:inline-flex;align-items:center;gap:4px"><Icon name="xcircle" size={11} /> {t("cbm.highrisk")}</span>
                         <span class="lv-chip num">{t("confidence.sure")} ✕</span>
                         {#if s.myAnswer}<span class="lv-muted num">{t("session.myAnswer")}: {s.myAnswer}</span>{/if}
                         <span>{new Date(s.ts).toLocaleDateString()}</span>
@@ -730,7 +759,7 @@
                             title="一键定位并穿透跳转至该题摘录的思源笔记原块上下文"
                             onclick={() => ontracebackBlock?.(q.blockId, q.rootId)}
                           >
-                            📍 笔记原块上下文
+                            {t("wrongbook.tracebackBlock")}
                           </button>
                         {/if}
                       </div>
@@ -740,30 +769,30 @@
                     <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                       <button class="lv-btn sm" onclick={() => onstartWrongFor(s.qid)}><Icon name="play" size={13} /> {t("wrongbook.retry")}</button>
                       {#if q?.blockId && onopenInSiYuan}
-                        <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> 原题 ↗</button>
+                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
                       {/if}
                       <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.sameKpTip")} onclick={() => onstartSameKpFor(s.qid)}><Icon name="link" size={13} /> {t("wrongbook.sameKp")}</button>
                       {#if ondiagnosePrereqs}
                         <button class="lv-btn sm lv-btn--ghost" title="自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径" onclick={() => { const q = qOf(s.qid); if (q) ondiagnosePrereqs(q); }}>
-                          <Icon name="compass" size={12} /> 根因
+                          <Icon name="compass" size={12} /> {t("wrongbook.rootCause")}
                         </button>
                       {/if}
                     </div>
                   </div>
                 </div>
               {:else}
-                <div class="lv-muted" style="padding:16px 0;text-align:center">{t("cbm.highrisk.empty", "暂无高危盲区——作答时按 1/2/3 自评确定度即可积累作答把握度记录")}</div>
+                <div class="lv-muted" style="padding:16px 0;text-align:center">{t("cbm.highrisk.empty")}</div>
               {/each}
             </div>
           {:else if wbTab === "fragile"}
             <!-- benchmark-fusion：脆弱伪掌握（Moodle CBM Lucky Guess）——蒙对题归集，防考试漏网 -->
             <div class="lv-row" style="justify-content:space-between;align-items:center;margin:8px 0 4px;flex-wrap:wrap;gap:8px">
               <p class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:0">
-                {t("cbm.fragile.desc", "以下题目最近一次作答自评「模糊/猜测」却蒙对——得分可能来自运气，建议重练验证真实掌握。")}
+                {t("cbm.fragile.desc")}
               </p>
               {#if cbmFragile.length > 0 && onstartCbmDrill}
                 <button class="lv-btn sm lv-btn--primary" onclick={() => onstartCbmDrill("fragile")}>
-                  <Icon name="play" size={13} /> 一键重练脆弱伪掌握 ({cbmFragile.length})
+                  <Icon name="play" size={13} /> {t("wrongbook.cbm.fragileDrill")} ({cbmFragile.length})
                 </button>
               {/if}
             </div>
@@ -776,7 +805,7 @@
                     <div class="lv-wrong-main">
                       <div class="lv-wrong-stem" title={q?.stem ?? s.qid}>{q?.stem.slice(0, 80) ?? s.qid}</div>
                       <div class="lv-wrong-meta">
-                        <span class="lv-chip sm lv-chip--amb" style="display:inline-flex;align-items:center;gap:4px"><Icon name="help" size={11} /> {t("cbm.fragile", "脆弱伪掌握")}</span>
+                        <span class="lv-chip sm lv-chip--amb" style="display:inline-flex;align-items:center;gap:4px"><Icon name="help" size={11} /> {t("cbm.fragile")}</span>
                         <span class="lv-chip num">{t("confidence." + s.confidence)} ✓</span>
                         <span>{new Date(s.ts).toLocaleDateString()}</span>
                         {#if q?.kp}<span class="lv-chip num">{q.kp}</span>{/if}
@@ -788,7 +817,7 @@
                             title="一键定位并穿透跳转至该题摘录的思源笔记原块上下文"
                             onclick={() => ontracebackBlock?.(q.blockId, q.rootId)}
                           >
-                            📍 笔记原块上下文
+                            {t("wrongbook.tracebackBlock")}
                           </button>
                         {/if}
                       </div>
@@ -798,19 +827,19 @@
                     <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                       <button class="lv-btn sm" onclick={() => onstartWrongFor(s.qid)}><Icon name="play" size={13} /> {t("wrongbook.retry")}</button>
                       {#if q?.blockId && onopenInSiYuan}
-                        <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> 原题 ↗</button>
+                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
                       {/if}
                       <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.sameKpTip")} onclick={() => onstartSameKpFor(s.qid)}><Icon name="link" size={13} /> {t("wrongbook.sameKp")}</button>
                       {#if ondiagnosePrereqs}
                         <button class="lv-btn sm lv-btn--ghost" title="自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径" onclick={() => { const q = qOf(s.qid); if (q) ondiagnosePrereqs(q); }}>
-                          <Icon name="compass" size={12} /> 根因
+                          <Icon name="compass" size={12} /> {t("wrongbook.rootCause")}
                         </button>
                       {/if}
                     </div>
                   </div>
                 </div>
               {:else}
-                <div class="lv-muted" style="padding:16px 0;text-align:center">{t("cbm.fragile.empty", "暂无脆弱伪掌握——没有蒙对题，掌握很扎实")}</div>
+                <div class="lv-muted" style="padding:16px 0;text-align:center">{t("cbm.fragile.empty")}</div>
               {/each}
             </div>
           {:else if wbTab === "eliminated"}
@@ -825,7 +854,7 @@
                       <div class="lv-wrong-meta">
                         <span class="lv-chip sm lv-chip--grn" style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={11} /> {t("wrongbook.tabEliminated")}</span>
                         <span>{t("wrongbook.wrongN").replace("{n}", String(w.wrongCount))}</span>
-                        <span>消灭于 {new Date(w.lastWrongAt).toLocaleDateString()}</span>
+                        <span>{t("wrongbook.eliminatedAt")} {new Date(w.lastWrongAt).toLocaleDateString()}</span>
                         {#if q?.kp}<span class="lv-chip num">{q.kp}</span>{/if}
                         {#if q?.blockId}
                           <button
@@ -835,7 +864,7 @@
                             title="一键定位并穿透跳转至该题摘录的思源笔记原块上下文"
                             onclick={() => ontracebackBlock?.(q.blockId, q.rootId)}
                           >
-                            📍 笔记原块上下文
+                            {t("wrongbook.tracebackBlock")}
                           </button>
                         {/if}
                       </div>
@@ -844,7 +873,7 @@
                   <div class="lv-wrong-toolbar">
                     <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                       {#if q?.blockId && onopenInSiYuan}
-                        <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> 原题 ↗</button>
+                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
                       {/if}
                       <button class="lv-btn sm lv-btn--ghost" onclick={() => onstartWrongFor(w.qid)}>
                         <Icon name="play" size={13} /> {t("wrongbook.retry")}
@@ -856,20 +885,20 @@
                   </div>
                 </div>
               {:else}
-                <div class="lv-muted" style="padding:16px 0;text-align:center">暂无已消灭错题（连续做对 2 次的错题将自动归入此处）</div>
+                <div class="lv-muted" style="padding:16px 0;text-align:center">{t("wrongbook.eliminatedEmpty")}</div>
               {/each}
             </div>
           {:else if wbTab === "ebbinghaus"}
             <div class="lv-row" style="justify-content:space-between;align-items:center;margin:10px 0 4px;flex-wrap:wrap;gap:8px">
               <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-                <span class="lv-chip sm num" class:lv-chip--red={dueNowCount > 0}>🔥 今日到期急需巩固 {dueNowCount} 题</span>
+                <span class="lv-chip sm num" class:lv-chip--red={dueNowCount > 0}>{t("wrongbook.ebbinghaus.dueTodayTag")} {dueNowCount} {t("wrongbook.questionUnit")}</span>
                 <button type="button" class="lv-chip sm" class:acc={ebbinghausOnlyDue} onclick={() => (ebbinghausOnlyDue = !ebbinghausOnlyDue)}>
-                  {ebbinghausOnlyDue ? "✓ 仅看今日到期桶" : "查看全部 4 周期桶"}
+                  {ebbinghausOnlyDue ? t("wrongbook.ebbinghaus.onlyDue") : t("wrongbook.ebbinghaus.allBuckets")}
                 </button>
               </div>
               {#if dueNowCount > 0}
                 <button class="lv-btn sm" style="border-color:var(--lv-red);color:var(--lv-red);font-weight:600" onclick={() => onstartBlindFlashDrill ? onstartBlindFlashDrill(ebbinghausBuckets[0].items.map((it) => it.item.qid)) : onstartCustomDrill?.(ebbinghausBuckets[0].items.map((it) => it.item.qid))} title="全键盘极速翻面消错：空格翻看答案，1记住晋级 / 2仍错重置">
-                  ⚡ 今日到期极速盲练 ({dueNowCount})
+                  {t("wrongbook.ebbinghaus.dueBlindDrill")} ({dueNowCount})
                 </button>
               {/if}
             </div>
@@ -887,11 +916,11 @@
                     <span class="lv-chip sm num" class:lv-chip--red={b.tone === "red" && b.items.length > 0} class:lv-chip--amb={b.tone === "amber" && b.items.length > 0}>{b.items.length}</span>
                   </div>
                   <button class="lv-btn sm lv-btn--primary" style="width:100%;margin-top:2px" disabled={!b.items.length} onclick={() => onstartCustomDrill?.(b.items.map((it) => it.item.qid))}>
-                    <Icon name="play" size={12} /> 本桶特训 ({b.items.length})
+                    <Icon name="play" size={12} /> {t("wrongbook.ebbinghaus.bucketDrill")} ({b.items.length})
                   </button>
                   {#if b.items.length > 0}
                     <button class="lv-btn sm" style="width:100%;font-size:12px;border-color:var(--lv-red);color:var(--lv-red)" onclick={() => onstartBlindFlashDrill ? onstartBlindFlashDrill(b.items.map((it) => it.item.qid)) : onstartCustomDrill?.(b.items.map((it) => it.item.qid))} title="全键盘极速翻面消错：空格翻看答案，1消灭/2重试">
-                      ⚡ 极速消错盲练 ({b.items.length})
+                      {t("wrongbook.ebbinghaus.blindDrill")} ({b.items.length})
                     </button>
                   {/if}
                   <div style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;margin-top:4px">
@@ -902,13 +931,13 @@
                         <div style="font-weight:600;line-height:1.4" title={q?.stem ?? it.qid}>{q?.stem.slice(0, 50) ?? it.qid}</div>
                         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0 0">
                           <span class="lv-muted" style="font-size:12px">
-                            {it.wrongCount}次错 · 连对 {it.streakCorrect}/{effectiveEliminateStreak} · {sched.isDue ? (sched.overdueDays > 0 ? `已逾期 ${sched.overdueDays} 天` : "今日到期") : `${sched.daysUntilDue} 天后复练`}
+                            {it.wrongCount}{t("wrongbook.wrongCountUnit")} · {t("wrongbook.streakLabel")} {it.streakCorrect}/{effectiveEliminateStreak} · {sched.isDue ? (sched.overdueDays > 0 ? t("wrongbook.sched.overdueDays").replace("{d}", String(sched.overdueDays)) : t("wrongbook.sched.dueToday")) : t("wrongbook.sched.daysUntilDue").replace("{d}", String(sched.daysUntilDue))}
                           </span>
                           <button class="lv-btn sm" style="padding:1px 6px;font-size:12px" onclick={() => onstartWrongFor(it.qid)} title="重练本题"><Icon name="play" size={10} /></button>
                         </div>
                       </div>
                     {:else}
-                      <div class="lv-empty" style="padding:24px 0;font-size:12px">暂无该周期错题</div>
+                      <div class="lv-empty" style="padding:24px 0;font-size:12px">{t("wrongbook.ebbinghaus.empty")}</div>
                     {/each}
                   </div>
                 </div>
@@ -935,7 +964,7 @@
                             title="一键定位并穿透跳转至该题摘录的思源笔记原块上下文"
                             onclick={() => ontracebackBlock?.(q.blockId, q.rootId)}
                           >
-                            📍 笔记原块上下文
+                            {t("wrongbook.tracebackBlock")}
                           </button>
                         {/if}
                       </div>
@@ -944,7 +973,7 @@
                   <div class="lv-wrong-toolbar">
                     <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                       {#if q?.blockId && onopenInSiYuan}
-                        <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> 原题 ↗</button>
+                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
                       {/if}
                       <button class="lv-btn sm lv-btn--primary" onclick={() => onunarchiveWrong(w.qid)}>
                         <Icon name="rotate" size={12} /> {t("wrongbook.unarchive")}
@@ -957,6 +986,25 @@
               {/each}
             </div>
           {:else if wbTab === "ladder"}
+            <!-- E-06 跨日阶梯门禁状态：今日可晋级 / 须明日跨日复测 / 顽固题托管 -->
+            <div class="lv-row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0 2px">
+              <div class="lv-row" style="margin:0;gap:6px;flex-wrap:wrap;align-items:center">
+                <span class="lv-chip sm num" class:lv-chip--grn={ladderSummary.dueTodayCount > 0} title={t("wrongbook.crossDayDueTip")}>
+                  ✨ {t("wrongbook.ladderDueToday")} {ladderSummary.dueTodayCount}
+                </span>
+                <span class="lv-chip sm num" class:lv-chip--amb={ladderSummary.waitingTomorrowCount > 0} title={t("wrongbook.crossDayWaitingTip")}>
+                  ⏳ {t("wrongbook.ladderWaitingTomorrow")} {ladderSummary.waitingTomorrowCount}
+                </span>
+                <span class="lv-chip sm num" title={t("wrongbook.ladderGateNoteTip")}>
+                  🚪 {t("wrongbook.ladderGate")}
+                </span>
+              </div>
+              {#if onmanageStubbornToCards}
+                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onmanageStubbornToCards} disabled={!wrongList.length} title={t("wrongbook.manageStubbornTip")}>
+                  <Icon name="layers" size={12} /> {t("wrongbook.manageStubborn")}
+                </button>
+              {/if}
+            </div>
             <!-- 错题消除阶梯三栏弹性看板（Level 1 待攻克 -> Level 2 强化中 -> Level 3 已掌握） -->
             <div class="lv-ladder-kanban" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:12px;margin-top:12px">
               <!-- 第一阶：待攻克 -->
@@ -965,15 +1013,15 @@
                   <div>
                     <b style="font-size:13px;display:flex;align-items:center;gap:6px">
                       <span class="lv-dot" style="background:var(--lv-red)"></span>
-                      <span>🔴 待攻克 (Level 1)</span>
+                      <span>{t("wrongbook.ladder.stage1Title")}</span>
                     </b>
-                    <div class="lv-muted" style="font-size:12px;margin-top:2px">近期做错，连对 0 次，核心失分薄弱点</div>
+                    <div class="lv-muted" style="font-size:12px;margin-top:2px">{t("wrongbook.ladder.stage1Desc")}</div>
                   </div>
                   <span class="lv-chip sm num lv-chip--red">{ladderSummary.toConquerCount}</span>
                 </div>
                 {#if ladderSummary.toConquerCount > 0}
                   <button class="lv-btn sm lv-btn--primary" style="width:100%;margin-top:2px" onclick={() => onstartCustomDrill?.(ladderSummary.byStage.to_conquer.map(it => it.qid))}>
-                    <Icon name="play" size={12} /> 一键攻坚全部待攻克题 ({ladderSummary.toConquerCount})
+                    <Icon name="play" size={12} /> {t("wrongbook.ladder.drillStage1")} ({ladderSummary.toConquerCount})
                   </button>
                 {/if}
                 <div style="max-height:480px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:4px">
@@ -982,19 +1030,19 @@
                     <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 8px);font-size:12px">
                       <div style="font-weight:600;line-height:1.45" title={q?.stem ?? w.qid}>{q?.stem.slice(0, 65) ?? w.qid}</div>
                       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0">
-                        <span class="lv-muted" style="font-size:12px">{w.wrongCount} 次错 · {q?.kp || "核心考点"}</span>
+                        <span class="lv-muted" style="font-size:12px">{w.wrongCount} {t("wrongbook.wrongCountUnit")} · {q?.kp || t("wrongbook.coreKp")}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
                         <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand-deep);font-weight:600;font-size:12px;padding:2px 8px" onclick={() => { if (q) openVariantModal(q, w); }}>
-                          <Icon name="zap" size={11} /> 变式攻坚
+                          <Icon name="zap" size={11} /> {t("wrongbook.ladder.variantAttack")}
                         </button>
                         <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px" onclick={() => onstartWrongFor(w.qid)}>
-                          <Icon name="play" size={11} /> 原题重练
+                          <Icon name="play" size={11} /> {t("wrongbook.ladder.originRetry")}
                         </button>
                       </div>
                     </div>
                   {:else}
-                    <div class="lv-empty" style="padding:32px 0;font-size:12px">🎉 太棒了！暂无待攻克错题！</div>
+                    <div class="lv-empty" style="padding:32px 0;font-size:12px">{t("wrongbook.ladder.stage1Empty")}</div>
                   {/each}
                 </div>
               </div>
@@ -1005,15 +1053,15 @@
                   <div>
                     <b style="font-size:13px;display:flex;align-items:center;gap:6px">
                       <span class="lv-dot" style="background:var(--lv-amber)"></span>
-                      <span>🟡 强化中 (Level 2)</span>
+                      <span>{t("wrongbook.ladder.stage2Title")}</span>
                     </b>
-                    <div class="lv-muted" style="font-size:12px;margin-top:2px">已独立答对 1 次，差 1 次彻底出库</div>
+                    <div class="lv-muted" style="font-size:12px;margin-top:2px">{t("wrongbook.ladder.stage2Desc")}</div>
                   </div>
                   <span class="lv-chip sm num lv-chip--amb">{ladderSummary.strengtheningCount}</span>
                 </div>
                 {#if ladderSummary.strengtheningCount > 0}
                   <button class="lv-btn sm lv-btn--primary" style="width:100%;margin-top:2px" onclick={() => onstartCustomDrill?.(ladderSummary.byStage.strengthening.map(it => it.qid))}>
-                    <Icon name="play" size={12} /> 一键冲刺强化题目 ({ladderSummary.strengtheningCount})
+                    <Icon name="play" size={12} /> {t("wrongbook.ladder.drillStage2")} ({ladderSummary.strengtheningCount})
                   </button>
                 {/if}
                 <div style="max-height:480px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-top:4px">
@@ -1022,19 +1070,19 @@
                     <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 8px);font-size:12px">
                       <div style="font-weight:600;line-height:1.45" title={q?.stem ?? w.qid}>{q?.stem.slice(0, 65) ?? w.qid}</div>
                       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0">
-                        <span class="lv-muted" style="font-size:12px">连对进度 {w.streakCorrect}/{effectiveEliminateStreak} · {q?.kp || "核心考点"}</span>
+                        <span class="lv-muted" style="font-size:12px">{t("wrongbook.ladder.streakProgress")} {w.streakCorrect}/{effectiveEliminateStreak} · {q?.kp || t("wrongbook.coreKp")}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
                         <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-data-accent);font-weight:600;font-size:12px;padding:2px 8px" onclick={() => { if (q) openVariantModal(q, w); }}>
-                          <Icon name="zap" size={11} /> 变式冲刺出库
+                          <Icon name="zap" size={11} /> {t("wrongbook.ladder.variantSprint")}
                         </button>
                         <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px" onclick={() => onstartWrongFor(w.qid)}>
-                          <Icon name="play" size={11} /> 巩固
+                          <Icon name="play" size={11} /> {t("wrongbook.ladder.consolidate")}
                         </button>
                       </div>
                     </div>
                   {:else}
-                    <div class="lv-empty" style="padding:32px 0;font-size:12px">暂无强化中错题</div>
+                    <div class="lv-empty" style="padding:32px 0;font-size:12px">{t("wrongbook.ladder.stage2Empty")}</div>
                   {/each}
                 </div>
               </div>
@@ -1045,9 +1093,9 @@
                   <div>
                     <b style="font-size:13px;display:flex;align-items:center;gap:6px">
                       <span class="lv-dot" style="background:var(--lv-green)"></span>
-                      <span>🟢 已掌握 (Level 3)</span>
+                      <span>{t("wrongbook.ladder.stage3Title")}</span>
                     </b>
-                    <div class="lv-muted" style="font-size:12px;margin-top:2px">达成连续答对标准，已移出常驻错题池</div>
+                    <div class="lv-muted" style="font-size:12px;margin-top:2px">{t("wrongbook.ladder.stage3Desc")}</div>
                   </div>
                   <span class="lv-chip sm num" style="background:color-mix(in srgb, var(--lv-green) 12%, transparent);color:var(--lv-green)">{eliminatedCount}</span>
                 </div>
@@ -1057,19 +1105,19 @@
                     <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 8px);font-size:12px;opacity:0.9">
                       <div style="font-weight:600;line-height:1.45" title={q?.stem ?? w.qid}>{q?.stem.slice(0, 65) ?? w.qid}</div>
                       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:6px 0">
-                        <span class="lv-muted" style="font-size:12px">已出库 · 曾错 {w.wrongCount} 次 · {q?.kp || "核心考点"}</span>
+                        <span class="lv-muted" style="font-size:12px">{t("wrongbook.ladder.masteredLine").replace("{n}", String(w.wrongCount))} · {q?.kp || t("wrongbook.coreKp")}</span>
                       </div>
                       <div class="lv-row" style="justify-content:flex-end;gap:6px;margin:0">
                         <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px" onclick={() => { if (q) openVariantModal(q, w); }}>
-                          <Icon name="zap" size={11} /> 变式复测
+                          <Icon name="zap" size={11} /> {t("wrongbook.ladder.variantRetest")}
                         </button>
                         <button class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:2px 8px" onclick={() => onrestoreWrongToActive(w.qid)}>
-                          <Icon name="rotate" size={11} /> 恢复在册
+                          <Icon name="rotate" size={11} /> {t("wrongbook.ladder.restoreActive")}
                         </button>
                       </div>
                     </div>
                   {:else}
-                    <div class="lv-empty" style="padding:32px 0;font-size:12px">暂无已掌握出库题目</div>
+                    <div class="lv-empty" style="padding:32px 0;font-size:12px">{t("wrongbook.ladder.stage3Empty")}</div>
                   {/each}
                 </div>
               </div>
@@ -1135,17 +1183,22 @@
     wrongItem={variantModalWrongItem}
     eliminateThreshold={effectiveEliminateStreak}
     {app}
+    {t}
     onclose={() => (variantModalOpen = false)}
     onpromoted={(res) => {
       onvariantPromoted?.(res);
       showExamNotice(
-        res.isMastered
-          ? `🏆 变式连续攻坚通过！该错题已晋级【🟢 已掌握】，正式出库！`
-          : res.streak > 0
-            ? `🎉 变式强化通过！错题阶梯晋升至【🟡 强化中】（连对 ${res.streak}/${effectiveEliminateStreak}）！`
-            : `⚠️ 变式失分，阶梯连对已重置回【🔴 待攻克】！`,
+        res.crossDayGated
+          ? t("wrongbook.crossDayGatedNotice")
+          : res.isMastered
+            ? t("wrongbook.variantMasteredNotice")
+            : res.streak > 0
+              ? t("wrongbook.variantStrengthenedNotice")
+                  .replace("{streak}", String(res.streak))
+                  .replace("{threshold}", String(effectiveEliminateStreak))
+              : t("wrongbook.variantResetNotice"),
         3000,
-        res.isMastered ? "info" : "warn"
+        res.crossDayGated ? "warn" : res.isMastered ? "info" : "warn"
       );
     }}
     onsaveVariantToBank={handleSaveVariantToBank}
