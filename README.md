@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.48** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.49** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.48-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.49-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,18 +25,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.48 · 共享底座瘦身/实时 getDoc/内核 MCP + 考试 UI 现代化试点）
+## 🚀 本次更新要点（v2026.12.49 · 只读内核 MCP 正式化 + E-06 跨日阶梯/顽固题托管闪卡 + 裸中文持续清零）
 
-> 承接 v2026.12.43。本版为第 0 档收尾小包统一版本（考试仓）：考试 UI 现代化试点收口（双蓝聚拢为 `#2c5580`、清理零引用 `--lv-r54-*` 与回退、苏格拉底/变式弹窗移除冗余 `!important` 并统一语义 token 与 0.18s 动效），同步 lv-kit 2026.12.48 共享底座（`lv-notice-kit.ts` 无损瘦身至 185,051 B、动态 `getDoc()`、`lv-kernel-mcp.ts` 内核 MCP capability 封装）。不改题目/题库行为、用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+> 承接 v2026.12.48。本版为 2026.12.49 考试仓功能与安全收口：只读 MCP 能力 `lv_exam` 迁入共享 `lv-kernel-mcp.ts` 运行时并正式提供 5 个只读 action（`list_banks`/`stats`/`search_questions`/`get_question`/`wrong_summary`），全部先过 `lsNotebooks` 加密/关闭本/锁定本与 `banks.json` 作用域守卫，隔离 3.9.1 `/mcp` E2E 29/29 通过；错题本补齐 **E-06 跨日阶梯**（同一天重复答对不重复晋级、跨本地自然日独立答对才晋级/出库）与**顽固错题托管闪卡**入口；裸中文门禁 `1,254 → 1,162`。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
 
-- **考试 UI 现代化试点**：双蓝收口为 `#2c5580`、清理零引用 `--lv-r54-*` 与回退；苏格拉底/变式弹窗去回退与冗余 `!important`，统一语义 token 与 0.18s 动效。
-- **共享底座同步**：同步 lv-kit 2026.12.48（`lv-notice-kit.ts` 瘦身 + 动态 `getDoc()` 根治陈旧 `document` 引用；新增 `lv-kernel-mcp.ts` 内核 MCP capability 统一封装并兼容 8 仓 TS5/TS7）。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.48` tag CI Release 实际资产为准。
-- **发布回执**：v2026.12.48 已发布 GitHub Release（release id 499214876，published 2026-12-27T05:33:28Z，tag CI Linux 实测 `package.zip` 3316973 B / SHA-256 `f4271041f9c66410b3cadfa70a10130ecaf20604e512da8a326b48f3ae60ce84`；本地 Windows 快照 3316973 B / SHA-256 `6ba1d734611a0e80fac508ecf9d2d6bf964f5e543e24b121bfb755eeccca23ea` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `c9c3c1435b77d01635cb195bd52166817fe3a60d0f5d2a9a3f788d2abb2e94c6`）。
+- **只读内核 MCP（`lv_exam`）**：新增 `src/kernel.ts` 复用共享 `lv-kernel-mcp.ts` 注册能力（不重复协议/schema/脱敏样板，无写 action）；`plugin.json` 增 `kernels: ["windows","linux","darwin"]`、`publish.resources` 不含 `kernel.js`/`plugin.json`；`build` 增 `build:kernel` 产出根 `kernel.js` 并打入 `package.zip`；`scripts/verify-package.mjs`/`scripts/check-arch.mjs` 同步白名单与契约；`tests/lv-exam-mcp.test.ts` + 隔离 3.9.1 `/mcp` E2E（`scripts/mcp-poc-e2e.mjs`，29/29 检查）。
+- **加密/关闭本与作用域守卫**：5 个只读 action 每次先 `lsNotebooks`，`closed/encrypted/unlocked/锁定态/缺失本` fail-closed 剔除；`stats`/`search_questions`/`get_question`/`wrong_summary` 严格限定到 `banks.json` 登记且准入的 notebook 范围，SQL 参数转义、作答分片聚合不越界、错误经共享 `redactSensitiveText` 脱敏。
+- **E-06 跨日阶梯与顽固题托管**：`src/core/eliminationLadder.ts` 增加跨日门禁纯函数（`canPromoteLadderOnDay`/`getLadderGateState`/`summarizeCrossDayLadder`）；错题本展示「今日可晋级 / 待明日跨日复测 / 同日门禁」状态与筛选、三阶段阶梯看板，并新增顽固错题托管闪卡入口（`WrongbookStudioView` / `wrongbookEcosystemService`）；`tests/e06-crossDay-ladder.test.ts` 覆盖。
+- **i18n 与裸中文**：门禁口径裸中文 `1,254 → 1,162`，新增/调整文案同步 `public/i18n/{zh-CN,zh_CN,en}.json`。
+- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.49` tag CI Release 实际资产为准。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.48（2026-12-27）**：第 0 档收尾小包统一版本（考试仓）：考试 UI 现代化试点收口（双蓝 `#2c5580`、清理 `--lv-r54-*` 回退、苏格拉底/变式弹窗去冗余 `!important` 与统一语义 token/0.18s 动效）；同步 lv-kit 2026.12.48（`lv-notice-kit.ts` 瘦身、动态 `getDoc()`、`lv-kernel-mcp.ts` 封装）。
 - **v2026.12.43（2026-12-25）**：第一波核心流程打磨（考试仓）：组卷工坊就地换题/行内改分/卷内重复与最近练过曝光警告/保存试卷快照；Manual/Import/AI Studio 统一近似重复检查（阈值 0.78、跳过/覆盖/共存）并对齐 A–J 选项上限；同步 lv-kit 2026.12.43 共享底座。
 - **v2026.12.42（2026-12-25）**：8 仓统一维护补丁：维护性版本同步，无功能改动；修正发版后 CI 兼容/文档门禁。
 - **v2026.12.41（2026-12-25）**：预算瘦身前置：示例题库六类种子迁入 `chunks/samples.js` 懒加载（主包 gzip 335,758→324,961），补齐 samples 分包门禁清单与生产懒加载失败重试回归测试；不改题目/题库行为、用户 Markdown、数据模型与预算 JSON。
