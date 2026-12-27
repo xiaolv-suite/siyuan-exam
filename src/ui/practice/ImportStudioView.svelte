@@ -243,14 +243,29 @@
     onAiExtractGleanClip = () => {},
   }: Props = $props();
 
-  let docSearchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-  const PARSER_LABELS: Record<TextParserKind, string> = {
-    markdownExam: "Markdown 试卷",
-    examSegmenter: "整卷切题",
-    gift: "GIFT",
-    aiken: "Aiken",
-    tsv: "TSV",
+  const tr = (k: string, fb = "", vars?: Record<string, string | number>): string => {
+    let v = t(k, fb);
+    if (vars) for (const [name, value] of Object.entries(vars)) v = v.split(`{${name}}`).join(String(value));
+    return v;
   };
+
+  let docSearchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+  function parserLabel(kind: TextParserKind): string {
+    switch (kind) {
+      case "markdownExam":
+        return tr("import.parserMarkdownExam", "Markdown 试卷");
+      case "examSegmenter":
+        return tr("import.parserExamSegmenter", "整卷切题");
+      case "gift":
+        return tr("import.parserGift", "GIFT");
+      case "aiken":
+        return tr("import.parserAiken", "Aiken");
+      case "tsv":
+        return tr("import.parserTsv", "TSV");
+      default:
+        return kind;
+    }
+  }
   const liveDetectedParser = $derived<TextParserKind>(
     importReport?.detectedParser ?? detectTextParserKindSync(importText),
   );
@@ -349,26 +364,26 @@
       <!-- 思源笔记原生内容出题导流卡片（精简唯一入口，避免与上方 StudioSubNav 重复堆叠） -->
       <div class="lv-card lv-studio-intro-card" style="margin-bottom:12px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft, rgba(66, 133, 244, 0.08)) 25%, var(--lv-surface));border-left:4px solid var(--lv-brand);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
         <div style="font-size:12.5px;color:var(--lv-text);line-height:1.5">
-          <b>想直接从思源笔记文档出题？</b>
-          <span class="lv-muted" style="margin-left:6px">支持文档正文提炼、划重点高光挖空、#考点# 标签及小驴拾遗剪藏一键出题。</span>
+          <b>{tr("import.wantCreateQuestionsStraightSiyuanNotes", "想直接从思源笔记文档出题？")}</b>
+          <span class="lv-muted" style="margin-left:6px">{tr("import.createQuestionsOneClickDocumentText", "支持文档正文提炼、划重点高光挖空、#考点# 标签及小驴拾遗剪藏一键出题。")}</span>
         </div>
         <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => onchangeView("siyuan")} style="display:inline-flex;align-items:center;gap:4px">
-          <Icon name="book" size={12} /> <span>前往【思源出题】工作台 →</span>
+          <Icon name="book" size={12} /> <span>{tr("import.goSiyuanQuestionStudio", "前往【思源出题】工作台 →")}</span>
         </button>
       </div>
       {#if importSubTab === "siyuan"}
         <!-- 从思源笔记原生文档直接提取题目导入（本插件核心特色能力） -->
         <div class="stack-sm" style="margin-top:6px;min-width:0;max-width:100%">
           <div class="lv-card lv-import-guide-card" style="margin:2px 0 4px;padding:8px 12px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.5;min-width:0;max-width:100%;box-sizing:border-box">
-            <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 思源原生笔记试题提取指引（本插件核心特色）：</b>
-            直接读取思源笔记正文，支持单选/多选/判断/表格题、<code>==高亮划重点填空==</code>、<code>**术语定义**</code> 以及 <code>::</code> 闪卡语法。提取后的题目自动与思源原笔记段落建立双向溯源链接！
+            <b style="color:var(--lv-text);display:block;margin-bottom:2px">{tr("import.siyuanNativeNoteExtractionGuideCore", "💡 思源原生笔记试题提取指引（本插件核心特色）：")}</b>
+            {tr("import.readsSiyuanNoteContentDirectlySupports", "直接读取思源笔记正文，支持单选/多选/判断/表格题、")}<code>{tr("import.highlightedCloze", "==高亮划重点填空==")}</code>、<code>{tr("import.termDefinitions", "**术语定义**")}</code> {tr("import.and", "以及")} <code>::</code> {tr("import.flashcardSyntaxExtractedQuestionsAutomatical", "闪卡语法。提取后的题目自动与思源原笔记段落建立双向溯源链接！")}
           </div>
           <div class="lv-chip lv-chip--grn" style="font-size:12px;padding:4px 8px;margin-bottom:4px;white-space:normal;height:auto;line-height:1.4;max-width:100%;box-sizing:border-box" role="note">
             {t("import.siyuanDocSafety")}
           </div>
           <!-- 识别场景模式预设切换 -->
           <div class="lv-row" role="group" aria-label="识别场景模式预设" style="margin:4px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="lv-muted" style="font-size:12px">识别模式：</span>
+            <span class="lv-muted" style="font-size:12px">{tr("import.extractionMode", "识别模式：")}</span>
             {#each [
               { id: "all", label: "🎯 智能全能", desc: "10大引擎全量并发，并自动排重与置信度评分" },
               { id: "paper", label: "📄 标准试卷", desc: "专精大题章节、题号与选项，屏蔽正文概念" },
@@ -405,16 +420,16 @@
               <div class="lv-muted" style="padding:16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px">
                 <span>
                   {#if siyuanDocBusy}
-                    正在搜索思源文档…
+                    {tr("import.searchingSiyuanDocuments", "正在搜索思源文档…")}
                   {:else if !docSearchQuery.trim()}
-                    请输入文档标题或路径关键词搜索思源笔记（空查询不自动拉取全库，防止误全选）
+                    {tr("import.enterDocumentTitlePathSearchSiyuan", "请输入文档标题或路径关键词搜索思源笔记（空查询不自动拉取全库，防止误全选）")}
                   {:else}
-                    未找到匹配文档，请尝试输入其他关键词
+                    {tr("import.matchingDocumentsFoundTryAnotherKeyword", "未找到匹配文档，请尝试输入其他关键词")}
                   {/if}
                 </span>
                 {#if !siyuanDocBusy && !docSearchQuery.trim() && onBrowseRecentDocs}
                   <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onBrowseRecentDocs}>
-                    <Icon name="clock" size={12} /> 查看最近 10 篇文档
+                    <Icon name="clock" size={12} /> {tr("import.show10RecentDocuments", "查看最近 10 篇文档")}
                   </button>
                 {/if}
               </div>
@@ -428,7 +443,7 @@
                         <span>{selectedDocCount === siyuanDocCandidates.length ? "全选" : `已选 ${selectedDocCount}`}</span>
                       {:else}
                         <span style="display:inline-block;width:10px;height:10px;border:1.5px solid currentColor;border-radius:2px"></span>
-                        <span>全选</span>
+                        <span>{tr("import.select", "全选")}</span>
                       {/if}
                     </button>
                     <span class="lv-muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
@@ -449,7 +464,7 @@
               {:else}
                 <div class="lv-row" style="justify-content:space-between;align-items:center;padding:6px 10px;margin-bottom:6px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 12px);border:1px solid var(--lv-border-subtle);flex-wrap:wrap;gap:6px">
                   <span class="lv-muted" style="font-size:12px;display:inline-flex;align-items:center;gap:4px">
-                    <Icon name="clock" size={11} /> 最近编辑笔记（最多 {siyuanDocCandidates.length} 篇 · 输入关键词筛选后可批量全选）
+                    <Icon name="clock" size={11} /> {tr("import.recentlyEditedNotesUpFilterKeyword", "最近编辑笔记（最多 {v0} 篇 · 输入关键词筛选后可批量全选）", { v0: (siyuanDocCandidates.length) })}
                   </span>
                   {#if selectedDocCount > 0}
                     <button class="lv-btn sm lv-btn--primary" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={onImportSelectedDocs}>
@@ -476,7 +491,7 @@
                       <Icon name="import" size={12} /> {siyuanDocBusy ? "提取中…" : "直接提取"}
                     </button>
                     <button class="lv-btn sm lv-btn--ghost" disabled={siyuanDocBusy} onclick={() => onAiExtractDoc?.(doc.id, doc.title)} title="由 AI 自动阅读此篇笔记正文提炼试题（完全不改动原笔记！）">
-                      <Icon name="sparkles" size={12} /> AI 提炼试题
+                      <Icon name="sparkles" size={12} /> {tr("import.aiExtractQuestions", "AI 提炼试题")}
                     </button>
                   </div>
                 </div>
@@ -487,20 +502,20 @@
       {:else if importSubTab === "cloze"}
         <!-- 52-09 正文划重点挖空出题工作台 -->
         <div class="lv-card" style="margin:2px 0 8px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
-          <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 正文划重点挖空出题说明：</b>
-          将任意复习段落粘贴到下方，使用 <code>==高亮==</code>、<code>{`{大括号}`}</code> 或 <code>((圆括号))</code> 标记想要作为考点的重点词汇，点击「生成挖空试题」即可一键批量转换入库！
+          <b style="color:var(--lv-text);display:block;margin-bottom:2px">{tr("import.highlightedClozeExtractionGuide", "💡 正文划重点挖空出题说明：")}</b>
+          {tr("import.pasteAnyStudyParagraphBelowUse", "将任意复习段落粘贴到下方，使用")} <code>{tr("cloze.modeHighlight", "==高亮==")}</code>、<code>{tr("cloze.curlyBraceSyntax", "{大括号}")}</code> {tr("import.or", "或")} <code>{tr("import.parentheses", "((圆括号))")}</code> {tr("import.markKeyTermsTestPointsThen", "标记想要作为考点的重点词汇，点击「生成挖空试题」即可一键批量转换入库！")}
         </div>
         <div class="lv-row" role="group" aria-label="识别语法模式" style="margin:4px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">识别语法：</span>
+          <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">{tr("import.clozeSyntax", "识别语法：")}</span>
           <button type="button" class="lv-chip sm" class:acc={clozeModes.includes("highlight")} aria-pressed={clozeModes.includes("highlight")} onclick={() => onToggleClozeMode("highlight")}>{t("cloze.modeHighlight")}</button>
           <button type="button" class="lv-chip sm" class:acc={clozeModes.includes("curly")} aria-pressed={clozeModes.includes("curly")} onclick={() => onToggleClozeMode("curly")}>{t("cloze.modeCurly")}</button>
           <button type="button" class="lv-chip sm" class:acc={clozeModes.includes("bracket")} aria-pressed={clozeModes.includes("bracket")} onclick={() => onToggleClozeMode("bracket")}>{t("cloze.modeBracket")}</button>
           <button type="button" class="lv-chip sm" onclick={() => {
             clozeInputText = "在操作系统的体系结构中，==内核== 是最核心的部分，负责直接管理硬件资源，运行在最高特权级的 ==内核态== 中。";
-          }}>⚡ 高亮示例</button>
+          }}>{tr("import.highlightExample", "⚡ 高亮示例")}</button>
           <button type="button" class="lv-chip sm" onclick={() => {
             clozeInputText = "TCP 提供 {{面向连接}} 的、{{可靠}} 的字节流服务，而 UDP 提供 {{无连接}} 的数据报服务。";
-          }}>⚡ 大括号示例</button>
+          }}>{tr("import.curlyBraceExample", "⚡ 大括号示例")}</button>
         </div>
         <textarea class="lv-input lv-textarea" rows="6" placeholder={t("cloze.placeholder")} aria-label={t("cloze.tab")} bind:value={clozeInputText} disabled={importBusy || clozeImporting}></textarea>
         <div class="lv-row" style="margin:8px 0">
@@ -519,12 +534,12 @@
             {#each clozeParsedItems as it, idx (idx)}
               <div class="lv-card" style="padding:10px 14px;background:var(--lv-surface);border-radius:var(--lv-r-3, 14px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-1)">
                 <div class="lv-row" style="justify-content:space-between;margin:0 0 4px">
-                  <b class="num" style="color:var(--lv-accent)">#{idx + 1} 填空题</b>
-                  <span class="lv-chip num sm">{it.blankCount} 空</span>
+                  <b class="num" style="color:var(--lv-accent)">{tr("import.fillBlank", "#{v0} 填空题", { v0: (idx + 1) })}</b>
+                  <span class="lv-chip num sm">{tr("import.blankS", "{v0} 空", { v0: (it.blankCount) })}</span>
                 </div>
                 <div style="font-size:var(--lv-font-size-sm);margin:4px 0">{it.stem}</div>
                 <div class="lv-muted num" style="font-size:var(--lv-font-size-caption)">
-                  答案: <b style="color:var(--lv-accent)">{it.combinedAnswer}</b>
+                  {tr("import.answer", "答案:")} <b style="color:var(--lv-accent)">{it.combinedAnswer}</b>
                 </div>
               </div>
             {/each}
@@ -534,11 +549,11 @@
         <!-- 按思源标签与原生闪卡汇聚题库（核心特色新来源） -->
         <div class="stack-sm" style="margin-top:6px">
           <div class="lv-card" style="margin:2px 0 6px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
-            <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 按思源标签与原生闪卡汇聚题库（全新题库来源）：</b>
-            支持扫描思源全库中带有 <code>#考点#</code>、<code>#必考#</code>、<code>#真题#</code>、<code>#错题#</code> 等标签的内容块，或思源原生闪卡包，一键将日常散落的重点笔记汇聚为独立题库，题目与思源原块原生双向绑定！
+            <b style="color:var(--lv-text);display:block;margin-bottom:2px">{tr("import.buildBankSiyuanTagsNativeFlashcards", "💡 按思源标签与原生闪卡汇聚题库（全新题库来源）：")}</b>
+            {tr("import.scansEntireSiyuanWorkspaceContentBlocks", "支持扫描思源全库中带有")} <code>{tr("import.tagExamPoint", "#考点#")}</code>、<code>{tr("import.tagMustKnow", "#必考#")}</code>、<code>{tr("import.tagPastExam", "#真题#")}</code>、<code>{tr("import.tagWrong", "#错题#")}</code> {tr("import.similarTagsNativeSiyuanFlashcardPacks", "等标签的内容块，或思源原生闪卡包，一键将日常散落的重点笔记汇聚为独立题库，题目与思源原块原生双向绑定！")}
           </div>
           <div class="lv-row" style="margin:4px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="lv-muted" style="font-size:12px">常用标签与闪卡：</span>
+            <span class="lv-muted" style="font-size:12px">{tr("import.commonTagsFlashcards", "常用标签与闪卡：")}</span>
             {#each ["#考点", "#必考", "#真题", "#错题", "#重点", "#背诵", "思源闪卡"] as tg (tg)}
               <button type="button" class="lv-chip sm" class:acc={selectedTag === tg} onclick={() => { selectedTag = tg; onDoSearchTags(tg); }}>{tg}</button>
             {/each}
@@ -551,12 +566,12 @@
           </div>
           <div class="stack-sm" style="max-height:360px;overflow-y:auto;border:1px solid var(--lv-border);border-radius:var(--lv-r-2);padding:6px;background:var(--lv-surface)">
             {#if tagSearchBusy}
-              <div class="lv-muted" style="padding:16px;text-align:center">正在检索全库标签块…</div>
+              <div class="lv-muted" style="padding:16px;text-align:center">{tr("import.searchingTaggedBlocksWorkspace", "正在检索全库标签块…")}</div>
             {:else if !taggedBlocks.length}
-              <div class="lv-muted" style="padding:16px;text-align:center">未找到带有该标签的内容块，请在上方点击常用标签或在思源笔记中添加 <code>#考点#</code></div>
+              <div class="lv-muted" style="padding:16px;text-align:center">{tr("import.blocksFoundTagPickCommonTag", "未找到带有该标签的内容块，请在上方点击常用标签或在思源笔记中添加")} <code>{tr("import.tagExamPoint", "#考点#")}</code></div>
             {:else}
               <div class="lv-row" style="justify-content:space-between;align-items:center;padding:8px 12px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px solid var(--lv-border-subtle);flex-wrap:wrap;gap:6px">
-                <span class="lv-muted" style="font-size:12px">检索到 <b>{taggedBlocks.length}</b> 个包含 <code>{selectedTag}</code> 的内容块</span>
+                <span class="lv-muted" style="font-size:12px">{tr("import.found", "检索到")} <b>{taggedBlocks.length}</b> {tr("import.matching", "个包含")} <code>{selectedTag}</code> {tr("import.blocks", "的内容块")}</span>
                 <button class="lv-btn sm lv-btn--primary" disabled={tagSearchBusy} aria-busy={tagSearchBusy} onclick={() => onImportTagQuestions(selectedTag)}>
                   <Icon name="import" size={12} /> {tagSearchBusy ? "提取中…" : `一键全部转换为试题并入库 (${taggedBlocks.length})`}
                 </button>
@@ -576,27 +591,27 @@
         <!-- 从小驴拾遗剪藏直接提炼试题（跨插件生态联动） -->
         <div class="stack-sm" style="margin-top:6px">
           <div class="lv-card" style="margin:2px 0 6px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
-            <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 从小驴拾遗（siyuan-glean）提炼试题：</b>
-            读取小驴拾遗精粹剪藏与稍后读，自动提取重点内容、定义句式与挖空卡片，试题自动与剪藏文档建立双向链接！
+            <b style="color:var(--lv-text);display:block;margin-bottom:2px">{tr("import.extractQuestionsXiaolvGleanSiyuanGlean", "💡 从小驴拾遗（siyuan-glean）提炼试题：")}</b>
+            {tr("import.readsCuratedGleanClipsReadLater", "读取小驴拾遗精粹剪藏与稍后读，自动提取重点内容、定义句式与挖空卡片，试题自动与剪藏文档建立双向链接！")}
           </div>
           {#if !hasGleanPlugin}
             <div class="lv-card" style="text-align:center;padding:32px 16px;border:1px dashed var(--lv-border);border-radius:var(--lv-r-2);background:var(--lv-surface)">
               <Icon name="bookmark" size={28} />
-              <p style="margin:8px 0 4px;font-weight:600">未检测到小驴拾遗插件（siyuan-glean）</p>
-              <p class="lv-muted" style="font-size:12px">前往思源集市安装小驴拾遗后，即可直接将网页与图书稍后读剪藏一键提取为考题！</p>
+              <p style="margin:8px 0 4px;font-weight:600">{tr("import.xiaolvGleanSiyuanGleanPluginDetected", "未检测到小驴拾遗插件（siyuan-glean）")}</p>
+              <p class="lv-muted" style="font-size:12px">{tr("import.installXiaolvGleanSiyuanMarketplaceExtract", "前往思源集市安装小驴拾遗后，即可直接将网页与图书稍后读剪藏一键提取为考题！")}</p>
             </div>
           {:else if gleanClipsLoading}
-            <div class="lv-muted" style="text-align:center;padding:24px"><Icon name="loader" size={18} /> 正在拉取拾遗剪藏素材…</div>
+            <div class="lv-muted" style="text-align:center;padding:24px"><Icon name="loader" size={18} /> {tr("import.fetchingGleanClips", "正在拉取拾遗剪藏素材…")}</div>
           {:else if !gleanClipsList.length}
             <div class="lv-card" style="text-align:center;padding:24px;border-radius:var(--lv-r-2);background:var(--lv-surface)">
-              <p class="lv-muted">暂无待处理的拾遗稍后读剪藏。</p>
-              <button class="lv-btn sm" onclick={onloadGleanClips}>刷新剪藏</button>
+              <p class="lv-muted">{tr("import.pendingGleanReadLaterClips", "暂无待处理的拾遗稍后读剪藏。")}</p>
+              <button class="lv-btn sm" onclick={onloadGleanClips}>{tr("import.refreshClips", "刷新剪藏")}</button>
             </div>
           {:else}
             <div class="lv-row" style="justify-content:space-between;align-items:center;padding:8px 12px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px solid var(--lv-border-subtle);flex-wrap:wrap;gap:6px">
-              <span class="lv-muted" style="font-size:12px">找到 <b>{gleanClipsList.length}</b> 条拾遗剪藏，已选 <b>{selectedGleanCount}</b> 条</span>
+              <span class="lv-muted" style="font-size:12px">{tr("import.found2", "找到")} <b>{gleanClipsList.length}</b> {tr("import.gleanClipsSelected", "条拾遗剪藏，已选")} <b>{selectedGleanCount}</b> {tr("import.clips", "条")}</span>
               <div class="lv-row" style="margin:0;gap:6px">
-                <button class="lv-btn sm lv-btn--ghost" onclick={ontoggleSelectAllGlean}>全选/反选</button>
+                <button class="lv-btn sm lv-btn--ghost" onclick={ontoggleSelectAllGlean}>{tr("import.selectInvert", "全选/反选")}</button>
                 {#if selectedGleanCount > 0}
                   <button class="lv-btn sm lv-btn--primary" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={onextractSelectedGlean}>
                     <Icon name="import" size={12} /> {siyuanDocBusy ? "提炼中…" : `批量提炼已选 (${selectedGleanCount})`}
@@ -623,10 +638,10 @@
                   </div>
                   <div class="lv-row" style="margin:0;gap:6px;flex-shrink:0">
                     <button class="lv-btn sm lv-btn--primary" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={() => onPickGleanClip(c)} title="直接提取文中文法题（选择题/高亮挖空/加粗术语定义）">
-                      <Icon name="import" size={12} /> 直接提取
+                      <Icon name="import" size={12} /> {tr("import.extractDirectly", "直接提取")}
                     </button>
                     <button class="lv-btn sm lv-btn--ghost" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={() => onAiExtractGleanClip(c)} title="由 AI 自动阅读此篇剪藏正文提炼试题">
-                      <Icon name="sparkles" size={12} /> AI 提炼
+                      <Icon name="sparkles" size={12} /> {tr("import.aiExtract", "AI 提炼")}
                     </button>
                   </div>
                 </div>
@@ -637,19 +652,19 @@
       {:else}
         <!-- 批量文件导入与纯文本 Aiken/GIFT 导入向导 -->
         <div class="lv-card" style="margin:2px 0 10px;padding:10px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
-          <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 批量试题导入说明：</b>
-          1. <b>支持文档与表格</b>：PDF 试卷（文字层免配置直提 + 扫描件分页 OCR）、Word (.docx，含基础公式)、Excel (.xlsx / .xls)、CSV、TSV；<br />
-          2. <b>支持试题文本</b>：直接选择纯文本文件 (.txt / .gift / .md) 或将试卷/Aiken 文本粘贴到下方文本框中即可一键解析入库！
+          <b style="color:var(--lv-text);display:block;margin-bottom:2px">{tr("import.bulkQuestionImportGuide", "💡 批量试题导入说明：")}</b>
+          1. <b>{tr("import.documentsSpreadsheets", "支持文档与表格")}</b>{tr("import.pdfPapersTextLayerDirectExtraction", "：PDF 试卷（文字层免配置直提 + 扫描件分页 OCR）、Word (.docx，含基础公式)、Excel (.xlsx / .xls)、CSV、TSV；")}<br />
+          2. <b>{tr("import.questionText", "支持试题文本")}</b>{tr("import.choosePlainTextFileTxtGift", "：直接选择纯文本文件 (.txt / .gift / .md) 或将试卷/Aiken 文本粘贴到下方文本框中即可一键解析入库！")}
         </div>
         <div class="lv-row" style="flex-wrap:wrap;gap:8px;align-items:center">
           <button type="button" class="lv-btn" disabled={importBusy || paperOcrBusy} onclick={() => { if (importFileInput) importFileInput.click(); else onPickExcel(); }}><Icon name="folder" size={15} /> {t("import.pickExcel")}</button>
           <input type="file" bind:this={importFileInput} accept=".xlsx,.xls,.csv,.tsv,.txt,.gift,.docx,.md,.json,.qcard,.lvcards,.pdf,.zip" hidden onchange={onExcelFile} disabled={importBusy || paperOcrBusy} />
           <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => paperOcrModalOpen = !paperOcrModalOpen} title="上传 PDF 试卷或整张纸质试卷照片，一键整卷切题并反向缝合参考答案">
-            <Icon name="camera" size={13} /> 📄 PDF / 纸质试卷导入
+            <Icon name="camera" size={13} /> {tr("import.importPdfPaperExam", "📄 PDF / 纸质试卷导入")}
           </button>
           {#if onOpenPdfCrop}
             <button type="button" class="lv-btn sm" disabled={importBusy || paperOcrBusy} onclick={() => pdfCropFileInput?.click()} title="打开 PDF 页面手动矩形框选截题，裁剪题图或送入识图">
-              ✂️ PDF 框选截题
+              {tr("import.cropQuestionsPdf", "✂️ PDF 框选截题")}
             </button>
             <input type="file" bind:this={pdfCropFileInput} accept=".pdf,application/pdf" hidden onchange={onPdfCropFileSelected} disabled={importBusy || paperOcrBusy} />
           {/if}
@@ -662,19 +677,19 @@
             <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px">
               <div style="display:flex;align-items:center;gap:6px">
                 <Icon name="camera" size={15} />
-                <b style="font-size:13.5px;color:var(--lv-text)">📄 纸质整卷扫描 OCR 智能切题与缝合导入</b>
+                <b style="font-size:13.5px;color:var(--lv-text)">{tr("import.ocrFullPaperScansSmartSegmentation", "📄 纸质整卷扫描 OCR 智能切题与缝合导入")}</b>
               </div>
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => paperOcrModalOpen = false} aria-label="关闭"><Icon name="close" size={12} /></button>
             </div>
             <p class="lv-muted" style="margin:0 0 10px;font-size:12px;line-height:1.55">
-              支持上传整张纸质试卷照片、扫描件（或截图直接 Ctrl+V 粘贴），亦可直接粘贴整份试卷文本。系统将自动切分大题章节（单选/多选/判断/填空/简答），水平切分选项，并将文末的「参考答案」跨段反向自动缝合回母题！
+              {tr("import.uploadFullPaperPhotoScanPaste", "支持上传整张纸质试卷照片、扫描件（或截图直接 Ctrl+V 粘贴），亦可直接粘贴整份试卷文本。系统将自动切分大题章节（单选/多选/判断/填空/简答），水平切分选项，并将文末的「参考答案」跨段反向自动缝合回母题！")}
             </p>
             <div class="lv-row" style="margin:8px 0;gap:8px;align-items:center;flex-wrap:wrap">
               <button type="button" class="lv-btn sm lv-btn--primary" disabled={paperOcrBusy} onclick={() => paperFileInput?.click()}>
                 <Icon name="camera" size={13} /> {paperOcrBusy ? (paperOcrStatusText || "正在解析整卷…") : "选择 PDF 试卷 / 扫描图片"}
               </button>
               <input type="file" bind:this={paperFileInput} accept="image/*,.pdf" style="display:none" onchange={onPaperFileSelected} disabled={paperOcrBusy} />
-              <span class="lv-muted" style="font-size:12px">文字型 PDF 自动免费直提；扫描件按页转图调用思源 OCR 或本机 Umi-OCR：</span>
+              <span class="lv-muted" style="font-size:12px">{tr("import.textLayerPdfsExtractDirectlyFree", "文字型 PDF 自动免费直提；扫描件按页转图调用思源 OCR 或本机 Umi-OCR：")}</span>
             </div>
             {#if paperOcrBusy}
               <div style="margin:8px 0">
@@ -692,9 +707,9 @@
             <textarea class="lv-input lv-textarea sm" rows="5" bind:value={paperRawText} placeholder="在此粘贴整卷文本（例如：&#10;一、单选题&#10;1. 计算机中用于存放当前指令地址的寄存器是（ ） A. PC  B. IR  C. AR  D. DR&#10;二、判断题&#10;2. 虚拟内存容量不受任何硬件限制。( × )&#10;【参考答案】&#10;1. A 解析：PC 为程序计数器&#10;2. 错）" disabled={paperOcrBusy}></textarea>
             <div class="lv-row" style="margin-top:8px;justify-content:space-between;align-items:center">
               <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => { onSegmentPaperText(paperRawText); paperOcrModalOpen = false; }} disabled={paperOcrBusy || !paperRawText.trim()}>
-                <Icon name="sparkles" size={12} /> ⚡ 立即整卷切题并缝合答案入库
+                <Icon name="sparkles" size={12} /> {tr("import.segmentFullPaperStitchAnswersInto", "⚡ 立即整卷切题并缝合答案入库")}
               </button>
-              <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => paperOcrModalOpen = false}>取消</button>
+              <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => paperOcrModalOpen = false}>{tr("common.cancel", "取消")}</button>
             </div>
           </div>
         {:else if paperOcrBusy}
@@ -711,34 +726,34 @@
           </div>
         {/if}
         <div class="lv-row" style="margin:4px 0 6px;gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="lv-muted" style="font-size:12px">⚡ 快速插入格式示例：</span>
+          <span class="lv-muted" style="font-size:12px">{tr("import.quickInsertFormatExamples", "⚡ 快速插入格式示例：")}</span>
           <button type="button" class="lv-chip sm" onclick={() => {
             importText = (importText ? importText.trimEnd() + "\n\n" : "") + "1. 计算机网络中 HTTP 默认使用的端口号是？\nA. 80\nB. 443\nC. 22\nD. 21\n答案：A\n解析：HTTP 协议默认运行在 TCP 80 端口上。\n考点：计算机网络/应用层";
-          }}>单选题</button>
+          }}>{tr("qtype.single", "单选题")}</button>
           <button type="button" class="lv-chip sm" onclick={() => {
             importText = (importText ? importText.trimEnd() + "\n\n" : "") + "1. 下列协议中属于传输层协议的有？\nA. TCP\nB. UDP\nC. IP\nD. ARP\n答案：AB\n解析：TCP 与 UDP 是典型的传输层端到端协议，IP 与 ARP 属于网络层协议。\n考点：网络体系/传输层";
-          }}>多选题</button>
+          }}>{tr("qtype.multiple", "多选题")}</button>
           <button type="button" class="lv-chip sm" onclick={() => {
             importText = (importText ? importText.trimEnd() + "\n\n" : "") + "1. 所有的偶数都是合数。( × )\n【解析】2 是偶数但也是质数，所以该说法错误。";
-          }}>判断题</button>
+          }}>{tr("qtype.judge", "判断题")}</button>
           <button type="button" class="lv-chip sm" onclick={() => {
             importText = (importText ? importText.trimEnd() + "\n\n" : "") + "在冯·诺依曼计算机架构中，CPU 主要由 ==运算器== 和 ==控制器== 组成。";
-          }}>高亮挖空</button>
+          }}>{tr("import.highlightCloze", "高亮挖空")}</button>
           <button type="button" class="lv-chip sm" onclick={() => {
             importText = (importText ? importText.trimEnd() + "\n\n" : "") + "进程 :: 拥有系统资源分配与保护的独立基本单位\n线程 :: CPU 调度与执行的独立基本单位";
-          }}>闪卡双冒号</button>
+          }}>{tr("import.flashcardDoubleColon", "闪卡双冒号")}</button>
         </div>
         <textarea class="lv-input lv-textarea" rows="8" placeholder={t("import.placeholder")} aria-label={t("import.placeholder")} bind:value={importText} disabled={importBusy}></textarea>
         {#if importText.trim() || importReport}
           <div class="lv-row" data-testid="import-parser-badge" style="margin:6px 0 4px;gap:6px;align-items:center;flex-wrap:wrap">
             <span class="lv-chip lv-chip--acc sm" title="当前文本粘贴导入命中的解析器">
-              命中解析器：{PARSER_LABELS[activeParserKind]}{selectedTextParser === "auto" ? "（自动分流）" : "（手动指定）"}
+              {tr("import.detectedParser", "命中解析器：{v0}{v1}", { v0: (parserLabel(activeParserKind)), v1: (selectedTextParser === "auto" ? tr("import.parserAuto", "（自动分流）") : tr("import.parserManual", "（手动指定）")) })}
             </span>
-            <span class="lv-muted" style="font-size:12px">一键切解析器：</span>
-            <button type="button" class="lv-chip sm" class:acc={selectedTextParser === "auto"} aria-pressed={selectedTextParser === "auto"} disabled={importBusy} onclick={() => switchTextParser("auto")}>自动</button>
+            <span class="lv-muted" style="font-size:12px">{tr("import.parserOverride", "一键切解析器：")}</span>
+            <button type="button" class="lv-chip sm" class:acc={selectedTextParser === "auto"} aria-pressed={selectedTextParser === "auto"} disabled={importBusy} onclick={() => switchTextParser("auto")}>{tr("import.auto", "自动")}</button>
             {#each (["markdownExam", "examSegmenter", "gift", "aiken", "tsv"] as const) as pk (pk)}
               <button type="button" class="lv-chip sm" class:acc={selectedTextParser === pk} aria-pressed={selectedTextParser === pk} disabled={importBusy} onclick={() => switchTextParser(pk)}>
-                {PARSER_LABELS[pk]}
+                {parserLabel(pk)}
               </button>
             {/each}
           </div>

@@ -60,6 +60,12 @@
     oncloneCartToBank,
   }: Props = $props();
 
+  const tr = (k: string, fb = "", vars?: Record<string, string | number>): string => {
+    let v = t ? t(k, fb) : fb;
+    if (vars) for (const [name, value] of Object.entries(vars)) v = v.split(`{${name}}`).join(String(value));
+    return v;
+  };
+
   let catalog = $state<MarketplaceCatalog>(DEFAULT_MARKETPLACE_CATALOG);
   let searchQuery = $state("");
   let selectedCategory = $state<MarketplaceCategory>("all");
@@ -150,13 +156,13 @@
       const res = await installMarketplaceItem(item, app);
       if (res.success) {
         installedIds.add(item.id);
-        showMessage(`已成功获取《${item.title}》并入库（共 ${res.count} 题）✓`, 3200, "info");
+        showMessage(tr("marketplace.fetchedAddedBankQuestions", "已成功获取《{v0}》并入库（共 {v1} 题）✓", { v0: (item.title), v1: (res.count) }), 3200, "info");
         onbankCreated?.(res.bankId);
       } else {
-        showMessage(`获取失败：${res.error || "未知错误"}`, 3500, "error");
+        showMessage(tr("marketplace.fetchFailed", "获取失败：{v0}", { v0: (res.error || tr("marketplace.unknownError", "未知错误")) }), 3500, "error");
       }
     } catch (e) {
-      showMessage(`获取异常：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
+      showMessage(tr("marketplace.fetchError", "获取异常：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
     } finally {
       installingId = null;
     }
@@ -173,9 +179,9 @@
         `${item.title}.lvcards`,
         "application/json;charset=utf-8;",
       );
-      showMessage(`已导出《${item.title}》小驴闪卡包 (.lvcards) ✓`, 3000, "info");
+      showMessage(tr("marketplace.exportedXiaolvFlashcardDeckLvcards", "已导出《{v0}》小驴闪卡包 (.lvcards) ✓", { v0: (item.title) }), 3000, "info");
     } catch (e) {
-      showMessage(`导出闪卡包失败：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
+      showMessage(tr("marketplace.failedExportFlashcardDeck", "导出闪卡包失败：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
     }
   }
 
@@ -196,12 +202,12 @@
       const delta = calculateQuestionDelta(localQs, remoteQs);
       deltaMap[item.id] = delta;
       if (delta.hasUpdates) {
-        showMessage(`《${item.title}》发现新内容：新增 ${delta.addedCount} 题，修订 ${delta.updatedCount} 题`, 3200, "info");
+        showMessage(tr("marketplace.hasContentQuestionsAddedRevised", "《{v0}》发现新内容：新增 {v1} 题，修订 {v2} 题", { v0: (item.title), v1: (delta.addedCount), v2: (delta.updatedCount) }), 3200, "info");
       } else {
-        showMessage(`《${item.title}》已是最新版本，无差异内容 ✓`, 2500, "info");
+        showMessage(tr("marketplace.upDateDifferences", "《{v0}》已是最新版本，无差异内容 ✓", { v0: (item.title) }), 2500, "info");
       }
     } catch (err) {
-      showMessage(`检查更新失败：${String(err instanceof Error ? err.message : err)}`, 3000, "error");
+      showMessage(tr("marketplace.updateCheckFailed", "检查更新失败：{v0}", { v0: (String(err instanceof Error ? err.message : err)) }), 3000, "error");
     } finally {
       checkingDeltaId = null;
     }
@@ -238,10 +244,10 @@
         addedCount += 1;
       }
       deltaMap[item.id] = null;
-      showMessage(`已为《${item.title}》无损合入更新（新增 ${addedCount} 题，原位修订 ${updatedCount} 题，答题历史完整保留）✓`, 3500, "info");
+      showMessage(tr("marketplace.losslesslyMergedUpdatesIntoQuestionsAdded", "已为《{v0}》无损合入更新（新增 {v1} 题，原位修订 {v2} 题，答题历史完整保留）✓", { v0: (item.title), v1: (addedCount), v2: (updatedCount) }), 3500, "info");
       onbankCreated?.(localBank.id);
     } catch (err) {
-      showMessage(`合入更新异常：${String(err instanceof Error ? err.message : err)}`, 3500, "error");
+      showMessage(tr("marketplace.failedMergeUpdates", "合入更新异常：{v0}", { v0: (String(err instanceof Error ? err.message : err)) }), 3500, "error");
     } finally {
       installingId = null;
     }
@@ -251,7 +257,7 @@
     const name = newSourceName.trim();
     const url = newSourceUrl.trim();
     if (!name || !url) {
-      showMessage("请完整填写订阅源名称与直链 URL", 2500, "error");
+      showMessage(tr("marketplace.enterBothSourceNameDirectUrl", "请完整填写订阅源名称与直链 URL"), 2500, "error");
       return;
     }
     const newSrc: CustomMarketplaceSource = {
@@ -268,7 +274,7 @@
     addSourcePanelOpen = false;
     currentSourceUrl = url;
     void refreshCatalog(url);
-    showMessage(`已添加并切换至订阅源「${name}」✓`, 2800, "info");
+    showMessage(tr("marketplace.addedSwitchedSource", "已添加并切换至订阅源「{v0}」✓", { v0: (name) }), 2800, "info");
   }
 
   function persistCart(items: MarketplaceCartItem[]) {
@@ -283,32 +289,32 @@
   function toggleCartItem(item: MarketplaceCartItem) {
     if (isInCart(cartItems, item.id)) {
       persistCart(removeFromCart(cartItems, item.id));
-      showMessage(`已从试题篮移出 1 题`, 2000, "info");
+      showMessage(tr("marketplace.removed1QuestionCart", "已从试题篮移出 1 题"), 2000, "info");
     } else {
       persistCart(addToCart(cartItems, item));
-      showMessage(`已加入试题篮（当前共 ${cartItems.length} 题）✓`, 2000, "info");
+      showMessage(tr("marketplace.addedCartQuestionsTotal", "已加入试题篮（当前共 {v0} 题）✓", { v0: (cartItems.length) }), 2000, "info");
     }
   }
 
   function handleAddAllToCart(item: MarketplaceItem) {
     const extracted = extractCartItemsFromMarketplaceItem(item);
     if (!extracted.length) {
-      showMessage("该条目暂无可提取的试题", 2000, "error");
+      showMessage(tr("marketplace.extractableQuestionsItem", "该条目暂无可提取的试题"), 2000, "error");
       return;
     }
     const updated = addManyToCart(cartItems, extracted);
     const diff = updated.length - cartItems.length;
     persistCart(updated);
     if (diff > 0) {
-      showMessage(`已将《${item.title}》的 ${diff} 道新题加入试题篮（总计 ${updated.length} 题）✓`, 2500, "info");
+      showMessage(tr("marketplace.addedQuestionsCartTotal", "已将《{v0}》的 {v1} 道新题加入试题篮（总计 {v2} 题）✓", { v0: (item.title), v1: (diff), v2: (updated.length) }), 2500, "info");
     } else {
-      showMessage(`《${item.title}》中的题目已全部在试题篮中`, 2000, "info");
+      showMessage(tr("marketplace.questionsAlreadyCart", "《{v0}》中的题目已全部在试题篮中", { v0: (item.title) }), 2000, "info");
     }
   }
 
   function handleClearCart() {
     persistCart([]);
-    showMessage("已清空试题篮", 2000, "info");
+    showMessage(tr("marketplace.questionCartCleared", "已清空试题篮"), 2000, "info");
   }
 
   async function handleExportCartLvCards() {
@@ -320,9 +326,9 @@
       const json = serializeLvCardsPackage(pkg);
       const nowStr = localDateKeyOf(Date.now());
       downloadBlobFile(json, `小驴精选题卡集-${nowStr}.lvcards`, "application/json;charset=utf-8;");
-      showMessage(`已成功导出 ${cartItems.length} 张跨学科小驴闪卡包 (.lvcards) ✓`, 3000, "info");
+      showMessage(tr("marketplace.exportedCrossSubjectXiaolvFlashcardDecks", "已成功导出 {v0} 张跨学科小驴闪卡包 (.lvcards) ✓", { v0: (cartItems.length) }), 3000, "info");
     } catch (e) {
-      showMessage(`导出闪卡包失败：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
+      showMessage(tr("marketplace.failedExportFlashcardDeck", "导出闪卡包失败：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
     }
   }
 
@@ -351,13 +357,13 @@
       const { installCartQuestionsToBank } = await import("./services/marketplaceService");
       const res = await installCartQuestionsToBank(app, bankTitle, questions);
       if (!res.success || !res.bankId) {
-        showMessage(`创建专属题库失败：${res.error || "未知原因"}`, 3500, "error");
+        showMessage(tr("marketplace.failedCreateCustomBank", "创建专属题库失败：{v0}", { v0: (res.error || tr("marketplace.unknownReason", "未知原因")) }), 3500, "error");
         return;
       }
-      showMessage(`已成功创建专属题库《${bankTitle}》（共 ${questions.length} 题）✓`, 3200, "info");
+      showMessage(tr("marketplace.createdCustomBankQuestions", "已成功创建专属题库《{v0}》（共 {v1} 题）✓", { v0: (bankTitle), v1: (questions.length) }), 3200, "info");
       onbankCreated?.(res.bankId);
     } catch (e) {
-      showMessage(`保存题库异常：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
+      showMessage(tr("marketplace.failedSaveBank", "保存题库异常：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
     }
   }
 
@@ -408,15 +414,15 @@
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
         {#if onback}
           <button type="button" class="lv-btn lv-btn--ghost lv-mobile-back" onclick={onback} style="display:inline-flex;align-items:center;gap:4px">
-            <Icon name="chev-left" size={14} /> 返回
+            <Icon name="chev-left" size={14} /> {tr("import.back", "返回")}
           </button>
         {/if}
         <h1 class="lv-h1" style="font-size:20px;margin:0;display:flex;align-items:center;gap:8px">
-          🏛️ 题库与闪卡公共集市
+          {tr("marketplace.publicQuestionBankFlashcardMarket", "🏛️ 题库与闪卡公共集市")}
         </h1>
-        <span class="lv-chip lv-chip--acc" style="font-weight:600">公版精选 · 零版权争议</span>
+        <span class="lv-chip lv-chip--acc" style="font-weight:600">{tr("marketplace.publicDomainPicksCopyrightConcerns", "公版精选 · 零版权争议")}</span>
         <span class="lv-muted" style="font-size:13px">
-          去中心化开放知识集市。精选公共领域常识、国家新课标与学术公式题卡，一键克隆入库。
+          {tr("marketplace.decentralizedOpenKnowledgeMarketplaceCurated", "去中心化开放知识集市。精选公共领域常识、国家新课标与学术公式题卡，一键克隆入库。")}
         </span>
       </div>
       <div class="lv-row" style="margin:0;gap:8px">
@@ -430,18 +436,18 @@
   <!-- 添加外部订阅源面板 -->
   {#if addSourcePanelOpen}
     <div class="lv-card" style="margin:0 0 16px;padding:14px 18px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px dashed var(--lv-border)">
-      <div style="font-weight:700;font-size:13px;margin-bottom:6px;color:var(--lv-text)">🔗 添加第三方网络订阅源 (URL)</div>
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px;color:var(--lv-text)">{tr("marketplace.addThirdPartyNetworkSourceUrl", "🔗 添加第三方网络订阅源 (URL)")}</div>
       <p class="lv-muted" style="font-size:12px;margin:0 0 10px">
-        支持输入托管在 GitHub Gist、Gitee 或自建服务器的 <code>catalog.json</code> 订阅直链（模式同开源阅读书源），思源客户端在前端直接拉取，官方不设中转。
+        {tr("marketplace.enterSourceHostedGithubGistGitee", "支持输入托管在 GitHub Gist、Gitee 或自建服务器的")} <code>catalog.json</code> {tr("marketplace.subscriptionUrlFetchedDirectlySiyuanClient", "订阅直链（模式同开源阅读书源），思源客户端在前端直接拉取，官方不设中转。")}
       </p>
       <div class="lv-row" style="gap:8px;margin:0 0 8px;flex-wrap:wrap">
         <input class="lv-input" style="flex:1;min-width:min(160px, 100%)" bind:value={newSourceName} placeholder="订阅源名称（如：考研专业课精选源）" />
         <input class="lv-input" style="flex:2;min-width:min(220px, 100%)" bind:value={newSourceUrl} placeholder="https://example.com/catalog.json" />
-        <button class="lv-btn sm lv-btn--primary" onclick={handleAddCustomSource}>添加并载入</button>
+        <button class="lv-btn sm lv-btn--primary" onclick={handleAddCustomSource}>{tr("marketplace.addLoad", "添加并载入")}</button>
       </div>
       {#if customSources.length > 0}
         <div class="lv-row" style="gap:6px;align-items:center;margin:8px 0 0;flex-wrap:wrap">
-          <span class="lv-muted" style="font-size:12px">已添加源：</span>
+          <span class="lv-muted" style="font-size:12px">{tr("marketplace.addedSources", "已添加源：")}</span>
           {#each customSources as src (src.id)}
             <button
               type="button"
@@ -463,30 +469,30 @@
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:16px">🏛️</span>
         <div>
-          <div class="lv-muted" style="font-size:12px">公版精选题库</div>
-          <div class="num" style="font-weight:700;font-size:14px;color:var(--lv-brand-deep)">{catalog.items.length} 门核心学科</div>
+          <div class="lv-muted" style="font-size:12px">{tr("marketplace.curatedPublicDomainBanks", "公版精选题库")}</div>
+          <div class="num" style="font-weight:700;font-size:14px;color:var(--lv-brand-deep)">{tr("marketplace.coreSubjects", "{v0} 门核心学科", { v0: (catalog.items.length) })}</div>
         </div>
       </div>
       <div style="width:1px;height:24px;background:var(--lv-border-subtle)"></div>
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:16px">📑</span>
         <div>
-          <div class="lv-muted" style="font-size:12px">题卡覆盖总量</div>
-          <div class="num" style="font-weight:700;font-size:14px;color:var(--lv-green)">{catalog.items.reduce((s, i) => s + (i.itemCount || 0), 0)}+ 题/卡</div>
+          <div class="lv-muted" style="font-size:12px">{tr("marketplace.totalQuestionsCards", "题卡覆盖总量")}</div>
+          <div class="num" style="font-weight:700;font-size:14px;color:var(--lv-green)">{tr("marketplace.questionsCards", "{v0}+ 题/卡", { v0: (catalog.items.reduce((s, i) => s + (i.itemCount || 0), 0)) })}</div>
         </div>
       </div>
       <div style="width:1px;height:24px;background:var(--lv-border-subtle)"></div>
       <div style="display:flex;align-items:center;gap:6px">
         <span style="font-size:16px">🛡️</span>
         <div>
-          <div class="lv-muted" style="font-size:12px">知识版权安全</div>
-          <div style="font-weight:700;font-size:12px;color:var(--lv-text)">公有领域 / CC-BY 授权</div>
+          <div class="lv-muted" style="font-size:12px">{tr("marketplace.copyrightSafe", "知识版权安全")}</div>
+          <div style="font-weight:700;font-size:12px;color:var(--lv-text)">{tr("marketplace.publicDomainCcLicensed", "公有领域 / CC-BY 授权")}</div>
         </div>
       </div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--lv-text-2)">
-      <span class="lv-chip sm lv-chip--acc" style="font-size:12px;font-weight:600">小驴全系生态互通</span>
-      <span>题库支持一键克隆，亦可直导 <code>.lvcards</code> 到小驴闪卡</span>
+      <span class="lv-chip sm lv-chip--acc" style="font-size:12px;font-weight:600">{tr("marketplace.worksAcrossXiaolvEcosystem", "小驴全系生态互通")}</span>
+      <span>{tr("marketplace.cloneQuestionBanksOneClickExport", "题库支持一键克隆，亦可直导")} <code>.lvcards</code> {tr("marketplace.xiaolvFlashcards", "到小驴闪卡")}</span>
     </div>
   </div>
 
@@ -519,7 +525,7 @@
           onclick={() => { currentSourceUrl = "official"; void refreshCatalog("official"); }}
           title="随插件内置，无需联网即可浏览与一键克隆入库"
         >
-          内置精选（离线立即可用）
+          {tr("marketplace.builtPicksAvailableOffline", "内置精选（离线立即可用）")}
         </button>
         {#if customSources.length > 0}
           <select
@@ -529,9 +535,9 @@
             onchange={(e) => void refreshCatalog((e.target as HTMLSelectElement).value)}
             aria-label="切换自定义网络订阅源"
           >
-            <option value="official">内置精选（离线立即可用）</option>
+            <option value="official">{tr("marketplace.builtPicksAvailableOffline", "内置精选（离线立即可用）")}</option>
             {#each customSources as cs (cs.id)}
-              <option value={cs.url}>网络订阅：{cs.name}（需联网）</option>
+              <option value={cs.url}>{tr("marketplace.networkSourceOnlineRequired", "网络订阅：{v0}（需联网）", { v0: (cs.name) })}</option>
             {/each}
           </select>
         {/if}
@@ -567,7 +573,7 @@
             class:acc={statusFilter === "all"}
             onclick={() => (statusFilter = "all")}
           >
-            全部
+            {tr("marketplace.statusAll", "全部")}
           </button>
           <button
             type="button"
@@ -576,7 +582,7 @@
             onclick={() => (statusFilter = "uninstalled")}
             title="仅显示本地尚未安装的题库"
           >
-            未入库
+            {tr("marketplace.notInstalled", "未入库")}
           </button>
           <button
             type="button"
@@ -585,7 +591,7 @@
             onclick={() => (statusFilter = "installed")}
             title="仅显示本地已安装的题库"
           >
-            已在库
+            {tr("marketplace.installed", "已在库")}
           </button>
         </div>
 
@@ -596,10 +602,10 @@
           bind:value={sortMode}
           aria-label="集市资源排序"
         >
-          <option value="default">默认推荐排序</option>
-          <option value="count_desc">题量从多到少 ↓</option>
-          <option value="updated_desc">最新更新时间 ↓</option>
-          <option value="title_asc">题库名称拼音 (A-Z)</option>
+          <option value="default">{tr("marketplace.recommended", "默认推荐排序")}</option>
+          <option value="count_desc">{tr("marketplace.mostQuestionsFirst", "题量从多到少 ↓")}</option>
+          <option value="updated_desc">{tr("marketplace.recentlyUpdated", "最新更新时间 ↓")}</option>
+          <option value="title_asc">{tr("marketplace.bankNameZ", "题库名称拼音 (A-Z)")}</option>
         </select>
       </div>
     </div>
@@ -616,13 +622,13 @@
   {#if loadingCatalog}
     <div style="padding:60px;text-align:center;color:var(--lv-text-3)">
       <Icon name="clock" size={28} />
-      <div style="margin-top:10px;font-size:14px">正在载入知识集市资源列表…</div>
+      <div style="margin-top:10px;font-size:14px">{tr("marketplace.loadingMarketplaceResources", "正在载入知识集市资源列表…")}</div>
     </div>
   {:else if filteredItems.length === 0}
     <div class="lv-card" style="padding:60px 20px;text-align:center;color:var(--lv-text-3);background:var(--lv-surface-2)">
       <Icon name="book" size={32} />
-      <div style="margin-top:10px;font-size:15px;font-weight:600">未找到匹配的题库或闪卡包</div>
-      <p style="font-size:13px;margin-top:6px">尝试清空搜索关键词或切换上方的领域分类。</p>
+      <div style="margin-top:10px;font-size:15px;font-weight:600">{tr("marketplace.matchingQuestionBanksFlashcardDecks", "未找到匹配的题库或闪卡包")}</div>
+      <p style="font-size:13px;margin-top:6px">{tr("marketplace.tryClearingSearchSwitchingSubjectCategory", "尝试清空搜索关键词或切换上方的领域分类。")}</p>
     </div>
   {:else}
     <div class="lv-marketplace-grid" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(260px, 100%), 1fr));gap:16px;margin-bottom:24px">
@@ -651,11 +657,11 @@
                 </span>
                 {#if item.verified}
                   <span class="lv-chip sm num" style="color:var(--lv-green);background:var(--lv-green-soft, rgba(16,185,129,0.1));font-size:12px" title="零版权争议认证">
-                    ✓ 公版认证
+                    {tr("marketplace.publicDomainCertified", "✓ 公版认证")}
                   </span>
                 {/if}
                 <span class="lv-muted num" style="font-size:12px;font-weight:700">
-                  {item.itemCount} 题/卡
+                  {tr("marketplace.questionsCards2", "{v0} 题/卡", { v0: (item.itemCount) })}
                 </span>
                 <button
                   type="button"
@@ -664,7 +670,7 @@
                   onclick={() => handleAddAllToCart(item)}
                   title="将该题库所有题目一键加入试题篮"
                 >
-                  🛒 挑入试题篮
+                  {tr("marketplace.addCart", "🛒 挑入试题篮")}
                 </button>
               </div>
             </div>
@@ -687,18 +693,18 @@
               {#if metrics.totalCount > 0}
                 <div style="margin:8px 0;padding:6px 10px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border-subtle);font-size:12px;display:flex;flex-direction:column;gap:5px">
                   <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-                    <span class="lv-muted" style="font-weight:600">题型构成:</span>
+                    <span class="lv-muted" style="font-weight:600">{tr("marketplace.questionTypes", "题型构成:")}</span>
                     {#each metrics.typeDistribution as td (td.label)}
                       <span style="color:{td.color};font-weight:700">{td.label} {td.pct}%</span>
                     {/each}
                     {#if metrics.expansionRatio > 0}
                       <span class="lv-chip sm" style="margin-left:auto;font-size:12px;padding:1px 5px;background:var(--lv-brand-alt-soft, rgba(99,102,241,0.1));color:var(--lv-brand-alt)" title="包含深度解题推演与秒杀技巧的题目比例">
-                        💡 含秒杀要诀 {metrics.expansionRatio}%
+                        {tr("marketplace.includeQuickSolveTips", "💡 含秒杀要诀 {v0}%", { v0: (metrics.expansionRatio) })}
                       </span>
                     {/if}
                   </div>
                   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                    <span class="lv-muted" style="font-weight:600;white-space:nowrap">难度梯度:</span>
+                    <span class="lv-muted" style="font-weight:600;white-space:nowrap">{tr("marketplace.difficultySpread", "难度梯度:")}</span>
                     <div style="flex:1;min-width:60px;height:5px;border-radius:3px;background:var(--lv-border);display:flex;overflow:hidden">
                       {#each metrics.difficultyDistribution as dd (dd.label)}
                         <div style="width:{dd.pct}%;background:{dd.color};height:100%" title="{dd.label}: {dd.pct}%"></div>
@@ -723,7 +729,7 @@
 
           <div style="margin-top:14px;border-top:1px dashed var(--lv-border-subtle);padding-top:12px">
             <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px;font-size:12px;color:var(--lv-text-3)">
-              <span>作者: {item.author.name}</span>
+              <span>{tr("marketplace.author", "作者: {v0}", { v0: (item.author.name) })}</span>
               <span class="lv-chip sm num" title="开放授权协议">{item.license}</span>
             </div>
 
@@ -751,7 +757,7 @@
                           onclick={() => { previewTabs[item.id] = "question"; }}
                           style="font-size:12px"
                         >
-                          📝 题库试卷形态
+                          {tr("marketplace.questionBankPaperView", "📝 题库试卷形态")}
                         </button>
                         <button
                           type="button"
@@ -760,7 +766,7 @@
                           onclick={() => { previewTabs[item.id] = "flashcard"; }}
                           style="font-size:12px"
                         >
-                          🗂️ 小驴闪卡形态
+                          {tr("marketplace.xiaolvFlashcardDeckView", "🗂️ 小驴闪卡形态")}
                         </button>
                         <button
                           type="button"
@@ -769,7 +775,7 @@
                           onclick={() => { previewTabs[item.id] = "tree"; }}
                           style="font-size:12px"
                         >
-                          🌳 考点大纲全景
+                          {tr("marketplace.knowledgePointOutline", "🌳 考点大纲全景")}
                         </button>
                       </div>
                       <button
@@ -779,7 +785,7 @@
                         onclick={() => handleAddAllToCart(item)}
                         title="将该题库所有题目加入试题篮"
                       >
-                        🛒 全选入篮
+                        {tr("marketplace.addCart2", "🛒 全选入篮")}
                       </button>
                     </div>
 
@@ -791,7 +797,7 @@
                           <div style="padding:6px 8px;background:var(--lv-surface);border-radius:4px;border:1px solid var(--lv-border-subtle)">
                             <div class="lv-row" style="margin:0;justify-content:space-between;align-items:center">
                               <span style="font-weight:700;font-size:12px;color:var(--lv-text)">
-                                📌 {node.name} <span class="lv-muted num">({node.count} 题)</span>
+                                📌 {node.name} <span class="lv-muted num">{tr("marketplace.questions", "({v0} 题)", { v0: (node.count) })}</span>
                               </span>
                               <button
                                 type="button"
@@ -805,14 +811,14 @@
                                 }}
                                 title="将该考点的全部试题加入试题篮"
                               >
-                                🛒 选此考点
+                                {tr("marketplace.addTopic", "🛒 选此考点")}
                               </button>
                             </div>
                             {#if node.children.length > 0}
                               <div style="margin-top:4px;padding-left:12px;display:flex;flex-direction:column;gap:3px;border-left:2px solid var(--lv-border-subtle)">
                                 {#each node.children as subNode (subNode.name)}
                                   <div class="lv-row" style="margin:0;justify-content:space-between;align-items:center;font-size:12px">
-                                    <span class="lv-muted">└ {subNode.name} ({subNode.count} 题)</span>
+                                    <span class="lv-muted">{tr("marketplace.questions2", "└ {v0} ({v1} 题)", { v0: (subNode.name), v1: (subNode.count) })}</span>
                                     <button
                                       type="button"
                                       class="lv-btn sm lv-btn--ghost"
@@ -824,7 +830,7 @@
                                         showMessage(`已将【${subNode.name}】的 ${targetQs.length} 道题加入试题篮 ✓`, 2000, "info");
                                       }}
                                     >
-                                      + 加篮
+                                      {tr("marketplace.addCart3", "+ 加篮")}
                                     </button>
                                   </div>
                                 {/each}
@@ -837,7 +843,7 @@
                       {#each itemQuestions.slice(0, 3) as prev, pi (pi)}
                         <div style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--lv-border-subtle)">
                           <div class="lv-row" style="margin:0 0 4px;justify-content:space-between;align-items:center">
-                            <span class="lv-muted" style="font-weight:700;font-size:12px">第 {pi + 1} 题 ({prev.type})</span>
+                            <span class="lv-muted" style="font-weight:700;font-size:12px">{tr("marketplace.question", "第 {v0} 题 ({v1})", { v0: (pi + 1), v1: (prev.type) })}</span>
                             <button
                               type="button"
                               class="lv-btn sm {isInCart(cartItems, prev.id) ? 'lv-btn--primary' : 'lv-btn--ghost'}"
@@ -851,14 +857,14 @@
                           {#if previewTabs[item.id] === "flashcard"}
                             <!-- 闪卡渲染形态 -->
                             <div style="padding:6px 8px;background:var(--lv-surface);border-radius:4px;border-left:3px solid var(--lv-brand);margin-bottom:4px">
-                              <div class="lv-muted" style="font-size:12px;font-weight:700">【卡片正面 · 问答与线索】</div>
+                              <div class="lv-muted" style="font-size:12px;font-weight:700">{tr("marketplace.cardFrontQuestionClues", "【卡片正面 · 问答与线索】")}</div>
                               <div style="font-weight:600;color:var(--lv-text);margin-top:2px">{prev.stem}</div>
                               {#if prev.options?.length}
                                 <div style="color:var(--lv-text-2);margin-top:3px">{prev.options.join(" · ")}</div>
                               {/if}
                             </div>
                             <div style="padding:6px 8px;background:var(--lv-surface);border-radius:4px;border-left:3px solid var(--lv-green)">
-                              <div class="lv-muted" style="font-size:12px;font-weight:700">【卡片背面 · 答案与记忆线索】</div>
+                              <div class="lv-muted" style="font-size:12px;font-weight:700">{tr("marketplace.cardBackAnswerMemoryClues", "【卡片背面 · 答案与记忆线索】")}</div>
                               <div style="color:var(--lv-green);font-weight:700;margin-top:2px">{prev.answer}</div>
                               {#if prev.analysis}
                                 <div style="color:var(--lv-text-2);margin-top:2px">{prev.analysis}</div>
@@ -874,13 +880,13 @@
                               <div style="color:var(--lv-text-2);margin:4px 0">{prev.options.join(" · ")}</div>
                             {/if}
                             {#if prev.answer}
-                              <div style="color:var(--lv-brand-deep);font-weight:600">参考答案：{prev.answer}</div>
+                              <div style="color:var(--lv-brand-deep);font-weight:600">{tr("marketplace.referenceAnswer", "参考答案：{v0}", { v0: (prev.answer) })}</div>
                             {/if}
                             {#if prev.analysis}
-                              <div class="lv-muted" style="margin-top:2px">解析：{prev.analysis}</div>
+                              <div class="lv-muted" style="margin-top:2px">{tr("marketplace.explanation", "解析：{v0}", { v0: (prev.analysis) })}</div>
                             {/if}
                             {#if prev.expansion}
-                              <div style="color:var(--lv-brand-deep);margin-top:2px;font-size:12px">💡 秒杀技巧：{prev.expansion}</div>
+                              <div style="color:var(--lv-brand-deep);margin-top:2px;font-size:12px">{tr("marketplace.quickSolveTip", "💡 秒杀技巧：{v0}", { v0: (prev.expansion) })}</div>
                             {/if}
                           {/if}
                         </div>
@@ -903,9 +909,9 @@
                     title="无损合入新版本题目与解析，保留本地已有的答题历史与错题数据"
                   >
                     {#if installingId === item.id}
-                      <Icon name="clock" size={14} /> 正在无损合并…
+                      <Icon name="clock" size={14} /> {tr("marketplace.mergingWithoutLoss", "正在无损合并…")}
                     {:else}
-                      <Icon name="sparkles" size={14} /> ⚡ 增量更新 (+{delta.addedCount}, ~{delta.updatedCount})
+                      <Icon name="sparkles" size={14} /> {tr("marketplace.incrementalUpdate", "⚡ 增量更新 (+{v0}, ~{v1})", { v0: (delta.addedCount), v1: (delta.updatedCount) })}
                     {/if}
                   </button>
                 {:else}
@@ -918,9 +924,9 @@
                     title="检测集市是否对该题库有增量新题或解析订正"
                   >
                     {#if checkingDeltaId === item.id}
-                      <Icon name="clock" size={13} /> 正在比对题面…
+                      <Icon name="clock" size={13} /> {tr("marketplace.comparingQuestions", "正在比对题面…")}
                     {:else}
-                      <Icon name="check" size={13} /> 已安装 · 检查更新
+                      <Icon name="check" size={13} /> {tr("marketplace.installedCheckUpdates", "已安装 · 检查更新")}
                     {/if}
                   </button>
                 {/if}
@@ -932,9 +938,9 @@
                   onclick={() => handleInstall(item)}
                 >
                   {#if installingId === item.id}
-                    <Icon name="clock" size={14} /> 正在写入本地题库…
+                    <Icon name="clock" size={14} /> {tr("marketplace.writingLocalBank", "正在写入本地题库…")}
                   {:else}
-                    <Icon name="sparkles" size={14} /> ⚡ 克隆至题库
+                    <Icon name="sparkles" size={14} /> {tr("marketplace.cloneBank", "⚡ 克隆至题库")}
                   {/if}
                 </button>
               {/if}
@@ -946,7 +952,7 @@
                 title="导出为小驴闪卡分享包 (.lvcards)，可在小驴闪卡中无缝导入复习"
                 onclick={() => handleExportLvCards(item)}
               >
-                <Icon name="layers" size={13} /> 🗂️ 导出闪卡包
+                <Icon name="layers" size={13} /> {tr("marketplace.exportFlashcardDeck", "🗂️ 导出闪卡包")}
               </button>
             </div>
           </div>
@@ -959,9 +965,9 @@
   <footer style="margin-top:24px;padding:16px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px solid var(--lv-border-subtle);font-size:12px;color:var(--lv-text-3);line-height:1.6">
     <div style="display:flex;align-items:center;gap:6px;font-weight:700;margin-bottom:4px;color:var(--lv-text-2)">
       <Icon name="check" size={13} />
-      <span>⚖️ 小驴公共知识集市版权与技术中立免责声明</span>
+      <span>{tr("marketplace.xiaolvPublicKnowledgeMarketCopyrightNeutrali", "⚖️ 小驴公共知识集市版权与技术中立免责声明")}</span>
     </div>
-    本集市严格基于中立开放架构构建。官方精选源仅收录公有领域 (Public Domain) 事实常识、国家新课标知识点与开源授权 (CC-BY/MIT) 知识题卡；第三方网络订阅源由用户自愿输入并自行承担合规责任，客户端在本地前端直接拉取，官方服务器零内容存储与流转。
+    {tr("marketplace.marketplaceBuiltNeutralOpenArchitectureOffic", "本集市严格基于中立开放架构构建。官方精选源仅收录公有领域 (Public Domain) 事实常识、国家新课标知识点与开源授权 (CC-BY/MIT) 知识题卡；第三方网络订阅源由用户自愿输入并自行承担合规责任，客户端在本地前端直接拉取，官方服务器零内容存储与流转。")}
   </footer>
 
   <!-- 悬浮试题篮浮岛与跨学科组卷抽屉 -->
@@ -976,12 +982,12 @@
           <div style="padding:12px 16px;background:var(--lv-surface-2);border-bottom:1px solid var(--lv-border);display:flex;justify-content:space-between;align-items:center">
             <div style="display:flex;align-items:center;gap:8px">
               <span style="font-size:16px">🛒</span>
-              <span style="font-weight:700;font-size:14px;color:var(--lv-text)">跨学科试题篮</span>
-              <span class="lv-chip sm lv-chip--acc num" style="font-weight:700">{cartItems.length} 题</span>
+              <span style="font-weight:700;font-size:14px;color:var(--lv-text)">{tr("marketplace.crossSubjectQuestionCart", "跨学科试题篮")}</span>
+              <span class="lv-chip sm lv-chip--acc num" style="font-weight:700">{tr("marketplace.questions3", "{v0} 题", { v0: (cartItems.length) })}</span>
             </div>
             <div class="lv-row" style="margin:0;gap:6px">
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={handleClearCart} title="清空试题篮">
-                清空
+                {tr("marketplace.clear", "清空")}
               </button>
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (cartOpen = false)} title="收起试题篮">
                 ✕
@@ -1026,7 +1032,7 @@
               style="width:100%;justify-content:center;font-weight:700"
               onclick={handleStartCartDrill}
             >
-              <Icon name="play" size={13} /> 🚀 就地启动练习 ({cartItems.length} 题)
+              <Icon name="play" size={13} /> {tr("marketplace.startPracticeNowQuestions", "🚀 就地启动练习 ({v0} 题)", { v0: (cartItems.length) })}
             </button>
             <button
               type="button"
@@ -1035,7 +1041,7 @@
               onclick={handleOpenCartAssemble}
               title="进入专业组卷排版工坊，自定义 A4 双栏/单栏、卷面大标题、密封线与留白并直接打印"
             >
-              <Icon name="printer" size={13} /> 🖨️ 组卷排版与打印 ({cartItems.length} 题)
+              <Icon name="printer" size={13} /> {tr("marketplace.assembleLayoutPrintQuestions", "🖨️ 组卷排版与打印 ({v0} 题)", { v0: (cartItems.length) })}
             </button>
             <div class="lv-row" style="margin:0;gap:8px">
               <button
@@ -1045,7 +1051,7 @@
                 onclick={handleExportCartLvCards}
                 title="导出为符合 lvcards.v1 规范的小驴闪卡包"
               >
-                <Icon name="layers" size={12} /> 🗂️ 导出闪卡包
+                <Icon name="layers" size={12} /> {tr("marketplace.exportFlashcardDeck", "🗂️ 导出闪卡包")}
               </button>
               <button
                 type="button"
@@ -1054,7 +1060,7 @@
                 onclick={handleCloneCartToBank}
                 title="在思源笔记中创建专属笔记本并保存试题"
               >
-                <Icon name="download" size={12} /> 📥 存为专属题库
+                <Icon name="download" size={12} /> {tr("marketplace.saveCustomBank", "📥 存为专属题库")}
               </button>
             </div>
           </div>
@@ -1069,7 +1075,7 @@
         onclick={() => (cartOpen = !cartOpen)}
       >
         <span style="font-size:16px">🛒</span>
-        <span>跨学科试题篮 ({cartItems.length})</span>
+        <span>{tr("marketplace.crossSubjectCart", "跨学科试题篮 ({v0})", { v0: (cartItems.length) })}</span>
         <span class="lv-chip sm num" style="background:var(--lv-primary-soft, var(--lv-surface-2));color:var(--lv-on-primary, var(--lv-text));border:none;font-size:12px">
           {cartOpen ? "收起" : "展开组卷"}
         </span>
