@@ -10,6 +10,7 @@
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
   import { computePostSaveManualReset, executeSaveAndContinueManual } from "./services/manualStudioService";
   import AiThinkingCard from "../shared/AiThinkingCard.svelte";
+  import { shouldAutoFocusOnOpen } from "@/libs/mobileFocusGuard";
 
   interface Props {
     existingQuestions?: Question[];
@@ -263,7 +264,7 @@
         await tick();
       },
       focusStem: () => {
-        document.getElementById("lv-manual-stem")?.focus();
+        if (shouldAutoFocusOnOpen()) document.getElementById("lv-manual-stem")?.focus();
       },
     });
   }

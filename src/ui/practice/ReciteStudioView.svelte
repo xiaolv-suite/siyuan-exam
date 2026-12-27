@@ -280,14 +280,16 @@
 
 <style>
   @container lv-exam (max-width: 680px) {
+    /* M-Exam：首行独占「退出背诵 + 进度 + 计数」，辅助操作坞换到第二行并允许换行，
+       避免 flex-shrink:0 的坞把退出钮挤到 0 宽并被遮住、长芯片被右裁切 */
     .lv-recite-head {
-      flex-wrap: nowrap !important;
+      flex-wrap: wrap !important;
       gap: 6px !important;
       margin: 0 0 8px !important;
     }
     .lv-recite-head-main {
       min-width: 0 !important;
-      flex: 1 1 0;
+      flex: 1 1 100%;
       flex-wrap: nowrap !important;
       margin: 0 !important;
       gap: 6px !important;
@@ -300,14 +302,18 @@
       flex-shrink: 0;
     }
     .lv-recite-dock {
-      flex-wrap: nowrap;
-      flex-shrink: 0;
+      flex: 1 1 100%;
+      max-width: 100%;
+      flex-wrap: wrap;
+      flex-shrink: 1;
       padding: 2px 3px;
+      gap: 2px;
     }
     .lv-recite-dock .lv-chip {
       padding: 2px 7px;
       height: 28px;
       min-height: 28px;
+      max-width: 100%;
       touch-action: manipulation;
     }
     .lv-recite-meta-chip {

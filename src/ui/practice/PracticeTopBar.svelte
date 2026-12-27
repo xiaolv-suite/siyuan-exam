@@ -121,7 +121,7 @@
         {#each banks as b, _i (_i)}<option value={b.id}>{b.name}</option>{/each}
       </select>
     {:else if hasBank}
-      <span class="lv-chip sm">{bankName}</span>
+      <span class="lv-chip sm lv-topbar-bank-chip" title={bankName}><span class="lv-topbar-bank-chip-text">{bankName}</span></span>
     {/if}
     <button class="lv-btn sm lv-btn--ghost" class:acc={view === "banks"} onclick={onopenBankHub} disabled={isActionBusy} title={t("bank.hubTitle")} aria-label={t("bank.hubTitle")}><Icon name="folder" size={13} /> <span class="lv-topbar-btn-label">{t("bank.hubTitle")}</span></button>
   </div>

@@ -47,20 +47,21 @@ describe("topic#151 考试移动端密度 v1（题库管理）", () => {
         expect(block).toMatch(/padding: 4px var\(--lv-m-gutter\) 16px;[\s\S]*?gap: var\(--lv-m-section\);/);
     });
 
-    it("页头收紧 + 副标题单行省略 + CTA 三列等分 + 刷新 44×44（不出最后一颗拉满行）", () => {
+    it("页头收紧 + 副标题单行省略 + CTA 按内容宽度换行不截断 + 刷新 44×44（M-Exam：替代三列等分）", () => {
         expect(block).toMatch(/\.lv-bm-title-row \{[^}]*flex-wrap: nowrap;[^}]*min-width: 0;/);
         expect(block).toMatch(/\.lv-bm-title \{[\s\S]*?font-size: var\(--lv-m-fs-page\);[\s\S]*?line-height: 24px;/);
         expect(block).toMatch(/\.lv-bm-summary \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;[^}]*font-size: var\(--lv-m-fs-meta\);/);
         expect(block).toMatch(/\.lv-bm-subtitle \{[^}]*white-space: nowrap;[^}]*overflow: hidden;[^}]*text-overflow: ellipsis;/);
-        expect(block).toMatch(/\.lv-bm-cta-group \{[^}]*display: grid;[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\) var\(--lv-m-hit\);/);
-        expect(block).toMatch(/\.lv-bm-cta-group \.lv-btn \{[\s\S]*?height: var\(--lv-m-control\);[\s\S]*?min-height: var\(--lv-m-control\);/);
+        expect(block).toMatch(/\.lv-bm-cta-group \{[^}]*display: flex;[^}]*flex-wrap: wrap;/);
+        expect(block).toMatch(/\.lv-bm-cta-group \.lv-btn \{[^}]*min-width: max-content;[\s\S]*?height: var\(--lv-m-control\);[\s\S]*?min-height: var\(--lv-m-control\);/);
         expect(block).toMatch(/\.lv-bm-cta-group \.lv-bm-refresh-btn \{[^}]*width: var\(--lv-m-hit\);[\s\S]*?min-width: var\(--lv-m-hit\);/);
     });
 
-    it("工具栏：分类单行横滚（视觉 34 / 热区 44，border-box 安全公式），排序 44，视图切换热区 44", () => {
+    it("工具栏：分类可换行且不裁切（视觉 34 / 热区 44，border-box 安全公式），排序 44，视图切换热区 44", () => {
         expect(block).toMatch(/\.lv-bm-toolbar \{[\s\S]*?padding: 4px 8px 6px;[\s\S]*?gap: 2px 8px;/);
         expect(block).toMatch(/\.lv-bm-search-input \{[\s\S]*?height: var\(--lv-m-control\);[\s\S]*?min-height: var\(--lv-m-control\);[\s\S]*?font-size: var\(--lv-m-fs-input\);/);
-        expect(block).toMatch(/\.lv-bm-cat-pills \{[\s\S]*?flex-wrap: nowrap;[\s\S]*?gap: 10px;[\s\S]*?height: var\(--lv-m-hit\);[\s\S]*?overflow-x: auto;[\s\S]*?mask-image: linear-gradient\(to right, black calc\(100% - 16px\), transparent\);/);
+        expect(block).toMatch(/\.lv-bm-cat-pills \{[\s\S]*?flex-wrap: wrap;[\s\S]*?gap: 10px 8px;[\s\S]*?height: auto;[\s\S]*?overflow-x: auto;[\s\S]*?scrollbar-width: none;/);
+        expect(block).not.toContain("mask-image");
         expect(block).toMatch(/\.lv-bm-cat-pills::-webkit-scrollbar \{[\s\S]*?display: none;/);
         expect(block).toMatch(/\.lv-bm-cat-pill \{[\s\S]*?height: var\(--lv-m-chip-visual\);[\s\S]*?min-height: var\(--lv-m-chip-visual\);/);
         // 1px border 的 34px 胶囊：::after 以 left/right:-1px 精确铺满 44px 热区（不用 inset:-5px 0）

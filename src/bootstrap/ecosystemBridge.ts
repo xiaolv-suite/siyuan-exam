@@ -3,6 +3,7 @@ import { showMessage } from "../libs/notice";
 import manifest from "../../plugin.json";
 import { installLvNoticeRuntime, lvBackup, lvLaunchpad, lvNotify, lvOmnisearch, lvSnapshotVault } from "@/libs/lv-notice-kit";
 import { installLvAiGateRuntime } from "../libs/lv-ai-gate";
+import { installMobilePromptFocusGuard } from "../libs/mobileFocusGuard";
 import { installLvAiRouterRuntime } from "../libs/lv-ai-router";
 import { installLvUiPrefsRuntime } from "../libs/lv-ui-prefs";
 import type { DisposerRegistry } from "../core/disposer";
@@ -111,6 +112,8 @@ export function resolveExamOverviewMeta(plugin: PluginHost): { examDate?: string
 }
 
 export function setupEarlyEcosystem(plugin: PluginHost): void {
+  // M-Exam：lvxPromptDialog（kit 托管，不可单仓改）移动端不自动聚焦输入框
+  plugin.disposer.add(installMobilePromptFocusGuard());
   registerExamEnwire();
   initExamBridgeCallerProof(plugin);
   plugin.disposer.add(() => clearExamBridgeCallerProof(plugin));

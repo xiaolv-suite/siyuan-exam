@@ -1714,6 +1714,17 @@
       display: none;
     }
   }
+  /* M-Exam：≤430px 配速预警长文案/置信度坞允许安全换行，避免 nowrap 挤压溢出 */
+  @container lv-exam (max-width: 430px) {
+    .lv-confidence-timer-row {
+      flex-wrap: wrap !important;
+      row-gap: 6px !important;
+    }
+    .lv-confidence-timer-row .lv-session-dock {
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+  }
   @media (max-width: 759px) and (max-height: 480px) {
     .lv-pad { padding: 4px 10px 8px !important; }
     .lv-session-grid { gap: 4px; }
@@ -1793,7 +1804,7 @@
     transition: box-shadow var(--lv-dur-view, 0.2s) ease;
     /* 2026-11-17 走查：900px 视口下确认按钮随长题干折叠出视口，滚动时吸底常驻可点 */
     position: sticky;
-    bottom: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     z-index: 5;
   }
   .lv-card-result-note {

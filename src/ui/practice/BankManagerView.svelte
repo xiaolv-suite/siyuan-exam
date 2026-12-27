@@ -1881,33 +1881,35 @@
       text-overflow: ellipsis;
     }
 
+    /* M-Exam：CTA 按内容自适应宽度（min-width: max-content）并允许换行，杜绝窄屏文字截断 */
     .lv-bm-page .lv-bm-cta-group {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr)) var(--lv-m-hit);
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
       width: 100%;
-      flex-wrap: nowrap;
     }
 
     .lv-bm-page .lv-bm-cta-group .lv-btn {
-      width: 100%;
-      min-width: 0;
+      flex: 1 1 auto;
+      width: auto;
+      min-width: max-content;
       height: var(--lv-m-control);
       min-height: var(--lv-m-control);
       padding: 0 3px;
       gap: 2px;
-      font-size: var(--lv-m-fs-ctrl);
+      font-size: 12px;
     }
 
     .lv-bm-page .lv-bm-cta-group .lv-btn > span {
       min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow: visible;
+      text-overflow: clip;
       white-space: nowrap;
     }
 
     .lv-bm-page .lv-bm-cta-group .lv-bm-refresh-btn {
+      flex: 0 0 var(--lv-m-hit);
       width: var(--lv-m-hit);
       min-width: var(--lv-m-hit);
       padding: 0;
@@ -1945,22 +1947,22 @@
       border-radius: var(--lv-m-r-ctl);
     }
 
+    /* M-Exam：分类 pill 允许换行（行距 10px 保证 44px 热区不重叠），去掉右侧渐隐裁切 */
     .lv-bm-page .lv-bm-cat-pills {
       flex: 1 0 100%;
       width: 100%;
       min-width: 0;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 10px;
-      height: var(--lv-m-hit);
-      padding: 5px 0;
+      gap: 10px 8px;
+      height: auto;
+      min-height: var(--lv-m-hit);
+      padding: 5px 2px;
       overflow-x: auto;
       overflow-y: hidden;
       scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
       overscroll-behavior-x: contain;
-      -webkit-mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
-      mask-image: linear-gradient(to right, black calc(100% - 16px), transparent);
     }
 
     .lv-bm-page .lv-bm-cat-pills::-webkit-scrollbar {
@@ -1999,9 +2001,9 @@
     }
 
     .lv-bm-page .lv-bm-toolbar-right .lv-bm-sort-select {
-      flex: 0 1 auto;
+      flex: 1 1 72px;
       width: auto;
-      min-width: 96px;
+      min-width: 0;
       max-width: 128px;
       height: var(--lv-m-control);
       min-height: var(--lv-m-control);
@@ -2023,7 +2025,7 @@
       position: relative;
       height: 30px;
       min-height: 30px;
-      padding: 0 12px;
+      padding: 0 9px;
       font-size: var(--lv-m-fs-meta);
       line-height: 1;
       border-radius: 7px;

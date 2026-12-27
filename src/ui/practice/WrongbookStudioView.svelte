@@ -332,10 +332,10 @@
     </div>
     <div class="lv-shell-grid">
       <div class="stack lv-wb-progress">
-        <div class="lv-card">
-          <b class="lv-block-title">{t("wrongbook.progress")}</b>
-          <div class="lv-row" style="justify-content:space-between;margin:4px 0 8px">
-            <strong class="num" style="font-size:22px;color:var(--lv-data-accent)">{clearPct}%</strong>
+        <div class="lv-card lv-wb-progress-card">
+          <b class="lv-block-title lv-wb-progress-title">{t("wrongbook.progress")}</b>
+          <div class="lv-row lv-wb-progress-head" style="justify-content:space-between;margin:4px 0 8px">
+            <strong class="num lv-wb-progress-pct" style="font-size:22px;color:var(--lv-data-accent)">{clearPct}%</strong>
             <span class="lv-chip lv-chip--amb num">{t("wrongbook.eliminated.note").replace("{e}", String(eliminatedCount)).replace("{a}", String(wrongList.length))}</span>
           </div>
           <div class="lv-progress"><i style="width:{clearPct}%;background:var(--lv-data-accent)"></i></div>
@@ -1218,5 +1218,16 @@
     .lv-wb-progress { order: 1; }
     .lv-wb-queue { order: 2; }
     .lv-wb-side { order: 3; }
+  }
+  /* M-Exam：窄屏下方看板首行已展示「消灭进度 %」，进度卡内不再重复标题与大号百分比，仅保留进度条/阶梯/错因 */
+  @container lv-exam (max-width: 680px) {
+    .lv-wb-progress-card > .lv-wb-progress-title,
+    .lv-wb-progress-card > .lv-wb-progress-head .lv-wb-progress-pct {
+      display: none;
+    }
+    .lv-wb-progress-card > .lv-wb-progress-head {
+      justify-content: flex-end !important;
+      margin: 0 0 8px !important;
+    }
   }
 </style>

@@ -181,6 +181,21 @@
     order: 2;
   }
 
+  /* M-Exam：移动端题库名 chip 允许收缩省略，避免窄屏顶栏题库管理按钮被搜索按钮盖住 */
+  .lv-exam-tab > .block__icons :is(.lv-bank-picker-group, .lv-report-picker-group) > .lv-chip {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .lv-exam-tab > .block__icons .lv-topbar-bank-chip-text {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .lv-exam-tab > .block__icons .lv-mobile-close-btn {
     order: 4;
     margin-left: auto;
