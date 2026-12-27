@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.49 - 2026-12-27
+
+### 用户可读摘要 · 2026.12.49 · 只读内核 MCP 正式化 + E-06 跨日阶梯/顽固题托管闪卡 + 裸中文持续清零
+
+> 承接 `v2026.12.48`。本版为 2026.12.49 考试仓功能与安全收口：只读 MCP 能力 `lv_exam` 迁入共享 `lv-kernel-mcp.ts` 运行时并正式提供 5 个只读 action（`list_banks`/`stats`/`search_questions`/`get_question`/`wrong_summary`），全部先过 `lsNotebooks` 加密/关闭本/锁定本与 `banks.json` 作用域守卫，隔离 3.9.1 `/mcp` E2E 29/29 通过；错题本补齐 E-06 跨日阶梯（同一天重复答对不重复晋级、跨本地自然日独立答对才晋级/出库）与顽固错题托管闪卡入口；裸中文门禁 `1,254 → 1,162`。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **只读内核 MCP（`lv_exam`）**：新增 `src/kernel.ts` 复用共享 `lv-kernel-mcp.ts` 注册能力（无写 action，不重复协议/schema/脱敏样板），`plugin.json` 增 `kernels: ["windows","linux","darwin"]` 且 `publish.resources` 不含 `kernel.js`/`plugin.json`；`build` 增 `build:kernel` 产出根 `kernel.js` 并打入 `package.zip`；`verify-package.mjs`/`check-arch.mjs` 同步白名单与契约；`tests/lv-exam-mcp.test.ts` + `scripts/mcp-poc-e2e.mjs` 隔离 3.9.1 `/mcp` E2E 29/29。
+- **加密/关闭本与作用域守卫**：5 个只读 action 每次先 `lsNotebooks`，`closed/encrypted/unlocked/锁定态/缺失本` fail-closed 剔除；`stats`/`search_questions`/`get_question`/`wrong_summary` 严格限定到 `banks.json` 登记且准入的 notebook 范围，SQL 参数转义、分片聚合不越界、错误经 `redactSensitiveText` 脱敏。
+- **E-06 跨日阶梯与顽固题托管**：`src/core/eliminationLadder.ts` 新增跨日门禁纯函数与跨日阶梯聚合（`canPromoteLadderOnDay`/`getLadderGateState`/`summarizeCrossDayLadder`/`transitionLadderAttemptOnDay`）；错题本展示「今日可晋级 / 待明日跨日复测 / 同日门禁」状态与筛选、三阶段阶梯看板，并新增顽固错题托管闪卡入口；`tests/e06-crossDay-ladder.test.ts` 覆盖。
+- **i18n 与裸中文**：门禁口径裸中文 `1,254 → 1,162`，新增/调整文案同步 `public/i18n/{zh-CN,zh_CN,en}.json`。
+- **测试与验证**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`（本地构建实测值已回填）。
+- **本地构建（2026-12-27）**：`dist/index.js` 973078 B（gzip 325190 B，棘轮 335,979 B 余 10,789 B，hard 336,000 B 余 10,810 B）、`dist/index.css` 207272 B、`dist/chunks/samples.js` 28939 B（gzip 13603 B）、`dist/chunks/practice.js` 1,269,181 B（1,270,000 B 上限余 819 B）、`package.zip` 3341912 B / SHA-256 `a3c8e7311c6c125a5fdfae30397d5e685eb31fa5c177c30ae7df38528cd97e7e`（本地快照留档；`package.zip.sha256` 保持 Release 实际 sidecar 未改）`
+
 ## 2026.12.48 - 2026-12-27
 
 ### 用户可读摘要 · 2026.12.48 · 第 0 档收尾小包：共享底座瘦身/实时 getDoc/内核 MCP + 考试 UI 现代化试点
