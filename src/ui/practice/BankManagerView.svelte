@@ -1886,7 +1886,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       width: 100%;
     }
 
@@ -1896,7 +1896,7 @@
       min-width: max-content;
       height: var(--lv-m-control);
       min-height: var(--lv-m-control);
-      padding: 0 3px;
+      padding: 0 4px;
       gap: 2px;
       font-size: 12px;
     }
@@ -1958,11 +1958,6 @@
       height: auto;
       min-height: var(--lv-m-hit);
       padding: 5px 2px;
-      overflow-x: auto;
-      overflow-y: hidden;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior-x: contain;
     }
 
     .lv-bm-page .lv-bm-cat-pills::-webkit-scrollbar {
@@ -2025,6 +2020,7 @@
       position: relative;
       height: 30px;
       min-height: 30px;
+      min-width: var(--lv-m-hit);
       padding: 0 9px;
       font-size: var(--lv-m-fs-meta);
       line-height: 1;
@@ -2271,6 +2267,21 @@
       min-height: var(--lv-m-control);
       padding: 0 6px;
       font-size: var(--lv-m-fs-ctrl);
+    }
+  }
+
+  /* M-Exam：≤320px 排序下拉独占一行（min-width 96px），避免缩成「最 v」 */
+  @media (max-width: 330px) {
+    .lv-bm-page .lv-bm-toolbar-right {
+      flex-wrap: wrap;
+      height: auto;
+      row-gap: 6px;
+    }
+    .lv-bm-page .lv-bm-toolbar-right .lv-bm-sort-select {
+      flex: 1 1 100%;
+      width: 100%;
+      max-width: none;
+      min-width: 96px;
     }
   }
 </style>

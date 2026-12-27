@@ -60,7 +60,8 @@ describe("topic#151 考试移动端密度 v1（题库管理）", () => {
     it("工具栏：分类可换行且不裁切（视觉 34 / 热区 44，border-box 安全公式），排序 44，视图切换热区 44", () => {
         expect(block).toMatch(/\.lv-bm-toolbar \{[\s\S]*?padding: 4px 8px 6px;[\s\S]*?gap: 2px 8px;/);
         expect(block).toMatch(/\.lv-bm-search-input \{[\s\S]*?height: var\(--lv-m-control\);[\s\S]*?min-height: var\(--lv-m-control\);[\s\S]*?font-size: var\(--lv-m-fs-input\);/);
-        expect(block).toMatch(/\.lv-bm-cat-pills \{[\s\S]*?flex-wrap: wrap;[\s\S]*?gap: 10px 8px;[\s\S]*?height: auto;[\s\S]*?overflow-x: auto;[\s\S]*?scrollbar-width: none;/);
+        expect(block).toMatch(/\.lv-bm-cat-pills \{[\s\S]*?flex-wrap: wrap;[\s\S]*?gap: 10px 8px;[\s\S]*?height: auto;/);
+        expect(block).not.toMatch(/\.lv-bm-cat-pills \{[^}]*overflow-x:/);
         expect(block).not.toContain("mask-image");
         expect(block).toMatch(/\.lv-bm-cat-pills::-webkit-scrollbar \{[\s\S]*?display: none;/);
         expect(block).toMatch(/\.lv-bm-cat-pill \{[\s\S]*?height: var\(--lv-m-chip-visual\);[\s\S]*?min-height: var\(--lv-m-chip-visual\);/);

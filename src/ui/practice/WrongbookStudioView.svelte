@@ -1219,15 +1219,11 @@
     .lv-wb-queue { order: 2; }
     .lv-wb-side { order: 3; }
   }
-  /* M-Exam：窄屏下方看板首行已展示「消灭进度 %」，进度卡内不再重复标题与大号百分比，仅保留进度条/阶梯/错因 */
+  /* M-Exam：metrics-bar 在 shell-grid 上方，已展示「消灭进度 %」与在册/已消灭数；窄屏进度卡内整行隐藏重复的标题、大号百分比与胶囊行，收紧左侧空白 */
   @container lv-exam (max-width: 680px) {
     .lv-wb-progress-card > .lv-wb-progress-title,
-    .lv-wb-progress-card > .lv-wb-progress-head .lv-wb-progress-pct {
-      display: none;
-    }
     .lv-wb-progress-card > .lv-wb-progress-head {
-      justify-content: flex-end !important;
-      margin: 0 0 8px !important;
+      display: none;
     }
   }
 </style>
