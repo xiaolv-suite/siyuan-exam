@@ -35,6 +35,14 @@ interface BankLite {
     sampleState: string | null;
 }
 
+interface NotebookLite {
+    id: string;
+    closed?: boolean;
+    encrypted?: boolean;
+    unlocked?: boolean;
+    state?: string;
+}
+
 interface AttemptLite {
     eid: string;
     ts: number;
@@ -210,6 +218,59 @@ function buildBankScopeSql(banks: BankLite[], bankId: string | null): string {
     return `b.root_id IN (SELECT id FROM blocks WHERE type='d' AND box IN (${notebooks.map(sqlQuote).join(",")}))`;
 }
 
+async function readNotebookAccess(): Promise<Map<string, NotebookLite>> {
+    const data = await kernelPost("/api/notebook/lsNotebooks", {});
+    const out = new Map<string, NotebookLite>();
+    const list = Array.isArray(data)
+        ? data
+        : isRecord(data) && Array.isArray(data.notebooks)
+          ? data.notebooks
+          : [];
+    for (const item of list) {
+        if (!isRecord(item)) continue;
+        const id = asText(item.id).trim();
+        if (!id) continue;
+        out.set(id, {
+            id,
+            closed: item.closed === true,
+            encrypted: item.encrypted === true,
+            unlocked: item.unlocked === true,
+            state: asText(item.state),
+        });
+    }
+    return out;
+}
+
+function isBlockedNotebook(notebook: NotebookLite | undefined): boolean {
+    if (!notebook) return true;
+    if (notebook.closed === true || notebook.encrypted === true || notebook.unlocked === true) return true;
+    const state = String(notebook.state ?? "").trim();
+    return state === "Locked" || state === "Unlocked" || state === "Unlocking" || state === "Locking";
+}
+
+/** 加密/关闭/未登记笔记本一律 fail-closed 剔除，只保留允许的题库 */
+async function readScopedBanks(): Promise<BankLite[]> {
+    const banks = await readBanks();
+    if (!banks.length) return [];
+    const notebooks = await readNotebookAccess();
+    return banks.filter((bank) => !isBlockedNotebook(notebooks.get(bank.notebookId)));
+}
+
+async function readScopedQids(scopeSql: string): Promise<Set<string>> {
+    const out = new Set<string>();
+    if (!scopeSql) return out;
+    const rows = await sqlRows(
+        `SELECT DISTINCT a.value AS qid FROM attributes a
+         JOIN blocks b ON b.id = a.block_id
+         WHERE a.name = 'custom-exam-id' AND ${scopeSql}`,
+    );
+    for (const row of rows) {
+        const qid = asText(row.qid).trim();
+        if (qid) out.add(qid);
+    }
+    return out;
+}
+
 async function hydrateQuestions(
     rows: Record<string, unknown>[],
     detail: boolean,
@@ -295,18 +356,25 @@ async function hydrateQuestions(
 }
 
 async function actionListBanks(): Promise<Record<string, unknown>> {
-    const banks = await readBanks();
+    const banks = await readScopedBanks();
     return { total: banks.length, banks };
 }
 
 async function actionStats(): Promise<Record<string, unknown>> {
-    const banks = await readBanks();
-    const countRows = await sqlRows(
-        `SELECT COUNT(*) AS total FROM blocks b
-         WHERE EXISTS (SELECT 1 FROM attributes a WHERE a.block_id = b.id AND a.name LIKE 'custom-exam-%' ESCAPE '\\')`,
-    );
-    const questionCount = asNumber(countRows[0]?.total) ?? 0;
-    const events = await readAttemptEvents();
+    const banks = await readScopedBanks();
+    const scopeSql = buildBankScopeSql(banks, null);
+    let questionCount = 0;
+    let allowedQids = new Set<string>();
+    if (scopeSql) {
+        const countRows = await sqlRows(
+            `SELECT COUNT(*) AS total FROM blocks b
+             WHERE ${scopeSql}
+               AND EXISTS (SELECT 1 FROM attributes a WHERE a.block_id = b.id AND a.name LIKE 'custom-exam-%' ESCAPE '\\')`,
+        );
+        questionCount = asNumber(countRows[0]?.total) ?? 0;
+        allowedQids = await readScopedQids(scopeSql);
+    }
+    const events = (await readAttemptEvents()).filter((event) => allowedQids.has(event.qid));
     const summary = summarizeAttempts(events);
     return {
         banks: banks.length,
@@ -332,7 +400,7 @@ async function actionSearchQuestions(input: Record<string, unknown>): Promise<Re
     const limit = readInt(input, "limit", DEFAULT_LIMIT, 1, MAX_LIMIT);
     const offset = readInt(input, "offset", 0, 0, MAX_OFFSET);
 
-    const banks = await readBanks();
+    const banks = await readScopedBanks();
     const scopeSql = buildBankScopeSql(banks, bankId);
     if (!scopeSql) {
         return { total: 0, limit, offset, bankId, items: [], note: "尚未登记任何题库（banks.json 为空）" };
@@ -373,9 +441,14 @@ async function actionSearchQuestions(input: Record<string, unknown>): Promise<Re
 async function actionGetQuestion(input: Record<string, unknown>): Promise<Record<string, unknown>> {
     const qid = readOptionalString(input, "qid", MAX_QID_LEN);
     if (!qid) throw new McpToolError("MISSING_ARGUMENT", "get_question 需要提供 qid");
+    const banks = await readScopedBanks();
+    const scopeSql = buildBankScopeSql(banks, null);
+    if (!scopeSql) throw new McpToolError("QUESTION_NOT_FOUND", "未找到该 qid 对应的题目块");
     const hitRows = await sqlRows(
         `SELECT a.block_id AS blockId FROM attributes a
+         JOIN blocks b ON b.id = a.block_id
          WHERE a.name = 'custom-exam-id' AND a.value = ${sqlQuote(qid)}
+           AND ${scopeSql}
          LIMIT 5`,
     );
     const ids = hitRows.map((r) => asText(r.blockId)).filter(Boolean);
@@ -392,7 +465,10 @@ async function actionGetQuestion(input: Record<string, unknown>): Promise<Record
 
 async function actionWrongSummary(input: Record<string, unknown>): Promise<Record<string, unknown>> {
     const limit = readInt(input, "limit", DEFAULT_LIMIT, 1, MAX_LIMIT);
-    const events = await readAttemptEvents();
+    const banks = await readScopedBanks();
+    const scopeSql = buildBankScopeSql(banks, null);
+    const allowedQids = await readScopedQids(scopeSql);
+    const events = (await readAttemptEvents()).filter((event) => allowedQids.has(event.qid));
     const summary = summarizeAttempts(events);
     return {
         attempts: summary.counts,
@@ -475,7 +551,7 @@ async function readAttemptEvents(): Promise<AttemptLite[]> {
     if (isRecord(raw) && raw.sharded === true) {
         const keys = Array.isArray(raw.shardKeys) ? raw.shardKeys : [];
         for (const key of keys) {
-            if (typeof key !== "string" || !/^attempts\/shards\/[A-Za-z0-9._-]+$/.test(key)) continue;
+            if (typeof key !== "string" || !/^attempts\/shards\/[A-Za-z0-9._-]+$/.test(key) || key.includes("..")) continue;
             const shard = await readStorageJson(`${key}.json`);
             if (shard === null) continue;
             applyAttemptOps(extractShardOps(shard), byEid);

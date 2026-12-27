@@ -1959,7 +1959,7 @@
   "session.sheetTitle": "答题卡",
   "weakspot.empty": "暂无薄弱考点数据",
   "weakspot.none": "暂无",
-  "variant.crossDayGated": "⏳ 跨天间隔门禁：今日已完成「{stage}」独立答对，须明日再答对 1 次才晋级下一阶（同日重复答对不累计连对）",
+  "variant.crossDayGated": "⏳ 跨天间隔门禁：今日已完成「{stage}」独立答对；下一自然日再答对才计入连对晋级（同日重复答对不累计）",
   "wrongbook.allKpChapters": "全部考点章节",
   "wrongbook.allSourceDocs": "全部来源文档",
   "wrongbook.allTags": "全部题目标签",
@@ -1978,9 +1978,9 @@
   "wrongbook.coreKp": "核心考点",
   "wrongbook.crossDayDue": "今日可晋级出库",
   "wrongbook.crossDayDueTip": "已跨日：今日独立答对 1 次即可晋级出库",
-  "wrongbook.crossDayGatedNotice": "⏳ 跨天间隔门禁：今日已独立答对，须明日再答对 1 次才晋级下一阶（同日不重复计连对）",
-  "wrongbook.crossDayWaiting": "跨日待复测 · 明日晋级",
-  "wrongbook.crossDayWaitingTip": "跨天间隔门禁：明日再独立答对 1 次方可晋级下一阶",
+  "wrongbook.crossDayGatedNotice": "⏳ 跨天间隔门禁：今日已完成独立答对；下一自然日再答对才计入连对晋级（同日重复答对不累计）",
+  "wrongbook.crossDayWaiting": "跨日待复测 · 下一日晋级",
+  "wrongbook.crossDayWaitingTip": "跨天间隔门禁：下一自然日再独立答对才计入连对晋级",
   "wrongbook.ebbinghaus.allBuckets": "查看全部 4 周期桶",
   "wrongbook.ebbinghaus.blindDrill": "⚡ 极速消错盲练",
   "wrongbook.ebbinghaus.bucketDrill": "本桶特训",
@@ -2062,5 +2062,7 @@
   "wrongbook.variantSaved": "💾 变式题已成功保存至题库！",
   "wrongbook.variantStrengthenedNotice": "🎉 变式强化通过！错题阶梯晋升至【🟡 强化中】（连对 {streak}/{threshold}）！",
   "wrongbook.weightedProgress": "综合攻克度",
-  "wrongbook.wrongCountUnit": "次错"
+  "wrongbook.wrongCountUnit": "次错",
+  "wrongbook.stubbornManagedFailed": "[小驴考试] 顽固错题托管未全部成功：成功 {n} 道，失败 {failed} 道，请稍后在闪卡中核对",
+  "wrongbook.stubbornManagedNone": "[小驴考试] 本次未新增托管题目（{n} 道；可能已在闪卡中或缺少可转卡块），请核对"
 }

@@ -908,11 +908,10 @@ try {
         report.evidence.hostConfigError = snippet(e?.message || e, 200);
     }
     report.evidence.sandboxDirDeleted = dirDeleted;
+    record("宿主 .config/siyuan 配置未被修改", hostUnchanged === true, `unchanged=${hostUnchanged}`);
+    record("临时沙箱目录已删除", dirDeleted === true, `dir=${run.runDir}`);
     saveReport();
 }
-
-record("宿主 .config/siyuan 配置未被修改", hostUnchanged === true, `unchanged=${hostUnchanged}`);
-record("临时沙箱目录已删除", dirDeleted === true, `dir=${run.runDir}`);
 
 const failed = checks.filter((c) => !c.ok);
 console.log(`\n${!fatalError && failed.length === 0 ? "ALL MCP POC CHECKS PASSED" : `FAILED ${failed.length} CHECK(S)${fatalError ? " + FATAL" : ""}`} · report=${path.join(REPORT_DIR, "e2e-report.json")}${reportSaved ? "" : " (save failed)"}`);

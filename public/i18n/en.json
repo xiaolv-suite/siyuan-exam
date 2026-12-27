@@ -1959,7 +1959,7 @@
   "session.sheetTitle": "Answer sheet",
   "weakspot.empty": "No weak knowledge-point data yet",
   "weakspot.none": "None",
-  "variant.crossDayGated": "⏳ Cross-day gate: you already passed {stage} independently today. Answer correctly again tomorrow to advance (same-day repeats do not add to the streak).",
+  "variant.crossDayGated": "⏳ Cross-day gate: you already passed {stage} independently today. Answer correctly again on a later day to count toward the promotion streak (same-day repeats do not count).",
   "wrongbook.allKpChapters": "All knowledge-point chapters",
   "wrongbook.allSourceDocs": "All source documents",
   "wrongbook.allTags": "All question tags",
@@ -1978,9 +1978,9 @@
   "wrongbook.coreKp": "Core topic",
   "wrongbook.crossDayDue": "Can advance today",
   "wrongbook.crossDayDueTip": "Cross-day window open: answer correctly once today to advance and eliminate",
-  "wrongbook.crossDayGatedNotice": "⏳ Cross-day gate: already answered correctly today. Answer correctly again tomorrow to advance (same-day repeats do not count twice).",
-  "wrongbook.crossDayWaiting": "Awaiting cross-day retest · advance tomorrow",
-  "wrongbook.crossDayWaitingTip": "Cross-day gate: answer independently correctly again tomorrow to advance",
+  "wrongbook.crossDayGatedNotice": "⏳ Cross-day gate: already answered correctly today. Answer correctly again on a later day to count toward the promotion streak (same-day repeats do not count).",
+  "wrongbook.crossDayWaiting": "Awaiting cross-day retest · advance on a later day",
+  "wrongbook.crossDayWaitingTip": "Cross-day gate: answer independently correctly again on a later day to count toward the promotion streak",
   "wrongbook.ebbinghaus.allBuckets": "View all 4 interval buckets",
   "wrongbook.ebbinghaus.blindDrill": "⚡ Rapid blind drill",
   "wrongbook.ebbinghaus.bucketDrill": "Drill this bucket",
@@ -2062,5 +2062,7 @@
   "wrongbook.variantSaved": "💾 Variant saved to the question bank!",
   "wrongbook.variantStrengthenedNotice": "🎉 Variant passed! Advanced to [🟡 Strengthening] (streak {streak}/{threshold})!",
   "wrongbook.weightedProgress": "Weighted mastery progress",
-  "wrongbook.wrongCountUnit": "wrong"
+  "wrongbook.wrongCountUnit": "wrong",
+  "wrongbook.stubbornManagedFailed": "[Exam] Stubborn-question hosting did not fully succeed: {n} succeeded, {failed} failed. Please verify in Cards later.",
+  "wrongbook.stubbornManagedNone": "[Exam] No new hosted questions this time ({n}; they may already be in Cards or lack a convertible block). Please verify."
 }

@@ -24,7 +24,7 @@ export async function pushWrongsToCards(
 ): Promise<number> {
   if (!hasCardsPlugin) {
     showMessage(
-      tx(t, "wrongbook.cardsMissing", "[小驴考试] 未检测到小驴闪卡插件（siyuan-lv-cards），可前往思源集市安装以开启卡包同步；当前内置错题重练已就绪！"),
+      tx(t, "wrongbook.cardsMissing", "[小驴考试] 未检测到小驴闪卡插件（siyuan-lv-cards）；内置错题重练仍可用"),
       3500,
       "info",
     );
@@ -84,7 +84,7 @@ export async function pushSingleWrongToCard(
 ): Promise<boolean> {
   if (!hasCardsPlugin) {
     showMessage(
-      tx(t, "wrongbook.cardsMissing", "[小驴考试] 未检测到小驴闪卡插件（siyuan-lv-cards），可前往思源集市安装以开启卡包同步；当前内置错题重练已就绪！"),
+      tx(t, "wrongbook.cardsMissing", "[小驴考试] 未检测到小驴闪卡插件（siyuan-lv-cards）；内置错题重练仍可用"),
       3500,
       "info",
     );
@@ -141,12 +141,12 @@ export async function manageStubbornWrongsToCards(
     .map((w) => questionMap.get(w.qid))
     .filter((q): q is Question => Boolean(q));
   if (!stubbornQs.length) {
-    showMessage(tx(t, "wrongbook.stubbornNone", "[小驴考试] 当前没有达到托管门槛的顽固错题（累计做错 ≥3 次且跨日连对为 0）"), 3200, "info");
+    showMessage(tx(t, "wrongbook.stubbornNone", "[小驴考试] 当前没有达到托管门槛的顽固错题"), 3200, "info");
     return 0;
   }
   if (!hasCardsPlugin) {
     showMessage(
-      tx(t, "wrongbook.cardsMissing", "[小驴考试] 未检测到小驴闪卡插件（siyuan-lv-cards），可前往思源集市安装以开启卡包同步；当前内置错题重练已就绪！"),
+      tx(t, "wrongbook.cardsMissing", "[小驴考试] 未检测到小驴闪卡插件（siyuan-lv-cards）；内置错题重练仍可用"),
       3500,
       "info",
     );
@@ -155,21 +155,36 @@ export async function manageStubbornWrongsToCards(
   try {
     const n = await app.convertToCards(bankId, bankName, stubbornQs);
     const outcome = app.getLastCardPushOutcome?.();
+    const failed = outcome?.failed ?? 0;
     if (outcome && outcome.unknown > 0) {
       showMessage(
         tx(
           t,
           "wrongbook.stubbornManagedUnknown",
-          "[小驴考试] 顽固错题托管已提交 {n} 道；另有 {unknown} 道写入结果未知，请稍后在闪卡中核对",
+          "[小驴考试] 托管已提交 {n} 道；{unknown} 道写入结果未知，请核对",
         )
           .replace("{n}", String(n))
           .replace("{unknown}", String(outcome.unknown)),
         5000,
         "info",
       );
+    } else if (failed > 0) {
+      showMessage(
+        tx(t, "wrongbook.stubbornManagedFailed", "[小驴考试] 托管未全部成功：成功 {n} 道，失败 {failed} 道")
+          .replace("{n}", String(n))
+          .replace("{failed}", String(failed)),
+        4600,
+        "error",
+      );
+    } else if (n <= 0) {
+      showMessage(
+        tx(t, "wrongbook.stubbornManagedNone", "[小驴考试] 本次未新增托管（{n} 道），请核对").replace("{n}", String(n)),
+        3600,
+        "info",
+      );
     } else {
       showMessage(
-        tx(t, "wrongbook.stubbornManaged", "[小驴考试] 已将 {n} 道顽固错题托管至小驴闪卡，按遗忘曲线间隔自动排期复习 ✓").replace("{n}", String(n)),
+        tx(t, "wrongbook.stubbornManaged", "[小驴考试] 已将 {n} 道顽固错题托管至小驴闪卡 ✓").replace("{n}", String(n)),
         3800,
         "info",
       );

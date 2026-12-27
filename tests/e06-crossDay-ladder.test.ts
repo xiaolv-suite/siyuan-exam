@@ -267,5 +267,22 @@ describe("E-06 跨日阶梯筛选与服务（disposition / ecosystem）", () => 
     } as unknown as ExamApp;
     await manageStubbornWrongsToCards(unknownApp, "bank-1", "题库", [stubbornItem], qMap, true, showMessage);
     expect(String(showMessage.mock.calls.at(-1)?.[0])).toContain("写入结果未知");
+
+    const failedApp = {
+      convertToCards: vi.fn().mockResolvedValue(0),
+      getLastCardPushOutcome: () => ({ created: 0, reused: 0, unknown: 0, failed: 1 }),
+    } as unknown as ExamApp;
+    const nf = await manageStubbornWrongsToCards(failedApp, "bank-1", "题库", [stubbornItem], qMap, true, showMessage);
+    expect(nf).toBe(0);
+    expect(String(showMessage.mock.calls.at(-1)?.[0])).toContain("未全部成功");
+    expect(String(showMessage.mock.calls.at(-1)?.[0])).not.toContain("✓");
+
+    const zeroApp = {
+      convertToCards: vi.fn().mockResolvedValue(0),
+      getLastCardPushOutcome: () => ({ created: 0, reused: 1, unknown: 0, failed: 0 }),
+    } as unknown as ExamApp;
+    await manageStubbornWrongsToCards(zeroApp, "bank-1", "题库", [stubbornItem], qMap, true, showMessage);
+    expect(String(showMessage.mock.calls.at(-1)?.[0])).toContain("未新增托管");
+    expect(String(showMessage.mock.calls.at(-1)?.[0])).not.toContain("✓");
   });
 });

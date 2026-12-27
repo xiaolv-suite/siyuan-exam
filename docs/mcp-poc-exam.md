@@ -26,6 +26,7 @@
 - 工具无 MCP `ReadOnlyHint` 注解（上游暂未映射 `effects` → 注解），故描述中以 `[read]` 标注且全部 action 在 `actionEffects` 声明 `{ localRead: true }`。
 - 入参 schema：`additionalProperties:false`，`required:["action"]`（另按 action 校验 `bankId/query/type/kp/qid/limit/offset`）；统一返回
   `{ ok:true, action, data }` 或 `{ ok:false, action, error:{ code, message } }`。内部异常返回通用 `INTERNAL_ERROR`，详情经共享 `redactSensitiveText` 脱敏后写内核日志。
+- 笔记本准入与作用域：全部 action 先经 `/api/notebook/lsNotebooks` 过滤，`closed===true` / `encrypted===true` / `unlocked===true` / 加密状态或未出现在清单的笔记本一律 fail-closed 剔除对应题库；`stats` / `get_question` 严格限定到 `banks.json` 登记且准入的 notebookId 范围，`wrong_summary` 仅聚合允许题库的作答流水。
 
 ### 只读 actions
 

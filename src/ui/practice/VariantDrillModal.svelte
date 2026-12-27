@@ -232,7 +232,7 @@
           const holdStreak = wrongItem.streakCorrect ?? 0;
           promotionNotice = t(
             "variant.crossDayGated",
-            "⏳ 跨天间隔门禁：今日已完成「{stage}」独立答对，须明日再答对 1 次才晋级下一阶（同日重复答对不累计连对）",
+            "⏳ 跨天间隔门禁：今日已完成「{stage}」独立答对；下一自然日再答对才计入连对晋级（同日重复答对不累计）",
             { stage: ELIMINATION_STAGES[holdStage].label },
           );
           if (onpromoted) {

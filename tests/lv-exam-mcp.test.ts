@@ -19,19 +19,35 @@ interface Registered {
     handler: (input: Record<string, unknown>) => Promise<any>;
 }
 
-function makeMockSiyuan(opts: { broken?: boolean } = {}) {
+function makeMockSiyuan(opts: { broken?: boolean; scopeFixture?: boolean } = {}) {
+    const scoped = Boolean(opts.scopeFixture);
     const files: Record<string, string> = {
         "banks.json": JSON.stringify({
-            banks: [
-                { id: "b1", name: "题库一", notebookId: "nb1", rootHPath: "/题库", category: "数学", createdAt: 100 },
-            ],
+            banks: scoped
+                ? [
+                      { id: "b-open", name: "正常题库", notebookId: "nb-open", rootHPath: "/open", category: "数学", createdAt: 100 },
+                      { id: "b-enc", name: "加密题库", notebookId: "nb-enc", rootHPath: "/enc", category: "数学", createdAt: 100 },
+                      { id: "b-closed", name: "关闭题库", notebookId: "nb-closed", rootHPath: "/closed", category: "数学", createdAt: 100 },
+                      { id: "b-ghost", name: "失踪题库", notebookId: "nb-missing", rootHPath: "/ghost", category: "数学", createdAt: 100 },
+                  ]
+                : [
+                      { id: "b1", name: "题库一", notebookId: "nb1", rootHPath: "/题库", category: "数学", createdAt: 100 },
+                  ],
         }),
         "attempts/log.json": JSON.stringify({
-            events: [
-                { eid: "e1", ts: 1000, qid: "q1", verdict: "wrong" },
-                { eid: "e2", ts: 2000, qid: "q1", verdict: "wrong" },
-                { eid: "e3", ts: 3000, qid: "q2", verdict: "correct" },
-            ],
+            events: scoped
+                ? [
+                      { eid: "e-open", ts: 1000, qid: "q-open", verdict: "wrong" },
+                      { eid: "e-enc", ts: 2000, qid: "q-enc", verdict: "wrong" },
+                      { eid: "e-enc2", ts: 2100, qid: "q-enc", verdict: "wrong" },
+                      { eid: "e-closed", ts: 3000, qid: "q-closed", verdict: "wrong" },
+                      { eid: "e-other", ts: 4000, qid: "q-other", verdict: "wrong" },
+                  ]
+                : [
+                      { eid: "e1", ts: 1000, qid: "q1", verdict: "wrong" },
+                      { eid: "e2", ts: 2000, qid: "q1", verdict: "wrong" },
+                      { eid: "e3", ts: 3000, qid: "q2", verdict: "correct" },
+                  ],
         }),
     };
     const registered: Registered[] = [];
@@ -39,7 +55,36 @@ function makeMockSiyuan(opts: { broken?: boolean } = {}) {
     const infoLogs: string[] = [];
     const warnLogs: string[] = [];
     const fetchCalls: string[] = [];
+    const openBlockRow = {
+        blockId: "b-open1",
+        rootId: "root-open",
+        content: "正常题干",
+        markdown: "正常题干\n- A. 对\n- B. 错",
+        hpath: "/open/卷",
+    };
+    const openAttrs = [
+        { blockId: "b-open1", attrName: "custom-exam-id", attrValue: "q-open" },
+        { blockId: "b-open1", attrName: "custom-exam-type", attrValue: "single" },
+        { blockId: "b-open1", attrName: "custom-exam-answer", attrValue: "A" },
+        { blockId: "b-open1", attrName: "custom-exam-kp", attrValue: "数学" },
+    ];
     const sqlResult = (stmt: string): unknown => {
+        if (scoped) {
+            // 仅允许正常题库 nb-open 的题目进入 SQL 范围；其它笔记本必须被内核 scope 条件排除
+            const allowsOpen = stmt.includes("'nb-open'");
+            const touchesBlocked = /'nb-enc'|'nb-closed'|'nb-missing'|'nb-other'/.test(stmt);
+            if (stmt.includes("SELECT DISTINCT a.value AS qid")) return allowsOpen && !touchesBlocked ? [{ qid: "q-open" }] : [];
+            if (stmt.includes("SELECT a.block_id AS blockId FROM attributes a")) {
+                return allowsOpen && !touchesBlocked && stmt.includes("'q-open'") ? [{ blockId: "b-open1" }] : [];
+            }
+            if (stmt.includes("SELECT a.block_id AS blockId, a.name AS attrName, a.value AS attrValue")) {
+                return stmt.includes("'b-open1'") ? openAttrs : [];
+            }
+            if (stmt.includes("COUNT(*) AS total")) return allowsOpen && !touchesBlocked ? [{ total: 1 }] : [{ total: 0 }];
+            if (stmt.includes("SELECT b.id AS blockId")) return (allowsOpen && !touchesBlocked) || stmt.includes("'b-open1'") ? [openBlockRow] : [];
+            return [];
+        }
+        if (stmt.includes("SELECT DISTINCT a.value AS qid")) return [{ qid: "q1" }, { qid: "q2" }];
         if (stmt.includes("SELECT a.block_id AS blockId FROM attributes a")) return [{ blockId: "b1" }];
         if (stmt.includes("SELECT a.block_id AS blockId, a.name AS attrName, a.value AS attrValue")) {
             return [
@@ -89,6 +134,17 @@ function makeMockSiyuan(opts: { broken?: boolean } = {}) {
                 if (opts.broken) {
                     throw new Error("upstream failed Authorization: Bearer TOPSECRET123456 sk-abcdefghijklmnopqrstuvwxyz");
                 }
+                if (endpoint === "/api/notebook/lsNotebooks") {
+                    const notebooks = scoped
+                        ? [
+                              { id: "nb-open", name: "正常本" },
+                              { id: "nb-enc", name: "加密本", encrypted: true, unlocked: true },
+                              { id: "nb-closed", name: "关闭本", closed: true },
+                              { id: "nb-other", name: "越界本" },
+                          ]
+                        : [{ id: "nb1", name: "题库一本" }];
+                    return { ok: true, status: 200, text: async () => JSON.stringify({ code: 0, data: { notebooks } }) };
+                }
                 const stmt = String(JSON.parse(init?.body || "{}").stmt || "");
                 return { ok: true, status: 200, text: async () => JSON.stringify({ code: 0, data: sqlResult(stmt) }) };
             },
@@ -106,7 +162,7 @@ function makeMockSiyuan(opts: { broken?: boolean } = {}) {
     return { siyuan, registered, unregistered, infoLogs, warnLogs, fetchCalls };
 }
 
-async function boot(opts: { broken?: boolean } = {}) {
+async function boot(opts: { broken?: boolean; scopeFixture?: boolean } = {}) {
     const mock = makeMockSiyuan(opts);
     vi.resetModules();
     vi.stubGlobal("siyuan", mock.siyuan);
@@ -195,6 +251,53 @@ describe("lv_exam 只读 MCP capability（共享 lv-kernel-mcp 运行时）", ()
 
         const dry = await reg.handler({ action: "list_banks", dryRun: true });
         expect(dry).toMatchObject({ ok: false, error: { code: "INVALID_ARGUMENT" } });
+    });
+
+    it("加密本/关闭本/越界题目在全部 5 个只读 action 均不泄露", async () => {
+        const { reg, fetchCalls } = await boot({ scopeFixture: true });
+
+        const banks = await reg.handler({ action: "list_banks" });
+        expect(banks.ok).toBe(true);
+        expect(banks.data.total).toBe(1);
+        expect(banks.data.banks.map((b: any) => b.id)).toEqual(["b-open"]);
+
+        const searchAll = await reg.handler({ action: "search_questions" });
+        expect(searchAll.ok).toBe(true);
+        expect(searchAll.data.total).toBe(1);
+        expect(searchAll.data.items.map((i: any) => i.qid)).toEqual(["q-open"]);
+        expect(JSON.stringify(searchAll)).not.toContain("q-enc");
+        expect(JSON.stringify(searchAll)).not.toContain("q-closed");
+        expect(JSON.stringify(searchAll)).not.toContain("q-other");
+
+        for (const bankId of ["b-enc", "b-closed", "b-ghost"]) {
+            const denied = await reg.handler({ action: "search_questions", bankId });
+            expect(denied).toMatchObject({ ok: false, error: { code: "BANK_NOT_FOUND" } });
+        }
+
+        const openDetail = await reg.handler({ action: "get_question", qid: "q-open" });
+        expect(openDetail.ok).toBe(true);
+        expect(openDetail.data.question.qid).toBe("q-open");
+        for (const qid of ["q-enc", "q-closed", "q-other"]) {
+            const blocked = await reg.handler({ action: "get_question", qid });
+            expect(blocked).toMatchObject({ ok: false, error: { code: "QUESTION_NOT_FOUND" } });
+            expect(JSON.stringify(blocked)).not.toContain("敏感");
+        }
+
+        const stats = await reg.handler({ action: "stats" });
+        expect(stats.ok).toBe(true);
+        expect(stats.data).toMatchObject({ banks: 1, questions: 1, wrongQuestions: 1 });
+        expect(stats.data.attempts).toMatchObject({ total: 1, wrong: 1, correct: 0, uniqueQuestions: 1 });
+
+        const wrong = await reg.handler({ action: "wrong_summary", limit: 50 });
+        expect(wrong.ok).toBe(true);
+        expect(wrong.data.attempts).toMatchObject({ total: 1, wrong: 1, uniqueQuestions: 1 });
+        expect(wrong.data.topWrong.map((w: any) => w.qid)).toEqual(["q-open"]);
+        expect(JSON.stringify(wrong)).not.toContain("q-enc");
+        expect(JSON.stringify(wrong)).not.toContain("q-closed");
+
+        expect(fetchCalls).toContain("/api/notebook/lsNotebooks");
+        const sqlCalls = fetchCalls.filter((e) => e === "/api/query/sql").length;
+        expect(sqlCalls).toBeGreaterThan(0);
     });
 
     it("内部错误不泄露凭据/Token，日志经共享运行时脱敏", async () => {

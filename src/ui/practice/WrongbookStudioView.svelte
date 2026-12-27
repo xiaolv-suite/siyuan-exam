@@ -473,7 +473,7 @@
                 <Icon name="layers" size={13} /> {wbFilterStubborn ? "顽疾推闪卡" : t("wrongbook.pushCards")}
               </button>
               {#if onmanageStubbornToCards}
-                <button class="lv-btn sm lv-btn--ghost" onclick={onmanageStubbornToCards} disabled={!wrongList.length} title={t("wrongbook.manageStubbornTip")}>
+                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onmanageStubbornToCards} disabled={!wrongList.length} title={t("wrongbook.manageStubbornTip")}>
                   <Icon name="compass" size={13} /> {t("wrongbook.manageStubborn")}
                 </button>
               {/if}
@@ -653,7 +653,7 @@
                       <Icon name="play" size={13} /> {t("wrongbook.retry")}
                     </button>
                     {#if q?.blockId && onopenInSiYuan}
-                      <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}>
+                      <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}>
                         <Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}
                       </button>
                     {/if}
@@ -769,7 +769,7 @@
                     <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                       <button class="lv-btn sm" onclick={() => onstartWrongFor(s.qid)}><Icon name="play" size={13} /> {t("wrongbook.retry")}</button>
                       {#if q?.blockId && onopenInSiYuan}
-                        <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
+                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
                       {/if}
                       <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.sameKpTip")} onclick={() => onstartSameKpFor(s.qid)}><Icon name="link" size={13} /> {t("wrongbook.sameKp")}</button>
                       {#if ondiagnosePrereqs}
@@ -827,7 +827,7 @@
                     <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                       <button class="lv-btn sm" onclick={() => onstartWrongFor(s.qid)}><Icon name="play" size={13} /> {t("wrongbook.retry")}</button>
                       {#if q?.blockId && onopenInSiYuan}
-                        <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
+                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
                       {/if}
                       <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.sameKpTip")} onclick={() => onstartSameKpFor(s.qid)}><Icon name="link" size={13} /> {t("wrongbook.sameKp")}</button>
                       {#if ondiagnosePrereqs}
@@ -873,7 +873,7 @@
                   <div class="lv-wrong-toolbar">
                     <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                       {#if q?.blockId && onopenInSiYuan}
-                        <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
+                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
                       {/if}
                       <button class="lv-btn sm lv-btn--ghost" onclick={() => onstartWrongFor(w.qid)}>
                         <Icon name="play" size={13} /> {t("wrongbook.retry")}
@@ -973,7 +973,7 @@
                   <div class="lv-wrong-toolbar">
                     <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
                       {#if q?.blockId && onopenInSiYuan}
-                        <button class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
+                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
                       {/if}
                       <button class="lv-btn sm lv-btn--primary" onclick={() => onunarchiveWrong(w.qid)}>
                         <Icon name="rotate" size={12} /> {t("wrongbook.unarchive")}
@@ -1000,7 +1000,7 @@
                 </span>
               </div>
               {#if onmanageStubbornToCards}
-                <button class="lv-btn sm lv-btn--ghost" onclick={onmanageStubbornToCards} disabled={!wrongList.length} title={t("wrongbook.manageStubbornTip")}>
+                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onmanageStubbornToCards} disabled={!wrongList.length} title={t("wrongbook.manageStubbornTip")}>
                   <Icon name="layers" size={12} /> {t("wrongbook.manageStubborn")}
                 </button>
               {/if}
@@ -1183,6 +1183,7 @@
     wrongItem={variantModalWrongItem}
     eliminateThreshold={effectiveEliminateStreak}
     {app}
+    {t}
     onclose={() => (variantModalOpen = false)}
     onpromoted={(res) => {
       onvariantPromoted?.(res);
