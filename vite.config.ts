@@ -26,6 +26,9 @@ const ALLOWED_CHUNKS = [
   "studio-ai",
   "studio-materials",
   "studio-import",
+  "bank-manager",
+  "recite",
+  "wrongbook",
   "samples",
 ];
 const chunkTarget = ALLOWED_CHUNKS.includes(env.VITE_CHUNK ?? "") ? env.VITE_CHUNK! : "";
@@ -39,6 +42,9 @@ const isUiChunk = [
   "studio-ai",
   "studio-materials",
   "studio-import",
+  "bank-manager",
+  "recite",
+  "wrongbook",
 ].includes(chunkTarget);
 const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples";
 // 内核只读 MCP（lv_exam）：VITE_BUILD_TARGET=kernel 产出根目录 kernel.js；前端 app/chunks 构建路径不变。

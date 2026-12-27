@@ -97,7 +97,10 @@ describe("小驴考试真核走查 P0/P1 修复全量回归", () => {
     expect(wbSrc).toContain("onvariantPromoted?.(res)");
 
     const practiceSrc = readSrc("ui", "practice", "PracticeTab.svelte");
-    expect(practiceSrc).toContain("onvariantPromoted={() => { dataRev++; }}");
+    expect(practiceSrc).toContain('chunkName="wrongbook"');
+    expect(practiceSrc).toContain("onvariantPromoted: () => { dataRev++; },");
+    const wrongbookHostSrc = readSrc("chunks", "WrongbookHost.svelte");
+    expect(wrongbookHostSrc).toContain('import WrongbookStudioView from "@/ui/practice/WrongbookStudioView.svelte"');
     expect(practiceSrc).toContain("mExpansion = d.expansion");
     expect(practiceSrc).toContain("mSourceBlockId = d.sourceBlockId");
 
