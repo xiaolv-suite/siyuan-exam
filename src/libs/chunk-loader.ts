@@ -23,19 +23,13 @@ export type ChunkName =
   | "studio-ai"
   | "studio-materials"
   | "studio-import"
+  | "bank-manager"
+  | "recite"
+  | "wrongbook"
   | "samples";
 
-const UI_CSS_CHUNKS = new Set<ChunkName>([
-  "practice",
-  "mock",
-  "report",
-  "paper-assemble",
-  "pdf-crop",
-  "studio-market",
-  "studio-ai",
-  "studio-materials",
-  "studio-import",
-]);
+// 非 UI 分包（纯脚本/数据/打印）不注入 CSS；其余分包（含全部 UI 视图）按需注入同名样式
+const NON_CSS_CHUNKS = new Set<ChunkName>(["sheetjs", "pdfjs", "print-pro", "samples"]);
 
 export interface ExamChunkMount {
   mount(
@@ -105,7 +99,7 @@ export function invalidateChunk(name: ChunkName): void {
 }
 
 function injectCss(name: ChunkName, baseUrl: string, version: string): void {
-  if (!UI_CSS_CHUNKS.has(name)) return;
+  if (NON_CSS_CHUNKS.has(name)) return;
   if (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head) {
     return;
   }

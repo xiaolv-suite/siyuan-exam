@@ -67,7 +67,8 @@ describe("小驴考试 · 全页题库管理中心、13→6 导航瘦身与诚�
     // BankGalleryModal 已升级为全页 BankManagerView
     expect(existsSync(join(root, "src/ui/practice/BankGalleryModal.svelte"))).toBe(false);
     expect(existsSync(join(root, "src/ui/practice/BankManagerView.svelte"))).toBe(true);
-    expect(practiceSrc).toContain('import BankManagerView from "./BankManagerView.svelte"');
+    expect(practiceSrc).toContain('chunkName="bank-manager"');
+    expect(readFileSync(join(root, "src/chunks/BankManagerHost.svelte"), "utf8")).toContain('import BankManagerView from "@/ui/practice/BankManagerView.svelte"');
     expect(practiceSrc).toContain('{:else if view === "banks"}');
     expect(practiceSrc).not.toContain("BankGalleryModal");
 
@@ -76,7 +77,7 @@ describe("小驴考试 · 全页题库管理中心、13→6 导航瘦身与诚�
     expect(practiceSrc).toContain("> = [];");
 
     // 选库后自动激活并切换 browse
-    expect(practiceSrc).toContain('onenterBank={async (id) => {');
+    expect(practiceSrc).toContain("onenterBank: async (id) => {");
     expect(practiceSrc).toContain('switchView("browse")');
     expect(browseSrc).toContain("返回题库管理");
 

@@ -42,7 +42,7 @@
 - 验证口径：`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录；主包 gzip 298,283 B（棘轮 303,844 B，Release 实际 zip 内 index.js 实测）。本地测试不替代真实宿主验收。
 - v2026.12.28 Release 实际构建（Linux CI，2026-12-18）：`dist/index.js` 880935 B（gzip 298283 B，棘轮 303,844 B）、`dist/index.css` 202280 B、`package.zip` 3234149 B / SHA-256 `2cb7c66de6903da38c4465c3d3275c8fbf786532a62a9e6ad0358c566fc16978`（`package.zip.sha256` 已按 Release 回填；Release 资产另附 `SHA256SUMS`，实际下载 zip 实算 SHA 一致）。
 - 历史：v2026.12.22 Release 实际构建（Linux CI，2026-12-17）：`dist/index.js` 886912 B（gzip 298497 B）、`dist/index.css` 202280 B、`package.zip` 3228840 B / SHA-256 `13d85f12f605f610ca8ab638e99fdcd3231155d3d8890f0be422875937c90d5e`。
-- 已知边界：候补 A-E-04 restore 事务化、A-E-06 错题行/设置分区、OBS-03 不在本版；LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
+- 已知边界：候补 A-E-04 restore 事务化、A-E-06 错题行/设置分区 UI 余项、OBS-03 不在本版；LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
 - 下一步：live 同步与发版后复核由 lead 另行安排。
 
 ## 开放待办与历史归档（G0-3，2026-12-17）
@@ -57,9 +57,10 @@
 
 ## 遗留编号速查（本仓相关）
 
-- 已发布 `v2026.12.28`：`K-01` 通知套件零行为瘦身、`K-02` 罗盘拆 `lv-kit-capture.js` 懒分包（备份/恢复归 `lv-kit-vault.js`）。
+- 已发布 `v2026.12.49`：只读内核 MCP `lv_exam` 正式化（`src/kernel.ts` 复用共享 `lv-kernel-mcp.ts`，5 个只读 action：`list_banks`/`stats`/`search_questions`/`get_question`/`wrong_summary`，全部先过 `lsNotebooks` 加密/关闭本/锁定本与 `banks.json` 作用域守卫，隔离 3.9.1 `/mcp` E2E 29/29）；`E-06` 跨日阶梯/顽固题托管闪卡（`src/core/eliminationLadder.ts` 跨日门禁、错题本跨日阶梯看板与顽固题托管闪卡入口，已上线，不再列为后移项）。
 - 本地候选（未发布）：`E-01` 评分回流等待题库就绪/事件重放 + 去重键提前占位（B-P2-02）；`E-02` 9–11px 清零 + PDF 框选画布键盘路径；`E-03` `marketplace.test.ts` stub fetch 离线通过；`Q-01` 层级令牌统一。
-- 后移/候补：`E-06` 跨天阶梯/顽固错题本仓后移项（文档旧记 `A-E-06` 错题行/设置分区同属未纳入本版）；`A-E-04` restore 事务化、`OBS-03` 为候补未纳入；`P-08`（人脉）、`F-07`（闪卡）、`X-04`（常用）为其他仓后移项；完整清单见根仓方案 §六《12.22 遗留与验证债（逐项验收清单）》。
+- 已发布 `v2026.12.28`：`K-01` 通知套件零行为瘦身、`K-02` 罗盘拆 `lv-kit-capture.js` 懒分包（备份/恢复归 `lv-kit-vault.js`）。
+- 后移/候补：`A-E-04` restore 事务化、`OBS-03` 为候补未纳入；`A-E-06` 错题行/设置分区 UI 余项未纳入（与已上线 `E-06` 跨日阶梯/顽固题托管区分）；`P-08`（人脉）、`F-07`（闪卡）、`X-04`（常用）为其他仓后移项；完整清单见根仓方案 §六《12.22 遗留与验证债（逐项验收清单）》。
 
 ## 12.22 NOT_TESTED 与已知验证边界
 

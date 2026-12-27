@@ -21,6 +21,9 @@ afterEach(() => {
     "studio-ai",
     "studio-materials",
     "studio-import",
+    "bank-manager",
+    "recite",
+    "wrongbook",
   ] as ChunkName[]) {
     invalidateChunk(name);
   }
@@ -129,6 +132,9 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
       "chunks/studio-ai.js",
       "chunks/studio-materials.js",
       "chunks/studio-import.js",
+      "chunks/bank-manager.js",
+      "chunks/recite.js",
+      "chunks/wrongbook.js",
       "chunks/practice.js",
       "chunks/samples.js",
     ]) {

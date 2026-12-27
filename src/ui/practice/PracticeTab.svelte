@@ -58,11 +58,8 @@ import { confirmDialogSync } from "@/libs/dialog";
     import PracticeTopBar from "./PracticeTopBar.svelte";
     import AdaptiveDiagnosisModal from "./AdaptiveDiagnosisModal.svelte";
     import ShortcutsHelpModal from "./ShortcutsHelpModal.svelte";
-    import BankManagerView from "./BankManagerView.svelte";
     import SessionSheetModal from "./SessionSheetModal.svelte";
     import SocraticGuidanceModal from "./SocraticGuidanceModal.svelte";
-    import ReciteStudioView from "./ReciteStudioView.svelte";
-    import WrongbookStudioView from "./WrongbookStudioView.svelte";
     import SiyuanStudioView from "./SiyuanStudioView.svelte";
     import BrowseBatchActionBar from "./BrowseBatchActionBar.svelte";
     import BrowseStudioView from "./BrowseStudioView.svelte";
@@ -6197,56 +6194,62 @@ import { confirmDialogSync } from "@/libs/dialog";
       onopenInSiYuan={(rid, bid, opt) => openInSiYuan(rid, bid, opt)}
     />
   {:else if view === "banks"}
-    <BankManagerView
-      {banks}
-      {activeBankId}
-      {bankMetrics}
-      {metricsRefreshing}
-      {creating}
-      {offline}
-      {readLocal}
-      {writeLocal}
-      {t}
-      onenterBank={async (id) => {
-        if (id !== activeBankId) {
-          activeBankId = id;
-          await onBankSwitch();
-        } else if (!questionsLoaded) {
-          await loadQuestions();
-        }
-        switchView("browse");
+    <ChunkHostMount
+      chunkName="bank-manager"
+      title="题库管理"
+      loadingText="正在按需加载题库管理与统计面板…"
+      onback={() => (view = "entry")}
+      chunkProps={{
+        banks,
+        activeBankId,
+        bankMetrics,
+        metricsRefreshing,
+        creating,
+        offline,
+        readLocal,
+        writeLocal,
+        t,
+        onenterBank: async (id) => {
+          if (id !== activeBankId) {
+            activeBankId = id;
+            await onBankSwitch();
+          } else if (!questionsLoaded) {
+            await loadQuestions();
+          }
+          switchView("browse");
+        },
+        oncreateBank: async (name, category, goImport) => {
+          const ok = await createBank(name, category);
+          if (ok && goImport) switchView("import");
+          return ok;
+        },
+        oncreateSampleBank: (kind) => void createSampleBank(kind),
+        onrenameBank: async (id, newName) => {
+          if (!app) return;
+          try {
+            await app.renameBank(id, newName);
+            banks = app.listBanks();
+            showMessage("题库名称已更新 ✓", 2500, "info");
+          } catch (e) {
+            showMessage(String(e instanceof Error ? e.message : e), 3500, "error");
+          }
+        },
+        onsetBankCategory: setBankCategory,
+        onsyncBankToDoc: syncBankToDoc,
+        onremoveBank: removeActiveBank,
+        onimportToBank: async (id) => {
+          if (id && id !== activeBankId) {
+            activeBankId = id;
+            await onBankSwitch();
+          }
+          switchView("import");
+        },
+        onopenMarketplace: () => {
+          marketplaceReturnView = "banks";
+          switchView("marketplace");
+        },
+        onrefreshMetrics: () => void refreshBankCounts(true),
       }}
-      oncreateBank={async (name, category, goImport) => {
-        const ok = await createBank(name, category);
-        if (ok && goImport) switchView("import");
-        return ok;
-      }}
-      oncreateSampleBank={(kind) => void createSampleBank(kind)}
-      onrenameBank={async (id, newName) => {
-        if (!app) return;
-        try {
-          await app.renameBank(id, newName);
-          banks = app.listBanks();
-          showMessage("题库名称已更新 ✓", 2500, "info");
-        } catch (e) {
-          showMessage(String(e instanceof Error ? e.message : e), 3500, "error");
-        }
-      }}
-      onsetBankCategory={setBankCategory}
-      onsyncBankToDoc={syncBankToDoc}
-      onremoveBank={removeActiveBank}
-      onimportToBank={async (id) => {
-        if (id && id !== activeBankId) {
-          activeBankId = id;
-          await onBankSwitch();
-        }
-        switchView("import");
-      }}
-      onopenMarketplace={() => {
-        marketplaceReturnView = "banks";
-        switchView("marketplace");
-      }}
-      onrefreshMetrics={() => void refreshBankCounts(true)}
     />
   {:else if view === "session" && session}
     <PracticeSessionView
@@ -6433,118 +6436,138 @@ import { confirmDialogSync } from "@/libs/dialog";
       onrateBlindFlash={(remembered) => rateBlindFlash(remembered)}
     />
   {:else if view === "recite"}
-    <ReciteStudioView
-      {reciteQueue}
-      {reciteCursor}
-      {reciteRevealed}
-      {reciteDone}
-      {reciteRatings}
-      {reciteAutoTts}
-      {ttsSlowRate}
-      {studyFontSize}
-      {speechEvalEnabled}
-      {speechRecording}
-      {speechEvalResult}
-      {reciteMaterial}
-      {stemHtml}
-      {reciteHint}
-      {reciteSaving}
-      {reciteOutcome}
-      {reciteError}
-      {t}
-      {renderInlineText}
-      {ttsSupported}
-      onexit={exitRecite}
-      oncycleStudyFontSize={cycleStudyFontSize}
-      onstartSpeech={(target, lang) => startSpeechRecognition(target, lang)}
-      onjumpSource={(e) => jumpToSource(e)}
-      onttsSpeak={handleTtsSpeak}
-      onretryForgot={retryForgotRecite}
-      onforgotToCard={reciteForgotToCard}
-      onforgotToActions={reciteForgotToActions}
-      onopenReport={() => plugin.openReport?.()}
-      onstartNextRecite={() => startRecite()}
-      onreveal={revealRecite}
-      onrateSelf={(r) => void rateSelf(r)}
-      ondismissSpeechEval={() => { speechEvalResult = null; }}
-      ontoggleAutoTts={() => { reciteAutoTts = !reciteAutoTts; writeLocal("lv-exam/recite-auto-tts", reciteAutoTts ? "1" : "0"); }}
-      ontoggleTtsSlow={() => { ttsSlowRate = !ttsSlowRate; writeLocal("lv-exam/tts-slow", ttsSlowRate ? "1" : "0"); }}
-      ontoggleHint={() => { reciteHint = reciteHint === 0 ? (reciteQueue[reciteCursor]?.kp ? 1 : 2) : reciteHint === 1 && reciteQueue[reciteCursor]?.analysis ? 2 : 1; }}
+    <ChunkHostMount
+      chunkName="recite"
+      title="背诵工坊"
+      loadingText="正在按需加载背诵工坊…"
+      onback={() => { void exitRecite(); }}
+      chunkProps={{
+        reciteQueue,
+        reciteCursor,
+        reciteRevealed,
+        reciteDone,
+        reciteRatings,
+        reciteAutoTts,
+        ttsSlowRate,
+        studyFontSize,
+        speechEvalEnabled,
+        speechRecording,
+        speechEvalResult,
+        reciteMaterial,
+        stemHtml,
+        reciteHint,
+        reciteSaving,
+        reciteOutcome,
+        reciteError,
+        t,
+        renderInlineText,
+        ttsSupported,
+        onexit: exitRecite,
+        oncycleStudyFontSize: cycleStudyFontSize,
+        onstartSpeech: (target, lang) => startSpeechRecognition(target, lang),
+        onjumpSource: (e) => jumpToSource(e),
+        onttsSpeak: handleTtsSpeak,
+        onretryForgot: retryForgotRecite,
+        onforgotToCard: reciteForgotToCard,
+        onforgotToActions: reciteForgotToActions,
+        onopenReport: () => plugin.openReport?.(),
+        onstartNextRecite: () => startRecite(),
+        onreveal: revealRecite,
+        onrateSelf: (r) => void rateSelf(r),
+        ondismissSpeechEval: () => { speechEvalResult = null; },
+        ontoggleAutoTts: () => { reciteAutoTts = !reciteAutoTts; writeLocal("lv-exam/recite-auto-tts", reciteAutoTts ? "1" : "0"); },
+        ontoggleTtsSlow: () => { ttsSlowRate = !ttsSlowRate; writeLocal("lv-exam/tts-slow", ttsSlowRate ? "1" : "0"); },
+        ontoggleHint: () => { reciteHint = reciteHint === 0 ? (reciteQueue[reciteCursor]?.kp ? 1 : 2) : reciteHint === 1 && reciteQueue[reciteCursor]?.analysis ? 2 : 1; },
+      }}
     />
   {:else if view === "wrongbook"}
-    <WrongbookStudioView
-      {activeBankId}
-      {wrongList}
-      {eliminatedCount}
-      {clearPct}
-      {streakDays}
-      {reasonCounts}
-      bind:wbTab
-      bind:wbReasonFilter
-      bind:wbFilterStubborn
-      bind:wbLadderFilter
-      {wbKpOptions}
-      bind:wbKpFilter
-      {wbTagOptions}
-      bind:wbTagFilter
-      {wbDocOptions}
-      bind:wbDocFilter
-      bind:wbSortMode
-      ontracebackBlock={tracebackBlock}
-      onvariantPromoted={() => { dataRev++; }}
-      {filteredWrongQueue}
-      {shownWrongQueue}
-      {wbQueueHasMore}
-      onloadMoreWbQueue={() => (wbQueueLimit += 20)}
-      {archivedWrongList}
-      {eliminatedWrongList}
-      {cbmHighrisk}
-      {cbmFragile}
-      {cbmHighriskQids}
-      {wrongQueue}
-      {effectiveEliminateStreak}
-      {printWrongBusy}
-      {cheatSheetBusy}
-      {hasCardsPlugin}
-      {wrongBusyId}
-      {cramCount}
-      {bulkMasterBusy}
-      {questionMap}
-      {app}
-      {t}
-      {reasonOf}
-      {isStubbornWrong}
-      {getStubbornRemediation}
-      onstartDrill={(m) => void startDrill(m)}
-      onbackToEntry={() => { view = "entry"; }}
-      onprintWrongSheet={(k) => void printWrongSheet(k)}
-      onexportCheatSheet={exportCheatSheet}
-      onsaveWrongbookAsDoc={saveWrongbookAsDoc}
-      onsyncWrongbookToCards={() => void syncWrongbookToCards()}
-      onmanageStubbornToCards={() => void manageStubbornToCards()}
-      onlaunchWrongbookMockExam={() => void launchWrongbookMockExam()}
-      onstartFilteredWrongDrill={() => void startFilteredWrongDrill()}
-      onstartWrongFor={(qid) => void startWrongFor(qid)}
-      onsyncSingleWrongToCard={(qid) => void syncSingleWrongToCard(qid)}
-      ontraceMotherQuestion={(q) => void traceMotherQuestion(q)}
-      ondrillVariantFor={(q) => void drillVariantFor(q)}
-      onsnoozeWrong={(qid, days) => void snoozeWrong(qid, days)}
-      onarchiveWrong={(qid) => void archiveWrong(qid)}
-      onstartSameKpFor={(qid) => void startSameKpFor(qid)}
-      onmasterWrong={(qid) => void masterWrong(qid)}
-      onrestoreWrongToActive={(qid) => void restoreWrongToActive(qid)}
-      onunarchiveWrong={(qid) => void unarchiveWrong(qid)}
-      onmasterAllWrong={() => void masterAllWrong()}
-      onbrowseWrongFilter={() => { filterWrong = true; view = "browse"; void loadQuestions(); }}
-      onchangeWbSortMode={(val) => writeLocal("lv-exam/wrong-sort", val)}
-      onstartCbmDrill={(k) => void startCbmDrill(k)}
-      onstartCustomDrill={(qids) => void startCustomDrill(qids)}
-      onstartBlindFlashDrill={(qids) => void startCustomDrill(qids, { blindFlashMode: true })}
-      onopenInSiYuan={(rid, bid, opt) => openInSiYuan(rid, bid, opt)}
-      ondiagnosePrereqs={(q) => handleDiagnosePrereqs(q)}
-      oneditReflection={(qid) => void editReflection(qid)}
-      {reflections}
-      {lastSavedWrongbookDoc}
+    <ChunkHostMount
+      chunkName="wrongbook"
+      title="错题本"
+      loadingText="正在按需加载错题本与跨日阶梯看板…"
+      onback={() => { view = "entry"; }}
+      chunkProps={{
+        activeBankId,
+        wrongList,
+        eliminatedCount,
+        clearPct,
+        streakDays,
+        reasonCounts,
+        wbTab,
+        onwbTabChange: (v: any) => { wbTab = v; },
+        wbReasonFilter,
+        onwbReasonFilterChange: (v: any) => { wbReasonFilter = v; },
+        wbFilterStubborn,
+        onwbFilterStubbornChange: (v: any) => { wbFilterStubborn = v; },
+        wbLadderFilter,
+        onwbLadderFilterChange: (v: any) => { wbLadderFilter = v; },
+        wbKpOptions,
+        wbKpFilter,
+        onwbKpFilterChange: (v: any) => { wbKpFilter = v; },
+        wbTagOptions,
+        wbTagFilter,
+        onwbTagFilterChange: (v: any) => { wbTagFilter = v; },
+        wbDocOptions,
+        wbDocFilter,
+        onwbDocFilterChange: (v: any) => { wbDocFilter = v; },
+        wbSortMode,
+        onwbSortModeChange: (v: any) => { wbSortMode = v; },
+        ontracebackBlock: tracebackBlock,
+        onvariantPromoted: () => { dataRev++; },
+        filteredWrongQueue,
+        shownWrongQueue,
+        wbQueueHasMore,
+        onloadMoreWbQueue: () => (wbQueueLimit += 20),
+        archivedWrongList,
+        eliminatedWrongList,
+        cbmHighrisk,
+        cbmFragile,
+        cbmHighriskQids,
+        wrongQueue,
+        effectiveEliminateStreak,
+        printWrongBusy,
+        cheatSheetBusy,
+        hasCardsPlugin,
+        wrongBusyId,
+        cramCount,
+        bulkMasterBusy,
+        questionMap,
+        app,
+        t,
+        reasonOf,
+        isStubbornWrong,
+        getStubbornRemediation,
+        onstartDrill: (m) => void startDrill(m),
+        onbackToEntry: () => { view = "entry"; },
+        onprintWrongSheet: (k) => void printWrongSheet(k),
+        onexportCheatSheet: exportCheatSheet,
+        onsaveWrongbookAsDoc: saveWrongbookAsDoc,
+        onsyncWrongbookToCards: () => void syncWrongbookToCards(),
+        onmanageStubbornToCards: () => void manageStubbornToCards(),
+        onlaunchWrongbookMockExam: () => void launchWrongbookMockExam(),
+        onstartFilteredWrongDrill: () => void startFilteredWrongDrill(),
+        onstartWrongFor: (qid) => void startWrongFor(qid),
+        onsyncSingleWrongToCard: (qid) => void syncSingleWrongToCard(qid),
+        ontraceMotherQuestion: (q) => void traceMotherQuestion(q),
+        ondrillVariantFor: (q) => void drillVariantFor(q),
+        onsnoozeWrong: (qid, days) => void snoozeWrong(qid, days),
+        onarchiveWrong: (qid) => void archiveWrong(qid),
+        onstartSameKpFor: (qid) => void startSameKpFor(qid),
+        onmasterWrong: (qid) => void masterWrong(qid),
+        onrestoreWrongToActive: (qid) => void restoreWrongToActive(qid),
+        onunarchiveWrong: (qid) => void unarchiveWrong(qid),
+        onmasterAllWrong: () => void masterAllWrong(),
+        onbrowseWrongFilter: () => { filterWrong = true; view = "browse"; void loadQuestions(); },
+        onchangeWbSortMode: (val) => writeLocal("lv-exam/wrong-sort", val),
+        onstartCbmDrill: (k) => void startCbmDrill(k),
+        onstartCustomDrill: (qids) => void startCustomDrill(qids),
+        onstartBlindFlashDrill: (qids) => void startCustomDrill(qids, { blindFlashMode: true }),
+        onopenInSiYuan: (rid, bid, opt) => openInSiYuan(rid, bid, opt),
+        ondiagnosePrereqs: (q) => handleDiagnosePrereqs(q),
+        oneditReflection: (qid) => void editReflection(qid),
+        reflections,
+        lastSavedWrongbookDoc,
+      }}
     />
   {:else if view === "manual"}
     <ManualStudioView
