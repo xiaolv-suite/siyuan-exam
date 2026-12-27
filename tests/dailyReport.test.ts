@@ -13,7 +13,7 @@ import { KernelApiClient, type KernelTransport } from "../src/kernel/client";
 
 describe("今日战报", () => {
   it("只统计当前库本地今日作答，并保留跨日错题的消灭状态", async () => {
-    let now = new Date(2026, 9, 10, 23, 58).getTime();
+    let now = new Date(2026, 9, 8, 23, 58).getTime();
     const write = vi.fn(async () => "block-report");
     const client = {
       listQuestions: async (bank: string) => bank === "bank-a" ? [{ id: "q-a" }] : [{ id: "q-b" }],
@@ -26,6 +26,8 @@ describe("今日战报", () => {
     await app.attempts.load("test-device");
     const answer = (qid: string, verdict: "wrong" | "correct") => app.attempts.append({ qid, verdict, kind: "practice", mode: "quick", myAnswer: "A", sessionId: "test" });
     answer("q-a", "wrong");
+    now = new Date(2026, 9, 10, 0, 1).getTime();
+    answer("q-a", "correct");
     now = new Date(2026, 9, 11, 0, 1).getTime();
     answer("q-a", "correct");
     answer("q-a", "correct");

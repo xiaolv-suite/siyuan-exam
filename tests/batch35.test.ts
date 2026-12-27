@@ -51,7 +51,7 @@ describe("43-04 覆盖概览（三五批）", () => {
 describe("114-01 受助标记流水往返（三五批）", () => {
   it("AttemptEvent.help 落盘/读回保留；受助答对保持在册，独立连对才消灭", async () => {
     let t = 1_700_000_000_000;
-    const clock = () => (t += 1_000);
+    const clock = () => (t += 86_400_000);
     const log = new AttemptLog(new MemoryStorage(), "k", clock);
     await log.load("d-help");
     const e1 = log.append({ qid: "q1", kind: "practice", mode: "wrong", verdict: "wrong", myAnswer: "A", sessionId: "s1", queue: "wrong" });

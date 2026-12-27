@@ -130,6 +130,7 @@ describe("独立答对证据链与会话/背诵/修订持久化闭环", () => {
 
     // 5. 随后在全新无提示会话中独立答对 -> 达到独立连对 2 次，正式移出活跃错题本
     await app2.discardSession();
+    clock += 86_400_000; // E-06：跨日阶梯门禁要求下一次独立答对在次日及以后
     const s3 = await app2.startSession([q], "wrong", "bank-1");
     const subIndependent = s3.submit("A", 1100)!;
     recordSessionAttempt({
