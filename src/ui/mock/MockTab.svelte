@@ -1024,7 +1024,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       const md = exportPacingReportMarkdown(pacingPostMortem);
       const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
       downloadBlob(blob, `${bp.name || "试卷"}-考场配时复盘沙盘.md`);
-      showMessage("考场配时复盘报告已导出 ✓", 3000, "info");
+      showMessage(t("mock2.exportPacingDone", "考场配时复盘报告已导出 ✓"), 3000, "info");
     }
 
     async function exportPaperAuditReport() {
@@ -1033,7 +1033,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         const md = await app.exportPaperAuditMarkdown(activeBankId);
         const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
         downloadBlob(blob, `${bp.name || "试卷"}-难度与大纲体检报告.md`);
-        showMessage("试卷预估难度与大纲体检报告已导出 ✓", 3000, "info");
+        showMessage(t("mock2.exportAuditDone", "试卷预估难度与大纲体检报告已导出 ✓"), 3000, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
       }
@@ -1059,7 +1059,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           passLine: bp.passLine,
         });
         if (res.docId) lastSavedMockDoc = { docId: res.docId, title: res.title };
-        showMessage(`全套考卷已存为思源笔记文档：《${res.title}》✓`, 3500, "info");
+        showMessage(t("mock.examPapersSavedSiyuanNoteDocument", "全套考卷已存为思源笔记文档：《{v0}》✓", { v0: (res.title) }), 3500, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
       } finally {
@@ -1078,7 +1078,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       if (!presetId || !app) return;
       try {
         bp = await app.applyBlueprintPreset(presetId, activeBankId);
-        showMessage("已成功套用标准化考试蓝图！", 2500, "info");
+        showMessage(t("mock.standardExamBlueprintApplied", "已成功套用标准化考试蓝图！"), 2500, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
       } finally {
@@ -1101,7 +1101,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         const blobB = new Blob([htmlB], { type: "text/html;charset=utf-8" });
         downloadBlob(blobB, `${bp.name || "试卷"}-B卷.html`);
 
-        showMessage(`${res.diffSummary} 已开始下载 A/B 双卷！`, 3500, "info");
+        showMessage(t("mock.downloadingBothBPapersNow", "{v0} 已开始下载 A/B 双卷！", { v0: (res.diffSummary) }), 3500, "info");
       } catch (e) {
         showMessage(t("mock2.abGenerateFailed", "生成 A/B 卷失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
       } finally {
@@ -1120,7 +1120,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         });
         bp = convertSprintPaperToBlueprint(paper);
         showMessage(
-          `${paper.title}（盲区 ${paper.composition.criticalBlindspots} + 错题 ${paper.composition.confusingWrongs}）`,
+          t("mock.blindSpotsWrong", "{v0}（盲区 {v1} + 错题 {v2}）", { v0: (paper.title), v1: (paper.composition.criticalBlindspots), v2: (paper.composition.confusingWrongs) }),
           4000,
           "info",
         );
@@ -1138,7 +1138,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
 
     function openMockAssemble() {
       if (!questions.length) {
-        showMessage("当前模考卷暂无试题", 2000, "info");
+        showMessage(t("mock.questionsMockExamPaperYet", "当前模考卷暂无试题"), 2000, "info");
         return;
       }
       mockAssembleQuestions = questions;
@@ -1200,7 +1200,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         } else {
           const blob = new Blob([html], { type: "text/html;charset=utf-8" });
           downloadBlob(blob, `${bp.name || "试卷"}-错题特训卷.html`);
-          showMessage("已生成错题精练试卷文件", 3000, "info");
+          showMessage(t("mock2.wrongDrillGenerated", "已生成错题精练试卷文件"), 3000, "info");
         }
       } catch (e) {
         showMessage(t("mock2.wrongPrintFailed", "打印错题卷失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
@@ -1783,7 +1783,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         await withDocLock("daily-note-archive", async () => {
           await app.appendScoreToDailyNote(md);
         });
-        showMessage("模考战绩已成功追加写入今日日记文档！✓", 3200, "info");
+        showMessage(t("mock2.dailySaved", "模考战绩已成功追加写入今日日记文档！✓"), 3200, "info");
       } catch (e) {
         showMessage(t("mock2.dailyWriteFailed", "写入日记失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
       } finally {
@@ -1923,9 +1923,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         if (!wrongQs.length) return;
         const deckBase = bp.name || "模考错题";
         const n = await app.convertToCards(activeBankId, `${deckBase}·模考定向`, wrongQs);
-        showMessage(`已将 ${n} 道模考错题推入闪卡定向卡组（零拷贝原块联动） ✓`, 3500, "info");
+        showMessage(t("mock.mockExamMistakesPushedTargetedFlashcard", "已将 {v0} 道模考错题推入闪卡定向卡组（零拷贝原块联动） ✓", { v0: (n) }), 3500, "info");
       } catch (e) {
-        showMessage(`推入闪卡失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+        showMessage(t("mock.failedPushFlashcards", "推入闪卡失败：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 4000, "error");
       } finally {
         pushMockCardsBusy = false;
       }
@@ -2453,9 +2453,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       <span class="lv-chip num"><Icon name="clock" size={12} />{Math.round(bp.durationS / 60)} min</span>
       {#each quotaShort as qs, _i (_i)}
         {#if qs.have < qs.need}
-          <span class="lv-chip lv-chip--red num" title={t("mock.quotaShortTip")}><Icon name="alert-triangle" size={11} /> {qs.name} {t("mock.quotaShort").replace("{have}", String(qs.have)).replace("{need}", String(qs.need))}{#if qs.filledFromMixed > 0}（混合补齐 {qs.filledFromMixed}）{/if}</span>
+          <span class="lv-chip lv-chip--red num" title={t("mock.quotaShortTip")}><Icon name="alert-triangle" size={11} /> {qs.name} {t("mock.quotaShort").replace("{have}", String(qs.have)).replace("{need}", String(qs.need))}{#if qs.filledFromMixed > 0}{t("mock.supplemented", "（混合补齐 {v0}）", { v0: (qs.filledFromMixed) })}{/if}</span>
         {:else if qs.filledFromMixed > 0}
-          <span class="lv-chip lv-chip--amb num" title={t("mock.quotaMixedTip", "严格来源题量不足，已从其他来源自动补齐")}><Icon name="alert-triangle" size={11} /> {qs.name} 混合补齐 {qs.filledFromMixed} 题</span>
+          <span class="lv-chip lv-chip--amb num" title={t("mock.quotaMixedTip", "严格来源题量不足，已从其他来源自动补齐")}><Icon name="alert-triangle" size={11} /> {t("mock.questionsSupplemented", "{v0} 混合补齐 {v1} 题", { v0: (qs.name), v1: (qs.filledFromMixed) })}</span>
         {/if}
       {/each}
     </div>
@@ -2497,15 +2497,15 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       </div>
       <div id="lv-mock-desktop-toolbar" class="lv-row lv-mock-desktop-toolbar" class:is-open={mockMobileToolsOpen} style="margin:0;gap:6px;flex-wrap:wrap">
         <select class="lv-select sm" bind:value={mockPrintFormat} disabled={printBusy || !questions.length} aria-label="选择模考打印卷面版式">
-          <option value="exam">标准测试卷</option>
-          <option value="card">🗂️ 标准答题卡</option>
-          <option value="answer">独立答案册</option>
-          <option value="lecture">授课讲义卷</option>
-          <option value="homework">留白作业单</option>
-          <option value="interactive">🌐 交互式讲题自测卷</option>
+          <option value="exam">{t("mock.standardTestPaper", "标准测试卷")}</option>
+          <option value="card">{t("mock2.fmtCard", "🗂️ 标准答题卡")}</option>
+          <option value="answer">{t("mock.standaloneAnswerBooklet", "独立答案册")}</option>
+          <option value="lecture">{t("mock.teachingLectureHandout", "授课讲义卷")}</option>
+          <option value="homework">{t("mock.blankWorksheet", "留白作业单")}</option>
+          <option value="interactive">{t("mock.interactiveSelfTestPaper", "🌐 交互式讲题自测卷")}</option>
         </select>
         <button class="lv-btn sm lv-btn--ghost" onclick={openMockAssemble} disabled={!questions.length} title="进入专业组卷排版工坊，自定义 A4 纸面大标题、密封线、总分表与答题留白并直接打印">
-          <Icon name="printer" size={13} /> 组卷排版工坊
+          <Icon name="printer" size={13} /> {t("mock.paperAssemblyLayoutStudio", "组卷排版工坊")}
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => void printMockByFormat(mockPrintFormat)} disabled={printBusy || !questions.length} aria-busy={printBusy} title="按所选版式导出 A4 双栏试卷 / 答案册 / 授课讲义 / 作业单"><Icon name="file" size={13} /> {printBusy ? "…" : t("mock.printCompact")}</button>
         <button class="lv-btn sm lv-btn--ghost" onclick={saveMockExamAsDoc} disabled={saveMockDocBusy || !questions.length} aria-busy={saveMockDocBusy} title="将当前模考试卷整套排版存为思源笔记原生文档，折叠答案与解析，即使卸载插件考卷与作答永久保留"><Icon name="folder" size={13} /> {saveMockDocBusy ? "…" : t("mock.saveAsSiyuanDoc")}</button>
@@ -2518,16 +2518,16 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     {#if lastSavedMockDoc?.docId}
       <div class="lv-row" style="margin:0 0 10px;padding:6px 12px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 10px);border:1px solid var(--lv-border-subtle);justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px" role="status">
         <span style="font-size:var(--lv-font-size-sm);display:inline-flex;align-items:center;gap:6px">
-          <Icon name="check" size={13} /> 已存为思源笔记文档：<b>《{lastSavedMockDoc.title}》</b>
+          <Icon name="check" size={13} /> {t("mock.savedSiyuanNoteDocument", "已存为思源笔记文档：")}<b>《{lastSavedMockDoc.title}》</b>
         </span>
         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => openInSiYuan(lastSavedMockDoc!.docId)}>
-          <Icon name="link" size={12} /> 在思源中打开 ↗
+          <Icon name="link" size={12} /> {t("mock2.openInSiyuan", "在思源中打开 ↗")}
         </button>
       </div>
     {/if}
     {#if !canStartExam && startDisabledReason}<p class="lv-muted" role="status" style="margin:4px 0">{startDisabledReason}</p>{/if}
     <div class="lv-bp-table">
-      <div class="lv-bp-row head"><span>{t("mock.sec")}</span><span>{t("mock.count")}</span><span>{t("mock.each")}</span><span>{t("mock.source")}</span><span>{t("mock.secKp")}</span><span>难度梯度</span><span></span></div>
+      <div class="lv-bp-row head"><span>{t("mock.sec")}</span><span>{t("mock.count")}</span><span>{t("mock.each")}</span><span>{t("mock.source")}</span><span>{t("mock.secKp")}</span><span>{t("mock2.difficultyGradientHead", "难度梯度")}</span><span></span></div>
       {#each bp.sections as s, i (i)}
         <div class="lv-bp-row">
           <label class="lv-bp-field"><span class="lv-bp-field-label">{t("mock.sec")}</span><input class="lv-input" bind:value={s.name} oninput={() => updateSection(i, { name: s.name })} aria-label={t("mock.sec")} /></label>
@@ -2545,7 +2545,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 oninput={(e) => updateSection(i, { kp: (e.target as HTMLInputElement).value.trim() || undefined })} />
               <label class="lv-chip sm lv-bp-sec-kp-chip lv-chip--tap" title={t("mock2.secondaryKpTip", "允许匹配题目的辅助考查知识点")}>
                 <input type="checkbox" checked={!!s.matchSecondaryKp} onchange={(e) => updateSection(i, { matchSecondaryKp: (e.target as HTMLInputElement).checked })} />
-                <span>辅考点</span>
+                <span>{t("mock.secondaryKps", "辅考点")}</span>
               </label>
             </div>
           </div>
@@ -2557,10 +2557,10 @@ import { loadPrintPro } from "@/libs/chunk-loader";
               const quota = val === "721" ? { easy: 7, medium: 2, hard: 1 } : val === "532" ? { easy: 5, medium: 3, hard: 2 } : val === "111" ? { easy: 1, medium: 1, hard: 1 } : undefined;
               updateSection(i, { difficultyQuota: quota });
             }}>
-            <option value="none">不限难度</option>
-            <option value="721">7:2:1 标准</option>
-            <option value="532">5:3:2 拔高</option>
-            <option value="111">1:1:1 均衡</option>
+            <option value="none">{t("mock.anyDifficulty", "不限难度")}</option>
+            <option value="721">{t("mock.721Standard", "7:2:1 标准")}</option>
+            <option value="532">{t("mock.532Advanced", "5:3:2 拔高")}</option>
+            <option value="111">{t("mock.111Balanced", "1:1:1 均衡")}</option>
           </select></label>
           <button class="lv-btn lv-btn--ghost sm lv-bp-del" title={t("mock.removeSection")} aria-label={`${t("mock.removeSection")}：${s.name}`} aria-busy={sectionRemoveBusy} disabled={sectionRemoveBusy} onclick={() => void removeSection(i)}><Icon name="close" size={13} /></button>
         </div>
@@ -2576,7 +2576,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         <div class="lv-row" style="gap:var(--lv-space-2);flex-wrap:wrap">
           {#each pacingStrategy.sections as ps (ps.sectionName)}
             <span class="lv-chip num" title={`单题目标 ${ps.targetPerQuestionS}s，超过 ${ps.alertThresholdS}s 需果断止损`}>
-              {ps.sectionName}: ~{Math.round(ps.budgetSeconds / 60)}m (均 {ps.targetPerQuestionS}s/题)
+              {t("mock.mAvgSQuestion", "{v0}: ~{v1}m (均 {v2}s/题)", { v0: (ps.sectionName), v1: (Math.round(ps.budgetSeconds / 60)), v2: (ps.targetPerQuestionS) })}
             </span>
           {/each}
         </div>
@@ -2613,7 +2613,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       <!-- 55-04 评分政策样例验算对照表 -->
       <div class="lv-detail" style="margin:4px 0 10px;padding:10px 12px;background:var(--lv-surface-2);border-radius:var(--lv-r-1);border:1px solid var(--lv-border-subtle)">
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-          <b style="font-size:var(--lv-font-size-sm)">{t("mock.sampleVerify")}（5 题基准卷 · 满分 10 分）</b>
+          <b style="font-size:var(--lv-font-size-sm)">{t("mock.5QuestionBenchmark10PointsTotal", "{v0}（5 题基准卷 · 满分 10 分）", { v0: (t("mock.sampleVerify")) })}</b>
           <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">{t("mock.sampleVerifyTip")}</span>
         </div>
         <div class="lv-row" style="gap:8px;flex-wrap:wrap">
@@ -2726,7 +2726,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     <div class="lvx-error" role="alert" style="padding:48px 16px;text-align:center">
       <span class="lvx-error__icon"><Icon name="alert-triangle" size={26} /></span>
       <span class="lvx-error__title">{t("mock.emptyPaper", "当前考卷试题内容为空或无法读取")}</span>
-      <span class="lvx-error__actions"><button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button></span>
+      <span class="lvx-error__actions"><button class="lv-btn lv-btn--primary sm" onclick={showConfig}>{t("mock.backExamSetup", "返回考场配置")}</button></span>
     </div>
   {:else if view === "exam" && session}
     <!-- ===== S6 全真考试 ===== -->
@@ -2767,7 +2767,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         <div class="lvx-error" role="alert" style="padding:48px 16px">
           <span class="lvx-error__icon"><Icon name="alert-triangle" size={26} /></span>
           <span class="lvx-error__title">{t("mock.emptyPaper", "当前考卷试题内容为空或无法读取")}</span>
-          <span class="lvx-error__actions"><button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button></span>
+          <span class="lvx-error__actions"><button class="lv-btn lv-btn--primary sm" onclick={showConfig}>{t("mock.backExamSetup", "返回考场配置")}</button></span>
         </div>
       {:else}
         <!-- 52-08 模考电子草稿纸与数理手绘板浮层 -->
@@ -2794,7 +2794,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       {#if currentQ.studyMeta?.phonetic}
         <div class="lv-phonetic-badge" style="margin:4px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand-deep)">
           <Icon name="volume" size={12} />
-          <span>注音 / 音标：{currentQ.studyMeta.phonetic}</span>
+          <span>{t("mock.phoneticNotation", "注音 / 音标：{v0}", { v0: (currentQ.studyMeta.phonetic) })}</span>
         </div>
       {/if}
       <p class="lv-muted">{t("session.guide." + currentQ.type)}</p>
@@ -2875,7 +2875,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
             {@const words = countWordsAndCharacters(answeredMap[current] ?? "")}
             <div class="lv-row" style="margin:4px 0 0;font-size:var(--lv-font-size-caption);justify-content:space-between;align-items:center">
               <span class="lv-muted">
-                字数统计：<strong class="num">{words.examWords}</strong> 字（中文 {words.chineseChars} · 英文 {words.englishWords} · {words.paragraphs} 段）
+                {t("mock.wordCount", "字数统计：")}<strong class="num">{words.examWords}</strong> {t("mock.charactersChineseEnglishParagraphs", "字（中文 {v0} · 英文 {v1} · {v2} 段）", { v0: (words.chineseChars), v1: (words.englishWords), v2: (words.paragraphs) })}
               </span>
               <div class="lv-row" style="margin:0;gap:6px">
                 <button type="button" class="lv-btn sm lv-btn--ghost" class:acc={shortLinedPaper} style="padding:1px 6px;font-size:12px" aria-pressed={shortLinedPaper} onclick={() => { shortLinedPaper = !shortLinedPaper; writeLocal("lv-exam/lined-paper", shortLinedPaper ? "1" : "0"); }} title={t("mock2.linedPaperTip", "切换稿纸横线背景模式（28px 行高对齐）")}>
@@ -2885,9 +2885,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                   <Icon name="grid" size={11} /> {t("session.gridPreview")}
                 </button>
                 {#if words.examWords >= 200}
-                  <span class="lv-chip sm lv-chip--grn num">字数充足</span>
+                  <span class="lv-chip sm lv-chip--grn num">{t("mock.wordCountSufficient", "字数充足")}</span>
                 {:else if words.examWords > 0}
-                  <span class="lv-chip sm num">作答中</span>
+                  <span class="lv-chip sm num">{t("mock.answering", "作答中")}</span>
                 {/if}
               </div>
             </div>
@@ -2895,7 +2895,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
               {@const gridModel = generatePaperGrid(answeredMap[current] ?? "", { columns: 20 })}
               <div class="lv-card" style="margin:8px 0;padding:12px 14px;background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-3, 14px);box-shadow:var(--lv-sh-1)">
                 <div class="lv-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-                  <b style="font-size:12px;display:inline-flex;align-items:center;gap:6px"><Icon name="file-text" size={13} /> 考场 20×20 规范作文答题纸模拟（已占 {gridModel.totalCellsOccupied} 格 · {gridModel.totalRows} 行）</b>
+                  <b style="font-size:12px;display:inline-flex;align-items:center;gap:6px"><Icon name="file-text" size={13} /> {t("mock.examStyle2020EssayGrid", "考场 20×20 规范作文答题纸模拟（已占 {v0} 格 · {v1} 行）", { v0: (gridModel.totalCellsOccupied), v1: (gridModel.totalRows) })}</b>
                   <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (mockPaperGridOpen = false)} aria-label="关闭"><Icon name="close" size={12} /></button>
                 </div>
                 <div class="lv-grid-paper" style="max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:3px;padding:6px;background:var(--lv-surface);border-radius:var(--lv-r-2, 8px);border:1px solid var(--lv-border-subtle)">
@@ -2951,21 +2951,21 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         {@const isAllCollapsed = sheetSectionGroups.length > 0 && sheetSectionGroups.every((g) => collapsedSections[g.name])}
         {@const isAllExpanded = sheetSectionGroups.length > 0 && sheetSectionGroups.every((g) => !collapsedSections[g.name])}
         <div class="lv-row lv-sheet-nav-head" style="margin:0 0 6px;justify-content:space-between;align-items:center;font-size:12px">
-          <span class="lv-muted">分卷大题导航（{sheetSectionGroups.length} 个分部）</span>
+          <span class="lv-muted">{t("mock.paperSectionNavigationParts", "分卷大题导航（{v0} 个分部）", { v0: (sheetSectionGroups.length) })}</span>
           <div class="lv-row" style="margin:0;gap:4px">
-            <button type="button" class="lv-chip sm" class:acc={isAllExpanded} onclick={() => { collapsedSections = {}; }}>全部展开</button>
+            <button type="button" class="lv-chip sm" class:acc={isAllExpanded} onclick={() => { collapsedSections = {}; }}>{t("mock2.expandAll", "全部展开")}</button>
             <button type="button" class="lv-chip sm" class:acc={isAllCollapsed} onclick={() => {
               const next: Record<string, boolean> = {};
               sheetSectionGroups.forEach((g) => { next[g.name] = true; });
               collapsedSections = next;
-            }}>全部收起</button>
+            }}>{t("mock2.collapseAll", "全部收起")}</button>
             <button type="button" class="lv-chip sm" onclick={() => {
               const next: Record<string, boolean> = {};
               sheetSectionGroups.forEach((g) => { next[g.name] = true; });
               const curSec = sheetSectionGroups.find((g) => cursor >= g.startIndex && cursor <= g.endIndex);
               if (curSec) next[curSec.name] = false;
               collapsedSections = next;
-            }}>仅看当前大题</button>
+            }}>{t("mock2.onlyCurrentSection", "仅看当前大题")}</button>
           </div>
         </div>
         <div class="stack-sm" style="max-height:300px;overflow-y:auto;padding-right:2px">
@@ -3051,7 +3051,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                   <div class="lv-row" style="justify-content:space-between;align-items:center;padding:4px 8px;border-bottom:1px solid var(--lv-border-subtle);background:var(--lv-surface);border-radius:4px">
                     <div style="display:flex;align-items:center;gap:6px">
                       <button type="button" class="lv-chip sm" class:cur={i === cursor} onclick={() => goto(i)} style="cursor:pointer">
-                        第 {i + 1} 题
+                        {t("mock.question", "第 {v0} 题", { v0: (i + 1) })}
                       </button>
                       <span class="lv-muted" style="font-size:12px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : q.type === "fill" ? "填空" : "主观") : ""}】</span>
                     </div>
@@ -3100,7 +3100,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
             <div class="lv-row" style="justify-content:space-between;align-items:center;padding:4px 8px;border-bottom:1px solid var(--lv-border-subtle);background:var(--lv-surface);border-radius:4px">
               <div style="display:flex;align-items:center;gap:6px">
                 <button type="button" class="lv-chip sm" class:cur={i === cursor} onclick={() => goto(i)} style="cursor:pointer">
-                  第 {i + 1} 题
+                  {t("mock.question", "第 {v0} 题", { v0: (i + 1) })}
                 </button>
                 <span class="lv-muted" style="font-size:12px">【{q ? (q.type === "single" ? "单选" : q.type === "multiple" ? "多选" : q.type === "judge" ? "判断" : q.type === "fill" ? "填空" : "主观") : ""}】</span>
               </div>
@@ -3168,7 +3168,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
             aria-label="考前高危遗漏速排"
           >
             <Icon name="target" size={13} />
-            <span>⚡ 冲刺速排 ({unansweredIndices.length}未答 / {flaggedIndices.length}标旗)</span>
+            <span>{t("mock.sprintSweepUnansweredFlagged", "⚡ 冲刺速排 ({v0}未答 / {v1}标旗)", { v0: (unansweredIndices.length), v1: (flaggedIndices.length) })}</span>
           </button>
         {/if}
         <button
@@ -3193,14 +3193,14 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 12px;flex-shrink:0">
             <div class="lv-dialog-title-wrap">
               <span class="lv-dialog-title-icon"><Icon name="target" size={14} /></span>
-              <span>考前高危遗漏与标旗速排</span>
-              <span class="lv-chip lv-chip--red sm num">未答 {unansweredIndices.length}</span>
-              <span class="lv-chip lv-chip--amb sm num">标旗 {flaggedIndices.length}</span>
+              <span>{t("mock.quickPassUnansweredFlaggedQuestions", "考前高危遗漏与标旗速排")}</span>
+              <span class="lv-chip lv-chip--red sm num">{t("mock.unanswered", "未答 {v0}", { v0: (unansweredIndices.length) })}</span>
+              <span class="lv-chip lv-chip--amb sm num">{t("mock.flagged", "标旗 {v0}", { v0: (flaggedIndices.length) })}</span>
             </div>
             <button class="lv-btn sm" onclick={() => (mockSweepOpen = false)} aria-label="关闭"><Icon name="close" size={13} /></button>
           </div>
           <p class="lv-muted" style="font-size:12px;margin:0 0 10px;flex-shrink:0">
-            快速扫清所有漏填题目与存疑蒙猜标记，点击选项即刻秒填并自动前进：
+            {t("mock.quicklyClearUnansweredQuestionsFlaggedGuesse", "快速扫清所有漏填题目与存疑蒙猜标记，点击选项即刻秒填并自动前进：")}
           </p>
           <div class="stack-sm" style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch" data-prevent-swipe="true">
             {#each sweepIndices as idx (idx)}
@@ -3211,11 +3211,11 @@ import { loadPrintPro } from "@/libs/chunk-loader";
               <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface-2);border-radius:8px;border:1px solid var(--lv-border-subtle)">
                 <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 6px">
                   <div style="font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px">
-                    <span class="lv-chip sm num" class:lv-chip--red={!curAns} class:lv-chip--amb={session.flags.has(qid)}>第 {idx + 1} 题</span>
+                    <span class="lv-chip sm num" class:lv-chip--red={!curAns} class:lv-chip--amb={session.flags.has(qid)}>{t("mock.question", "第 {v0} 题", { v0: (idx + 1) })}</span>
                     <span>{q?.stem.slice(0, 50) ?? qid}</span>
                   </div>
                   <button class="lv-btn sm" onclick={() => { goto(idx); mockSweepOpen = false; }} title="进入此题完整做题界面">
-                    跳转 ↗
+                    {t("mock.jump", "跳转 ↗")}
                   </button>
                 </div>
                 {#if isChoice}
@@ -3240,13 +3240,13 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                 {/if}
               </div>
             {:else}
-              <div class="lv-empty" style="padding:24px 0;font-size:12px">🎉 所有题目均已完成作答，且无存疑标记！可安心交卷。</div>
+              <div class="lv-empty" style="padding:24px 0;font-size:12px">{t("mock.questionsAnsweredFlaggedItemsSubmitConfidenc", "🎉 所有题目均已完成作答，且无存疑标记！可安心交卷。")}</div>
             {/each}
           </div>
           <div class="lv-row" style="position:sticky;bottom:0;background:var(--lv-surface, var(--lv-surface));padding-top:10px;margin-top:10px;border-top:1px solid var(--lv-border-subtle);z-index:2;justify-content:space-between;align-items:center">
-            <button class="lv-btn sm" onclick={() => (mockSweepOpen = false)}>关闭速排</button>
+            <button class="lv-btn sm" onclick={() => (mockSweepOpen = false)}>{t("mock.closeSweep", "关闭速排")}</button>
             <button class="lv-btn sm lv-btn--primary" onclick={() => { mockSweepOpen = false; void finishExam(false); }}>
-              确认无误，立即交卷
+              {t("mock.looksGoodSubmitNow", "确认无误，立即交卷")}
             </button>
           </div>
         </div>
@@ -3259,15 +3259,15 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px;flex-shrink:0">
             <div class="lv-dialog-title-wrap">
               <span class="lv-dialog-title-icon"><Icon name="edit" size={13} /></span>
-              <span>考场快捷答题卡</span>
+              <span>{t("mock.quickAnswerSheet", "考场快捷答题卡")}</span>
               <span class="lv-dialog-title-tag">{cursor + 1}/{session.state.qids.length}</span>
             </div>
             <button class="lv-btn sm lv-btn--ghost" onclick={() => (mockMiniSheetOpen = false)} aria-label="关闭"><Icon name="close" size={13} /></button>
           </div>
           <div class="lv-row" style="margin-bottom:8px;font-size:12px;color:var(--lv-text-3);gap:8px;flex-shrink:0">
-            <span>已答 {session.state.qids.length - unansweredIndices.length}</span>
-            <span>未答 {unansweredIndices.length}</span>
-            <span>标记 {flaggedIndices.length}</span>
+            <span>{t("mock.answered", "已答 {v0}", { v0: (session.state.qids.length - unansweredIndices.length) })}</span>
+            <span>{t("mock.unanswered", "未答 {v0}", { v0: (unansweredIndices.length) })}</span>
+            <span>{t("mock.flagged2", "标记 {v0}", { v0: (flaggedIndices.length) })}</span>
           </div>
           <div class="lv-sheet" style="flex:1;min-height:0;overflow-y:auto">
             {#if sheetSectionGroups.length > 1}
@@ -3312,7 +3312,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           {#if unansweredIndices.length > 0}
             <div class="lv-row" style="margin-top:12px;justify-content:center">
               <button class="lv-btn sm lv-btn--primary" onclick={() => { gotoNextUnanswered(); mockMiniSheetOpen = false; }} style="display:inline-flex;align-items:center;gap:4px">
-                <span>跳至下一道未答题</span>
+                <span>{t("mock.jumpNextUnanswered2", "跳至下一道未答题")}</span>
                 <Icon name="chev-right" size={12} />
               </button>
             </div>
@@ -3325,7 +3325,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       <div class="lv-empty-icon"><Icon name="chart" size={24} /></div>
       <b>{t("mock.scoreNotReady", "成绩单尚未结算")}</b>
       <p class="lv-muted">{t("mock.scoreNotReadyDesc", "请在考场作答后点击交卷生成成绩单。")}</p>
-      <button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button>
+      <button class="lv-btn lv-btn--primary sm" onclick={showConfig}>{t("mock.backExamSetup", "返回考场配置")}</button>
     </div>
   {:else if view === "report" && score}
     <!-- ===== S7 成绩单 ===== -->
@@ -3350,18 +3350,18 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       </div>
       <div class="lv-row" style="gap:6px;margin:4px 0 10px;flex-wrap:wrap">
         <span class="lv-achievement-pill">
-          <Icon name="target" size={13} /> 得分率 {score.percent}%
+          <Icon name="target" size={13} /> {t("mock.scoreRate", "得分率 {v0}%", { v0: (score.percent) })}
         </span>
         <span class="lv-achievement-pill {score.pass ? '' : 'lv-achievement-pill--seal'}" style="display:inline-flex;align-items:center;gap:4px">
           <Icon name={score.pass ? "check" : "close"} size={12} />
           <span>{score.pass ? "达到合格线" : "距离及格线 " + Math.max(0, Math.round((bp.passLine - score.percent) * 10) / 10) + "%"}</span>
         </span>
         <span class="lv-achievement-pill">
-          <Icon name="clock" size={13} /> 题量 {score.sections.reduce((acc, s) => acc + s.total, 0)} 题
+          <Icon name="clock" size={13} /> {t("mock.questions", "题量 {v0} 题", { v0: (score.sections.reduce((acc, s) => acc + s.total, 0)) })}
         </span>
         {#if wrongList.length > 0}
           <span class="lv-achievement-pill lv-achievement-pill--seal">
-            <Icon name="xcircle" size={13} /> 错题 {wrongList.length} 道
+            <Icon name="xcircle" size={13} /> {t("mock.wrong", "错题 {v0} 道", { v0: (wrongList.length) })}
           </span>
         {/if}
       </div>
@@ -3465,9 +3465,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       <div class="lv-card" style="margin:12px 0;padding:14px 18px;border-left:4px solid var(--lv-brand);background:var(--lv-surface)">
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px">
           <div style="font-weight:700;font-size:14px;color:var(--lv-text);display:flex;align-items:center;gap:6px">
-            <Icon name="edit" size={14} /> ✍️ 主观大题考后采分自评通道（{subjectiveQuestions.length} 道大题）
+            <Icon name="edit" size={14} /> {t("mock.postExamSelfScoringSubjectiveQuestions", "✍️ 主观大题考后采分自评通道（{v0} 道大题）", { v0: (subjectiveQuestions.length) })}
           </div>
-          <span class="lv-muted" style="font-size:12px">对照参考答案与采分要点打分，卷面总分实时重新加权结算</span>
+          <span class="lv-muted" style="font-size:12px">{t("mock.scoreAgainstReferenceAnswerKeyPoints", "对照参考答案与采分要点打分，卷面总分实时重新加权结算")}</span>
         </div>
         <div class="stack-sm">
           {#each subjectiveQuestions as sq (sq.id)}
@@ -3476,19 +3476,19 @@ import { loadPrintPro } from "@/libs/chunk-loader";
             {@const scoreEach = session.scoreOfQ(sq.id) || sq.score || 10}
             <div style="padding:10px 14px;background:var(--lv-surface-2);border:1px solid var(--lv-border);border-radius:var(--lv-r-2);margin-bottom:8px">
               <div style="font-weight:600;font-size:13px;color:var(--lv-text);margin-bottom:4px">
-                {sq.stem} <span class="lv-muted">（满分 {scoreEach} 分 · 当前得分 {(scoreEach * factor).toFixed(1)} 分）</span>
+                {sq.stem} <span class="lv-muted">{t("mock.maxPtsCurrentPts", "（满分 {v0} 分 · 当前得分 {v1} 分）", { v0: (scoreEach), v1: ((scoreEach * factor).toFixed(1)) })}</span>
               </div>
               {#if curAns?.answer}
                 <div style="font-size:12px;color:var(--lv-text-2);margin-bottom:6px;padding:4px 8px;background:var(--lv-surface);border-radius:4px">
-                  <b>考生考场作答：</b>{curAns.answer}
+                  <b>{t("mock.studentAnswer", "考生考场作答：")}</b>{curAns.answer}
                 </div>
               {/if}
               <div style="font-size:12px;color:var(--lv-text-3);margin-bottom:8px">
-                <b>参考标准：</b>{sq.answer || "见采分点标准"}
-                {#if sq.analysis} · <b>解析：</b>{sq.analysis}{/if}
+                <b>{t("mock.referenceAnswer", "参考标准：")}</b>{sq.answer || "见采分点标准"}
+                {#if sq.analysis} · <b>{t("mock.explanation", "解析：")}</b>{sq.analysis}{/if}
               </div>
               <div class="lv-row" style="gap:6px;align-items:center;flex-wrap:wrap">
-                <span class="lv-muted" style="font-size:12px">采分比例自评：</span>
+                <span class="lv-muted" style="font-size:12px">{t("mock.selfAssessedScore", "采分比例自评：")}</span>
                 {#each [
                   { f: 0, label: "0% (0分)" },
                   { f: 0.3, label: "30% (及格偏下)" },
@@ -3519,7 +3519,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         </div>
         <p class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:0 0 8px">{pacingPostMortem.summary}</p>
         <div class="lv-bp-table">
-          <div class="lv-bp-row head"><span>大题分段</span><span>建议预算</span><span>实际用时</span><span>耗时偏差</span><span>节奏诊断</span></div>
+          <div class="lv-bp-row head"><span>{t("mock.section", "大题分段")}</span><span>{t("mock.suggestedBudget", "建议预算")}</span><span>{t("mock.actualTime", "实际用时")}</span><span>{t("mock.timeVariance", "耗时偏差")}</span><span>{t("mock.pacingDiagnosis", "节奏诊断")}</span></div>
           {#each pacingPostMortem.sections as ps (ps.sectionName)}
             <div class="lv-bp-row">
               <span>{ps.sectionName}</span>
@@ -3529,13 +3529,13 @@ import { loadPrintPro } from "@/libs/chunk-loader";
               <span class="lv-row" style="align-items:center;gap:5px;font-size:var(--lv-font-size-caption)">
                 {#if ps.status === "time_sink"}
                   <span class="lv-dot" style="background:var(--lv-red)"></span>
-                  <span style="color:var(--lv-red);font-weight:600">耗时陷阱</span>
+                  <span style="color:var(--lv-red);font-weight:600">{t("mock.timeTrap", "耗时陷阱")}</span>
                 {:else if ps.status === "efficient"}
                   <span class="lv-dot" style="background:var(--lv-data-accent)"></span>
-                  <span style="color:var(--lv-data-accent);font-weight:600">高效提分</span>
+                  <span style="color:var(--lv-data-accent);font-weight:600">{t("mock.efficient", "高效提分")}</span>
                 {:else}
                   <span class="lv-dot" style="background:var(--lv-green)"></span>
-                  <span style="color:var(--lv-green);font-weight:600">稳健</span>
+                  <span style="color:var(--lv-green);font-weight:600">{t("mock.steady", "稳健")}</span>
                 {/if}
               </span>
             </div>
@@ -3652,16 +3652,16 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         <div class="lv-row" style="justify-content:space-between;margin:0 0 8px;align-items:center;flex-wrap:wrap;gap:6px">
           <div class="lv-session-dock" role="tablist" style="margin:0">
             <button type="button" role="tab" class="lv-chip sm" class:acc={mockReviewFilter === "wrong"} onclick={() => { mockReviewFilter = "wrong"; showWrongDetail = true; }}>
-              错题复盘 ({wrongList.length})
+              {t("mock.wrongReview", "错题复盘 ({v0})", { v0: (wrongList.length) })}
             </button>
             <button type="button" role="tab" class="lv-chip sm" class:acc={mockReviewFilter === "unfull"} onclick={() => { mockReviewFilter = "unfull"; showWrongDetail = true; }}>
-              未满分 ({unfullCount})
+              {t("mock.fullScore", "未满分 ({v0})", { v0: (unfullCount) })}
             </button>
             <button type="button" role="tab" class="lv-chip sm" class:acc={mockReviewFilter === "flagged"} onclick={() => { mockReviewFilter = "flagged"; showWrongDetail = true; }}>
-              标旗存疑 ({score.flagsUsed})
+              {t("mock.flagged3", "标旗存疑 ({v0})", { v0: (score.flagsUsed) })}
             </button>
             <button type="button" role="tab" class="lv-chip sm" class:acc={mockReviewFilter === "all"} onclick={() => { mockReviewFilter = "all"; showWrongDetail = true; }}>
-              全卷详单 ({session.state.qids.length})
+              {t("mock.questions2", "全卷详单 ({v0})", { v0: (session.state.qids.length) })}
             </button>
           </div>
           <button class="lv-btn sm lv-btn--ghost" onclick={() => showWrongDetail = !showWrongDetail}>
@@ -3688,25 +3688,25 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                   <span>{q?.stem ?? w.stem}</span>
                 </div>
                 <div class="lv-row" style="margin:4px 0;gap:var(--lv-space-2);align-items:center;flex-wrap:wrap">
-                  <span class="lv-chip lv-chip--acc num">标准答案: {formatDisplayAnswer(q?.answer) || "—"}</span>
-                  {#if answeredMap[w.qid]}<span class="lv-chip lv-chip--red num">考生作答: {formatDisplayAnswer(answeredMap[w.qid])}</span>{/if}
+                  <span class="lv-chip lv-chip--acc num">{t("mock.standardAnswer", "标准答案: {v0}", { v0: (formatDisplayAnswer(q?.answer) || "—") })}</span>
+                  {#if answeredMap[w.qid]}<span class="lv-chip lv-chip--red num">{t("mock.studentAnswer2", "考生作答: {v0}", { v0: (formatDisplayAnswer(answeredMap[w.qid])) })}</span>{/if}
                   {#if w.changes > 0}
-                    <span class="lv-chip lv-chip--amb num" title="考场作答犹豫修改次数"><Icon name="rotate" size={11} /> 犹豫改选 {w.changes} 次</span>
+                    <span class="lv-chip lv-chip--amb num" title="考场作答犹豫修改次数"><Icon name="rotate" size={11} /> {t("mock.changedAnswerTimes", "犹豫改选 {v0} 次", { v0: (w.changes) })}</span>
                   {/if}
                   {#if w.isFlagged}
-                    <span class="lv-chip lv-chip--amb num" title="考生在考场标记此题为存疑/蒙猜"><Icon name="star" size={11} /> 考场存疑蒙猜</span>
+                    <span class="lv-chip lv-chip--amb num" title="考生在考场标记此题为存疑/蒙猜"><Icon name="star" size={11} /> {t("mock.flaggedUncertain", "考场存疑蒙猜")}</span>
                   {/if}
                   {#if q?.kp}<span class="lv-chip num">{q.kp}</span>{/if}
                   {#if q?.blockId}
                     <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => openInSiYuan(q.rootId || "", q.blockId, { event: e })}>
-                      <Icon name="pin" size={12} /> 原题 ↗
+                      <Icon name="pin" size={12} /> {t("wrong.originalBtn", "原题 ↗")}
                     </button>
                   {/if}
                 </div>
                 {#if q?.analysis}
                   {@const isLong = isLongAnalysisText(q.analysis)}
                   <div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px;white-space:pre-wrap">
-                    <span class="lv-badge" style="margin-right:4px">解析</span>
+                    <span class="lv-badge" style="margin-right:4px">{t("rev.fieldAnalysis", "解析")}</span>
                     {#if isLong}
                       <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-24" style="padding:1px 6px;font-size:12px" aria-expanded={!mockLongAnalysisCollapsed} onclick={toggleMockLongAnalysisFold}>
                         {mockLongAnalysisCollapsed ? `展开完整解析（共 ${q.analysis.split(/\r?\n/).length} 行）` : "收起长解析"}
@@ -3717,7 +3717,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
                     {/if}
                   </div>
                 {/if}
-                {#if q?.expansion}<div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px;padding:3px 8px;background:var(--lv-surface-2);border-left:2px solid var(--lv-accent);border-radius:2px"><span style="color:var(--lv-accent);font-weight:600">💡 思路拓展：</span>{q.expansion}</div>{/if}
+                {#if q?.expansion}<div class="lv-muted" style="font-size:var(--lv-font-size-caption);margin-top:4px;padding:3px 8px;background:var(--lv-surface-2);border-left:2px solid var(--lv-accent);border-radius:2px"><span style="color:var(--lv-accent);font-weight:600">{t("mock.extension", "💡 思路拓展：")}</span>{q.expansion}</div>{/if}
               </div>
             {/each}
           </div>
@@ -3742,15 +3742,15 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       <button class="lv-btn sm" onclick={insertScoreToDailyNote} disabled={insertDailyBusy} title={t("mock2.dailyBtnTip", "将本次模考得分率、耗时与及格判定以引用块格式追加写入思源今日日记文档")}><Icon name="calendar" size={13} /> {insertDailyBusy ? "…" : "插入今日日记"}</button>
       <button class="lv-btn lv-btn--ghost sm" onclick={exportScoreMd} disabled={scoreExportBusy}><Icon name="table" size={13} /> {scoreExportBusy ? "…" : t("mock.exportScore")}</button>
       <select class="lv-select sm" bind:value={reportPrintFormat} disabled={printBusy} aria-label="选择考后打印版式">
-        <option value="answer">独立答案册</option>
-        <option value="card">🗂️ 标准答题卡</option>
-        <option value="lecture">授课讲义卷</option>
-        <option value="exam">标准测试卷</option>
-        <option value="homework">留白作业单</option>
-        <option value="interactive">🌐 交互式讲题自测卷</option>
+        <option value="answer">{t("mock.standaloneAnswerBooklet", "独立答案册")}</option>
+        <option value="card">{t("mock2.fmtCard", "🗂️ 标准答题卡")}</option>
+        <option value="lecture">{t("mock.teachingLectureHandout", "授课讲义卷")}</option>
+        <option value="exam">{t("mock.standardTestPaper", "标准测试卷")}</option>
+        <option value="homework">{t("mock.blankWorksheet", "留白作业单")}</option>
+        <option value="interactive">{t("mock.interactiveSelfTestPaper", "🌐 交互式讲题自测卷")}</option>
       </select>
       <button class="lv-btn lv-btn--ghost sm" onclick={openMockAssemble} disabled={!questions.length} title="进入专业组卷排版工坊，自定义 A4 纸面大标题、密封线、总分表与答题留白并直接打印">
-        <Icon name="printer" size={13} /> 组卷排版
+        <Icon name="printer" size={13} /> {t("mock.paperLayout", "组卷排版")}
       </button>
       <button class="lv-btn lv-btn--ghost sm" onclick={() => void printMockByFormat(reportPrintFormat)} disabled={printBusy} title={t("mock2.reportPrintTip", "按所选版式打印答案册、授课讲义或测试卷")}><Icon name="file" size={13} /> {t("mock.printAnswerSheet")}</button>
       {#if activeBankId}
@@ -3762,10 +3762,10 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     {#if lastSavedMockDoc?.docId}
       <div class="lv-row" style="margin:8px 0 0;padding:6px 12px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 10px);border:1px solid var(--lv-border-subtle);justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px" role="status">
         <span style="font-size:var(--lv-font-size-sm);display:inline-flex;align-items:center;gap:6px">
-          <Icon name="check" size={13} /> 已存为思源笔记文档：<b>《{lastSavedMockDoc.title}》</b>
+          <Icon name="check" size={13} /> {t("mock.savedSiyuanNoteDocument", "已存为思源笔记文档：")}<b>《{lastSavedMockDoc.title}》</b>
         </span>
         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => openInSiYuan(lastSavedMockDoc!.docId)}>
-          <Icon name="link" size={12} /> 在思源中打开 ↗
+          <Icon name="link" size={12} /> {t("mock2.openInSiyuan", "在思源中打开 ↗")}
         </button>
       </div>
     {/if}
@@ -3775,7 +3775,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       <div class="lv-empty-icon"><Icon name="clock" size={26} /></div>
       <b>{t("mock.emptyView", "考场视图暂不可用")}</b>
       <p class="lv-muted">{t("mock.emptyViewDesc", "请点击下方按钮返回考场配置。")}</p>
-      <button class="lv-btn lv-btn--primary sm" onclick={showConfig}>返回考场配置</button>
+      <button class="lv-btn lv-btn--primary sm" onclick={showConfig}>{t("mock.backExamSetup", "返回考场配置")}</button>
     </div>
   {/if}
 </div>

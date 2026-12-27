@@ -57,6 +57,12 @@
     t = (k: string, fb = "") => fb || k,
   }: Props = $props();
 
+  const tr = (k: string, fb = "", vars?: Record<string, string | number>): string => {
+    let v = t(k, fb);
+    if (vars) for (const [name, value] of Object.entries(vars)) v = v.split(`{${name}}`).join(String(value));
+    return v;
+  };
+
   let activeQuestions = $state<Question[]>([]);
   let reorderListOpen = $state(false);
   let swapCursors = $state<Record<string, number>>({});
@@ -222,7 +228,7 @@
 
   function handleSavePrintPrefs() {
     persistPrintPrefs();
-    showMessage("已保存打印设置；下次打开工坊会自动沿用 ✓", 2600, "info");
+    showMessage(tr("paperAssemble.printSettingsSavedTheyWillReused", "已保存打印设置；下次打开工坊会自动沿用 ✓"), 2600, "info");
   }
 
   /** KS4：只恢复版式默认值——不重排/回填 activeQuestions，题序、题数与分值保持原样 */
@@ -241,7 +247,7 @@
     autoGroupSections = d.autoGroupSections;
     paperFormat = "exam";
     activeQuickPreset = "standard";
-    showMessage("已恢复默认打印设置；当前试题、题序与评分保持不变 ✓", 2800, "info");
+    showMessage(tr("paperAssemble.defaultPrintSettingsRestoredQuestionsOrder", "已恢复默认打印设置；当前试题、题序与评分保持不变 ✓"), 2800, "info");
   }
 
   $effect(() => {
@@ -390,7 +396,7 @@
         paperFormat = "exam";
         break;
     }
-    showMessage("已成功应用排版预设 ✓", 2000, "info");
+    showMessage(tr("paperAssemble.layoutPresetApplied", "已成功应用排版预设 ✓"), 2000, "info");
   }
 
   function moveQuestion(index: number, direction: -1 | 1) {
@@ -482,7 +488,7 @@
 
   function removeQuestion(index: number) {
     if (activeQuestions.length <= 1) {
-      showMessage("试卷至少需要保留 1 道题目", 2000, "info");
+      showMessage(tr("paperAssemble.paperMustKeepLeast1Question", "试卷至少需要保留 1 道题目"), 2000, "info");
       return;
     }
     const updated = [...activeQuestions];
@@ -616,9 +622,9 @@ ${extractedStyle}
       a.download = `${mainTitle || "试卷"}.doc`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 0);
-      showMessage("已导出兼容 Word 版 (.doc)；含复杂公式时建议用「直接打印 → 另存为 PDF」保真度 100% ✓", 4200, "info");
+      showMessage(tr("paperAssemble.exportedWordCompatibleFileDocComplex", "已导出兼容 Word 版 (.doc)；含复杂公式时建议用「直接打印 → 另存为 PDF」保真度 100% ✓"), 4200, "info");
     } catch (e) {
-      showMessage(`导出 Word 失败：${String(e instanceof Error ? e.message : e)}`, 3000, "error");
+      showMessage(tr("paperAssemble.wordExportFailed", "导出 Word 失败：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3000, "error");
     }
   }
 
@@ -626,9 +632,9 @@ ${extractedStyle}
     if (!previewHtml) return;
     try {
       await navigator.clipboard.writeText(previewHtml);
-      showMessage("已复制试卷 HTML 源码到剪贴板 ✓", 2500, "info");
+      showMessage(tr("paperAssemble.paperHtmlSourceCopiedClipboard", "已复制试卷 HTML 源码到剪贴板 ✓"), 2500, "info");
     } catch {
-      showMessage("复制失败，请尝试直接下载 HTML 文件", 2500, "error");
+      showMessage(tr("paperAssemble.copyFailedTryDownloadingHtmlFile", "复制失败，请尝试直接下载 HTML 文件"), 2500, "error");
     }
   }
   let maskPointerDownTarget: EventTarget | null = null;
@@ -664,8 +670,8 @@ ${extractedStyle}
           <span style="font-size:20px">🖨️</span>
           <div>
             <h2 id="paper-assemble-title" class="lv-h2" style="font-size:16px;margin:0;color:var(--lv-text);display:flex;align-items:center;gap:8px">
-              专业组卷排版与打印工坊
-              <span class="lv-chip sm lv-chip--acc num">共 {activeQuestions.length} 题</span>
+              {tr("paperAssemble.professionalPaperAssemblyLayoutPrintStudio", "专业组卷排版与打印工坊")}
+              <span class="lv-chip sm lv-chip--acc num">{tr("paperAssemble.questionsTotal", "共 {v0} 题", { v0: (activeQuestions.length) })}</span>
             </h2>
           </div>
         </div>
@@ -680,7 +686,7 @@ ${extractedStyle}
               onclick={() => (variantMode = "orig")}
               title="原始组卷顺序与原选项"
             >
-              原卷
+              {tr("paperAssemble.original", "原卷")}
             </button>
             <button
               type="button"
@@ -689,7 +695,7 @@ ${extractedStyle}
               onclick={() => (variantMode = "A")}
               title="A 卷：选项打乱，答案自动映射，用于防作弊"
             >
-              🔀 A 卷
+              {tr("paperAssemble.version", "🔀 A 卷")}
             </button>
             <button
               type="button"
@@ -698,12 +704,12 @@ ${extractedStyle}
               onclick={() => (variantMode = "B")}
               title="B 卷：不同随机种子洗牌，答案自动映射"
             >
-              🔀 B 卷
+              {tr("paperAssemble.versionB", "🔀 B 卷")}
             </button>
           </div>
 
           <div class="lv-session-dock" style="margin:0" role="group" aria-label="预览缩放">
-            <button type="button" class="lv-chip sm" onclick={applyFitWidthZoom} title="按当前屏幕宽度自适应缩放">适配屏宽</button>
+            <button type="button" class="lv-chip sm" onclick={applyFitWidthZoom} title="按当前屏幕宽度自适应缩放">{tr("paperAssemble.fitWidth", "适配屏宽")}</button>
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 75} onclick={() => (zoomLevel = 75)}>75%</button>
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 100} onclick={() => (zoomLevel = 100)}>100%</button>
             <button type="button" class="lv-chip sm" class:acc={zoomLevel === 125} onclick={() => (zoomLevel = 125)}>125%</button>
@@ -722,12 +728,12 @@ ${extractedStyle}
       <div style="padding:6px 20px;background:var(--lv-surface);border-bottom:1px solid var(--lv-border-subtle);display:flex;justify-content:space-between;align-items:center;font-size:12px;flex-wrap:wrap;gap:8px">
         <div class="lv-row" style="margin:0;gap:8px;align-items:center;flex-wrap:wrap">
           <span style="font-weight:700;color:var(--lv-text);display:flex;align-items:center;gap:4px">
-            🎯 卷面满分: <span class="num" style="color:var(--lv-brand-deep);font-size:13px">{preflightReport.totalScore}</span> 分
+            {tr("paperAssemble.totalScore", "🎯 卷面满分:")} <span class="num" style="color:var(--lv-brand-deep);font-size:13px">{preflightReport.totalScore}</span> {tr("mock.points", "分")}
           </span>
           <span style="color:var(--lv-border)">|</span>
           <div class="lv-row" style="margin:0;gap:6px">
             {#each preflightReport.typeDistribution as td (td.label)}
-              <span class="lv-chip sm num" style="font-size:12px">{td.label}: {td.count}题/{td.score}分</span>
+              <span class="lv-chip sm num" style="font-size:12px">{tr("paperAssemble.questionsPts", "{v0}: {v1}题/{v2}分", { v0: (td.label), v1: (td.count), v2: (td.score) })}</span>
             {/each}
           </div>
         </div>
@@ -735,15 +741,15 @@ ${extractedStyle}
         <div class="lv-row" style="margin:0;gap:6px;align-items:center">
           {#if preflightReport.errors.length > 0}
             <span class="lv-chip sm lv-chip--red" style="font-weight:700">
-              ⚠️ 存在 {preflightReport.errors.length} 处排版错误
+              {tr("paperAssemble.layoutIssueS", "⚠️ 存在 {v0} 处排版错误", { v0: (preflightReport.errors.length) })}
             </span>
           {:else if preflightReport.warnings.length > 0}
             <span class="lv-chip sm lv-chip--amb" style="font-weight:600">
-              💡 {preflightReport.warnings.length} 条格式建议
+              {tr("paperAssemble.formattingSuggestionS", "💡 {v0} 条格式建议", { v0: (preflightReport.warnings.length) })}
             </span>
           {:else}
             <span class="lv-chip sm num" style="color:var(--lv-green);background:var(--lv-green-soft, rgba(16,185,129,0.1));font-weight:600">
-              ✓ 印刷预检通过
+              {tr("paperAssemble.printPreflightPassed", "✓ 印刷预检通过")}
             </span>
           {/if}
           <button
@@ -774,27 +780,27 @@ ${extractedStyle}
         <div class="lv-assemble-sidebar" style="width:clamp(270px, 27vw, 350px);min-width:0;border-right:1px solid var(--lv-border);background:var(--lv-surface);display:flex;flex-direction:column;overflow-y:auto;padding:14px;gap:12px">
           <!-- 快速排版风格预设条 -->
           <div class="lv-card" style="padding:10px 12px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border-subtle)">
-            <div class="lv-muted" style="font-size:12px;font-weight:700;margin-bottom:6px">⚡ 快速套用排版预设:</div>
+            <div class="lv-muted" style="font-size:12px;font-weight:700;margin-bottom:6px">{tr("paperAssemble.quickLayoutPresets", "⚡ 快速套用排版预设:")}</div>
             <div class="lv-row" style="margin:0;gap:6px;flex-wrap:wrap">
-              <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "standard"} onclick={() => applyPresetTemplate("standard")}>🏫 期末统考</button>
-              <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "homework"} onclick={() => applyPresetTemplate("homework")}>📝 课后作业</button>
-              <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "lecture"} onclick={() => applyPresetTemplate("lecture")}>📖 教师讲义</button>
-              <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "compact"} onclick={() => applyPresetTemplate("compact")}>⚡ 极速省纸</button>
+              <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "standard"} onclick={() => applyPresetTemplate("standard")}>{tr("paperAssemble.finalExam", "🏫 期末统考")}</button>
+              <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "homework"} onclick={() => applyPresetTemplate("homework")}>{tr("paperAssemble.homework", "📝 课后作业")}</button>
+              <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "lecture"} onclick={() => applyPresetTemplate("lecture")}>{tr("paperAssemble.teacherHandout", "📖 教师讲义")}</button>
+              <button type="button" class="lv-chip sm" class:acc={activeQuickPreset === "compact"} onclick={() => applyPresetTemplate("compact")}>{tr("paperAssemble.paperSaving", "⚡ 极速省纸")}</button>
             </div>
           </div>
 
           <!-- 1. 试卷大标题与副标题 -->
           <div class="lv-card" style="padding:12px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border-subtle)">
-            <label class="lv-label" for="assemble-main-title" style="font-size:12px;font-weight:700">试卷主标题</label>
+            <label class="lv-label" for="assemble-main-title" style="font-size:12px;font-weight:700">{tr("paperAssemble.paperTitle", "试卷主标题")}</label>
             <input id="assemble-main-title" class="lv-input" style="width:100%;margin-bottom:8px" bind:value={mainTitle} placeholder="例如：高三物理电磁学专题冲刺测验" />
 
-            <label class="lv-label" for="assemble-sub-title" style="font-size:12px;font-weight:700">副标题 / 考试说明</label>
+            <label class="lv-label" for="assemble-sub-title" style="font-size:12px;font-weight:700">{tr("paperAssemble.subtitleExamInstructions", "副标题 / 考试说明")}</label>
             <input id="assemble-sub-title" class="lv-input" style="width:100%" bind:value={subtitle} placeholder="例如：考试时长：120分钟 满分：100分" />
           </div>
 
           <!-- 2. 版式选择器 -->
           <div>
-            <div class="lv-label" style="font-size:12px;font-weight:700;margin-bottom:6px;display:block">卷面版式预设</div>
+            <div class="lv-label" style="font-size:12px;font-weight:700;margin-bottom:6px;display:block">{tr("paperAssemble.paperFormatPreset", "卷面版式预设")}</div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <button
                 type="button"
@@ -803,8 +809,8 @@ ${extractedStyle}
                 style="padding:8px 12px;text-align:left;border-radius:6px;cursor:pointer;border:1px solid {paperFormat === 'exam' ? 'var(--lv-brand)' : 'var(--lv-border)'};background:{paperFormat === 'exam' ? 'var(--lv-brand-soft, rgba(59,130,246,0.08))' : 'var(--lv-surface)'}"
                 onclick={() => selectPaperFormat("exam")}
               >
-                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">📄 标准测试卷 (学生实测版)</div>
-                <div class="lv-muted" style="font-size:12px;margin-top:2px">装订密封线 · 卷首总分表 · 黑白五号宋体 · 留白作答 · 绝无答案</div>
+                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">{tr("paperAssemble.standardTestPaperStudentEdition", "📄 标准测试卷 (学生实测版)")}</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">{tr("paperAssemble.bindingLineCoverScoreTable10", "装订密封线 · 卷首总分表 · 黑白五号宋体 · 留白作答 · 绝无答案")}</div>
               </button>
 
               <button
@@ -814,8 +820,8 @@ ${extractedStyle}
                 style="padding:8px 12px;text-align:left;border-radius:6px;cursor:pointer;border:1px solid {paperFormat === 'card' ? 'var(--lv-brand)' : 'var(--lv-border)'};background:{paperFormat === 'card' ? 'var(--lv-brand-soft, rgba(59,130,246,0.08))' : 'var(--lv-surface)'}"
                 onclick={() => selectPaperFormat("card")}
               >
-                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">📋 标准填涂答题卡 (学生填涂版)</div>
-                <div class="lv-muted" style="font-size:12px;margin-top:2px">2B 填涂矩阵 · 准考证号填涂区 · 条形码框 · 主观题限定黑框</div>
+                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">{tr("paperAssemble.standardBubbleAnswerSheetStudentEdition", "📋 标准填涂答题卡 (学生填涂版)")}</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">{tr("paperAssemble.2bBubbleMatrixAdmissionNumberBubbles", "2B 填涂矩阵 · 准考证号填涂区 · 条形码框 · 主观题限定黑框")}</div>
               </button>
 
               <button
@@ -825,8 +831,8 @@ ${extractedStyle}
                 style="padding:8px 12px;text-align:left;border-radius:6px;cursor:pointer;border:1px solid {paperFormat === 'lecture' ? 'var(--lv-brand)' : 'var(--lv-border)'};background:{paperFormat === 'lecture' ? 'var(--lv-brand-soft, rgba(59,130,246,0.08))' : 'var(--lv-surface)'}"
                 onclick={() => selectPaperFormat("lecture")}
               >
-                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">📖 教师备课与授课讲义卷</div>
-                <div class="lv-muted" style="font-size:12px;margin-top:2px">大字清晰抬头 · 参考答案 · 考点难度 · 采分细则 · 破题拓展</div>
+                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">{tr("paperAssemble.teacherLessonPlanLectureHandout", "📖 教师备课与授课讲义卷")}</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">{tr("paperAssemble.largeClearHeaderReferenceAnswersDifficulty", "大字清晰抬头 · 参考答案 · 考点难度 · 采分细则 · 破题拓展")}</div>
               </button>
 
               <button
@@ -836,8 +842,8 @@ ${extractedStyle}
                 style="padding:8px 12px;text-align:left;border-radius:6px;cursor:pointer;border:1px solid {paperFormat === 'homework' ? 'var(--lv-brand)' : 'var(--lv-border)'};background:{paperFormat === 'homework' ? 'var(--lv-brand-soft, rgba(59,130,246,0.08))' : 'var(--lv-surface)'}"
                 onclick={() => selectPaperFormat("homework")}
               >
-                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">🎯 课后分层作业单</div>
-                <div class="lv-muted" style="font-size:12px;margin-top:2px">单行学生信息条 · 横线书写区 · 自我评估与错因归因栏</div>
+                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">{tr("paperAssemble.tieredHomeworkWorksheet", "🎯 课后分层作业单")}</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">{tr("paperAssemble.singleLineStudentInfoLinedWriting", "单行学生信息条 · 横线书写区 · 自我评估与错因归因栏")}</div>
               </button>
 
               <button
@@ -847,8 +853,8 @@ ${extractedStyle}
                 style="padding:8px 12px;text-align:left;border-radius:6px;cursor:pointer;border:1px solid {paperFormat === 'answer' ? 'var(--lv-brand)' : 'var(--lv-border)'};background:{paperFormat === 'answer' ? 'var(--lv-brand-soft, rgba(59,130,246,0.08))' : 'var(--lv-surface)'}"
                 onclick={() => selectPaperFormat("answer")}
               >
-                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">🔍 独立答案与采分册</div>
-                <div class="lv-muted" style="font-size:12px;margin-top:2px">5 题一组速查表 · 两栏极速核对 · 大题分步采分标准</div>
+                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">{tr("paperAssemble.standaloneAnswerScoringBooklet", "🔍 独立答案与采分册")}</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">{tr("paperAssemble.5QuestionQuickLookupTwoColumn", "5 题一组速查表 · 两栏极速核对 · 大题分步采分标准")}</div>
               </button>
 
               <button
@@ -858,8 +864,8 @@ ${extractedStyle}
                 style="padding:8px 12px;text-align:left;border-radius:6px;cursor:pointer;border:1px solid {paperFormat === 'interactive' ? 'var(--lv-brand)' : 'var(--lv-border)'};background:{paperFormat === 'interactive' ? 'var(--lv-brand-soft, rgba(59,130,246,0.08))' : 'var(--lv-surface)'}"
                 onclick={() => selectPaperFormat("interactive")}
               >
-                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">🌐 离线交互讲题自测卷</div>
-                <div class="lv-muted" style="font-size:12px;margin-top:2px">单文件 HTML，断网双击即开，支持讲评与考生自测双模切换</div>
+                <div style="font-weight:700;font-size:13px;color:var(--lv-text)">{tr("paperAssemble.offlineInteractiveSelfTestPaper", "🌐 离线交互讲题自测卷")}</div>
+                <div class="lv-muted" style="font-size:12px;margin-top:2px">{tr("paperAssemble.singleFileHtmlOpensOfflineDouble", "单文件 HTML，断网双击即开，支持讲评与考生自测双模切换")}</div>
               </button>
             </div>
           </div>
@@ -872,7 +878,7 @@ ${extractedStyle}
               style="width:100%;justify-content:space-between;font-weight:700;font-size:12px;padding:4px 6px"
               onclick={() => (reorderListOpen = !reorderListOpen)}
             >
-              <span>📝 微调试题顺序与剔除 ({activeQuestions.length} 题)</span>
+              <span>{tr("paperAssemble.reorderRemoveQuestions", "📝 微调试题顺序与剔除 ({v0} 题)", { v0: (activeQuestions.length) })}</span>
               <Icon name={reorderListOpen ? "arrow-down" : "chev-right"} size={12} />
             </button>
             {#if reorderListOpen}
@@ -959,71 +965,71 @@ ${extractedStyle}
 
           <!-- 3. 详细排版控制开关 -->
           <div class="lv-card" style="padding:12px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border-subtle);display:flex;flex-direction:column;gap:10px">
-            <div style="font-weight:700;font-size:12px;color:var(--lv-text)">📐 排版微调参数</div>
+            <div style="font-weight:700;font-size:12px;color:var(--lv-text)">{tr("paperAssemble.layoutAdjustments", "📐 排版微调参数")}</div>
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
-              <span class="lv-muted" style="font-size:12px;min-width:60px">分栏布局</span>
+              <span class="lv-muted" style="font-size:12px;min-width:60px">{tr("paperAssemble.columnLayout", "分栏布局")}</span>
               <select class="lv-select" style="flex:1" bind:value={columns} onchange={() => (activeQuickPreset = null)}>
-                <option value="single">A4 纵向单栏 (标准考卷/大字通栏)</option>
-                <option value="double">A4 纵向双栏 (紧凑省纸40%)</option>
+                <option value="single">{tr("paperAssemble.a4PortraitSingleColumnStandardLarge", "A4 纵向单栏 (标准考卷/大字通栏)")}</option>
+                <option value="double">{tr("paperAssemble.a4PortraitTwoColumnsCompactSaves", "A4 纵向双栏 (紧凑省纸40%)")}</option>
               </select>
             </div>
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
-              <span class="lv-muted" style="font-size:12px;min-width:60px">字体字号</span>
+              <span class="lv-muted" style="font-size:12px;min-width:60px">{tr("paperAssemble.fontSize", "字体字号")}</span>
               <select class="lv-select" style="flex:1" bind:value={fontSizeMode} onchange={() => (activeQuickPreset = null)}>
-                <option value="standard">标准 10.5pt (五号，正规试卷)</option>
-                <option value="compact">紧凑 9.5pt (小五，高密度印刷)</option>
-                <option value="large">大字 12pt (小四，护眼清晰)</option>
+                <option value="standard">{tr("paperAssemble.standard105ptFormalPaper", "标准 10.5pt (五号，正规试卷)")}</option>
+                <option value="compact">{tr("paperAssemble.compact95ptHighDensityPrinting", "紧凑 9.5pt (小五，高密度印刷)")}</option>
+                <option value="large">{tr("paperAssemble.large12ptEasyEyes", "大字 12pt (小四，护眼清晰)")}</option>
               </select>
             </div>
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
-              <span class="lv-muted" style="font-size:12px;min-width:60px">解答留白</span>
+              <span class="lv-muted" style="font-size:12px;min-width:60px">{tr("paperAssemble.answerSpace", "解答留白")}</span>
               <input type="range" min="2" max="15" step="1" bind:value={shortAnswerSpaceCm} style="flex:1" />
               <span class="lv-muted num" style="font-size:12px;min-width:32px">{shortAnswerSpaceCm} cm</span>
             </div>
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
-              <span class="lv-muted" style="font-size:12px;min-width:60px">保密印章</span>
+              <span class="lv-muted" style="font-size:12px;min-width:60px">{tr("paperAssemble.confidentialityStamp", "保密印章")}</span>
               <select class="lv-select" style="flex:1;font-size:12px" bind:value={secretLevel}>
-                <option value="none">无保密印章</option>
-                <option value="secret">绝密 ★ 启用前</option>
-                <option value="confidential">机密 ★ 启用前</option>
-                <option value="internal">内部资料 · 严禁外传</option>
+                <option value="none">{tr("paperAssemble.stamp", "无保密印章")}</option>
+                <option value="secret">{tr("paperAssemble.topSecretBeforeOpening", "绝密 ★ 启用前")}</option>
+                <option value="confidential">{tr("paperAssemble.confidentialBeforeOpening", "机密 ★ 启用前")}</option>
+                <option value="internal">{tr("paperAssemble.internalUseOnlyDoDistribute", "内部资料 · 严禁外传")}</option>
               </select>
             </div>
 
             <div class="lv-row" style="margin:0;gap:8px;align-items:center">
-              <span class="lv-muted" style="font-size:12px;min-width:60px">防盗水印</span>
+              <span class="lv-muted" style="font-size:12px;min-width:60px">{tr("paperAssemble.antiCopyWatermark", "防盗水印")}</span>
               <input class="lv-input" style="flex:1" bind:value={watermarkText} placeholder="例如：某某学校高三教研组" />
             </div>
 
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px">
               <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-                <input type="checkbox" bind:checked={autoGroupSections} /> 自动大题归类
+                <input type="checkbox" bind:checked={autoGroupSections} /> {tr("paperAssemble.autoGroupSection", "自动大题归类")}
               </label>
               <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
                 <input
                   type="checkbox"
                   bind:checked={showSealLine}
                   onchange={() => { if (showSealLine) showStudentInfoBar = false; }}
-                /> 装订密封线
+                /> {tr("paperAssemble.bindingLine", "装订密封线")}
               </label>
               <label style="display:flex;align-items:center;gap:5px;cursor:{showSealLine ? 'not-allowed' : 'pointer'};opacity:{showSealLine ? 0.55 : 1}" title={showSealLine ? '已启用装订密封线（含姓名/准考证号/考场/座号），无需重复显示' : '在主标题下方显示单行考生信息条'}>
-                <input type="checkbox" bind:checked={showStudentInfoBar} disabled={showSealLine} /> 考生信息条
+                <input type="checkbox" bind:checked={showStudentInfoBar} disabled={showSealLine} /> {tr("paperAssemble.studentInfoBar", "考生信息条")}
               </label>
               <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-                <input type="checkbox" bind:checked={showScoreGrid} /> 卷首总分表
+                <input type="checkbox" bind:checked={showScoreGrid} /> {tr("paperAssemble.coverScoreTable", "卷首总分表")}
               </label>
               <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-                <input type="checkbox" bind:checked={showPerQuestionScoreBox} /> 小题得分框
+                <input type="checkbox" bind:checked={showPerQuestionScoreBox} /> {tr("paperAssemble.perQuestionScoreBox", "小题得分框")}
               </label>
               <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-                <input type="checkbox" bind:checked={showExamNotice} /> 考生须知框
+                <input type="checkbox" bind:checked={showExamNotice} /> {tr("paperAssemble.instructionsBox", "考生须知框")}
               </label>
               <label style="display:flex;align-items:center;gap:5px;cursor:pointer">
-                <input type="checkbox" bind:checked={appendSolutionsAtEnd} /> 卷尾附录答案
+                <input type="checkbox" bind:checked={appendSolutionsAtEnd} /> {tr("paperAssemble.answersAppendixEnd", "卷尾附录答案")}
               </label>
             </div>
           </div>
@@ -1047,12 +1053,12 @@ ${extractedStyle}
             >
               {#if printProError}
                 <div style="padding:36px;text-align:center;color:var(--lv-text)">
-                  <div style="font-weight:700;margin-bottom:8px">印卷排版引擎加载失败</div>
+                  <div style="font-weight:700;margin-bottom:8px">{tr("paperAssemble.failedLoadPrintLayoutEngine", "印卷排版引擎加载失败")}</div>
                   <p class="lv-muted" style="font-size:12.5px;margin-bottom:14px">{printProError}</p>
-                  <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => void ensurePrintProLoaded()}>重试加载</button>
+                  <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => void ensurePrintProLoaded()}>{tr("paperAssemble.retryLoading", "重试加载")}</button>
                 </div>
               {:else if printProLoading}
-                <div style="padding:36px;text-align:center;color:var(--lv-muted, var(--b3-theme-on-surface-light, #64748b))">正在按需加载 A4 印卷排版引擎…</div>
+                <div style="padding:36px;text-align:center;color:var(--lv-muted, var(--b3-theme-on-surface-light, #64748b))">{tr("paperAssemble.loadingA4PrintLayoutEngineDemand", "正在按需加载 A4 印卷排版引擎…")}</div>
               {:else if previewHtml}
                 <iframe
                   title="试卷排版实时预览"
@@ -1070,29 +1076,29 @@ ${extractedStyle}
       <div class="lv-assemble-footer" style="padding:12px 20px;background:var(--lv-surface-2);border-top:1px solid var(--lv-border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <div class="lv-muted lv-assemble-footer-hint" style="font-size:12px;display:flex;align-items:center;gap:6px">
           <Icon name="check" size={13} />
-          <span>支持直接打印 (Ctrl+P)，或下载为单文件离线 HTML 发送给打印店 / 投影使用</span>
+          <span>{tr("paperAssemble.printDirectlyCtrlPDownloadSingle", "支持直接打印 (Ctrl+P)，或下载为单文件离线 HTML 发送给打印店 / 投影使用")}</span>
         </div>
         <div class="lv-row lv-assemble-actions" style="margin:0;gap:8px">
           <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="paper-save-snapshot-btn" onclick={handleSavePaperSnapshot} title="复用试卷快照引擎保存当前题序/分值，并记录最近练过曝光">
             <Icon name="save" size={13} /> {t("paperAssemble.saveSnapshotBtn", "保存试卷快照")}
           </button>
           <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="print-prefs-save" onclick={handleSavePrintPrefs} title="保存当前版式设置，下次打开工坊自动沿用">
-            <Icon name="save" size={13} /> 保存设置
+            <Icon name="save" size={13} /> {tr("paperAssemble.saveSettings", "保存设置")}
           </button>
           <button type="button" class="lv-btn sm lv-btn--ghost" data-testid="print-prefs-reset" onclick={resetPrintPrefs} title="只恢复版式默认值，不改变当前试题、题序与分值">
-            <Icon name="rotate" size={13} /> 恢复默认
+            <Icon name="rotate" size={13} /> {tr("paperAssemble.restoreDefaults", "恢复默认")}
           </button>
           <button type="button" class="lv-btn lv-btn--ghost" onclick={handleCopyHtml}>
-            <Icon name="copy" size={13} /> 复制源码
+            <Icon name="copy" size={13} /> {tr("paperAssemble.copySource", "复制源码")}
           </button>
           <button type="button" class="lv-btn lv-btn--ghost" onclick={handleExportWordDoc} title="导出为微软 Word 兼容文档，可在 Word 中直接打开编辑">
-            <Icon name="file-text" size={13} /> 📄 导出 Word (.doc)
+            <Icon name="file-text" size={13} /> {tr("paperAssemble.exportWordDoc", "📄 导出 Word (.doc)")}
           </button>
           <button type="button" class="lv-btn lv-btn--ghost" onclick={handleDownloadHtml}>
-            <Icon name="download" size={13} /> 📥 下载离线试卷 HTML
+            <Icon name="download" size={13} /> {tr("paperAssemble.downloadOfflinePaperHtml", "📥 下载离线试卷 HTML")}
           </button>
           <button type="button" class="lv-btn lv-btn--primary" style="font-weight:700;padding:8px 18px" onclick={handleDirectPrint}>
-            <Icon name="printer" size={14} /> 🖨️ 直接打印 (Print)
+            <Icon name="printer" size={14} /> {tr("paperAssemble.printDirectly", "🖨️ 直接打印 (Print)")}
           </button>
         </div>
       </div>
