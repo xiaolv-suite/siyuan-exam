@@ -98,42 +98,31 @@
     currentProps = { ...nextProps };
   }
 
-  const BOUND_SYNC: Array<[keyof WrongbookHostProps, keyof WrongbookHostProps]> = [
-    ["wbTab", "onwbTabChange"],
-    ["wbReasonFilter", "onwbReasonFilterChange"],
-    ["wbFilterStubborn", "onwbFilterStubbornChange"],
-    ["wbLadderFilter", "onwbLadderFilterChange"],
-    ["wbKpFilter", "onwbKpFilterChange"],
-    ["wbTagFilter", "onwbTagFilterChange"],
-    ["wbDocFilter", "onwbDocFilterChange"],
-    ["wbSortMode", "onwbSortModeChange"],
-  ];
-  const lastBound: Record<string, unknown> = {};
-
-  $effect(() => {
-    for (const [key, cbKey] of BOUND_SYNC) {
-      const value = currentProps[key];
-      if (!(key in lastBound)) {
-        lastBound[key] = value;
-        continue;
-      }
-      if (lastBound[key] !== value) {
-        lastBound[key] = value;
-        const cb = currentProps[cbKey] as ((v: unknown) => void) | undefined;
-        cb?.(value);
-      }
-    }
+  // 传给视图前剥离宿主专用的 8 个变更回调，避免 spread 进子组件
+  const viewProps = $derived.by(() => {
+    const {
+      onwbTabChange: _onwbTabChange,
+      onwbReasonFilterChange: _onwbReasonFilterChange,
+      onwbFilterStubbornChange: _onwbFilterStubbornChange,
+      onwbLadderFilterChange: _onwbLadderFilterChange,
+      onwbKpFilterChange: _onwbKpFilterChange,
+      onwbTagFilterChange: _onwbTagFilterChange,
+      onwbDocFilterChange: _onwbDocFilterChange,
+      onwbSortModeChange: _onwbSortModeChange,
+      ...rest
+    } = currentProps;
+    return rest;
   });
 </script>
 
 <WrongbookStudioView
-  {...currentProps}
-  bind:wbTab={currentProps.wbTab}
-  bind:wbReasonFilter={currentProps.wbReasonFilter}
-  bind:wbFilterStubborn={currentProps.wbFilterStubborn}
-  bind:wbLadderFilter={currentProps.wbLadderFilter}
-  bind:wbKpFilter={currentProps.wbKpFilter}
-  bind:wbTagFilter={currentProps.wbTagFilter}
-  bind:wbDocFilter={currentProps.wbDocFilter}
-  bind:wbSortMode={currentProps.wbSortMode}
+  {...viewProps}
+  bind:wbTab={() => currentProps.wbTab, (v: WbTab) => { currentProps.wbTab = v; currentProps.onwbTabChange?.(v); }}
+  bind:wbReasonFilter={() => currentProps.wbReasonFilter, (v: WbReasonFilter) => { currentProps.wbReasonFilter = v; currentProps.onwbReasonFilterChange?.(v); }}
+  bind:wbFilterStubborn={() => currentProps.wbFilterStubborn, (v: boolean) => { currentProps.wbFilterStubborn = v; currentProps.onwbFilterStubbornChange?.(v); }}
+  bind:wbLadderFilter={() => currentProps.wbLadderFilter, (v: string) => { currentProps.wbLadderFilter = v; currentProps.onwbLadderFilterChange?.(v); }}
+  bind:wbKpFilter={() => currentProps.wbKpFilter, (v: string) => { currentProps.wbKpFilter = v; currentProps.onwbKpFilterChange?.(v); }}
+  bind:wbTagFilter={() => currentProps.wbTagFilter, (v: string) => { currentProps.wbTagFilter = v; currentProps.onwbTagFilterChange?.(v); }}
+  bind:wbDocFilter={() => currentProps.wbDocFilter, (v: string) => { currentProps.wbDocFilter = v; currentProps.onwbDocFilterChange?.(v); }}
+  bind:wbSortMode={() => currentProps.wbSortMode, (v: WbSortMode) => { currentProps.wbSortMode = v; currentProps.onwbSortModeChange?.(v); }}
 />

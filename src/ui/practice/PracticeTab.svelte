@@ -2509,13 +2509,16 @@ import { confirmDialogSync } from "@/libs/dialog";
     });
     const clearPct = $derived(calculateClearPercentage(eliminatedCount, wrongList.length));
     /** 错题队列：错次降序 → 最近错误降序（紧迫度序）；benchmark-fusion 增补 CBM 双维分栏；增补三阶错题消除与出库看板 */
-    let wbTab = $state<"active" | "archived" | "eliminated" | "highrisk" | "fragile" | "ebbinghaus" | "ladder">("active");
-    let wbReasonFilter = $state<"all" | "careless" | "unknown" | "trap">("all");
+    type WbTab = "active" | "archived" | "eliminated" | "highrisk" | "fragile" | "ebbinghaus" | "ladder";
+    type WbReasonFilter = "all" | "careless" | "unknown" | "trap";
+    type WbSortMode = "default" | "wrongCount" | "kp";
+    let wbTab = $state<WbTab>("active");
+    let wbReasonFilter = $state<WbReasonFilter>("all");
     let wbFilterStubborn = $state(false);
     let wbLadderFilter = $state("all");
     let wbKpFilter = $state("");
     let wbTagFilter = $state("");
-    let wbSortMode = $state<"default" | "wrongCount" | "kp">((readLocal("lv-exam/wrong-sort") as any) || "default");
+    let wbSortMode = $state<WbSortMode>((readLocal("lv-exam/wrong-sort") as any) || "default");
     const archivedWrongList = $derived.by(() => {
       void dataRev;
       return queryArchivedWrongList(app, questions);
@@ -6494,24 +6497,24 @@ import { confirmDialogSync } from "@/libs/dialog";
         streakDays,
         reasonCounts,
         wbTab,
-        onwbTabChange: (v: any) => { wbTab = v; },
+        onwbTabChange: (v: WbTab) => { wbTab = v; },
         wbReasonFilter,
-        onwbReasonFilterChange: (v: any) => { wbReasonFilter = v; },
+        onwbReasonFilterChange: (v: WbReasonFilter) => { wbReasonFilter = v; },
         wbFilterStubborn,
-        onwbFilterStubbornChange: (v: any) => { wbFilterStubborn = v; },
+        onwbFilterStubbornChange: (v: boolean) => { wbFilterStubborn = v; },
         wbLadderFilter,
-        onwbLadderFilterChange: (v: any) => { wbLadderFilter = v; },
+        onwbLadderFilterChange: (v: string) => { wbLadderFilter = v; },
         wbKpOptions,
         wbKpFilter,
-        onwbKpFilterChange: (v: any) => { wbKpFilter = v; },
+        onwbKpFilterChange: (v: string) => { wbKpFilter = v; },
         wbTagOptions,
         wbTagFilter,
-        onwbTagFilterChange: (v: any) => { wbTagFilter = v; },
+        onwbTagFilterChange: (v: string) => { wbTagFilter = v; },
         wbDocOptions,
         wbDocFilter,
-        onwbDocFilterChange: (v: any) => { wbDocFilter = v; },
+        onwbDocFilterChange: (v: string) => { wbDocFilter = v; },
         wbSortMode,
-        onwbSortModeChange: (v: any) => { wbSortMode = v; },
+        onwbSortModeChange: (v: WbSortMode) => { wbSortMode = v; },
         ontracebackBlock: tracebackBlock,
         onvariantPromoted: () => { dataRev++; },
         filteredWrongQueue,

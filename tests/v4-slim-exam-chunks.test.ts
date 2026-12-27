@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
+  NON_CSS_CHUNKS,
   buildExamChunkBaseCandidates,
   invalidateChunk,
   loadChunk,
@@ -142,6 +143,15 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
       expect(existsSync(join(ROOT, "dist", reqChunk))).toBe(true);
     }
 
+    // NON_CSS_CHUNKS 之外的每个分包都必须产出同名 CSS 并在 publish.resources 中声明（防 UI 分包漏样式 404）
+    for (const file of readdirSync(distChunksDir)) {
+      if (!file.endsWith(".js")) continue;
+      const name = file.slice(0, -3) as ChunkName;
+      if (NON_CSS_CHUNKS.has(name)) continue;
+      expect(resources, `chunks/${name}.css must be declared in publish.resources`).toContain(`chunks/${name}.css`);
+      expect(existsSync(join(distChunksDir, `${name}.css`)), `chunks/${name}.css must exist in dist/chunks`).toBe(true);
+    }
+
     for (const file of readdirSync(distChunksDir)) {
       const fullPath = join(distChunksDir, file);
       if (file.endsWith(".js") || file.endsWith(".mjs")) {
@@ -163,6 +173,26 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
     const practiceSize = statSync(join(ROOT, "dist/chunks/practice.js")).size;
     // 基线 1,782,230 B；目标净瘦身 >= 500 KB (<= 1,270,000 B)
     expect(practiceSize).toBeLessThanOrEqual(1_270_000);
+  });
+
+  it("WrongbookHost 用 Svelte 5 同步函数绑定桥接 8 个 $bindable，并剥离宿主专用回调（无异步 $effect 回显）", () => {
+    const src = readFileSync(join(ROOT, "src/chunks/WrongbookHost.svelte"), "utf8");
+    expect(src).not.toContain("$effect(");
+    expect(src).not.toContain("BOUND_SYNC");
+    expect(src).toContain("{...viewProps}");
+    const bindings: Array<[string, string, string]> = [
+      ["wbTab", "onwbTabChange", "WbTab"],
+      ["wbReasonFilter", "onwbReasonFilterChange", "WbReasonFilter"],
+      ["wbFilterStubborn", "onwbFilterStubbornChange", "boolean"],
+      ["wbLadderFilter", "onwbLadderFilterChange", "string"],
+      ["wbKpFilter", "onwbKpFilterChange", "string"],
+      ["wbTagFilter", "onwbTagFilterChange", "string"],
+      ["wbDocFilter", "onwbDocFilterChange", "string"],
+      ["wbSortMode", "onwbSortModeChange", "WbSortMode"],
+    ];
+    for (const [name, cb, type] of bindings) {
+      expect(src).toContain(`bind:${name}={() => currentProps.${name}, (v: ${type}) => { currentProps.${name} = v; currentProps.${cb}?.(v); }}`);
+    }
   });
 
   it("BankDomainService.queryQuestionsTargeted 走定向下推查询，0 次触发 listQuestions 全库扫描", async () => {
