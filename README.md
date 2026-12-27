@@ -32,6 +32,7 @@
 - **考试 UI 现代化试点**：双蓝收口为 `#2c5580`、清理零引用 `--lv-r54-*` 与回退；苏格拉底/变式弹窗去回退与冗余 `!important`，统一语义 token 与 0.18s 动效。
 - **共享底座同步**：同步 lv-kit 2026.12.48（`lv-notice-kit.ts` 瘦身 + 动态 `getDoc()` 根治陈旧 `document` 引用；新增 `lv-kernel-mcp.ts` 内核 MCP capability 统一封装并兼容 8 仓 TS5/TS7）。
 - **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.48` tag CI Release 实际资产为准。
+- **发布回执**：v2026.12.48 已发布 GitHub Release（release id 499214876，published 2026-12-27T05:33:28Z，tag CI Linux 实测 `package.zip` 3316973 B / SHA-256 `f4271041f9c66410b3cadfa70a10130ecaf20604e512da8a326b48f3ae60ce84`；本地 Windows 快照 3316973 B / SHA-256 `6ba1d734611a0e80fac508ecf9d2d6bf964f5e543e24b121bfb755eeccca23ea` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `c9c3c1435b77d01635cb195bd52166817fe3a60d0f5d2a9a3f788d2abb2e94c6`）。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>

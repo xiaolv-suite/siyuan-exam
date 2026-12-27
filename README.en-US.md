@@ -33,6 +33,7 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 - **Exam UI modernization pilot**: converged the two blues into `#2c5580`, removed unused `--lv-r54-*` fallbacks; removed fallbacks and redundant `!important` from the Socratic/variant dialogs with unified semantic tokens and 0.18s motion.
 - **Shared base sync**: syncs lv-kit 2026.12.48 (`lv-notice-kit.ts` slimming + live `getDoc()` removing stale `document` snapshots; new `lv-kernel-mcp.ts` kernel MCP capability wrapper compatible with TS5/TS7 across all 8 repos).
 - **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.48` tag CI Release assets.
+- **Release receipt**: v2026.12.48 published as GitHub Release (release id 499214876, published 2026-12-27T05:33:28Z; tag CI Linux `package.zip` 3316973 B / SHA-256 `f4271041f9c66410b3cadfa70a10130ecaf20604e512da8a326b48f3ae60ce84`; local Windows snapshot 3316973 B / SHA-256 `6ba1d734611a0e80fac508ecf9d2d6bf964f5e543e24b121bfb755eeccca23ea` same size, different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `c9c3c1435b77d01635cb195bd52166817fe3a60d0f5d2a9a3f788d2abb2e94c6`).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
