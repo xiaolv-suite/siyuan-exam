@@ -216,7 +216,7 @@
       {/if}
       {#if !reciteRevealed}
         {#if q.kp || q.analysis}
-          <div class="lv-row"><button class="lv-chip" onclick={ontoggleHint} title={q.analysis ? t("recite.hint2Key") : ""}><Icon name="bulb" size={12} /> {reciteHint >= 2 ? t("recite.hint2") : t("recite.hint1")}：{reciteHint >= 2 ? (q.analysis ?? "").slice(0, 24) : (q.kp ?? q.analysis ?? "").slice(0, 24)}</button></div>
+          <div class="lv-row lv-recite-hint-row"><button class="lv-chip lv-recite-hint-btn" onclick={ontoggleHint} title={q.analysis ? t("recite.hint2Key") : ""}><Icon name="bulb" size={12} /> {reciteHint >= 2 ? t("recite.hint2") : t("recite.hint1")}：{reciteHint >= 2 ? (q.analysis ?? "").slice(0, 24) : (q.kp ?? q.analysis ?? "").slice(0, 24)}</button></div>
         {/if}
         <div class="lv-row" style="justify-content:center">
           <button class="lv-btn lv-btn--primary" onclick={onreveal}><Icon name="eye" size={15} /> {t("recite.reveal")}</button>
@@ -280,14 +280,16 @@
 
 <style>
   @container lv-exam (max-width: 680px) {
+    /* M-Exam：首行独占「退出背诵 + 进度 + 计数」，辅助操作坞换到第二行并允许换行，
+       避免 flex-shrink:0 的坞把退出钮挤到 0 宽并被遮住、长芯片被右裁切 */
     .lv-recite-head {
-      flex-wrap: nowrap !important;
+      flex-wrap: wrap !important;
       gap: 6px !important;
       margin: 0 0 8px !important;
     }
     .lv-recite-head-main {
       min-width: 0 !important;
-      flex: 1 1 0;
+      flex: 1 1 100%;
       flex-wrap: nowrap !important;
       margin: 0 !important;
       gap: 6px !important;
@@ -300,15 +302,36 @@
       flex-shrink: 0;
     }
     .lv-recite-dock {
-      flex-wrap: nowrap;
-      flex-shrink: 0;
+      flex: 1 1 100%;
+      max-width: 100%;
+      flex-wrap: wrap;
+      flex-shrink: 1;
       padding: 2px 3px;
+      gap: 6px 2px;
     }
+    /* M-Exam：紧凑横向 padding 让 360px 下 5 枚伴读 chip 同行不出现孤立 🔊；换行时行距 6px 避免 30px 贴行 */
     .lv-recite-dock .lv-chip {
-      padding: 2px 7px;
+      padding: 2px 3px;
       height: 28px;
       min-height: 28px;
+      max-width: 100%;
       touch-action: manipulation;
+    }
+    /* M-Exam：提示①长考点文案允许换行并保留右内边距，不贴右框不裁切 */
+    .lv-recite-hint-row {
+      padding-right: 2px;
+      min-width: 0;
+    }
+    .lv-recite-hint-btn {
+      max-width: 100%;
+      height: auto !important;
+      min-height: 44px;
+      padding: 8px 12px !important;
+      justify-content: flex-start;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: left;
+      line-height: 1.45;
     }
     .lv-recite-meta-chip {
       display: none !important;

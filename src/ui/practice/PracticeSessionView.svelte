@@ -1525,16 +1525,22 @@
       margin: 0 !important;
       width: 100%;
     }
+    /* M-Exam：300/360/390 窄屏两行网格——首行 结束练习 + 进度/计数，次行 题型徽标 + 工具，杜绝 1/1 与单选题撞叠 */
     .lv-session-head-bar {
-      display: flex;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        "exit prog prog"
+        "qtype . tools";
       align-items: center;
-      flex-wrap: nowrap;
       gap: 6px;
       margin: 0 !important;
       width: 100%;
       min-width: 0;
     }
     .lv-session-exit-btn {
+      grid-area: exit;
+      justify-self: start;
       min-height: 44px !important;
       height: 44px !important;
       padding: 0 10px !important;
@@ -1542,19 +1548,23 @@
       flex-shrink: 0;
     }
     .lv-session-prog-wrap {
-      flex: 1 1 0;
+      grid-area: prog;
       min-width: 0 !important;
       margin: 0 !important;
       gap: 6px !important;
       flex-wrap: nowrap !important;
     }
-    .lv-session-head .lv-progress { min-width: 48px; }
+    .lv-session-head .lv-progress { min-width: 32px; }
     .lv-session-qtype {
+      grid-area: qtype;
+      justify-self: start;
       flex-shrink: 0;
       padding: 2px 7px;
       font-size: 12px;
     }
     .lv-session-tools-toggle {
+      grid-area: tools;
+      justify-self: end;
       display: inline-flex;
       flex-shrink: 0;
       min-height: 44px !important;
@@ -1712,6 +1722,17 @@
     }
     .lv-kbd-card {
       display: none;
+    }
+  }
+  /* M-Exam：≤430px 配速预警长文案/置信度坞允许安全换行，避免 nowrap 挤压溢出 */
+  @container lv-exam (max-width: 430px) {
+    .lv-confidence-timer-row {
+      flex-wrap: wrap !important;
+      row-gap: 6px !important;
+    }
+    .lv-confidence-timer-row .lv-session-dock {
+      flex-wrap: wrap;
+      max-width: 100%;
     }
   }
   @media (max-width: 759px) and (max-height: 480px) {

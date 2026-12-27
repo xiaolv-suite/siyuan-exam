@@ -8,6 +8,7 @@
   import Icon from "./Icon.svelte";
   import type { PaletteCommand } from "./paletteTypes";
   import { matchesQueryWithPinyin } from "./pinyinInitials";
+  import { shouldAutoFocusOnOpen } from "@/libs/mobileFocusGuard";
 
   let {
     commands,
@@ -46,7 +47,10 @@
       wasOpen = true;
       q = "";
       sel = 0;
-      tick().then(() => inputEl?.focus());
+      tick().then(() => {
+        if (shouldAutoFocusOnOpen()) inputEl?.focus();
+        else panelEl?.focus({ preventScroll: true });
+      });
     } else if (wasOpen) {
       wasOpen = false;
       const target = returnFocus;
@@ -173,7 +177,7 @@
       if (e.target === e.currentTarget && (target === null || target === e.currentTarget)) open = false;
     }}
   >
-    <div bind:this={panelEl} class="lv-palette" role="dialog" aria-modal="true" aria-label={t("palette.title", "命令面板")}>
+    <div bind:this={panelEl} class="lv-palette" role="dialog" aria-modal="true" aria-label={t("palette.title", "命令面板")} tabindex="-1">
       <div class="lv-palette-input">
         <Icon name="search" size={16} />
         <input

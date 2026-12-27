@@ -11,6 +11,7 @@ import { loadChunk } from "@/libs/chunk-loader";
 import ChunkHostMount from "../shared/ChunkHostMount.svelte";
 import { watchSiYuanTheme } from "@/libs/lv-theme";
 import { armExamHistory, disarmExamHistory } from "@/core/examHistoryGuard";
+import { shouldAutoFocusOnOpen } from "@/libs/mobileFocusGuard";
 const showMessage = (msg: string, timeout = 3000, type: "info" | "error" = "info") => {
   showExamNotice(msg, timeout, type);
 };
@@ -4805,7 +4806,7 @@ import { confirmDialogSync } from "@/libs/dialog";
             clearManualValidation();
             void clearManualDraftAux(app);
             await tick();
-            document.getElementById("lv-manual-stem")?.focus();
+            if (shouldAutoFocusOnOpen()) document.getElementById("lv-manual-stem")?.focus();
           } else {
             clearManualFormWithoutConfirm();
           }

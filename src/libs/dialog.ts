@@ -11,6 +11,7 @@ import { Component, mount, unmount } from "svelte";
 import { escapeHtml, sanitizeRichHtml } from "./sanitize";
 import { lvSurfaceStack } from "./lv-notice-kit";
 import { watchSiYuanTheme } from "./lv-theme";
+import { shouldAutoFocusOnOpen } from "./mobileFocusGuard";
 
 function resolveSafeDialogWidth(w?: string): string | undefined {
   if (!w) return undefined;
@@ -158,7 +159,22 @@ export const inputDialog = (args: {
     height: args.height,
     onMount: (target) => {
       field = target.querySelector("textarea")!;
-      queueMicrotask(() => field?.focus());
+      queueMicrotask(() => {
+        if (shouldAutoFocusOnOpen()) {
+          field?.focus();
+          return;
+        }
+        // 移动端/粗指针不自动弹键盘：聚焦弹窗容器，保持 Esc/键盘作用域不落在输入框
+        const container = target.closest<HTMLElement>(".b3-dialog__container");
+        if (container) {
+          if (!container.hasAttribute("tabindex")) container.setAttribute("tabindex", "-1");
+          try {
+            container.focus({ preventScroll: true });
+          } catch {
+            /* 容器不可聚焦时静默放弃 */
+          }
+        }
+      });
     },
     onConfirm: () => args.confirm?.(field.value),
     onCancel: () => args.cancel?.(),
