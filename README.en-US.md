@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.43** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.48** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.43-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.48-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,20 +26,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.43 (Wave 1 Core Flow Polish: In-Place Paper Swap/Score/Snapshot, Unified Near-Duplicate Strategy & A–J Option Limit)
+## 🚀 What's New in v2026.12.48 (Shared Base Slimming, Live getDoc, Kernel MCP + Exam UI Modernization Pilot)
 
-> Follows v2026.12.42. This 2026.12.43 Wave 1 core-flow release for Lv Exam adds in-place "swap question" (same type, prefer same knowledge point, closest difficulty), inline score editing, duplicate/recent-exposure warnings and reusable paper snapshots in the paper assemble studio; unifies near-duplicate checks (stem similarity ≥0.78; skip/overwrite/coexist) across Manual, Import and AI Studio; and aligns the choice-option limit with A–J (up to 10 options; only >10 is flagged). Syncs the lv-kit 2026.12.43 shared base. User Markdown, data model and budget JSON remain unchanged.
+> Follows v2026.12.43. This 2026.12.48 Track 0 close-out release for Lv Exam closes the exam UI modernization pilot (converging the two blues into `#2c5580`, removing unused `--lv-r54-*` fallbacks, cleaning redundant `!important` and fallbacks from the Socratic/variant dialogs, and unifying semantic tokens with 0.18s motion), and syncs the lv-kit 2026.12.48 shared base (`lv-notice-kit.ts` slimming to 185,051 B, live `getDoc()`, and the `lv-kernel-mcp.ts` kernel MCP capability wrapper). Question/bank behavior, user Markdown, data model and budget JSON remain unchanged.
 
-- **Paper assemble studio tweaks**: `PaperAssembleModal.svelte` accepts optional `candidates` / `recentQuestionIds`; each question can be swapped in place (same type → same kp preferred → closest difficulty, excluding questions already in the paper), scored inline (0.5–100, two decimals) with duplicate/recent-exposure warnings; a "Save paper snapshot" action reuses `createPaperSnapshot` and records recent exposure. `PracticeTab`, `MockTab` and `BrowseStudioView` pass their full question pools.
-- **Unified near-duplicate strategy**: new `core/questionDedup.ts` (`findNearDuplicate`/`findNearDuplicates`, threshold 0.78). Manual adds coexist/skip/overwrite strategy chips with overwrite via `app.updateQuestionContent`; Import applies the strategy during parsing (skip counts as duplicate, overwrite flows into the existing `report.updates` path, coexist keeps and warns); AI Studio applies skip/overwrite/coexist per item and for batch approval with a near-duplicate counter in the queue.
-- **A–J option limit**: `ImportReviewPanel` and `questionLinter` relax the >4/>6 option false positives to >10 (A–J up to 10 options); 5–10-option questions are no longer flagged, while >10 still warns and archives excess options.
-- **Shared base sync**: syncs lv-kit 2026.12.43 (block-assistant fallback menus with explicit errors, batch check-in, undoable list moves, built-in Mermaid zoom, stricter encrypted-notebook admission, etc.).
-- **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; local build numbers are backfilled in the build commit.
-- **Release receipt**: v2026.12.43 published as GitHub Release (release id 496886220, published 2026-12-25T03:26:23Z; tag CI Linux `package.zip` 3317951 B / SHA-256 `4a357185b1ca4076b21f042668590c8a8910d6bad83a3f179c3be1ab776bb445`; local Windows snapshot 3317951 B / `48484241…` same size, different digest; Release artifact is authoritative; `SHA256SUMS` 78 B asset digest `54883572…`).
+- **Exam UI modernization pilot**: converged the two blues into `#2c5580`, removed unused `--lv-r54-*` fallbacks; removed fallbacks and redundant `!important` from the Socratic/variant dialogs with unified semantic tokens and 0.18s motion.
+- **Shared base sync**: syncs lv-kit 2026.12.48 (`lv-notice-kit.ts` slimming + live `getDoc()` removing stale `document` snapshots; new `lv-kernel-mcp.ts` kernel MCP capability wrapper compatible with TS5/TS7 across all 8 repos).
+- **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.48` tag CI Release assets.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.43 (2026-12-25)**: Wave 1 core-flow polish (Lv Exam): in-place paper question swap/inline score/duplicate & recent-exposure warnings/save paper snapshot; unified near-duplicate checks across Manual/Import/AI Studio (threshold 0.78; skip/overwrite/coexist) and A–J option limit alignment; syncs lv-kit 2026.12.43 shared base.
 - **v2026.12.42 (2026-12-25)**: unified 8-repo maintenance patch: maintenance version sync, no functional changes; post-release CI compatibility/document gate fixes.
 - **v2026.12.41 (2026-12-25)**: budget-slimming prep: six sample-bank seed sets move into the `chunks/samples.js` lazy chunk (main gzip 335,758→324,961), with samples chunk gate lists and production lazy-load failure/retry regression tests; question/bank behavior, user Markdown, data model and budget JSON unchanged.
 - **v2026.12.40 (2026-12-24)**: UI detail polish release: structured exam-to-flashcard bridge, accessible report heatmap axes/legend/roving/data table, mobile two-line bank manager cards, shortcut help focus trap, row focus arrows and secondary i18n/mobile input typography.
