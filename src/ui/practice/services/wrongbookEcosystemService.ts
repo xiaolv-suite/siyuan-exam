@@ -121,7 +121,7 @@ export async function pushSingleWrongToCard(
 }
 
 /**
- * E-06：顽固错题托管闪卡（遗忘曲线 间隔排期）。
+ * E-06：顽固错题托管闪卡（遗忘曲线间隔排期）。
  * - 只托管当前筛选队列中已识别为顽固（反复做错且跨日阶梯尚未建立连对）的题目；
  * - 未安装/未启用小驴闪卡时入口降级为提示并返回 0（B14 边界）；
  * - 复用既有 convertToCards 幂等桥（已推送的题自动跳过，不重复建卡）。
@@ -169,7 +169,7 @@ export async function manageStubbornWrongsToCards(
       );
     } else {
       showMessage(
-        tx(t, "wrongbook.stubbornManaged", "[小驴考试] 已将 {n} 道顽固错题托管至小驴闪卡，按 遗忘曲线 间隔自动排期复习 ✓").replace("{n}", String(n)),
+        tx(t, "wrongbook.stubbornManaged", "[小驴考试] 已将 {n} 道顽固错题托管至小驴闪卡，按遗忘曲线间隔自动排期复习 ✓").replace("{n}", String(n)),
         3800,
         "info",
       );
