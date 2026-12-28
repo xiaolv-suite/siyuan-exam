@@ -260,13 +260,13 @@
       navigator.clipboard
         .writeText(uri)
         .then(() => {
-          showMessage(`已复制题库专属跳转链接：${uri}`, 2600, "info");
+          showMessage(t("u1252.BankManagerView.n01", "已复制题库专属跳转链接：{0}").replace("{0}", uri), 2600, "info");
         })
         .catch(() => {
-          showMessage(`链接：${uri}`, 4000, "info");
+          showMessage(t("u1252.BankManagerView.n02", "链接：{0}").replace("{0}", uri), 4000, "info");
         });
     } else {
-      showMessage(`链接：${uri}`, 4000, "info");
+      showMessage(t("u1252.BankManagerView.n02", "链接：{0}").replace("{0}", uri), 4000, "info");
     }
   }
 
@@ -306,10 +306,10 @@
     if (navigator?.clipboard?.writeText) {
       navigator.clipboard
         .writeText(id)
-        .then(() => showMessage("已复制题库内部编码", 2000, "info"))
-        .catch(() => showMessage(`编码：${id}`, 3500, "info"));
+        .then(() => showMessage(t("u1252.BankManagerView.n03", "已复制题库内部编码"), 2000, "info"))
+        .catch(() => showMessage(t("u1252.BankManagerView.n04", "编码：{0}").replace("{0}", id), 3500, "info"));
     } else {
-      showMessage(`编码：${id}`, 3500, "info");
+      showMessage(t("u1252.BankManagerView.n04", "编码：{0}").replace("{0}", id), 3500, "info");
     }
   }
 
@@ -352,17 +352,17 @@
   <!-- 顶部汇总与操作栏 -->
   <header class="lv-bm-header">
     <div class="lv-bm-title-wrap">
-      <span class="lv-eyebrow lv-bm-eyebrow">题库管理中心</span>
+      <span class="lv-eyebrow lv-bm-eyebrow">{t("u1252.BankManagerView.01", "题库管理中心")}</span>
       <div class="lv-bm-title-row">
-        <h1 class="lv-bm-title">题库管理</h1>
+        <h1 class="lv-bm-title">{t("u1252.BankManagerView.02", "题库管理")}</h1>
         <span class="lv-bm-summary num">
-          共 {summary.bankCount} 个题库 · {summary.totalQuestions.toLocaleString()} 题 · 待复习 {summary.totalDue}
+          {t("u1252.BankManagerView.03", "共 {0} 个题库 · {1} 题 · 待复习 {2}").replace("{0}", String(summary.bankCount)).replace("{1}", String(summary.totalQuestions.toLocaleString())).replace("{2}", String(summary.totalDue))}
           {#if summary.hasUncounted && summary.bankCount > 0}
-            <span class="lv-bm-summary-sub">（已统计 {summary.countedBanks}/{summary.bankCount}）</span>
+            <span class="lv-bm-summary-sub">{t("u1252.BankManagerView.04", "（已统计 {0}/{1}）").replace("{0}", String(summary.countedBanks)).replace("{1}", String(summary.bankCount))}</span>
           {/if}
         </span>
       </div>
-      <p class="lv-bm-subtitle">先浏览与整理全部题库，点击「进入题库」即可激活并查看该库试题。</p>
+      <p class="lv-bm-subtitle">{t("u1252.BankManagerView.05", "先浏览与整理全部题库，点击「进入题库」即可激活并查看该库试题。")}</p>
     </div>
 
     <div class="lv-bm-cta-group">
@@ -376,7 +376,7 @@
         disabled={offline}
       >
         <Icon name="plus" size={14} />
-        <span>新建题库</span>
+        <span>{t("u1252.BankManagerView.06", "新建题库")}</span>
       </button>
       <button
         type="button"
@@ -386,11 +386,11 @@
         title={banks.length ? "向当前题库批量导入试题" : "请先新建一个题库"}
       >
         <Icon name="import" size={14} />
-        <span>导入题目</span>
+        <span>{t("u1252.BankManagerView.07", "导入题目")}</span>
       </button>
       <button type="button" class="lv-btn sm" onclick={onopenMarketplace}>
         <Icon name="sparkles" size={14} />
-        <span>题库集市</span>
+        <span>{t("u1252.BankManagerView.08", "题库集市")}</span>
       </button>
       {#if onrefreshMetrics}
         <button
@@ -438,10 +438,10 @@
             {creating ? "创建中…" : "创建空题库"}
           </button>
           <button type="button" class="lv-btn sm" disabled={creating || createBusy || offline} onclick={() => void submitCreate(true)}>
-            创建并导入
+            {t("u1252.BankManagerView.09", "创建并导入")}
           </button>
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { createOpen = false; createError = ""; }}>
-            取消
+            {t("u1252.BankManagerView.10", "取消")}
           </button>
         </div>
       </div>
@@ -557,10 +557,10 @@
             filterKeyword = "";
           }}
         >
-          清空筛选条件
+          {t("u1252.BankManagerView.11", "清空筛选条件")}
         </button>
         <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => (createOpen = true)} disabled={offline}>
-          <Icon name="plus" size={14} /> 新建题库
+          <Icon name="plus" size={14} /> {t("u1252.BankManagerView.12", "新建题库")}
         </button>
       </div>
     </section>
@@ -587,8 +587,8 @@
                       else if (e.key === "Escape") renamingBankId = "";
                     }}
                   />
-                  <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => void submitRename(b.id)}>保存</button>
-                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (renamingBankId = "")}>取消</button>
+                  <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => void submitRename(b.id)}>{t("u1252.BankManagerView.13", "保存")}</button>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (renamingBankId = "")}>{t("u1252.BankManagerView.14", "取消")}</button>
                 </div>
               {:else}
                 <h3 class="lv-bm-card-title" title={b.name}>{b.name}</h3>
@@ -597,12 +597,12 @@
                     {formatBankCategoryTagLabel(b.category)}
                   </span>
                   {#if isCurrent}
-                    <span class="lv-bm-pill lv-bm-pill--brand">当前使用</span>
+                    <span class="lv-bm-pill lv-bm-pill--brand">{t("u1252.BankManagerView.15", "当前使用")}</span>
                   {/if}
                   {#if metrics?.status === "ready" && metrics.total === 0}
-                    <span class="lv-bm-pill lv-bm-pill--muted">空题库</span>
+                    <span class="lv-bm-pill lv-bm-pill--muted">{t("u1252.BankManagerView.16", "空题库")}</span>
                   {:else if metrics?.status === "error"}
-                    <span class="lv-bm-pill lv-bm-pill--muted">暂未统计</span>
+                    <span class="lv-bm-pill lv-bm-pill--muted">{t("u1252.BankManagerView.17", "暂未统计")}</span>
                   {/if}
                 </div>
               {/if}
@@ -623,7 +623,7 @@
 
           {#if categoryPickerBankId === b.id}
             <div class="lv-bm-cat-picker" role="group" aria-label="选择题库分类">
-              <span class="lv-bm-cat-picker-label">切换分类：</span>
+              <span class="lv-bm-cat-picker-label">{t("u1252.BankManagerView.18", "切换分类：")}</span>
               {#each categoryChoices as c (c.id)}
                 <button
                   type="button"
@@ -639,21 +639,21 @@
 
           {#if revealedCodeId === b.id}
             <div class="lv-bm-code-bar">
-              <span class="lv-bm-code-text">内部编码：<code>{b.id}</code></span>
-              <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => copyRawId(b.id)}>复制</button>
-              <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (revealedCodeId = "")}>收起</button>
+              <span class="lv-bm-code-text">{t("u1252.BankManagerView.19", "内部编码：")}<code>{b.id}</code></span>
+              <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => copyRawId(b.id)}>{t("u1252.BankManagerView.20", "复制")}</button>
+              <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (revealedCodeId = "")}>{t("u1252.BankManagerView.21", "收起")}</button>
             </div>
           {/if}
 
           <div class="lv-bm-metrics">
             <div class="lv-bm-metric-cell">
-              <span>总题数</span>
+              <span>{t("u1252.BankManagerView.22", "总题数")}</span>
               <strong class="num" class:is-muted={metrics?.status !== "ready"}>
                 {formatMetricValue(metrics, "total")}
               </strong>
             </div>
             <div class="lv-bm-metric-cell">
-              <span>待复习</span>
+              <span>{t("u1252.BankManagerView.23", "待复习")}</span>
               <strong
                 class="num"
                 class:is-due={metrics?.status === "ready" && (metrics.due ?? 0) > 0}
@@ -663,7 +663,7 @@
               </strong>
             </div>
             <div class="lv-bm-metric-cell">
-              <span>错题数</span>
+              <span>{t("u1252.BankManagerView.24", "错题数")}</span>
               <strong
                 class="num"
                 class:is-wrong={metrics?.status === "ready" && (metrics.wrong ?? 0) > 0}
@@ -697,7 +697,7 @@
                   aria-expanded={openMoreId === b.id}
                   onclick={(e) => toggleMore(b.id, e)}
                 >
-                  更多 ▾
+                  {t("u1252.BankManagerView.25", "更多 ▾")}
                 </button>
                 {#if openMoreId === b.id}
                   <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -709,10 +709,10 @@
                     onclick={(e) => e.stopPropagation()}
                   >
                     <button type="button" class="lv-bm-more-item" role="menuitem" onclick={() => startRename(b)}>
-                      <span>重命名题库</span>
+                      <span>{t("u1252.BankManagerView.26", "重命名题库")}</span>
                     </button>
                     <button type="button" class="lv-bm-more-item" role="menuitem" onclick={() => openCategoryPicker(b.id)}>
-                      <span>切换分类</span>
+                      <span>{t("u1252.BankManagerView.27", "切换分类")}</span>
                     </button>
                     <button
                       type="button"
@@ -723,10 +723,10 @@
                         void onimportToBank(b.id);
                       }}
                     >
-                      <span>导入到该题库</span>
+                      <span>{t("u1252.BankManagerView.28", "导入到该题库")}</span>
                     </button>
                     <button type="button" class="lv-bm-more-item" role="menuitem" onclick={() => copyBankUri(b)}>
-                      <span>复制快捷跳转链接</span>
+                      <span>{t("u1252.BankManagerView.29", "复制快捷跳转链接")}</span>
                     </button>
                     <button
                       type="button"
@@ -737,7 +737,7 @@
                         void onsyncBankToDoc(b.id);
                       }}
                     >
-                      <span>同步为思源文档（静态快照）</span>
+                      <span>{t("u1252.BankManagerView.30", "同步为思源文档（静态快照）")}</span>
                     </button>
                     <button type="button" class="lv-bm-more-item" role="menuitem" onclick={() => revealCode(b)}>
                       <span>{revealedCodeId === b.id ? "隐藏内部编码" : "查看内部编码"}</span>
@@ -752,7 +752,7 @@
                         void onremoveBank(b.id);
                       }}
                     >
-                      <span>从列表移出（不删原笔记）</span>
+                      <span>{t("u1252.BankManagerView.31", "从列表移出（不删原笔记）")}</span>
                     </button>
                   </div>
                 {/if}
@@ -807,15 +807,15 @@
                       else if (e.key === "Escape") renamingBankId = "";
                     }}
                   />
-                  <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => void submitRename(b.id)}>保存</button>
-                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (renamingBankId = "")}>取消</button>
+                  <button type="button" class="lv-btn lv-btn--primary sm" onclick={() => void submitRename(b.id)}>{t("u1252.BankManagerView.32", "保存")}</button>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (renamingBankId = "")}>{t("u1252.BankManagerView.33", "取消")}</button>
                 </div>
               {:else}
                 <div class="lv-bm-list-name" title={b.name}>{b.name}</div>
                 <div class="lv-bm-list-sub">
                   {formatRecentLabel(b)}
-                  {#if metrics?.status === "ready" && metrics.total === 0} · 空题库{/if}
-                  {#if revealedCodeId === b.id} · 编码: <code>{b.id}</code>{/if}
+                  {#if metrics?.status === "ready" && metrics.total === 0} {t("u1252.BankManagerView.34", "· 空题库")}{/if}
+                  {#if revealedCodeId === b.id} {t("u1252.BankManagerView.35", "· 编码:")} <code>{b.id}</code>{/if}
                 </div>
                 {#if categoryPickerBankId === b.id}
                   <div class="lv-bm-cat-picker" style="margin-top:6px" role="group" aria-label="选择题库分类">
@@ -865,7 +865,7 @@
                 onclick={() => void handleEnterBank(b.id)}
                 aria-label={`进入题库 ${b.name}`}
               >
-                进入
+                {t("u1252.BankManagerView.36", "进入")}
               </button>
               <div class="lv-bm-more-wrap">
                 <button
@@ -875,7 +875,7 @@
                   aria-expanded={openMoreId === b.id}
                   onclick={(e) => toggleMore(b.id, e)}
                 >
-                  更多 ▾
+                  {t("u1252.BankManagerView.37", "更多 ▾")}
                 </button>
                 {#if openMoreId === b.id}
                   <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -887,10 +887,10 @@
                     onclick={(e) => e.stopPropagation()}
                   >
                     <button type="button" class="lv-bm-more-item" role="menuitem" onclick={() => startRename(b)}>
-                      <span>重命名题库</span>
+                      <span>{t("u1252.BankManagerView.38", "重命名题库")}</span>
                     </button>
                     <button type="button" class="lv-bm-more-item" role="menuitem" onclick={() => openCategoryPicker(b.id)}>
-                      <span>切换分类</span>
+                      <span>{t("u1252.BankManagerView.39", "切换分类")}</span>
                     </button>
                     <button
                       type="button"
@@ -901,10 +901,10 @@
                         void onimportToBank(b.id);
                       }}
                     >
-                      <span>导入到该题库</span>
+                      <span>{t("u1252.BankManagerView.40", "导入到该题库")}</span>
                     </button>
                     <button type="button" class="lv-bm-more-item" role="menuitem" onclick={() => copyBankUri(b)}>
-                      <span>复制快捷跳转链接</span>
+                      <span>{t("u1252.BankManagerView.41", "复制快捷跳转链接")}</span>
                     </button>
                     <button
                       type="button"
@@ -915,7 +915,7 @@
                         void onsyncBankToDoc(b.id);
                       }}
                     >
-                      <span>同步为思源文档（静态快照）</span>
+                      <span>{t("u1252.BankManagerView.42", "同步为思源文档（静态快照）")}</span>
                     </button>
                     <button type="button" class="lv-bm-more-item" role="menuitem" onclick={() => revealCode(b)}>
                       <span>{revealedCodeId === b.id ? "隐藏内部编码" : "查看内部编码"}</span>
@@ -930,7 +930,7 @@
                         void onremoveBank(b.id);
                       }}
                     >
-                      <span>从列表移出（不删原笔记）</span>
+                      <span>{t("u1252.BankManagerView.43", "从列表移出（不删原笔记）")}</span>
                     </button>
                   </div>
                 {/if}
@@ -945,27 +945,27 @@
   <!-- 底部默认折叠的内置示例题库 -->
   <details class="lv-bm-sample-details" ontoggle={(e) => { sampleDetailsOpen = (e.currentTarget as HTMLDetailsElement).open; }}>
     <summary class="lv-bm-sample-summary">
-      <span>内置示例题库（新手体验用，不占用上方主列表）</span>
+      <span>{t("u1252.BankManagerView.44", "内置示例题库（新手体验用，不占用上方主列表）")}</span>
       <span class="lv-bm-sample-hint">{sampleDetailsOpen ? "收起 ▴" : "展开 ▾"}</span>
     </summary>
     <div class="lv-bm-sample-row">
       <button type="button" class="lv-btn sm" disabled={creating || offline} onclick={() => oncreateSampleBank("general")}>
-        + 通用综合示例
+        {t("u1252.BankManagerView.45", "+ 通用综合示例")}
       </button>
       <button type="button" class="lv-btn sm" disabled={creating || offline} onclick={() => oncreateSampleBank("qualification")}>
-        + 职业考证示例
+        {t("u1252.BankManagerView.46", "+ 职业考证示例")}
       </button>
       <button type="button" class="lv-btn sm" disabled={creating || offline} onclick={() => oncreateSampleBank("higher")}>
-        + 大学高数示例
+        {t("u1252.BankManagerView.47", "+ 大学高数示例")}
       </button>
       <button type="button" class="lv-btn sm" disabled={creating || offline} onclick={() => oncreateSampleBank("k12")}>
-        + K12 基础示例
+        {t("u1252.BankManagerView.48", "+ K12 基础示例")}
       </button>
       <button type="button" class="lv-btn sm" disabled={creating || offline} onclick={() => oncreateSampleBank("english")}>
-        + 英语词汇示例
+        {t("u1252.BankManagerView.49", "+ 英语词汇示例")}
       </button>
       <button type="button" class="lv-btn sm" disabled={creating || offline} onclick={() => oncreateSampleBank("cantonese")}>
-        + 粤语口语示例
+        {t("u1252.BankManagerView.50", "+ 粤语口语示例")}
       </button>
     </div>
   </details>

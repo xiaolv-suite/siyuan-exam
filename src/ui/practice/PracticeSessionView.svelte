@@ -693,7 +693,7 @@
             title="展开/收起做题工具栏"
           >
             <Icon name="layers" size={12} />
-            <span>工具</span>
+            <span>{t("u1252.PracticeSessionView.01", "工具")}</span>
           </button>
         </div>
         <div class="lv-session-tools-collapse" class:open={mobileToolsOpen}>
@@ -710,10 +710,10 @@
         <div class="lv-session-dock" role="group" aria-label="核心学习操作">
           <button class="lv-chip" title={ttsSupported() ? t("tts.read") : t("tts.unsupported", "当前前端不支持朗读")} aria-label={t("tts.read")} disabled={!ttsSupported()} onclick={() => onttsSpeak([q.stem, ...q.options].join(" "), { lang: q.studyMeta?.lang, rate: ttsSlowRate ? 0.85 : 1 })}><Icon name="volume" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("tts.read")}</span></button>
           <button type="button" class="lv-chip num sm" class:acc={ttsSlowRate} onclick={ontoggleTtsSlow} title="切换语音语速（0.8x 慢速磨耳朵 / 1.0x 正常）" aria-label="切换语音语速">
-            <span class="lv-dock-label lv-dock-label--mobile">语速</span> {ttsSlowRate ? "0.8x" : "1.0x"}
+            <span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.02", "语速")}</span> {ttsSlowRate ? "0.8x" : "1.0x"}
           </button>
           <button type="button" class="lv-chip num sm" onclick={oncycleStudyFontSize} title="切换题干字号大小（标准 16px / 大号 19px / 特大 22px）" aria-label="切换题干字号大小">
-            <span class="lv-dock-label lv-dock-label--mobile">字号</span> A{studyFontSize === "normal" ? "" : studyFontSize === "large" ? "⁺" : "²⁺"}
+            <span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.03", "字号")}</span> A{studyFontSize === "normal" ? "" : studyFontSize === "large" ? "⁺" : "²⁺"}
           </button>
           {#if (q.studyMeta?.lang || q.studyMeta?.phonetic || speechEvalEnabled) && onstartSpeech}
             <button type="button" class="lv-chip" class:acc={speechRecording} onclick={() => onstartSpeech(q.answer || q.stem, q.studyMeta?.lang || "zh-CN")} title="开启麦克风发音跟读测评" aria-label="开启麦克风发音跟读测评" aria-pressed={speechRecording}>
@@ -724,17 +724,17 @@
           {#if q.blockId && onopenInSiYuan}
             <button type="button" class="lv-chip" title="在思源笔记中定位并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" aria-label={t("session.stageSourceOpen", "打开思源原块")} onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("recite.jumpSource", "定位原题")}</button>
           {/if}
-          <button class="lv-chip" class:acc={!!q.fav} title="E" aria-label={t("session.kbdFav")} aria-pressed={!!q.fav} aria-busy={favBusy} disabled={favBusy} onclick={(e) => { notifyInline(e.currentTarget, !q.fav ? "已收藏" : "已取消收藏"); ontoggleFavCurrent(); }}><Icon name="star" size={13} /><span class="lv-dock-label lv-dock-label--mobile">收藏</span></button>
+          <button class="lv-chip" class:acc={!!q.fav} title="E" aria-label={t("session.kbdFav")} aria-pressed={!!q.fav} aria-busy={favBusy} disabled={favBusy} onclick={(e) => { notifyInline(e.currentTarget, !q.fav ? "已收藏" : "已取消收藏"); ontoggleFavCurrent(); }}><Icon name="star" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.04", "收藏")}</span></button>
         </div>
         <div class="lv-session-dock" role="group" aria-label="辅助工具坞">
-          <button class="lv-chip" class:acc={scratchpadOpen} title={t("scratchpad.tip")} aria-label={t("scratchpad.tip")} aria-pressed={scratchpadOpen} onclick={ontoggleScratchpad}><Icon name="pencil" size={13} /><span class="lv-dock-label lv-dock-label--mobile">草稿纸</span></button>
+          <button class="lv-chip" class:acc={scratchpadOpen} title={t("scratchpad.tip")} aria-label={t("scratchpad.tip")} aria-pressed={scratchpadOpen} onclick={ontoggleScratchpad}><Icon name="pencil" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.05", "草稿纸")}</span></button>
           <button type="button" class="lv-chip" class:acc={autoNextOnCorrect} title="⚡ 答对自动翻题（单选/判断答对后启动平滑倒计时切题，答错暂停看解析；点击题面或草稿纸即刻打断）" aria-label="答对自动翻题" onclick={() => { autoNextOnCorrect = !autoNextOnCorrect; }}><Icon name="zap" size={13} /> <span class="lv-dock-label">{autoNextOnCorrect ? "自动翻题" : "翻题关"}</span></button>
           <button type="button" class="lv-chip" class:acc={speedDrillEnabled} title="🚀 极速答题模式（答对后1.5s极速翻题，适合快节奏刷词与熟题巩固）" aria-label="极速答题模式" onclick={() => { speedDrillEnabled = !speedDrillEnabled; }}><Icon name="compass" size={13} /> <span class="lv-dock-label">{speedDrillEnabled ? "极速" : "标准"}</span></button>
           <button type="button" class="lv-chip" class:acc={shuffleOptions} title="🔀 选项随机乱序（打乱 ABCD 渲染次序，打破位置记忆）" aria-label="选项随机乱序" onclick={() => { shuffleOptions = !shuffleOptions; }}><Icon name="shuffle" size={13} /> <span class="lv-dock-label">{shuffleOptions ? "乱序" : "顺序"}</span></button>
-          <button class="lv-chip" class:acc={pureListen} title={t("tts.pureListen")} aria-label={t("tts.pureListen")} aria-pressed={pureListen} onclick={ontogglePureListen}><Icon name="eyeoff" size={13} /><span class="lv-dock-label lv-dock-label--mobile">纯听</span></button>
+          <button class="lv-chip" class:acc={pureListen} title={t("tts.pureListen")} aria-label={t("tts.pureListen")} aria-pressed={pureListen} onclick={ontogglePureListen}><Icon name="eyeoff" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.06", "纯听")}</span></button>
           <button class="lv-chip" class:acc={soundEnabled} title={soundEnabled ? t("sound.disable") : t("sound.enable")} aria-label={soundEnabled ? t("sound.disable") : t("sound.enable")} aria-pressed={soundEnabled} onclick={() => { soundEnabled = !soundEnabled; }}><Icon name={soundEnabled ? "volume" : "volume-x"} size={13} /><span class="lv-dock-label lv-dock-label--mobile">{soundEnabled ? "音效开" : "音效关"}</span></button>
-          <button class="lv-chip" class:acc={hotkeysHelpOpen} title={t("hotkeys.tip")} aria-label={t("hotkeys.tip")} aria-pressed={hotkeysHelpOpen} onclick={() => (hotkeysHelpOpen = !hotkeysHelpOpen)}><Icon name="activity" size={13} /><span class="lv-dock-label lv-dock-label--mobile">快捷键</span></button>
-          <button type="button" class="lv-chip" onclick={onexitSession} disabled={exitBusy} title="结束做题并退出" aria-label="结束做题并退出"><Icon name="close" size={13} /><span class="lv-dock-label lv-dock-label--mobile">结束</span></button>
+          <button class="lv-chip" class:acc={hotkeysHelpOpen} title={t("hotkeys.tip")} aria-label={t("hotkeys.tip")} aria-pressed={hotkeysHelpOpen} onclick={() => (hotkeysHelpOpen = !hotkeysHelpOpen)}><Icon name="activity" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.07", "快捷键")}</span></button>
+          <button type="button" class="lv-chip" onclick={onexitSession} disabled={exitBusy} title="结束做题并退出" aria-label="结束做题并退出"><Icon name="close" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.08", "结束")}</span></button>
         </div>
         <span class="lv-chip lv-session-tag-group" role="group" aria-label="试题速记标记">
           <button class="lv-btn sm lv-btn--ghost lv-session-tag-btn" class:acc={(q.userTags || []).includes("star")} title={t("session.tagStar")} aria-label={t("session.tagStar")} aria-pressed={(q.userTags || []).includes("star")} onclick={(e) => { notifyInline(e.currentTarget); ontoggleUserTag("star"); }}><Icon name="star" size={12} /><span class="lv-dock-label lv-dock-label--mobile">{t("session.tagStar").replace(/^[^A-Za-z\u4e00-\u9fa5]+/, "")}</span></button>
@@ -789,7 +789,7 @@
           {#if q.studyMeta?.phonetic}
             <div class="lv-phonetic-badge" style="margin:4px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand-deep)">
               <Icon name="volume" size={12} />
-              <span>注音 / 粤拼：{q.studyMeta.phonetic}</span>
+              <span>{t("u1252.PracticeSessionView.09", "注音 / 粤拼：{0}").replace("{0}", String(q.studyMeta.phonetic))}</span>
             </div>
           {/if}
           <p class="lv-muted lv-qtype-guide" style="margin:8px 0 14px" role="note">{blindFlashMode ? "⚡ 极速消错盲练：空格翻看答案与解析，按 1 记住推进 / 按 2 仍需巩固" : t("session.guide." + q.type)}</p>
@@ -797,14 +797,14 @@
           {#if blindFlashMode}
             {#if !blindFlashRevealed}
               <div class="lv-card" style="padding:16px;background:var(--lv-surface-2);border:1px dashed var(--lv-border);border-radius:var(--lv-r-2);margin:8px 0;text-align:center">
-                <p class="lv-muted" style="margin:0 0 12px;font-size:13px">已隐藏选项与答案干扰，先在脑中主动回忆解题思路与结论</p>
+                <p class="lv-muted" style="margin:0 0 12px;font-size:13px">{t("u1252.PracticeSessionView.10", "已隐藏选项与答案干扰，先在脑中主动回忆解题思路与结论")}</p>
                 <button
                   type="button"
                   class="lv-btn lv-btn--primary"
                   style="min-height:44px;min-width:220px;font-size:14px"
                   onclick={() => onrevealBlindFlash?.()}
                 >
-                  ⚡ 翻看答案与解析（空格）
+                  {t("u1252.PracticeSessionView.11", "⚡ 翻看答案与解析（空格）")}
                 </button>
               </div>
             {:else}
@@ -821,11 +821,11 @@
                   </div>
                 {/if}
                 <div style="margin-bottom:8px">
-                  <span class="lv-chip lv-chip--grn num" style="font-weight:700">标准答案：{formatDisplayAnswer(q.answer) || "见解析"}</span>
+                  <span class="lv-chip lv-chip--grn num" style="font-weight:700">{t("u1252.PracticeSessionView.12", "标准答案：{0}").replace("{0}", String(formatDisplayAnswer(q.answer) || "见解析"))}</span>
                 </div>
                 {#if q.analysis}
                   <div class="lv-muted lv-rich b3-typography" style="font-size:13px;line-height:1.6">
-                    <b>解析：</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
+                    <b>{t("u1252.PracticeSessionView.13", "解析：")}</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
                   </div>
                 {/if}
                 <div class="lv-row" style="margin:14px 0 0;gap:10px;flex-wrap:wrap">
@@ -835,7 +835,7 @@
                     style="flex:1;min-width:140px;min-height:44px;font-size:14px"
                     onclick={() => onrateBlindFlash?.(true)}
                   >
-                    ✓ [1] 记住 · 推进消错
+                    {t("u1252.PracticeSessionView.14", "✓ [1] 记住 · 推进消错")}
                   </button>
                   <button
                     type="button"
@@ -843,7 +843,7 @@
                     style="flex:1;min-width:140px;min-height:44px;font-size:14px;border-color:var(--lv-red);color:var(--lv-red)"
                     onclick={() => onrateBlindFlash?.(false)}
                   >
-                    ✕ [2] 仍需巩固 · 重置
+                    {t("u1252.PracticeSessionView.15", "✕ [2] 仍需巩固 · 重置")}
                   </button>
                 </div>
               </div>
@@ -856,7 +856,7 @@
               {#if reciteToggle}
                 <div class="lv-row" style="margin:0 0 6px">
                   <span class="lv-chip lv-chip--acc" style="font-weight:600;font-size:12px">
-                    <Icon name="eye" size={13} /> 📖 背题速记模式：直显参考答案与核心考点
+                    <Icon name="eye" size={13} /> {t("u1252.PracticeSessionView.16", "📖 背题速记模式：直显参考答案与核心考点")}
                   </span>
                 </div>
               {/if}
@@ -955,7 +955,7 @@
                 {@const words = countWordsAndCharacters(feedback?.myAnswer ?? currentDraft ?? "")}
                 <div class="lv-row" style="margin:4px 0 0;font-size:var(--lv-font-size-caption);justify-content:space-between;align-items:center">
                   <span class="lv-muted">
-                    字数统计：<strong class="num">{words.examWords}</strong> 字（中文 {words.chineseChars} · 英文 {words.englishWords} · {words.paragraphs} 段）
+                    {t("u1252.PracticeSessionView.17", "字数统计：")}<strong class="num">{words.examWords}</strong> {t("u1252.PracticeSessionView.18", "字（中文 {0} · 英文 {1} · {2} 段）").replace("{0}", String(words.chineseChars)).replace("{1}", String(words.englishWords)).replace("{2}", String(words.paragraphs))}
                   </span>
                   <div class="lv-row" style="margin:0;gap:6px">
                     <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px" class:acc={shortLinedPaper} aria-pressed={shortLinedPaper} onclick={ontoggleLinedPaper} title="切换横线稿纸视觉背景">
@@ -965,9 +965,9 @@
                       <Icon name="grid" size={11} /> {t("session.gridPreview")}
                     </button>
                     {#if words.examWords >= 200}
-                      <span class="lv-chip sm lv-chip--grn num">字数充足</span>
+                      <span class="lv-chip sm lv-chip--grn num">{t("u1252.PracticeSessionView.19", "字数充足")}</span>
                     {:else if words.examWords > 0}
-                      <span class="lv-chip sm num">作答中</span>
+                      <span class="lv-chip sm num">{t("u1252.PracticeSessionView.20", "作答中")}</span>
                     {/if}
                   </div>
                 </div>
@@ -976,7 +976,7 @@
                   <div class="lv-card" style="margin:8px 0;padding:12px 14px;background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-3, 14px);box-shadow:var(--lv-sh-1)">
                     <div class="lv-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
                       <b style="font-size:12px;display:flex;align-items:center;gap:6px">
-                        <Icon name="file-text" size={13} /> 考场 20×20 规范作文答题纸模拟（已占 {gridModel.totalCellsOccupied} 格 · {gridModel.totalRows} 行）
+                        <Icon name="file-text" size={13} /> {t("u1252.PracticeSessionView.21", "考场 20×20 规范作文答题纸模拟（已占 {0} 格 · {1} 行）").replace("{0}", String(gridModel.totalCellsOccupied)).replace("{1}", String(gridModel.totalRows))}
                       </b>
                       <button type="button" class="lv-btn sm lv-btn--ghost" onclick={ontogglePaperGridModal} aria-label="关闭"><Icon name="close" size={12} /></button>
                     </div>
@@ -1033,7 +1033,7 @@
                     <span class="lv-muted" style="margin-left:4px">（{t("session.myAnswer")}: <b class="num" style="color:var(--lv-red)">{displayChoiceAnswer(feedback.myAnswer)}</b>）</span>
                   {/if}
                   {#if (feedback.changes ?? 0) > 0}
-                    <span class="lv-chip lv-chip--amb num sm" title="作答过程曾修改过选项"><Icon name="rotate" size={11} /> 曾改选 {feedback.changes} 次</span>
+                    <span class="lv-chip lv-chip--amb num sm" title="作答过程曾修改过选项"><Icon name="rotate" size={11} /> {t("u1252.PracticeSessionView.22", "曾改选 {0} 次").replace("{0}", String(feedback.changes))}</span>
                   {/if}
                 {/if}
                 <button type="button" class="lv-btn sm lv-btn--ghost" style="margin-left:auto" onclick={onundoRecentSubmit} title={t("session.undoTip")}>
@@ -1090,7 +1090,7 @@
                     <span class="lv-chip lv-chip--amb num">{t("rubric.partialScore").replace("{e}", String(rubricScore.earned)).replace("{m}", String(rubricScore.ratedMax)).replace("{n}", String(rubricScore.unratedCount))}</span>
                   {/if}
                   {#if rubricEvalResult}
-                    <span class="lv-chip lv-chip--grn num" title="智能识别预估分">AI 对齐: {rubricEvalResult.estimatedScore}/{rubricEvalResult.fullScore} ({rubricEvalResult.matchRatio}%)</span>
+                    <span class="lv-chip lv-chip--grn num" title="智能识别预估分">{t("u1252.PracticeSessionView.23", "AI 对齐: {0}/{1} ({2}%)").replace("{0}", String(rubricEvalResult.estimatedScore)).replace("{1}", String(rubricEvalResult.fullScore)).replace("{2}", String(rubricEvalResult.matchRatio))}</span>
                   {/if}
                   <button type="button" class="lv-btn sm lv-btn--ghost" disabled={rubricSaveBusy || rubricSaved} onclick={onrecordRubricAssessment} aria-busy={rubricSaveBusy}>
                     <Icon name="save" size={12} /> {rubricSaveBusy ? "…" : rubricSaved ? t("rubric.recorded") : t("rubric.record")}
@@ -1134,7 +1134,7 @@
               <!-- 💡 思路拓展与秒杀技巧（AUTH-02） -->
               <div class="lv-expansion-card" style="margin-top:8px;padding:10px 14px;border-radius:var(--lv-r-2);background:var(--lv-surface-2);border-left:4px solid var(--lv-accent);box-shadow:var(--lv-sh-1)">
                 <div style="font-weight:600;font-size:13px;color:var(--lv-accent);display:flex;align-items:center;gap:6px;margin-bottom:4px">
-                  <Icon name="bulb" size={14} /> 💡 思路拓展与秒杀技巧
+                  <Icon name="bulb" size={14} /> {t("u1252.PracticeSessionView.24", "💡 思路拓展与秒杀技巧")}
                 </div>
                 <div style="white-space:pre-wrap;font-size:var(--lv-font-size-body);line-height:1.6;color:var(--lv-text)">{q.expansion}</div>
               </div>
@@ -1159,9 +1159,9 @@
                     {/if}
                     {#if q.sourceBlockId && q.sourceBlockId !== q.blockId}
                       {#if onopenInSiYuan}
-                        <button type="button" class="lv-chip" onclick={(e) => onopenInSiYuan("", q.sourceBlockId, { event: e })} title="跳转至来源笔记段落（按住 Ctrl/Cmd 点击可在右侧分屏打开）">📖 跳转至来源笔记段落 ↗</button>
+                        <button type="button" class="lv-chip" onclick={(e) => onopenInSiYuan("", q.sourceBlockId, { event: e })} title="跳转至来源笔记段落（按住 Ctrl/Cmd 点击可在右侧分屏打开）">{t("u1252.PracticeSessionView.25", "📖 跳转至来源笔记段落 ↗")}</button>
                       {:else}
-                        <button type="button" class="lv-chip" onclick={() => openSourceFallback(q.sourceBlockId)}>📖 跳转至来源笔记段落 ↗</button>
+                        <button type="button" class="lv-chip" onclick={() => openSourceFallback(q.sourceBlockId)}>{t("u1252.PracticeSessionView.26", "📖 跳转至来源笔记段落 ↗")}</button>
                       {/if}
                     {/if}
                   </div>
@@ -1209,7 +1209,7 @@
               >
                 <Icon name="clock" size={12} /> {qElapsedS}s
                 {#if qTimeoutS <= 0 && qElapsedS >= 90}
-                  <span style="font-size:12px;margin-left:2px">配速预警</span>
+                  <span style="font-size:12px;margin-left:2px">{t("u1252.PracticeSessionView.27", "配速预警")}</span>
                 {/if}
               </span>
             </div>
@@ -1237,7 +1237,7 @@
               />
               {#if onopenSocraticModal}
                 <div style="display:flex;justify-content:center;gap:6px;margin-top:6px">
-                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:12px">展开导学浮窗</button>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:12px">{t("u1252.PracticeSessionView.28", "展开导学浮窗")}</button>
                 </div>
               {/if}
             </div>
@@ -1250,10 +1250,10 @@
           {#if explainText && q && explainQid === q.id}
             <div class="lv-analysis lv-explain">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:{explainCollapsed ? '0' : '6px'}">
-                <span style="font-weight:700">🦉 导学与启发</span>
+                <span style="font-weight:700">{t("u1252.PracticeSessionView.29", "🦉 导学与启发")}</span>
                 <div style="display:inline-flex;align-items:center;gap:6px">
                   {#if onopenSocraticModal}
-                    <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:12px"><Icon name="message" size={12} /> 浮窗追问</button>
+                    <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onopenSocraticModal} style="font-size:12px"><Icon name="message" size={12} /> {t("u1252.PracticeSessionView.30", "浮窗追问")}</button>
                   {/if}
                   <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => explainCollapsed = !explainCollapsed} style="font-size:12px" title={explainCollapsed ? "展开导学与启发" : "收起导学与启发 (Alt+X)"} aria-expanded={!explainCollapsed}>
                     {explainCollapsed ? "展开" : "收起"}
@@ -1320,7 +1320,7 @@
                 aria-live="polite"
               >
                 <span style="font-weight:600;font-size:12px;font-variant-numeric:tabular-nums;color:var(--lv-brand-deep);display:inline-flex;align-items:center;gap:4px">
-                  <Icon name="clock" size={13} /> ⚡ 答对！{autoNextRemainingS.toFixed(1)}s 后自动切题
+                  <Icon name="clock" size={13} /> {t("u1252.PracticeSessionView.31", "⚡ 答对！{0}s 后自动切题").replace("{0}", String(autoNextRemainingS.toFixed(1)))}
                 </span>
                 <button
                   type="button"
@@ -1329,7 +1329,7 @@
                   onclick={onnextQuestion}
                   title="立即进入下一题 (快捷键 Space / Enter / →)"
                 >
-                  立即翻题 ❯
+                  {t("u1252.PracticeSessionView.32", "立即翻题 ❯")}
                 </button>
                 <button
                   type="button"
@@ -1338,7 +1338,7 @@
                   onclick={oncancelAutoNext}
                   title="取消自动翻题，停留在此题细看考点与解析"
                 >
-                  停留看解析 ⏸
+                  {t("u1252.PracticeSessionView.33", "停留看解析 ⏸")}
                 </button>
               </div>
             {/if}
@@ -1355,7 +1355,7 @@
                   aria-expanded={aiMenuOpen}
                   onclick={(ev) => toggleAiMenu(ev)}
                 >
-                  <Icon name="sparkles" size={14} /> AI 助学 ▾
+                  <Icon name="sparkles" size={14} /> {t("u1252.PracticeSessionView.34", "AI 助学 ▾")}
                 </button>
                 {#if aiMenuOpen}
                   <div class="lv-ai-menu-popover" role="menu" aria-label="AI 助学菜单" style={aiMenuFixedStyle}>
@@ -1386,7 +1386,7 @@
                     aria-expanded={aiMenuOpen}
                     onclick={(ev) => toggleAiMenu(ev)}
                   >
-                    <Icon name="sparkles" size={15} /> AI 助学 ▾
+                    <Icon name="sparkles" size={15} /> {t("u1252.PracticeSessionView.35", "AI 助学 ▾")}
                   </button>
                   {#if aiMenuOpen}
                     <div class="lv-ai-menu-popover" role="menu" aria-label="AI 助学菜单" style={aiMenuFixedStyle}>
@@ -1399,7 +1399,7 @@
                         </button>
                         {#if ondiagnosePrereqs}
                           <button type="button" role="menuitem" class="lv-btn lv-btn--ghost sm" onclick={() => { aiMenuOpen = false; ondiagnosePrereqs(q); }} title="🧭 自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径">
-                            <Icon name="compass" size={14} /> 🧭 溯源根因
+                            <Icon name="compass" size={14} /> {t("u1252.PracticeSessionView.36", "🧭 溯源根因")}
                           </button>
                         {/if}
                         <button type="button" role="menuitem" class="lv-btn lv-btn--ghost sm" onclick={() => { aiMenuOpen = false; onrequestHint(); }} disabled={explainBusy} aria-busy={explainBusy}>
@@ -1411,9 +1411,9 @@
                       </button>
                       <div class="lv-explain-group" style="display:flex;align-items:center;gap:6px;padding-top:4px;border-top:1px solid var(--lv-border-subtle)">
                         <select class="lv-select" bind:value={explainDepth} disabled={explainBusy} aria-label="选择 AI 讲解模式">
-                          <option value="explain">标准核验</option>
-                          <option value="dual-loop">分步推导</option>
-                          <option value="storm">多视角破题</option>
+                          <option value="explain">{t("u1252.PracticeSessionView.37", "标准核验")}</option>
+                          <option value="dual-loop">{t("u1252.PracticeSessionView.38", "分步推导")}</option>
+                          <option value="storm">{t("u1252.PracticeSessionView.39", "多视角破题")}</option>
                         </select>
                         <button type="button" class="lv-btn lv-btn--primary" onclick={() => { aiMenuOpen = false; onexplainCurrent(explainDepth); }} disabled={explainBusy} aria-busy={explainBusy}>
                           <Icon name="sparkles" size={15} /> {explainBusy ? "…" : t("explain.ask")}

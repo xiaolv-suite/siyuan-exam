@@ -149,7 +149,7 @@
         a.download = `备考完备度体检报告-${localDateKeyOf(Date.now())}.md`;
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showMessage("备考完备度体检报告已导出 ✓", 3000, "info");
+        showMessage(t("u1252.ReportTab.n01", "备考完备度体检报告已导出 ✓"), 3000, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
       } finally {
@@ -169,7 +169,7 @@
         a.download = `考点通关路径与图谱导学案-${localDateKeyOf(Date.now())}.md`;
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showMessage("考点通关导学案已导出 ✓", 3000, "info");
+        showMessage(t("u1252.ReportTab.n02", "考点通关导学案已导出 ✓"), 3000, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
       } finally {
@@ -189,7 +189,7 @@
         a.download = `备考个人荣誉勋章墙-${localDateKeyOf(Date.now())}.md`;
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showMessage("荣誉勋章墙已导出 ✓", 3000, "info");
+        showMessage(t("u1252.ReportTab.n03", "荣誉勋章墙已导出 ✓"), 3000, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
       } finally {
@@ -242,7 +242,7 @@
           win.document.write(html);
           win.document.close();
           win.focus();
-          showMessage("全景学情诊断报告已在新窗口打开 ✓", 3000, "info");
+          showMessage(t("u1252.ReportTab.n04", "全景学情诊断报告已在新窗口打开 ✓"), 3000, "info");
         } else {
           const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
           const url = URL.createObjectURL(blob);
@@ -251,7 +251,7 @@
           a.download = `${curBankName}-全景学情诊断报告-${localDateKeyOf(Date.now())}.html`;
           a.click();
           window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showMessage("全景学情诊断报告已生成 ✓", 3000, "info");
+          showMessage(t("u1252.ReportTab.n05", "全景学情诊断报告已生成 ✓"), 3000, "info");
         }
       } catch (e) {
         showMessage(t("report.fullReportFailed", "生成学情报告失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
@@ -275,7 +275,7 @@
       a.download = `艾宾浩斯遗忘风险预警报告-${localDateKeyOf(Date.now())}.md`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showMessage("遗忘风险预警报告已导出 ✓", 3000, "info");
+      showMessage(t("u1252.ReportTab.n06", "遗忘风险预警报告已导出 ✓"), 3000, "info");
     }
 
     function rescueForgettingKps() {
@@ -287,7 +287,7 @@
       plugin.pendingPracticeBankId = bankId || undefined;
       emitExamEvent("open-practice-questions", { qids: rescueQs.map((q) => q.id), bank: bankId });
       plugin.openPractice?.();
-      showMessage(`已筛选出 ${rescueQs.length} 道临界遗忘考点题目，正在前往练习台抢救…`, 3500, "info");
+      showMessage(t("u1252.ReportTab.n07", "已筛选出 {0} 道临界遗忘考点题目，正在前往练习台抢救…").replace("{0}", String(rescueQs.length)), 3500, "info");
     }
 
     let weak = $state<ReturnType<typeof weakTop>>([]);
@@ -360,7 +360,7 @@
         ]);
         if (ov?.docId) lastOverviewDocId = ov.docId;
         if (jr?.docId) lastJournalDocId = jr.docId;
-        showMessage("已将《00 题库总览》与《03 备考行动与复盘日志》同步至思源文档 ✓", 3600, "info");
+        showMessage(t("u1252.ReportTab.n08", "已将《00 题库总览》与《03 备考行动与复盘日志》同步至思源文档 ✓"), 3600, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4800, "error");
       } finally {
@@ -376,9 +376,9 @@
         const res = await app.syncActionsFromDoc(bankId);
         openActionList = await app.listOpenActions();
         if (res.syncedCount > 0) {
-          showMessage(`已从思源文档成功同步 ${res.syncedCount} 项已完成行动 ✓`, 3200, "info");
+          showMessage(t("u1252.ReportTab.n09", "已从思源文档成功同步 {0} 项已完成行动 ✓").replace("{0}", String(res.syncedCount)), 3200, "info");
         } else {
-          showMessage("思源文档任务状态已是最新，无新增完成项", 2800, "info");
+          showMessage(t("u1252.ReportTab.n10", "思源文档任务状态已是最新，无新增完成项"), 2800, "info");
         }
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
@@ -845,7 +845,7 @@
           (q) => q.kp && topKps.some((kp) => q.kp === kp || q.kp?.startsWith(kp + "/")),
         );
         if (!weakQuestions.length) {
-          showMessage("当前薄弱考点下暂无题库试题", 3000, "info");
+          showMessage(t("u1252.ReportTab.n11", "当前薄弱考点下暂无题库试题"), 3000, "info");
           return;
         }
         const title = `薄弱专题手册 · ${topKps.slice(0, 3).join("、")}${topKps.length > 3 ? "等" : ""}（${weakQuestions.length}题）`;
@@ -853,9 +853,9 @@
           bankId,
           isMock: false,
         });
-        showMessage(`已成功生成思源《${res.title}》专题手册文档！✓`, 3500, "info");
+        showMessage(t("u1252.ReportTab.n12", "已成功生成思源《{0}》专题手册文档！✓").replace("{0}", res.title), 3500, "info");
       } catch (e) {
-        showMessage(`生成手册失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+        showMessage(t("u1252.ReportTab.n13", "生成手册失败：{0}").replace("{0}", String(e instanceof Error ? e.message : e)), 4000, "error");
       } finally {
         weakHandbookBusy = false;
       }
@@ -1044,12 +1044,12 @@
           | { ok?: boolean; skipped?: boolean; reason?: string; error?: string; recordCount?: number }
           | undefined;
         if (res?.ok) {
-          showMessage(`已备份小驴考试快照到跨机容灾中心（${res.recordCount ?? 0} 条记录）✓`, 3200, "info");
+          showMessage(t("u1252.ReportTab.n14", "已备份小驴考试快照到跨机容灾中心（{0} 条记录）✓").replace("{0}", String(res.recordCount ?? 0)), 3200, "info");
         } else {
-          showMessage(res?.error || res?.reason || "当前暂无可备份的数据记录或已跳过", 3400, res?.error ? "error" : "info");
+          showMessage(res?.error || res?.reason || t("u1252.ReportTab.n15", "当前暂无可备份的数据记录或已跳过"), 3400, res?.error ? "error" : "info");
         }
       } catch (e) {
-        showMessage(`跨机容灾备份失败：${String(e instanceof Error ? e.message : e)}`, 4200, "error");
+        showMessage(t("u1252.ReportTab.n16", "跨机容灾备份失败：{0}").replace("{0}", String(e instanceof Error ? e.message : e)), 4200, "error");
       } finally {
         vaultBackupBusy = false;
       }
@@ -1057,7 +1057,7 @@
 
     function openVaultRestoreWizard() {
       void lvSnapshotVault.openRestoreWizardDialog().catch((e) => {
-        showMessage(`打开跨机恢复向导失败：${String(e instanceof Error ? e.message : e)}`, 4200, "error");
+        showMessage(t("u1252.ReportTab.n17", "打开跨机恢复向导失败：{0}").replace("{0}", String(e instanceof Error ? e.message : e)), 4200, "error");
       });
     }
 
@@ -1269,12 +1269,12 @@
       </button>
       <div class="lv-more" bind:this={reportDesktopMoreRoot}>
         <button type="button" class="lv-btn sm lv-btn--ghost" aria-haspopup="menu" aria-expanded={reportDesktopMoreOpen} onclick={() => (reportDesktopMoreOpen = !reportDesktopMoreOpen)} title="更多专项报告导出">
-          <Icon name="export" size={13} /> <span>更多导出 ▾</span>
+          <Icon name="export" size={13} /> <span>{t("u1252.ReportTab.01", "更多导出 ▾")}</span>
         </button>
         {#if reportDesktopMoreOpen}
           <div class="lv-more-pop" role="menu" tabindex="-1" style="right:0;left:auto">
             <button role="menuitem" disabled={badgeWallBusy} onclick={() => { reportDesktopMoreOpen = false; exportBadgeWall(); }}>
-              <Icon name="star" size={14} /> 勋章墙
+              <Icon name="star" size={14} /> {t("u1252.ReportTab.02", "勋章墙")}
             </button>
             <button role="menuitem" disabled={readinessExportBusy} onclick={() => { reportDesktopMoreOpen = false; exportReadinessReport(); }}>
               <Icon name="activity" size={14} /> {readinessExportBusy ? "…" : t("report.readinessReport")}
@@ -1294,7 +1294,7 @@
           <div class="lv-more-sep" role="separator"></div>
           <button role="menuitem" disabled={fullHtmlExportBusy} onclick={() => { reportMoreOpen = false; exportFullHtmlReport(); }}><Icon name="file" size={14} /> {t("report.fullHtmlReport")}</button>
           <button role="menuitem" disabled={readinessExportBusy} onclick={() => { reportMoreOpen = false; exportReadinessReport(); }}><Icon name="activity" size={14} /> {t("report.readinessReport")}</button>
-          <button role="menuitem" disabled={badgeWallBusy} onclick={() => { reportMoreOpen = false; exportBadgeWall(); }}><Icon name="star" size={14} /> 勋章墙</button>
+          <button role="menuitem" disabled={badgeWallBusy} onclick={() => { reportMoreOpen = false; exportBadgeWall(); }}><Icon name="star" size={14} /> {t("u1252.ReportTab.03", "勋章墙")}</button>
         </div>
       {/if}
     </div>
@@ -1439,7 +1439,7 @@
     {#if reportSection === "overview" && forgettingReport && forgettingReport.criticalCount > 0}
       <div class="lv-card" style="margin:10px 0;padding:12px 16px;background:var(--lv-surface-2);border-left:3.5px solid var(--lv-amber)">
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 6px;flex-wrap:wrap">
-          <b style="font-size:var(--lv-font-size-body-compact)"><Icon name="alert-triangle" size={13} /> {t("report.forgettingAlert")}（{forgettingReport.criticalCount} 个临界考点）</b>
+          <b style="font-size:var(--lv-font-size-body-compact)"><Icon name="alert-triangle" size={13} /> {t("u1252.ReportTab.04", "{0}（{1} 个临界考点）").replace("{0}", String(t("report.forgettingAlert"))).replace("{1}", String(forgettingReport.criticalCount))}</b>
           <div class="lv-row" style="margin:0;gap:4px">
             <button class="lv-btn sm lv-btn--primary" onclick={rescueForgettingKps}><Icon name="play" size={12} /> {t("report.rescueNow")}</button>
             <button class="lv-btn sm lv-btn--ghost" onclick={exportForgettingReport}><Icon name="export" size={12} /> {t("report.exportForgetting")}</button>
@@ -1449,7 +1449,7 @@
         <div class="lv-row" style="gap:var(--lv-space-2);flex-wrap:wrap">
           {#each forgettingReport.urgentRescueKps as it (it.kp)}
             <span class="lv-chip num lv-chip--amb" title={`${it.daysSinceLast}天未复习，预估记忆保留 ${it.estimatedRetentionPct}%`}>
-              {it.kp}: {it.estimatedRetentionPct}% 留存
+              {t("u1252.ReportTab.05", "{0}: {1}% 留存").replace("{0}", String(it.kp)).replace("{1}", String(it.estimatedRetentionPct))}
             </span>
           {/each}
         </div>
@@ -1613,9 +1613,9 @@
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px;flex-wrap:wrap;gap:8px">
           <b>{rangeDays ? t("report.trendWindow", "{range}作答趋势").replace("{range}", windowLabel()) : (trendGrain === "week" ? "最近 12 周作答趋势" : trendGrain === "month" ? "最近 6 个月作答趋势" : t("report.trend30"))}</b>
           <div class="lv-session-dock" role="tablist" style="margin:0">
-            <button type="button" role="tab" class="lv-chip sm" class:acc={trendGrain === "day"} aria-selected={trendGrain === "day"} onclick={() => trendGrain = "day"}>日趋势</button>
-            <button type="button" role="tab" class="lv-chip sm" class:acc={trendGrain === "week"} aria-selected={trendGrain === "week"} onclick={() => trendGrain = "week"}>周趋势</button>
-            <button type="button" role="tab" class="lv-chip sm" class:acc={trendGrain === "month"} aria-selected={trendGrain === "month"} onclick={() => trendGrain = "month"}>月趋势</button>
+            <button type="button" role="tab" class="lv-chip sm" class:acc={trendGrain === "day"} aria-selected={trendGrain === "day"} onclick={() => trendGrain = "day"}>{t("u1252.ReportTab.06", "日趋势")}</button>
+            <button type="button" role="tab" class="lv-chip sm" class:acc={trendGrain === "week"} aria-selected={trendGrain === "week"} onclick={() => trendGrain = "week"}>{t("u1252.ReportTab.07", "周趋势")}</button>
+            <button type="button" role="tab" class="lv-chip sm" class:acc={trendGrain === "month"} aria-selected={trendGrain === "month"} onclick={() => trendGrain = "month"}>{t("u1252.ReportTab.08", "月趋势")}</button>
           </div>
         </div>
         <!-- 全宽柔和趋势图（粗圆头线条 + 柔和面积渐变 + 极淡参考轴） -->
@@ -1928,7 +1928,7 @@
       {:else if masteryTab === "roadmap"}
         <!-- 阶段通关学习路线与核心阻断图谱 -->
         {#if clearanceLoading}
-          <div class="lv-pad" style="text-align:center"><p class="lv-muted">正在根据考点前后拓扑因果关系计算通关地图…</p></div>
+          <div class="lv-pad" style="text-align:center"><p class="lv-muted">{t("u1252.ReportTab.09", "正在根据考点前后拓扑因果关系计算通关地图…")}</p></div>
         {:else if clearanceError}
           <div class="lv-error" role="alert" style="margin-top:8px">{clearanceError}</div>
         {:else if clearancePlan}
@@ -1938,9 +1938,9 @@
               <div class="lv-card" style="padding:14px;background:var(--lv-surface-2);border-left:3.5px solid var(--lv-red);border-radius:var(--lv-r-3, 16px);border:1px solid var(--lv-border-subtle)">
                 <div class="lv-row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
                   <b style="color:var(--lv-red);font-size:13px;display:flex;align-items:center;gap:6px">
-                    <Icon name="alert-triangle" size={13} /> 核心阻断溯源关键链（前修考点薄弱阻断了后续进阶）
+                    <Icon name="alert-triangle" size={13} /> {t("u1252.ReportTab.10", "核心阻断溯源关键链（前修考点薄弱阻断了后续进阶）")}
                   </b>
-                  <span class="lv-chip sm num lv-chip--red">{clearancePlan.criticalChain.length} 个考点</span>
+                  <span class="lv-chip sm num lv-chip--red">{clearancePlan.criticalChain.length} {t("u1252.ReportTab.11", "个考点")}</span>
                 </div>
                 <div class="lv-row" style="margin:4px 0 0;gap:6px;align-items:center;flex-wrap:wrap">
                   {#each clearancePlan.criticalChain as kp, ki (kp)}
@@ -1957,10 +1957,10 @@
 
             <!-- 阶段路线概览 -->
             <div class="lv-row" style="gap:8px;flex-wrap:wrap;margin:0">
-              <span class="lv-chip num">阶段总数: {clearancePlan.summary.totalStages}</span>
-              <span class="lv-chip lv-chip--grn num">已牢固: {clearancePlan.summary.masteredCount}</span>
-              <span class="lv-chip lv-chip--red num">薄弱待攻坚: {clearancePlan.summary.weakCount}</span>
-              <span class="lv-chip num">预估用时: ~{clearancePlan.summary.estimatedStudyMinutes} 分钟</span>
+              <span class="lv-chip num">{t("u1252.ReportTab.12", "阶段总数: {0}").replace("{0}", String(clearancePlan.summary.totalStages))}</span>
+              <span class="lv-chip lv-chip--grn num">{t("u1252.ReportTab.13", "已牢固: {0}").replace("{0}", String(clearancePlan.summary.masteredCount))}</span>
+              <span class="lv-chip lv-chip--red num">{t("u1252.ReportTab.14", "薄弱待攻坚: {0}").replace("{0}", String(clearancePlan.summary.weakCount))}</span>
+              <span class="lv-chip num">{t("u1252.ReportTab.15", "预估用时: ~{0} 分钟").replace("{0}", String(clearancePlan.summary.estimatedStudyMinutes))}</span>
             </div>
 
             <!-- 逐阶段路线卡片 -->
@@ -1969,13 +1969,13 @@
                 <div class="lv-card" style="padding:14px 18px;background:var(--lv-surface);border-radius:var(--lv-r-3, 16px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-1)">
                   <div class="lv-row" style="justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
                     <div class="lv-row" style="align-items:center;gap:8px">
-                      <span class="lv-chip sm lv-chip--acc num" style="font-weight:700">阶段 {stg.stage}</span>
+                      <span class="lv-chip sm lv-chip--acc num" style="font-weight:700">{t("u1252.ReportTab.16", "阶段 {0}").replace("{0}", String(stg.stage))}</span>
                       <b style="font-size:14px;color:var(--lv-text)">{stg.kps.map((k) => k.kp.split('/').pop()).join('、')}</b>
-                      <span class="lv-muted" style="font-size:12px">共 {stg.totalQuestions || 0} 题 · 包含 {stg.kps.length} 个考点</span>
+                      <span class="lv-muted" style="font-size:12px">{t("u1252.ReportTab.17", "共 {0} 题 · 包含 {1} 个考点").replace("{0}", String(stg.totalQuestions || 0)).replace("{1}", String(stg.kps.length))}</span>
                     </div>
                     {#if stg.kps.length > 0}
                       <button class="lv-btn sm lv-btn--primary" onclick={() => startWeakDrill(stg.kps[0].kp.split('/')[0])}>
-                        <Icon name="play" size={12} /> 攻坚本阶段
+                        <Icon name="play" size={12} /> {t("u1252.ReportTab.18", "攻坚本阶段")}
                       </button>
                     {/if}
                   </div>
@@ -1997,7 +1997,7 @@
             </div>
           </div>
         {:else}
-          <div class="lv-muted" style="padding:16px 0;text-align:center">暂无可推演的考点拓扑路径。</div>
+          <div class="lv-muted" style="padding:16px 0;text-align:center">{t("u1252.ReportTab.19", "暂无可推演的考点拓扑路径。")}</div>
         {/if}
       {/if}
     </div>
@@ -2015,7 +2015,7 @@
             <span class="lv-chip lv-chip--red num">{i + 1}</span>
             <span style="flex:1">{w.root}</span>
             <span class="num" style="color:var(--lv-red);font-weight:var(--lv-font-weight-bold)">{Math.round(w.accuracy * 100)}%</span>
-            <button class="lv-btn sm lv-btn--primary" onclick={() => startWeakDrill(w.root)} title="针对该考点立即开启专项靶向刷题"><Icon name="play" size={12} /> 专项特训</button>
+            <button class="lv-btn sm lv-btn--primary" onclick={() => startWeakDrill(w.root)} title="针对该考点立即开启专项靶向刷题"><Icon name="play" size={12} /> {t("u1252.ReportTab.20", "专项特训")}</button>
             <button class="lv-btn sm lv-btn--ghost" onclick={() => drillWeak(w.root)} title={t("report.drillKp")}>{t("report.drillKp")}</button>
           </div>
         {/each}
@@ -2126,14 +2126,14 @@
           <b style="margin:0">{t("action.title")}（{openActionList.length}）</b>
           <div class="lv-row" style="margin:0;gap:6px">
             <button type="button" class="lv-btn sm lv-btn--ghost" disabled={syncReportDocsBusy} onclick={pullDocActions} title={t("report.pullCheckedTip", "从思源《03 备考行动与复盘日志》拉取任务块勾选完成状态")}>
-              <Icon name="check" size={12} /> 从思源拉取勾选
+              <Icon name="check" size={12} /> {t("u1252.ReportTab.21", "从思源拉取勾选")}
             </button>
             <button type="button" class="lv-btn sm lv-btn--ghost" disabled={syncReportDocsBusy} onclick={syncReportDocsToSiYuan} title={t("report.syncJournalTip", "将待办行动清单与错题反思同步至《03 备考行动与复盘日志》思源文档")}>
               <Icon name="save" size={12} /> {syncReportDocsBusy ? "…" : "同步至思源日志"}
             </button>
             {#if lastJournalDocId}
               <button type="button" class="lv-btn sm lv-btn--ghost" title={t("report.openJournalTip", "打开复盘日志（右键呼出原生菜单）")} onclick={() => openInSiYuan(lastJournalDocId)} oncontextmenu={(e) => void openNativeDocMenu(e, lastJournalDocId)}>
-                <Icon name="link" size={12} /> 打开复盘日志 ↗
+                <Icon name="link" size={12} /> {t("u1252.ReportTab.22", "打开复盘日志 ↗")}
               </button>
             {/if}
           </div>
@@ -2146,7 +2146,7 @@
             <span style="flex:1;min-width:140px">{a.detail}</span>
             {#if aq?.blockId}
               <button type="button" class="lv-btn sm lv-btn--ghost" title={t("report.openBlockTip", "在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开，右键呼出原生菜单）")} onclick={(e) => openInSiYuan(aq.rootId || "", aq.blockId, { event: e })} oncontextmenu={(e) => void openNativeDocMenu(e, aq.rootId || aq.blockId)}>
-                <Icon name="pin" size={12} /> 原题 ↗
+                <Icon name="pin" size={12} /> {t("u1252.ReportTab.23", "原题 ↗")}
               </button>
             {/if}
             {#if a.qid}<button class="lv-btn sm" disabled={!!actionBusyId} aria-busy={actionBusyId === a.id} onclick={() => redoAction(a)}><Icon name="rotate" size={13} /> {actionBusyId === a.id ? t("action.working", "处理中…") : t("action.kind.redo")}</button>{/if}
@@ -2258,17 +2258,17 @@
         </button>
         {#if lastDailyDocId}
           <button type="button" class="lv-btn sm lv-btn--ghost" title={t("report.openDailyTip", "打开今日战报（右键呼出原生菜单）")} onclick={() => openInSiYuan(lastDailyDocId)} oncontextmenu={(e) => void openNativeDocMenu(e, lastDailyDocId)}>
-            <Icon name="link" size={12} /> 打开今日战报 ↗
+            <Icon name="link" size={12} /> {t("u1252.ReportTab.24", "打开今日战报 ↗")}
           </button>
         {/if}
         {#if lastOverviewDocId}
           <button type="button" class="lv-btn sm lv-btn--ghost" title={t("report.openOverviewTip", "打开题库总览（右键呼出原生菜单）")} onclick={() => openInSiYuan(lastOverviewDocId)} oncontextmenu={(e) => void openNativeDocMenu(e, lastOverviewDocId)}>
-            <Icon name="compass" size={12} /> 打开题库总览 ↗
+            <Icon name="compass" size={12} /> {t("u1252.ReportTab.25", "打开题库总览 ↗")}
           </button>
         {/if}
         {#if lastJournalDocId}
           <button type="button" class="lv-btn sm lv-btn--ghost" title={t("report.openJournalTip", "打开复盘日志（右键呼出原生菜单）")} onclick={() => openInSiYuan(lastJournalDocId)} oncontextmenu={(e) => void openNativeDocMenu(e, lastJournalDocId)}>
-            <Icon name="clipboard" size={12} /> 打开复盘日志 ↗
+            <Icon name="clipboard" size={12} /> {t("u1252.ReportTab.26", "打开复盘日志 ↗")}
           </button>
         {/if}
       </div>
@@ -2348,7 +2348,7 @@
         <Icon name="save" size={14} /> {vaultBackupBusy ? "正在备份…" : "立即备份到跨机容灾中心"}
       </button>
       <button type="button" class="lv-btn sm lv-btn--ghost" style="margin-top:8px" onclick={openVaultRestoreWizard}>
-        <Icon name="rotate" size={14} /> 全生态跨机恢复向导
+        <Icon name="rotate" size={14} /> {t("u1252.ReportTab.27", "全生态跨机恢复向导")}
       </button>
       <button class="lv-btn sm" style="margin-top:8px;color:var(--lv-red);border-color:color-mix(in srgb, var(--lv-red) 35%, var(--lv-border))" disabled={purgeBusy} onclick={() => void purgeAllData()}>
         {purgeBusy ? "…" : t("data.purge")}
