@@ -9,7 +9,9 @@
 
 import { Plugin, Setting } from "siyuan";
 import { ensureLegacyAiKeyMigratedForSave } from "../ai/secrets";
+import { SETTING_SEARCH_KEYWORDS, type SettingsSearchEntry } from "../core/settingsSearch";
 import { watchSiYuanTheme } from "./lv-theme";
+import { mountSettingSearch } from "./setting-search";
 
 /**
  * The default function to get the value of the element
@@ -88,6 +90,8 @@ export class SettingUtils {
   elements: Map<string, HTMLElement> = new Map();
   private markedDialogEl: HTMLElement | null = null;
   private themeUnwatch: (() => void) | null = null;
+  private settingSearchCleanup: (() => void) | null = null;
+  private settingSearchDialog: HTMLElement | null = null;
 
   /** Validate settings at the boundary so malformed legacy values cannot
    * reach scheduling, date arithmetic or API requests. */
@@ -228,7 +232,61 @@ export class SettingUtils {
       this.themeUnwatch();
       this.themeUnwatch = null;
     }
+    this.disposeSettingSearch();
     this.markedDialogEl = null;
+  }
+
+  private disposeSettingSearch(): void {
+    this.settingSearchCleanup?.();
+    this.settingSearchCleanup = null;
+    this.settingSearchDialog = null;
+  }
+
+  private collectSettingSearchEntries(): SettingsSearchEntry[] {
+    const entries: SettingsSearchEntry[] = [];
+    for (const item of this.settings.values()) {
+      if (!item || typeof item.key !== "string") continue;
+      const rawTitle = String(item.title ?? "");
+      const groupMatch = /^\[([^\]]+)\]\s*(.*)$/.exec(rawTitle);
+      const rawOptions = (item as { options?: Record<string, unknown> }).options;
+      const optionText = rawOptions && typeof rawOptions === "object"
+        ? Object.values(rawOptions).filter((value): value is string => typeof value === "string").join(" ")
+        : "";
+      entries.push({
+        id: item.key,
+        title: (groupMatch ? groupMatch[2] : rawTitle).trim(),
+        description: String(item.description ?? "").trim(),
+        group: groupMatch ? groupMatch[1].trim() : "",
+        extra: optionText,
+        keywords: SETTING_SEARCH_KEYWORDS[item.key] ?? [],
+      });
+    }
+    return entries;
+  }
+
+  private resolveSettingSearchRow(id: string): HTMLElement | null {
+    const control = this.elements.get(id);
+    if (control instanceof HTMLElement) {
+      const row = control.closest?.(".b3-label");
+      if (row instanceof HTMLElement && row.isConnected) return row;
+    }
+    if (!this.markedDialogEl?.isConnected) return null;
+    const controlInDialog = Array.from(this.markedDialogEl.querySelectorAll<HTMLElement>("[data-exam-key]"))
+      .find((element) => element.dataset.examKey === id);
+    return controlInDialog?.closest?.(".b3-label") ?? null;
+  }
+
+  private ensureSettingSearch(dialogEl: HTMLElement): void {
+    if (this.settingSearchCleanup && this.settingSearchDialog === dialogEl) return;
+    if (!dialogEl.querySelector(".b3-dialog__container")) return;
+    this.disposeSettingSearch();
+    this.settingSearchDialog = dialogEl;
+    this.settingSearchCleanup = mountSettingSearch({
+      dialog: dialogEl,
+      i18n: (this.plugin as unknown as { i18n?: Record<string, string> }).i18n,
+      entries: () => this.collectSettingSearchEntries(),
+      resolveRow: (id) => this.resolveSettingSearchRow(id),
+    });
   }
 
   /** 为思源原生 Setting 弹窗根节点显式挂载作用域类并绑定主题监听，免除 CSS 父选择器查找 */
@@ -240,9 +298,12 @@ export class SettingUtils {
         dialogEl.classList.add("lv-exam-dialog-host", "lv-exam-setting-dialog");
         if (this.markedDialogEl !== dialogEl) {
           this.themeUnwatch?.();
+          this.themeUnwatch = null;
+          this.disposeSettingSearch();
           this.markedDialogEl = dialogEl;
           this.themeUnwatch = watchSiYuanTheme(dialogEl);
         }
+        this.ensureSettingSearch(dialogEl);
         return true;
       }
       return false;
@@ -254,14 +315,20 @@ export class SettingUtils {
   }
 
   private scheduleSettingDialogHostMark(element: HTMLElement): void {
-    this.markSettingDialogHost(element);
+    const mark = () => {
+      const row = element.closest?.(".b3-label");
+      const key = element.dataset?.examKey;
+      if (row instanceof HTMLElement && key) row.dataset.examSettingKey = key;
+      this.markSettingDialogHost(element);
+    };
+    mark();
     if (typeof queueMicrotask === "function") {
-      queueMicrotask(() => this.markSettingDialogHost(element));
+      queueMicrotask(mark);
     }
     if (typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(() => this.markSettingDialogHost(element));
+      requestAnimationFrame(mark);
     } else {
-      setTimeout(() => this.markSettingDialogHost(element), 0);
+      setTimeout(mark, 0);
     }
   }
 
