@@ -516,7 +516,7 @@
   function openAssembleStudio(qs?: Question[]) {
     const target = qs && qs.length ? qs : (shownQuestions.length ? shownQuestions : questions);
     if (!target.length) {
-      showMessage("暂无试题可供组卷排版", 2000, "error");
+      showMessage(t("e1.browse.noQuestions", "暂无试题可供组卷排版"), 2000, "error");
       return;
     }
     assembleQuestions = [...target];
@@ -530,7 +530,7 @@
       <div class="lv-row" style="margin:0;gap:8px;align-items:center;flex-wrap:wrap">
         {#if onbackToBanks}
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onbackToBanks} title="返回题库管理中心">
-            <Icon name="chev-left" size={13} /> <span>返回题库管理</span>
+            <Icon name="chev-left" size={13} /> <span>{t("e1.t0228", "返回题库管理")}</span>
           </button>
         {/if}
         <span class="lv-eyebrow" style="margin:0">{t("head.browse.eyebrow")}</span>
@@ -573,7 +573,7 @@
       onclick={() => (mobileFiltersOpen = !mobileFiltersOpen)}
     >
       <Icon name="layers" size={13} />
-      <span>筛选{#if activeFilterCount > 0} ({activeFilterCount}){/if}</span>
+      <span>{t("e1.t0229", "筛选")}{#if activeFilterCount > 0} ({activeFilterCount}){/if}</span>
     </button>
     <div class="lv-browse-selects lv-browse-desktop-selects">
       <select class="lv-select" style="max-width:115px" bind:value={filterType} onchange={onbrowseLimit200} aria-label={t("browse.fAnyType")}>
@@ -671,7 +671,7 @@
   <div class="lv-row lv-browse-action-row" style="margin:0 0 10px;gap:var(--lv-space-2) 8px">
     {#if onbackToBanks}
       <button type="button" class="lv-btn sm lv-btn--ghost lv-mobile-back lv-browse-back-btn" onclick={onbackToBanks} title="返回题库管理中心" style="display:inline-flex;align-items:center;gap:4px">
-        <Icon name="chev-left" size={13} /> <span>返回题库管理</span>
+        <Icon name="chev-left" size={13} /> <span>{t("e1.t0228", "返回题库管理")}</span>
       </button>
     {:else}
       <button class="lv-btn lv-btn--ghost lv-mobile-back lv-browse-back-btn" onclick={onbackToEntry} style="display:inline-flex;align-items:center;gap:4px"><Icon name="chev-left" size={13} /> {t("mode.practice")}</button>
@@ -682,10 +682,10 @@
         <Icon name="play" size={13} /> {t("browse.drillFiltered").replace("{n}", String(shownQuestions.length))}
       </button>
       <button class="lv-btn sm lv-browse-desktop-only" onclick={() => (presentationOpen = true)} title="进入试卷大屏放映模式，支持投屏演示与键盘翻页">
-        <Icon name="monitor" size={13} /> 投屏放映
+        <Icon name="monitor" size={13} /> {t("e1.t0234", "投屏放映")}
       </button>
       <button class="lv-btn sm lv-browse-desktop-only" onclick={() => openAssembleStudio()} title="进入专业组卷排版工坊，自定义 A4 双栏/单栏、卷面大标题、密封线与答题留白并直接打印">
-        <Icon name="printer" size={13} /> 组卷排版打印
+        <Icon name="printer" size={13} /> {t("e1.t0236", "组卷排版打印")}
       </button>
     {/if}
     <button class="lv-chip" class:acc={sectionOpen} aria-pressed={sectionOpen} onclick={ontoggleSectionTree}><Icon name="file-text" size={13} /> {t("browse.sectionTree")}</button>
@@ -699,7 +699,7 @@
         <div class="lv-more-pop" role="menu" tabindex="-1" bind:this={morePop}
           onkeydown={(e) => { if (e.key === "Escape") { e.stopPropagation(); moreOpen = false; } }}>
           <div class="lv-row" style="justify-content:space-between;align-items:center;padding:2px 8px 6px;margin:0 0 4px;border-bottom:1px solid var(--lv-border-subtle)">
-            <span style="font-size:12px;font-weight:600;color:var(--lv-text-3)">功能选项</span>
+            <span style="font-size:12px;font-weight:600;color:var(--lv-text-3)">{t("e1.t0237", "功能选项")}</span>
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (moreOpen = false)} aria-label="关闭菜单" style="padding:1px 5px"><Icon name="close" size={11} /></button>
           </div>
           <button role="menuitemcheckbox" aria-checked={kpOpen} onclick={() => { kpOpen = !kpOpen; moreOpen = false; }}><Icon name="compass" size={14} /> {t("kp.title")}</button>
@@ -708,26 +708,26 @@
           <button role="menuitemcheckbox" aria-checked={paperOpen} onclick={() => { paperOpen = !paperOpen; moreOpen = false; }}><Icon name="paperclip" size={14} /> {t("paper.title")}</button>
           <div class="lv-more-sep" role="separator"></div>
           {#if shownQuestions.length > 0}
-            <button role="menuitem" onclick={() => { presentationOpen = true; moreOpen = false; }}><Icon name="monitor" size={14} /> 投屏放映</button>
+            <button role="menuitem" onclick={() => { presentationOpen = true; moreOpen = false; }}><Icon name="monitor" size={14} /> {t("e1.t0234", "投屏放映")}</button>
           {/if}
           <button role="menuitem" title={t("browse.exportCsvTitle")} onclick={() => { onexportBankCsv(); moreOpen = false; }}><Icon name="export" size={14} /> CSV</button>
           <button role="menuitem" title={t("print.qSheetTip")} onclick={() => { onprintQuestionSheet(); moreOpen = false; }}><Icon name="printer" size={14} /> {t("print.qSheet")}</button>
           <button role="menuitem" title={t("print.aSheetTip")} onclick={() => { onprintAnswerSheet(); moreOpen = false; }}><Icon name="printer" size={14} /> {t("print.aSheet")}</button>
           <button role="menuitem" title={t("print.cardTip")} onclick={() => { onprintAnswerCard(); moreOpen = false; }}><Icon name="printer" size={14} /> {t("print.card")}</button>
           {#if onprintFilteredByFormat}
-            <button role="menuitem" title="导出带参考答案、考点难度、采分点标准与解析的 A4 双栏授课讲义卷" onclick={() => { onprintFilteredByFormat("lecture"); moreOpen = false; }}><Icon name="book" size={14} /> 授课讲义卷</button>
-            <button role="menuitem" title="导出带姓名班级栏、作答留白与订正栏的 A4 双栏作业单" onclick={() => { onprintFilteredByFormat("homework"); moreOpen = false; }}><Icon name="file-text" size={14} /> 留白作业单</button>
+            <button role="menuitem" title="导出带参考答案、考点难度、采分点标准与解析的 A4 双栏授课讲义卷" onclick={() => { onprintFilteredByFormat("lecture"); moreOpen = false; }}><Icon name="book" size={14} /> {t("e1.t0240", "授课讲义卷")}</button>
+            <button role="menuitem" title="导出带姓名班级栏、作答留白与订正栏的 A4 双栏作业单" onclick={() => { onprintFilteredByFormat("homework"); moreOpen = false; }}><Icon name="file-text" size={14} /> {t("e1.t0242", "留白作业单")}</button>
           {/if}
-          <button role="menuitem" title="进入专业组卷排版打印工坊 (支持 A4 拟真预览与五大版式实时定制)" onclick={() => { openAssembleStudio(); moreOpen = false; }}><Icon name="printer" size={14} /> 🖨️ 组卷排版打印工坊</button>
+          <button role="menuitem" title="进入专业组卷排版打印工坊 (支持 A4 拟真预览与五大版式实时定制)" onclick={() => { openAssembleStudio(); moreOpen = false; }}><Icon name="printer" size={14} /> {t("e1.t0244", "🖨️ 组卷排版打印工坊")}</button>
           <button role="menuitem" title="导出全库试题实测难度、区分度与死干扰项诊断报告" onclick={() => { onexportItemQualityReport(); moreOpen = false; }}><Icon name="chart" size={14} /> {t("health.itemQualityAudit")}</button>
           <div class="lv-more-sep" role="separator"></div>
           <button role="menuitem" title="导出为 Moodle/学习通标准试题格式" onclick={() => { onexportGiftFormat(); moreOpen = false; }}><Icon name="export" size={14} /> {t("format.exportGift")}</button>
           <button role="menuitem" title="导出为 Anki 问答闪卡卡包" onclick={() => { onexportAnkiFormat(); moreOpen = false; }}><Icon name="layers" size={14} /> {t("format.exportAnki")}</button>
           <button role="menuitem" title="导出为标准排版 Markdown 试题手册" onclick={() => { onexportMdDocFormat(); moreOpen = false; }}><Icon name="file-text" size={14} /> {t("format.exportMdDoc")}</button>
-          <button role="menuitem" title="导出为小驴闪卡分享包 (.lvcards)，一键导入小驴闪卡进行智能间隔记忆复习" onclick={() => { onexportLvCardsPackage(); moreOpen = false; }}><Icon name="sparkles" size={14} /> 小驴闪卡包 (.lvcards)</button>
-          <button role="menuitem" title="导出为标准 Agent 题卡 (QCard JSON)，供 AI 与外部工具无缝消费" onclick={() => { onexportQCardsJson(); moreOpen = false; }}><Icon name="code" size={14} /> Agent 题卡 (JSON)</button>
+          <button role="menuitem" title="导出为小驴闪卡分享包 (.lvcards)，一键导入小驴闪卡进行智能间隔记忆复习" onclick={() => { onexportLvCardsPackage(); moreOpen = false; }}><Icon name="sparkles" size={14} /> {t("e1.t0250", "小驴闪卡包 (.lvcards)")}</button>
+          <button role="menuitem" title="导出为标准 Agent 题卡 (QCard JSON)，供 AI 与外部工具无缝消费" onclick={() => { onexportQCardsJson(); moreOpen = false; }}><Icon name="code" size={14} /> {t("e1.t0252", "Agent 题卡 (JSON)")}</button>
           <div class="lv-more-sep" role="separator"></div>
-          <button role="menuitem" title="将当前题库打包并导出为公共集市订阅源 (含隐私与私有路径脱敏自检)" onclick={() => { publishModalOpen = true; moreOpen = false; }}><Icon name="package" size={14} /> 📦 打包为集市源</button>
+          <button role="menuitem" title="将当前题库打包并导出为公共集市订阅源 (含隐私与私有路径脱敏自检)" onclick={() => { publishModalOpen = true; moreOpen = false; }}><Icon name="package" size={14} /> {t("e1.t0254", "📦 打包为集市源")}</button>
         </div>
       {/if}
     </div>

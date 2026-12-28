@@ -192,22 +192,22 @@
   {#if !aiKeyConfigured}
     <div class="lv-card" role="status" style="margin:8px 0 10px;padding:10px 14px;background:var(--lv-amber-soft);border:1px solid color-mix(in srgb, var(--lv-amber) 32%, transparent);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div style="font-size:12.5px;line-height:1.55;color:var(--lv-text);min-width:0;flex:1 1 260px">
-        <strong style="color:var(--lv-amber-deep);display:block;margin-bottom:2px">前置条件提示：尚未配置模型 API 密钥</strong>
-        <span class="lv-muted" style="font-size:12px">AI 智能出题依赖外部大模型接口与联网。若您已在「思源设置 → AI 服务」配置可用模型可直接生成；否则请先前往插件设置填写兼容接口地址、模型与 API 密钥。</span>
+        <strong style="color:var(--lv-amber-deep);display:block;margin-bottom:2px">{t("e1.t0173", "前置条件提示：尚未配置模型 API 密钥")}</strong>
+        <span class="lv-muted" style="font-size:12px">{t("e1.t0174", "AI 智能出题依赖外部大模型接口与联网。若您已在「思源设置 → AI 服务」配置可用模型可直接生成；否则请先前往插件设置填写兼容接口地址、模型与 API 密钥。")}</span>
       </div>
       {#if onopenSettings}
         <button type="button" class="lv-btn sm lv-btn--primary" onclick={onopenSettings}>
-          <Icon name="settings" size={13} /> 打开插件设置
+          <Icon name="settings" size={13} /> {t("e1.t0175", "打开插件设置")}
         </button>
       {/if}
     </div>
   {/if}
   <!-- AI 出题使用说明向导卡片 -->
   <div class="lv-card lv-studio-intro-card" style="margin:8px 0 10px;padding:12px 14px;background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-left:3.5px solid var(--lv-accent);border-radius:var(--lv-r-2);font-size:12px;line-height:1.6">
-    <b style="color:var(--lv-text);display:block;margin-bottom:2px">💡 AI 智能出题使用说明：</b>
-    1. <b>出题材料</b>：在左侧粘贴课文段落、读书笔记或知识点（亦可从思源笔记或考纲资料库一键带入）；<br />
-    2. <b>生成配置</b>：可自选题量、难度倾向与重点提示词，点击「开始生成」；<br />
-    3. <b>审核入库</b>：AI 生成的试题会在右侧清晰陈列，支持逐题微调或一键全量存入当前题库！
+    <b style="color:var(--lv-text);display:block;margin-bottom:2px">{t("e1.t0176", "💡 AI 智能出题使用说明：")}</b>
+    1. <b>{t("e1.t0177", "出题材料")}</b>{t("e1.t0178", "：在左侧粘贴课文段落、读书笔记或知识点（亦可从思源笔记或考纲资料库一键带入）；")}<br />
+    2. <b>{t("e1.t0179", "生成配置")}</b>{t("e1.t0180", "：可自选题量、难度倾向与重点提示词，点击「开始生成」；")}<br />
+    3. <b>{t("e1.t0181", "审核入库")}</b>{t("e1.t0182", "：AI 生成的试题会在右侧清晰陈列，支持逐题微调或一键全量存入当前题库！")}
   </div>
   {#if aiError}<div class="lv-error" role="alert">{aiError}</div>{/if}
   <div class="lv-row">
@@ -226,8 +226,8 @@
   <div class="lv-studio-grid lv-studio-grid--ai">
     <div class="lv-card lv-pad-card lv-ai-source-card">
       <div class="lv-section-head">
-        <div><span class="lv-eyebrow">材料</span><h2>{t("ai.source")}</h2></div>
-        <span class="lv-chip num">{aiSource.length} 字 · {aiPreviewChunks.length} 段（≤{AI_CHUNK_MAX_CHARS}字/段）</span>
+        <div><span class="lv-eyebrow">{t("e1.t0183", "材料")}</span><h2>{t("ai.source")}</h2></div>
+        <span class="lv-chip num">{aiSource.length} {t("e1.t0184", "字 ·")} {aiPreviewChunks.length} {t("e1.t0185", "段（≤")}{AI_CHUNK_MAX_CHARS}{t("e1.t0186", "字/段）")}</span>
       </div>
       <div class="lv-field">
         <span class="lv-muted">{t("ai.source")}</span>
@@ -237,9 +237,9 @@
           <div class="lv-card" role="status" style="margin:6px 0;padding:8px 12px;background:var(--lv-amber-soft);border:1px solid color-mix(in srgb, var(--lv-amber) 32%, transparent);border-radius:var(--lv-r-1);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <span>
               {#if aiSegmentMeta.totalPages && aiSegmentMeta.pageStart !== undefined && aiSegmentMeta.pageEnd !== undefined}
-                已截取第 <b>{aiSegmentMeta.pageStart}–{aiSegmentMeta.pageEnd}</b> 页（共 {aiSegmentMeta.totalPages} 页）· 实际送检 <b>{aiSource.length}</b> 字（按自然段落/题号边界分 {aiPreviewChunks.length} 段）
+                {t("e1.t0187", "已截取第")} <b>{aiSegmentMeta.pageStart}–{aiSegmentMeta.pageEnd}</b> {t("e1.t0188", "页（共")} {aiSegmentMeta.totalPages} {t("e1.t0189", "页）· 实际送检")} <b>{aiSource.length}</b> {t("e1.t0190", "字（按自然段落/题号边界分")} {aiPreviewChunks.length} {t("e1.t0191", "段）")}
               {:else}
-                实际送检 <b>{aiSource.length}</b> 字（原文档 {aiSegmentMeta.totalChars} 字，已按自然段落边界截取，分 {aiPreviewChunks.length} 段）
+                {t("e1.t0192", "实际送检")} <b>{aiSource.length}</b> {t("e1.t0193", "字（原文档")} {aiSegmentMeta.totalChars} {t("e1.t0194", "字，已按自然段落边界截取，分")} {aiPreviewChunks.length} {t("e1.t0191", "段）")}
               {/if}
             </span>
             {#if aiSegmentMeta.hasMorePages && onnextPdfSegment}
@@ -251,9 +251,9 @@
         {/if}
         {#if aiRemainingChunksCount > 0 && oncontinueNextChunk}
           <div class="lv-card" role="status" style="margin:6px 0;padding:8px 12px;background:var(--lv-surface-2);border:1px solid var(--lv-border);border-radius:var(--lv-r-1);font-size:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <span>分段续拆队列：尚余 <b>{aiRemainingChunksCount}</b> 段材料待送检（每段 ≤ {AI_CHUNK_MAX_CHARS} 字）</span>
+            <span>{t("e1.t0195", "分段续拆队列：尚余")} <b>{aiRemainingChunksCount}</b> {t("e1.t0196", "段材料待送检（每段 ≤")} {AI_CHUNK_MAX_CHARS} {t("e1.t0197", "字）")}</span>
             <button type="button" class="lv-btn sm lv-btn--primary" disabled={aiMutationBusy} onclick={oncontinueNextChunk}>
-              继续拆解下一段
+              {t("e1.t0198", "继续拆解下一段")}
             </button>
           </div>
         {/if}
@@ -335,10 +335,10 @@
       </div>
       <div>
         <div class="lv-row" style="margin:0">
-          <span class="lv-chip" title="零幻觉严谨出题准则：选定重点段落引文，强制 AI 严格基于此核心引文命题与推导"><Icon name="pin" size={12} /> 核心引文</span>
+          <span class="lv-chip" title="零幻觉严谨出题准则：选定重点段落引文，强制 AI 严格基于此核心引文命题与推导"><Icon name="pin" size={12} /> {t("e1.t0200", "核心引文")}</span>
           <input class="lv-input" style="flex:1;min-width:200px" bind:value={aiQuote} placeholder="重点段落引文（可选，强锚定零幻觉出题）" aria-label="核心引文" aria-describedby="lv-ai-quote-hint" />
         </div>
-        <p id="lv-ai-quote-hint" class="lv-muted" style="margin:3px 0 0;font-size:var(--lv-font-size-caption)">粘贴资料中的重点原句后，出题与解析将严格锚定该引文，不虚构题外内容；留空则按整篇材料命题</p>
+        <p id="lv-ai-quote-hint" class="lv-muted" style="margin:3px 0 0;font-size:var(--lv-font-size-caption)">{t("e1.t0202", "粘贴资料中的重点原句后，出题与解析将严格锚定该引文，不虚构题外内容；留空则按整篇材料命题")}</p>
       </div>
       <div class="lv-row">
         <span class="lv-chip">{t("ai.customHint")}</span>
@@ -350,7 +350,7 @@
         </button>
         {#if aiPreviewChunks.length > 1 && onsegmentedGenerate}
           <button type="button" class="lv-btn sm" onclick={onsegmentedGenerate} disabled={aiMutationBusy || !hasBank} title="仅先送检第 1 段（≤3000 字），其余段入续拆队列">
-            分段拆第 1 段（共 {aiPreviewChunks.length} 段）
+            {t("e1.t0204", "分段拆第 1 段（共")} {aiPreviewChunks.length} {t("e1.t0191", "段）")}
           </button>
         {/if}
         {#if aiBusy || aiRegenBusy}
@@ -362,8 +362,8 @@
     </div>
     <section class="lv-card lv-pad-card lv-ai-review">
       <div class="lv-section-head">
-        <div><span class="lv-eyebrow">审核工作区</span><h2>{t("ai.queue")}</h2></div>
-        {#if aiQueue.length}<span class="lv-chip lv-chip--data num">{aiQueue.length} 待审核</span>{/if}
+        <div><span class="lv-eyebrow">{t("e1.t0205", "审核工作区")}</span><h2>{t("ai.queue")}</h2></div>
+        {#if aiQueue.length}<span class="lv-chip lv-chip--data num">{aiQueue.length} {t("e1.t0206", "待审核")}</span>{/if}
       </div>
       {#if aiBusy || aiRegenBusy}
         <div style="margin:10px 0 12px">
@@ -384,11 +384,11 @@
       {#if aiQueue.length || aiRejected.length || aiDuplicates || aiCost}
         <div class="lv-row" style="margin-top:14px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
           <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-            <button type="button" class="lv-chip sm" class:acc={aiReviewFilter === "all"} onclick={() => (aiReviewFilter = "all")}>全部 ({aiQueueSummary.counts.all})</button>
-            <button type="button" class="lv-chip lv-chip--grn sm" class:acc={aiReviewFilter === "confirmed"} onclick={() => (aiReviewFilter = "confirmed")}>✅ 已确认 ({aiQueueSummary.counts.confirmed})</button>
-            <button type="button" class="lv-chip lv-chip--amb sm" class:acc={aiReviewFilter === "pending"} onclick={() => (aiReviewFilter = "pending")}>🟡 待校对 ({aiQueueSummary.counts.pending})</button>
+            <button type="button" class="lv-chip sm" class:acc={aiReviewFilter === "all"} onclick={() => (aiReviewFilter = "all")}>{t("e1.t0208", "全部 (")}{aiQueueSummary.counts.all})</button>
+            <button type="button" class="lv-chip lv-chip--grn sm" class:acc={aiReviewFilter === "confirmed"} onclick={() => (aiReviewFilter = "confirmed")}>{t("e1.t0209", "✅ 已确认 (")}{aiQueueSummary.counts.confirmed})</button>
+            <button type="button" class="lv-chip lv-chip--amb sm" class:acc={aiReviewFilter === "pending"} onclick={() => (aiReviewFilter = "pending")}>{t("e1.t0210", "🟡 待校对 (")}{aiQueueSummary.counts.pending})</button>
             {#if aiQueueSummary.counts.warning > 0}
-              <button type="button" class="lv-chip lv-chip--red sm" class:acc={aiReviewFilter === "warning"} onclick={() => (aiReviewFilter = "warning")}>⚠️ 有警告 ({aiQueueSummary.counts.warning})</button>
+              <button type="button" class="lv-chip lv-chip--red sm" class:acc={aiReviewFilter === "warning"} onclick={() => (aiReviewFilter = "warning")}>{t("e1.t0211", "⚠️ 有警告 (")}{aiQueueSummary.counts.warning})</button>
             {/if}
             {#if aiRejected.length}<span class="lv-chip lv-chip--red num" style="display:inline-flex;align-items:center;gap:4px"><Icon name="close" size={11} /> {aiRejected.length}</span>{/if}
             {#if aiDuplicates}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px"><Icon name="copy" size={11} /> {aiDuplicates}</span>{/if}
@@ -405,14 +405,14 @@
               <button class="lv-btn sm" onclick={onretryRejected} disabled={aiMutationBusy || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} title={t("ai.retryTitle")}><Icon name="rotate" size={13} /> {t("ai.retryRejected")}（{aiRejected.length}）</button>
             {/if}
             {#if aiQueueSummary.counts.pending > 0}
-              <button type="button" class="lv-btn {aiQueueSummary.counts.confirmed === 0 && aiQueueSummary.counts.warning > 0 ? 'lv-btn--primary' : ''} sm" onclick={confirmAllCleanAi} disabled={aiMutationBusy} title="一键批量确认所有无警告题，跳过有警告题">✅ 批量确认无警告</button>
+              <button type="button" class="lv-btn {aiQueueSummary.counts.confirmed === 0 && aiQueueSummary.counts.warning > 0 ? 'lv-btn--primary' : ''} sm" onclick={confirmAllCleanAi} disabled={aiMutationBusy} title="一键批量确认所有无警告题，跳过有警告题">{t("e1.t0216", "✅ 批量确认无警告")}</button>
             {/if}
             {#if aiQueueSummary.counts.confirmed > 0}
-              <button class="lv-btn lv-btn--primary sm" onclick={() => onapproveAll(aiQueueSummary.filterBy("confirmed").map((it) => it.question))} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> 入库已确认（{aiQueueSummary.counts.confirmed}）</button>
+              <button class="lv-btn lv-btn--primary sm" onclick={() => onapproveAll(aiQueueSummary.filterBy("confirmed").map((it) => it.question))} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> {t("e1.t0217", "入库已确认（")}{aiQueueSummary.counts.confirmed}）</button>
             {/if}
             {#if aiQueue.length}
               <button class="lv-btn {aiQueueSummary.counts.confirmed === 0 && aiQueueSummary.counts.warning === 0 ? 'lv-btn--primary' : ''} sm" onclick={() => onapproveAll()} disabled={aiMutationBusy || !hasBank || (!!aiQueueBankId && aiQueueBankId !== activeBankId)} aria-busy={aiMutationBusy} title={aiQueueSummary.counts.warning > 0 ? `队列含 ${aiQueueSummary.counts.warning} 道警告题，点击将先二次确认` : undefined} style="display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={13} /> {t("ai.approveAll")}（{aiQueue.length}）</button>
-              <button class="lv-btn sm lv-btn--ghost" onclick={onclearQueue} disabled={aiMutationBusy} title="清空当前待审核候选池">清空队列</button>
+              <button class="lv-btn sm lv-btn--ghost" onclick={onclearQueue} disabled={aiMutationBusy} title="清空当前待审核候选池">{t("e1.t0219", "清空队列")}</button>
             {/if}
           </div>
         </div>
@@ -423,11 +423,11 @@
             <div class="lv-qrow-head">
               <span class="lv-chip lv-chip--acc">{t("qtype." + q.type)}</span>
               {#if item.state === "confirmed"}
-                <span class="lv-chip lv-chip--grn sm">✅ 已确认</span>
+                <span class="lv-chip lv-chip--grn sm">{t("e1.t0220", "✅ 已确认")}</span>
               {:else if item.state === "warning"}
-                <span class="lv-chip lv-chip--red sm">⚠️ 有警告</span>
+                <span class="lv-chip lv-chip--red sm">{t("e1.t0221", "⚠️ 有警告")}</span>
               {:else}
-                <span class="lv-chip lv-chip--amb sm">🟡 待校对</span>
+                <span class="lv-chip lv-chip--amb sm">{t("e1.t0222", "🟡 待校对")}</span>
               {/if}
               {#if q.kp}<span class="lv-chip">{q.kp}</span>{/if}
               <span class="lv-muted lv-qrow-src">{t("ai.pendingBadge")}</span>
@@ -470,12 +470,12 @@
               <div class="lv-analysis" style="margin:8px 0 0">{q.analysis}</div>
               {#if q.expansion}
                 <div style="margin-top:6px;padding:4px 8px;background:var(--lv-surface-2);border-left:3px solid var(--lv-accent);border-radius:2px;font-size:12px;color:var(--lv-text)">
-                  <strong>💡 思路拓展：</strong> {q.expansion}
+                  <strong>{t("e1.t0223", "💡 思路拓展：")}</strong> {q.expansion}
                 </div>
               {/if}
               {#if q.prerequisites && q.prerequisites.length > 0}
                 <div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--lv-brand-deep)">
-                  <Icon name="compass" size={11} /> <span>先修依赖：{q.prerequisites.join("、")}</span>
+                  <Icon name="compass" size={11} /> <span>{t("e1.t0224", "先修依赖：")}{q.prerequisites.join("、")}</span>
                 </div>
               {/if}
               <div class="lv-row" style="margin:8px 0 0">
@@ -516,8 +516,8 @@
       {:else if !aiBusy && !aiRegenBusy}
         <div class="lv-card lv-ai-empty">
           <div class="lv-empty-icon"><Icon name="sparkles" size={22} /></div>
-          <b>候选题会显示在这里</b>
-          <p class="lv-muted">先整理本次材料并设置题型、数量和难度；生成结果需要逐题审核后才会写入题库。</p>
+          <b>{t("e1.t0225", "候选题会显示在这里")}</b>
+          <p class="lv-muted">{t("e1.t0226", "先整理本次材料并设置题型、数量和难度；生成结果需要逐题审核后才会写入题库。")}</p>
         </div>
       {/if}
     </section>
