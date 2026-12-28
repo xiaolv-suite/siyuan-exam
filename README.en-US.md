@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.51** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.52** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.51-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.52-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,20 +26,20 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.51 (Mobile Polish, C2 Bare-CJK Cleanup & Shared lv-kit Hardening Sync)
+## 🚀 What's New in v2026.12.52 (Transactional Data Restore, Bare-CJK Cleanup -277 & Dependency Upgrades)
 
-> Follows the previous release. The v2026.12.51 unified release for Lv Exam adds mobile/coarse-pointer autofocus guards, session-header grid and bottom safe-area fixes; splits `bank-manager`/`recite`/`wrongbook` lazy chunks while keeping `practice.js ≤ 1,270,000 B`; continues bare-CJK cleanup with the C2 audit rework; and syncs the shared lv-kit hardening projection (PR #10). User Markdown, data model and budget JSON (`bundle-budget.json`) remain unchanged.
+> Follows the previous release. This 2026.12.52 maintenance and debt-reduction release makes A-E-04 `restoreData` transactional (whole-payload pre-validation, rollback on failure, zero writes for `versionTooNew`); zeroes bare Chinese in 7 more modules — manual studio, import review, materials, occlusion editor, bank manager, report, and practice session (821 → 544, -277); and upgrades `siyuan` to 1.3.0 with dev/CI dependency updates. User Markdown, data model and budget JSON (`bundle-budget.json`) remain unchanged.
 
-- **A2 practice chunks**: extracts the practice views into three standalone IIFE lazy chunks (`bank-manager`/`recite`/`wrongbook`) while keeping the `practice.js ≤ 1,270,000 B` budget.
-- **Mobile polish**: dialogs no longer autofocus inputs on mobile/coarse pointers; the session-header grid and bottom safe area are polished with 390×844 interaction walkthrough regression.
-- **C2 i18n & bare-CJK**: zeroes bare Chinese in the mock/marketplace/import/paper-assembly files with C2 audit rework and complete zh/en i18n keys.
-- **Shared lv-kit hardening sync**: `lv-kernel-mcp.ts` / `lv-ui.ts` and `.lv-kit.lock.json` sync the root PR #10 projection, preserving the read-only kernel MCP `lv_exam` encrypted/closed-notebook/scope guards and its 5 read-only actions.
-- **Verification**: `pnpm run lint`, `pnpm run guard`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm check:bundle`, `pnpm verify:package` and `pnpm release:check` results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.51` tag CI Release assets.
+- **A-E-04 transactional data restore**: `restoreData` validates the whole payload shape and all six schema versions before writing; `versionTooNew` now rejects the whole payload with false (zero writes); old disk values and in-memory stores are snapshotted first, and any failed write rolls back in reverse order (attempts written last, reset to the old event snapshot on failure); 3 targeted tests added in `tests/a-e-04-restore-tx.test.ts`.
+- **i18n bare-CJK cleanup**: zeroes bare Chinese in 7 modules (manual studio, import review, materials, occlusion editor, bank manager, report, practice session), gate count 821 → 544 (-277); the three dictionaries are synced to a 2656-key union with zero CJK in `en`.
+- **Dependency upgrades**: Dependabot maintenance merged — `siyuan` 1.2.9 → 1.3.0, 21 npm minor/patch updates, and 3 GitHub Actions updates.
+- **Verification**: `pnpm check`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm test` and the Bazaar `bazaar-release-preflight --tag v2026.12.52` (`BAZAAR_PREFLIGHT_OK`) results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.52` tag CI Release assets.
 - **Release checksum convention**: the release checksum asset remains `SHA256SUMS` (not `package.zip.sha256`); actual tag CI package size and SHA-256 will be written back after release.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.51 (2026-12-28)**: Mobile polish, C2 bare-CJK cleanup and shared lv-kit hardening sync — practice views split into `bank-manager`/`recite`/`wrongbook` lazy chunks while keeping `practice.js ≤ 1,270,000 B`; mobile/coarse-pointer autofocus guards, session-header grid and bottom safe-area fixes; bare Chinese zeroed in mock/marketplace/import/paper-assembly files; shared lv-kit hardening projection synced.
 - **v2026.12.49 (2026-12-27)**: Read-only kernel MCP `lv_exam` formalized (5 read-only actions, `lsNotebooks` encrypted/closed-notebook and `banks.json` scope guards, isolated 3.9.1 `/mcp` E2E 29/29); E-06 cross-day ladder and stubborn-question hosting; bare-CJK gate `1,254→1,162`.
 - **v2026.12.48 (2026-12-27)**: Track 0 close-out release for Lv Exam — exam UI modernization pilot (two blues converged to `#2c5580`, unused `--lv-r54-*` fallbacks removed, Socratic/variant dialog fallbacks and redundant `!important` removed with unified semantic tokens and 0.18s motion); syncs lv-kit 2026.12.48 (`lv-notice-kit.ts` slimming, live `getDoc()`, `lv-kernel-mcp.ts` wrapper).
 - **v2026.12.43 (2026-12-25)**: Wave 1 core-flow polish (Lv Exam): in-place paper question swap/inline score/duplicate & recent-exposure warnings/save paper snapshot; unified near-duplicate checks across Manual/Import/AI Studio (threshold 0.78; skip/overwrite/coexist) and A–J option limit alignment; syncs lv-kit 2026.12.43 shared base.

@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.51** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.52** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.51-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.52-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,20 +25,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.51 · 移动端体验修复、C2 裸中文清零与共享 lv-kit 加固同步）
+## 🚀 本次更新要点（v2026.12.52 · 数据恢复事务化、i18n 裸中文再降 277 与依赖升级）
 
-> 承接上一版。本版为 2026.12.51 统一发版之考试仓：补齐移动/粗指针自动聚焦守卫、会话头网格布局与底部安全区修复；拆分 `bank-manager`/`recite`/`wrongbook` 懒加载分包并继续清零裸中文（C2 审计返修）；同步共享 lv-kit 加固投影（PR #10）。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+> 承接上一版。本版为 2026.12.52 维护与减债版：A-E-04 `restoreData` 事务化（整包预校验、失败回滚、`versionTooNew` 零写入）；继续清零录题/导入审核/资料/遮挡/题库管理/报告/刷题壳 7 个模块裸中文（821 → 544，-277）；升级 `siyuan` 1.3.0 与开发/CI 依赖。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
 
-- **A2 练习分包**：练习相关视图拆出 `bank-manager`/`recite`/`wrongbook` 三个独立 IIFE 懒加载分包，保留 `practice.js ≤ 1,270,000 B` 预算约束。
-- **移动端体验**：移动/粗指针下弹窗不再自动聚焦输入框；会话头网格与底部安全区收口，390×844 交互走查回归。
-- **C2 i18n 与裸中文**：模考/集市/导入/组卷四文件裸中文清零并完成 C2 审计返修，补齐中英文 i18n 键。
-- **共享 lv-kit 加固同步**：`lv-kernel-mcp.ts` / `lv-ui.ts` 与 `.lv-kit.lock.json` 同步根仓 PR #10 投影，保留只读内核 MCP `lv_exam` 的加密/关闭本/作用域守卫与 5 个只读 action。
-- **验证口径**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check` 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.51` tag CI Release 实际资产为准。
+- **A-E-04 数据恢复事务化**：`restoreData` 写入前做整包形状与六类版本预校验；`versionTooNew` 改为整单拒绝返回 false（零写入）；写入前快照旧磁盘值与内存 stores，任一写入失败逆序回滚（attempts 最后写入，失败重置回旧事件快照）；新增 `tests/a-e-04-restore-tx.test.ts` 3 项定向测试。
+- **i18n 裸中文再降**：录题/导入审核/资料/遮挡/题库管理/报告/刷题壳 7 个模块裸中文清零，门禁口径 821 → 544（-277），三本词典同步并集至 2656 键，en 零 CJK。
+- **依赖升级**：Dependabot 维护合并——`siyuan` 1.2.9 → 1.3.0、npm minor/patch 21 项、GitHub Actions 3 项。
+- **验证口径**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test` 与集市 `bazaar-release-preflight --tag v2026.12.52`（`BAZAAR_PREFLIGHT_OK`）结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.52` tag CI Release 实际资产为准。
 - **发布校验口径**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；实际 tag CI 包大小与 SHA-256 待发版后回写。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.51（2026-12-28）**：移动端体验修复、C2 裸中文清零与共享 lv-kit 加固同步——练习视图拆分 `bank-manager`/`recite`/`wrongbook` 懒加载分包并保持 `practice.js ≤ 1,270,000 B`；移动/粗指针自动聚焦守卫、会话头网格与底部安全区修复；模考/集市/导入/组卷文件裸中文清零；同步 lv-kit 加固投影。
 - **v2026.12.49（2026-12-27）**：只读内核 MCP `lv_exam` 正式化（5 个只读 action、`lsNotebooks` 加密/关闭本与 `banks.json` 作用域守卫、3.9.1 `/mcp` E2E 29/29）；E-06 跨日阶梯与顽固错题托管闪卡；裸中文门禁 `1,254→1,162`。
 - **v2026.12.48（2026-12-27）**：第 0 档收尾小包统一版本（考试仓）：考试 UI 现代化试点收口（双蓝 `#2c5580`、清理 `--lv-r54-*` 回退、苏格拉底/变式弹窗去冗余 `!important` 与统一语义 token/0.18s 动效）；同步 lv-kit 2026.12.48（`lv-notice-kit.ts` 瘦身、动态 `getDoc()`、`lv-kernel-mcp.ts` 封装）。
 - **v2026.12.43（2026-12-25）**：第一波核心流程打磨（考试仓）：组卷工坊就地换题/行内改分/卷内重复与最近练过曝光警告/保存试卷快照；Manual/Import/AI Studio 统一近似重复检查（阈值 0.78、跳过/覆盖/共存）并对齐 A–J 选项上限；同步 lv-kit 2026.12.43 共享底座。
