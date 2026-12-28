@@ -3288,5 +3288,7 @@
   "e3.t0109": "Finish reading",
   "e3.t0110": "Recognized: “",
   "e3.t0111": "Match ",
-  "e3.t0112": "(streak "
+  "e3.t0112": "(streak ",
+  "wrongbook.moreActions": "More",
+  "wrongbook.moreActionsAria": "More actions for this wrong question"
 }
