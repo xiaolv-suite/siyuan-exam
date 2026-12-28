@@ -2836,6 +2836,8 @@
   "e2.practice.storageReadonlyPrefix": "数据读取失败，已暂停写入以保护原有内容（",
   "e2.practice.listSeparatorCn": "、",
   "e2.practice.storageReadonlySuffix": "）。请重载思源后重试。",
+  "e2.practice.shardIssuesSummary": "有 {n} 个分片读取失败/需核对",
+  "e2.practice.shardIssuesHint": "以下分片或冲突副本读取/删除失败，已按 Fail-Closed 保留；当前仍可继续练习，建议导出备份后重载思源核对：",
   "e2.practice.viewRecoveredTitle": "视图状态已安全恢复",
   "e2.practice.viewMismatchReset": "检测到练习状态失配，已为您自动重置至题库首页。",
   "e2.practice.backToBankHome": "返回题库主页",
