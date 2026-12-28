@@ -5,7 +5,7 @@ import { replay } from "../core/replayer";
 import { localDateKeyOf } from "../core/checkinBridge";
 import { withDocLock, pushDiagError, lvNotify, sanitizeFileNameSegment, sanitizeHPath } from "../libs/lv-notice-kit";
 import { resolveOrCreateTodayDailyNote, writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
-import { loadPrintPro } from "../libs/chunk-loader";
+import { loadExamTools, loadPrintPro } from "../libs/chunk-loader";
 import { escapeSqlLike } from "../core/sqlEscape";
 
 function sanitizeExamSeg(raw: unknown, fallback: string): string {
@@ -101,9 +101,8 @@ export class AppSyncExportService {
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
     const events = this.app.attempts.all();
     const replayRes = replay(events);
-    const { masteryByKp } = await import("../core/report");
+    const { masteryByKp, generateReadinessReport } = await loadExamTools();
     const masteryList = masteryByKp(questions, replayRes.byQuestion, events, this.app.deps.now?.() ?? Date.now());
-    const { generateReadinessReport } = await import("../core/readinessRadar");
     return generateReadinessReport(questions, masteryList, events, {
       now: this.app.deps.now?.() ?? Date.now(),
       ...options,
@@ -115,7 +114,7 @@ export class AppSyncExportService {
     options?: import("../core/readinessRadar").ReadinessRadarOptions,
   ): Promise<string> {
     const report = await this.generateReadinessReport(bankId, options);
-    const { exportReadinessReportMarkdown } = await import("../core/readinessRadar");
+    const { exportReadinessReportMarkdown } = await loadExamTools();
     return exportReadinessReportMarkdown(report);
   }
 
@@ -128,7 +127,7 @@ export class AppSyncExportService {
     const events = this.app.attempts.all();
     const wrongItems = this.app.wrongItems();
     const radarReport = await this.generateReadinessReport(targetBank);
-    const { assembleAdaptiveSprintPaper } = await import("../core/adaptiveMockAssembler");
+    const { assembleAdaptiveSprintPaper } = await loadExamTools();
     return assembleAdaptiveSprintPaper(
       questions,
       radarReport.blindspots,
@@ -217,7 +216,7 @@ export class AppSyncExportService {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
     const events = this.app.attempts.all();
-    const { buildKnowledgeGraph, planClearancePath } = await import("../core/knowledgeGraphPath");
+    const { buildKnowledgeGraph, planClearancePath } = await loadExamTools();
     const genericQs = questions.map((q) => ({ id: q.id, kp: q.kp, stem: q.stem, difficulty: q.difficulty }));
     const graph = buildKnowledgeGraph({
       questions: genericQs,
@@ -231,7 +230,7 @@ export class AppSyncExportService {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
     const events = this.app.attempts.all();
-    const { buildKnowledgeGraph, planClearancePath, exportClearanceGuideMarkdown } = await import("../core/knowledgeGraphPath");
+    const { buildKnowledgeGraph, planClearancePath, exportClearanceGuideMarkdown } = await loadExamTools();
     const genericQs = questions.map((q) => ({ id: q.id, kp: q.kp, stem: q.stem, difficulty: q.difficulty }));
     const graph = buildKnowledgeGraph({
       questions: genericQs,
@@ -267,7 +266,7 @@ export class AppSyncExportService {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
     const attempts = this.app.attempts.all();
-    const { generateItemQualityAuditReport, exportItemQualityAuditMarkdown } = await import("../core/itemAnalysis");
+    const { generateItemQualityAuditReport, exportItemQualityAuditMarkdown } = await loadExamTools();
     const report = generateItemQualityAuditReport(questions, attempts);
     return exportItemQualityAuditMarkdown(report);
   }
@@ -278,7 +277,7 @@ export class AppSyncExportService {
   ): Promise<import("../core/paperSnapshot").ABExamPaperResult> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { generateABExamPapers } = await import("../core/paperSnapshot");
+    const { generateABExamPapers } = await loadExamTools();
     return generateABExamPapers(questions, options);
   }
 
@@ -291,7 +290,7 @@ export class AppSyncExportService {
     const { streak } = await import("../core/replayer");
     const streakDays = streak(d);
     const mockRuns = await this.app.listMockResults();
-    const { calculateMilestones } = await import("../core/milestones");
+    const { calculateMilestones } = await loadExamTools();
     const eliminatedCount = Array.from(d.wrongbook.values()).filter((w) => w.status === "eliminated").length;
 
     return calculateMilestones({
@@ -306,21 +305,21 @@ export class AppSyncExportService {
 
   async exportMilestoneBadgeWallMarkdown(bankId?: string): Promise<string> {
     const overview = await this.getMilestoneOverview(bankId);
-    const { exportMilestoneBadgeWallMarkdown } = await import("../core/milestones");
+    const { exportMilestoneBadgeWallMarkdown } = await loadExamTools();
     return exportMilestoneBadgeWallMarkdown(overview);
   }
 
   async exportQuestionsToGift(bankId?: string): Promise<string> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { exportQuestionsToGift } = await import("../core/formatExporter");
+    const { exportQuestionsToGift } = await loadExamTools();
     return exportQuestionsToGift(questions);
   }
 
   async exportQuestionsToAnkiTsv(bankId?: string): Promise<string> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { exportQuestionsToAnkiTsv } = await import("../core/formatExporter");
+    const { exportQuestionsToAnkiTsv } = await loadExamTools();
     return exportQuestionsToAnkiTsv(questions);
   }
 
@@ -328,7 +327,7 @@ export class AppSyncExportService {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
     const bankName = this.app.listBanks().find((b) => b.id === targetBank)?.name || "试题库";
-    const { exportQuestionsToExamDocMarkdown } = await import("../core/formatExporter");
+    const { exportQuestionsToExamDocMarkdown } = await loadExamTools();
     return exportQuestionsToExamDocMarkdown(questions, { title: title || `${bankName} · 精选试题手册` });
   }
 
@@ -347,7 +346,7 @@ export class AppSyncExportService {
   }
 
   async listExamBlueprintPresets(): Promise<import("../core/examPresets").ExamBlueprintPreset[]> {
-    const { listExamBlueprintPresets } = await import("../core/examPresets");
+    const { listExamBlueprintPresets } = await loadExamTools();
     return listExamBlueprintPresets();
   }
 
@@ -357,7 +356,7 @@ export class AppSyncExportService {
   ): Promise<import("../core/mock").Blueprint> {
     const targetBank = bankId ?? this.app.listBanks()[0]?.id;
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
-    const { adaptPresetToBlueprint } = await import("../core/examPresets");
+    const { adaptPresetToBlueprint } = await loadExamTools();
     return adaptPresetToBlueprint(presetId, questions);
   }
 
@@ -371,7 +370,7 @@ export class AppSyncExportService {
     const wrongItems = qidFilter
       ? this.app.wrongItems().filter((w) => qidFilter.has(w.qid))
       : this.app.wrongItems();
-    const { convertWrongbookToMockBlueprint } = await import("../core/examPresets");
+    const { convertWrongbookToMockBlueprint } = await loadExamTools();
     return convertWrongbookToMockBlueprint(wrongItems, questions, options);
   }
 
@@ -380,7 +379,7 @@ export class AppSyncExportService {
     const questions = targetBank ? await this.app.listQuestions(targetBank) : [];
     const attempts = this.app.attempts.all();
     const syllabusDoc = this.app.syllabusDoc();
-    const { predictPaperDifficulty, auditPaperSyllabusBalance, exportPaperAuditMarkdown } = await import("../core/paperAudit");
+    const { predictPaperDifficulty, auditPaperSyllabusBalance, exportPaperAuditMarkdown } = await loadExamTools();
     const pred = predictPaperDifficulty(questions, attempts);
     const balance = auditPaperSyllabusBalance(questions, syllabusDoc.roots);
     const bankName = this.app.listBanks().find((b) => b.id === targetBank)?.name || "试卷";
@@ -457,7 +456,7 @@ export class AppSyncExportService {
       }
     } catch { /* 容错 */ }
 
-    const { parseQuestionsFromSiyuanDoc } = await import("../core/siyuanDocImporter");
+    const { parseQuestionsFromSiyuanDoc } = await loadExamTools();
     return parseQuestionsFromSiyuanDoc(rawMd, { docId, title, hpath }, options);
   }
 
@@ -488,7 +487,7 @@ export class AppSyncExportService {
         });
       } catch { /* 容错跳过不可读文档 */ }
     }
-    const { parseQuestionsFromSiyuanDocBatch } = await import("../core/siyuanDocImporter");
+    const { parseQuestionsFromSiyuanDocBatch } = await loadExamTools();
     return parseQuestionsFromSiyuanDocBatch(batchItems, options);
   }
 
@@ -574,7 +573,7 @@ export class AppSyncExportService {
   async importFromTaggedBlocks(tag: string): Promise<import("../importer/pipeline").ImportReport> {
     const isRiff = tag === "riff" || tag === "闪卡" || tag === "思源闪卡";
     const blocks = isRiff ? await this.searchRiffCardBlocks() : await this.searchBlocksByTag(tag);
-    const { buildReportFromTaggedBlocks } = await import("../core/siyuanDocImporter");
+    const { buildReportFromTaggedBlocks } = await loadExamTools();
     return buildReportFromTaggedBlocks(blocks, tag);
   }
 

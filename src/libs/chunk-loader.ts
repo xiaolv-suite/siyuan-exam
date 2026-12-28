@@ -26,10 +26,11 @@ export type ChunkName =
   | "bank-manager"
   | "recite"
   | "wrongbook"
-  | "samples";
+  | "samples"
+  | "analysis";
 
 // 非 UI 分包（纯脚本/数据/打印）不注入 CSS；其余分包（含全部 UI 视图）按需注入同名样式
-export const NON_CSS_CHUNKS = new Set<ChunkName>(["sheetjs", "pdfjs", "print-pro", "samples"]);
+export const NON_CSS_CHUNKS = new Set<ChunkName>(["sheetjs", "pdfjs", "print-pro", "samples", "analysis"]);
 
 export interface ExamChunkMount {
   mount(
@@ -194,6 +195,24 @@ export async function loadSheetJsMedia(): Promise<SheetJsMediaHelper> {
     throw new Error("lv chunk missing export: sheetjsMedia");
   }
   return reg["sheetjsMedia"] as SheetJsMediaHelper;
+}
+
+export type ExamToolsModule = import("../chunks/analysis").ExamToolsModule;
+
+/**
+ * 懒加载低频分析/导入/导出工具分包（chunks/analysis.js）。
+ * 首次点击相关导出/体检/导入操作时才注入脚本；测试环境缺 DOM 时回源加载同一模块。
+ */
+export async function loadExamTools(options: LoadChunkOptions = {}): Promise<ExamToolsModule> {
+  if (typeof window !== "undefined" && window.__lvChunks?.["analysis"]) {
+    return window.__lvChunks["analysis"] as ExamToolsModule;
+  }
+  if (process.env.NODE_ENV === "test" && !options.scriptInjector && !options.baseCandidates) {
+    const modPath = "../chunks/" + "analysis";
+    const mod = (await import(/* @vite-ignore */ modPath)) as { default?: ExamToolsModule } & Partial<ExamToolsModule>;
+    return (mod.default ?? (mod as unknown as ExamToolsModule)) as ExamToolsModule;
+  }
+  return loadChunk<ExamToolsModule>("analysis", options);
 }
 
 export type PrintProModule = typeof import("../core/printPro");

@@ -85,6 +85,7 @@ const requiredChunks = [
   "chunks/mock.js",
   "chunks/report.js",
   "chunks/samples.js",
+  "chunks/analysis.js",
 ];
 for (const rc of requiredChunks) {
   if (!declaredResources.includes(rc)) {
