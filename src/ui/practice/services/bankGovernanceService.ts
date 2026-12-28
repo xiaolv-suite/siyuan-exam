@@ -78,9 +78,10 @@ export function openPrintSheetWindow(html: string, showMessage: MessageReporter,
 /**
  * 打印当前筛选全集的题册
  */
-export function printFilteredQuestionSheet(bankName: string, questions: Question[], showMessage: MessageReporter): void {
+export function printFilteredQuestionSheet(bankName: string, questions: Question[], showMessage: MessageReporter, t?: (key: string, fallback?: string) => string): void {
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
   if (!questions.length) {
-    showMessage("当前筛选范围无题目", 2200, "info");
+    showMessage(tr("e4.gov.noQuestions", "当前筛选范围无题目"), 2200, "info");
     return;
   }
   openPrintSheetWindow(buildQuestionSheet(`${bankName} · 试题册`, questions), showMessage);
@@ -89,9 +90,10 @@ export function printFilteredQuestionSheet(bankName: string, questions: Question
 /**
  * 打印当前筛选全集的答案册
  */
-export function printFilteredAnswerSheet(bankName: string, questions: Question[], showMessage: MessageReporter): void {
+export function printFilteredAnswerSheet(bankName: string, questions: Question[], showMessage: MessageReporter, t?: (key: string, fallback?: string) => string): void {
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
   if (!questions.length) {
-    showMessage("当前筛选范围无题目", 2200, "info");
+    showMessage(tr("e4.gov.noQuestions", "当前筛选范围无题目"), 2200, "info");
     return;
   }
   openPrintSheetWindow(buildAnswerSheet(`${bankName} · 答案册`, questions), showMessage);
@@ -100,9 +102,10 @@ export function printFilteredAnswerSheet(bankName: string, questions: Question[]
 /**
  * 打印当前筛选全集的标准答题卡
  */
-export function printFilteredAnswerCard(bankName: string, questions: Question[], showMessage: MessageReporter): void {
+export function printFilteredAnswerCard(bankName: string, questions: Question[], showMessage: MessageReporter, t?: (key: string, fallback?: string) => string): void {
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
   if (!questions.length) {
-    showMessage("当前筛选范围无题目", 2200, "info");
+    showMessage(tr("e4.gov.noQuestions", "当前筛选范围无题目"), 2200, "info");
     return;
   }
   openPrintSheetWindow(buildAnswerCardSheet(`${bankName} · 答题卡`, questions), showMessage);

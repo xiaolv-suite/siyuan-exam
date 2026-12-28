@@ -162,7 +162,7 @@ export async function pushForgotReciteToActions(
   app: ExamApp,
   forgotQuestions: Question[],
   sessionId: string,
-  t: (k: string) => string,
+  t: (k: string, fb?: string) => string,
   showMessage?: MessageReporter,
 ): Promise<{ added: number; skipped: number }> {
   if (!forgotQuestions.length) return { added: 0, skipped: 0 };
@@ -175,7 +175,7 @@ export async function pushForgotReciteToActions(
   try {
     const r = await app.addActions(items);
     if (showMessage) {
-      showMessage(`已成功添加 ${r.added} 条背诵重练待办（跳过重复 ${r.skipped} 条）`, 3200, "info");
+      showMessage(t("e4.recite.addedPrefix", "已成功添加 ") + r.added + t("e4.recite.addedMid", " 条背诵重练待办（跳过重复 ") + r.skipped + t("e4.recite.addedSuffix", " 条）"), 3200, "info");
     }
     return r;
   } catch (e) {

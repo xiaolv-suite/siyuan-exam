@@ -18,9 +18,12 @@
     src: string;
     alt?: string;
     onclose: () => void;
+    t?: (key: string, fallback?: string) => string;
   }
 
-  let { open, src, alt = "题目配图预览", onclose }: Props = $props();
+  let { open, src, alt, onclose, t }: Props = $props();
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
+  const altText = $derived(alt ?? tr("e4.lightbox.alt", "题目配图预览"));
 
   let dialogEl = $state<HTMLDivElement | null>(null);
   let stageEl = $state<HTMLDivElement | null>(null);
@@ -203,7 +206,7 @@
     class="lv-lightbox-mask"
     role="dialog"
     aria-modal="true"
-    aria-label={alt}
+    aria-label={altText}
     tabindex="-1"
     onpointerdown={(e) => { maskPointerDownTarget = e.target; }}
     onpointerup={() => { setTimeout(() => { maskPointerDownTarget = null; }, 0); }}
@@ -221,7 +224,7 @@
       <button type="button" class="lv-btn sm" onclick={resetZoom} aria-label="复原 100%">100%</button>
       <button type="button" class="lv-btn sm" onclick={() => stepZoom(0.25)} aria-label="放大">＋</button>
       <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label="关闭大图预览">
-        <Icon name="close" size={14} /> 关闭
+        <Icon name="close" size={14} /> {tr("e4.lightbox.close", "关闭")}
       </button>
     </div>
 
@@ -238,7 +241,7 @@
     >
       <img
         {src}
-        {alt}
+        alt={altText}
         class="lv-lightbox-img"
         draggable="false"
         style="transform:translate3d({offsetX}px, {offsetY}px, 0) scale({scale})"
@@ -246,7 +249,7 @@
     </div>
 
     <div class="lv-lightbox-hint">
-      双指捏合缩放 · 双击复原/放大 · Esc 关闭
+      {tr("e4.lightbox.hint", "双指捏合缩放 · 双击复原/放大 · Esc 关闭")}
     </div>
   </div>
 {/if}

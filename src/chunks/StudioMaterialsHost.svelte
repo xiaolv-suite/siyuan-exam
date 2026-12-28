@@ -47,6 +47,7 @@
   let { initialProps }: { initialProps: StudioMaterialsHostProps } = $props();
   // svelte-ignore state_referenced_locally
   let currentProps = $state<StudioMaterialsHostProps>({ ...initialProps });
+  const tr = (key: string, fallback = ""): string => currentProps.t?.(key, fallback) ?? fallback;
 
   export function updateProps(nextProps: StudioMaterialsHostProps): void {
     const prevApp = currentProps.app;
@@ -147,11 +148,11 @@
       loadMaterials();
       if (res.material?.id) selectedMaterialId = res.material.id;
       materialsNote = res.message;
-      currentProps.showMessage(`学习资料《${file.name}》已成功登记入库并选中，可立即带入出题！✓`, 3400, "info");
+      currentProps.showMessage(tr("e4.materials.uploadedPrefix", "学习资料《") + file.name + tr("e4.materials.uploadedSuffix", "》已成功登记入库并选中，可立即带入出题！✓"), 3400, "info");
     } catch (err) {
       const msg = String(err instanceof Error ? err.message : err);
       materialsNote = msg;
-      currentProps.showMessage(`资料上传失败：${msg}`, 4000, "error");
+      currentProps.showMessage(tr("e4.materials.uploadFailedPrefix", "资料上传失败：") + msg, 4000, "error");
     } finally {
       materialsBusy = false;
     }
@@ -205,7 +206,7 @@
       await navigator.clipboard.writeText(link.href);
       currentProps.showMessage(currentProps.t("gate.linkCopied"), 2400, "info");
     } catch {
-      currentProps.showMessage("复制链接失败，请手动长按链接复制", 2400, "error");
+      currentProps.showMessage(tr("e4.materials.copyLinkFailed", "复制链接失败，请手动长按链接复制"), 2400, "error");
     }
   }
 

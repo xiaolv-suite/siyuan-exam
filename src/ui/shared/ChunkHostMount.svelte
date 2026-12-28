@@ -10,6 +10,7 @@
     chunkProps: Record<string, unknown>;
     modalOverlay?: boolean;
     onback?: () => void;
+    t?: (key: string, fallback?: string) => string;
   }
 
   let {
@@ -19,7 +20,10 @@
     chunkProps,
     modalOverlay = false,
     onback,
+    t,
   }: Props = $props();
+
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
 
   let mountTarget: HTMLDivElement | undefined = $state();
   let loading = $state(true);
@@ -76,7 +80,7 @@
   <div class={modalOverlay ? "lv-modal-mask" : "lv-pad"} role="status" aria-live="polite">
     <div class={modalOverlay ? "lv-modal-card lv-empty" : "lv-empty"} style={modalOverlay ? "max-width:420px;padding:28px" : ""}>
       <div class="lv-empty-icon"><Icon name="rotate" size={28} /></div>
-      <b>正在加载 {title}</b>
+      <b>{tr("e4.chunk.loading", "正在加载")} {title}</b>
       <p class="lv-muted" style="margin-top:6px;font-size:12.5px">{loadingText}</p>
     </div>
   </div>
@@ -84,10 +88,10 @@
   <div class={modalOverlay ? "lv-modal-mask" : "lv-pad"} role="alert">
     <div class={modalOverlay ? "lv-modal-card lv-empty" : "lv-empty"} style={modalOverlay ? "max-width:460px;padding:28px" : ""}>
       <div class="lv-empty-icon"><Icon name="alert-triangle" size={28} /></div>
-      <b>{title}加载失败</b>
+      <b>{title}{tr("e4.chunk.failed", "加载失败")}</b>
       <p class="lv-muted" style="margin-top:6px;font-size:12.5px;max-width:460px;margin-inline:auto">{errorMsg}</p>
       <div class="lv-row" style="justify-content:center;margin-top:14px;gap:8px">
-        <button type="button" class="lv-btn lv-btn--primary" onclick={() => void loadAndMount(true)}>重试加载</button>
+        <button type="button" class="lv-btn lv-btn--primary" onclick={() => void loadAndMount(true)}>{tr("e4.chunk.retry", "重试加载")}</button>
         {#if onback}
           <button type="button" class="lv-btn lv-btn--ghost" onclick={onback}>{modalOverlay ? "关闭" : "返回"}</button>
         {/if}

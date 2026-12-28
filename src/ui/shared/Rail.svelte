@@ -333,7 +333,7 @@
         <use href="#iconExam"></use>
       </svg>
     </div>
-    <span class="lv-brand-name">小驴考试<span class="lv-brand-sub">LV EXAM</span></span>
+    <span class="lv-brand-name">{t("e4.rail.brand", "小驴考试")}<span class="lv-brand-sub">LV EXAM</span></span>
     <button class="lv-drawer-close" bind:this={closeBtn} aria-label={t("menu.close", "关闭")} onclick={() => onclose?.()}>
       <Icon name="close" size={15} />
     </button>

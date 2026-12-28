@@ -26,6 +26,7 @@ export function toggleSpeechRecognitionSession(options: {
   onEnd: () => void;
   onResult: (result: SpeechEvalResult) => void;
   showMessage: MessageReporter;
+  t?: (key: string, fallback?: string) => string;
   windowObj?: any;
 }): void {
   const {
@@ -37,13 +38,15 @@ export function toggleSpeechRecognitionSession(options: {
     onEnd,
     onResult,
     showMessage,
+    t,
     windowObj = typeof window !== "undefined" ? window : undefined,
   } = options;
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
 
   if (!windowObj) return;
   const Recognition = windowObj.SpeechRecognition || windowObj.webkitSpeechRecognition;
   if (!Recognition) {
-    showMessage("当前运行环境暂未开放语音识别接口，可使用伴学朗读听辨原声磨耳朵", 3500, "info");
+    showMessage(tr("e4.speech.unavailable", "当前运行环境暂未开放语音识别接口，可使用伴学朗读听辨原声磨耳朵"), 3500, "info");
     return;
   }
 
@@ -83,6 +86,6 @@ export function toggleSpeechRecognitionSession(options: {
     rec.start();
   } catch {
     onEnd();
-    showMessage("无法启动麦克风录音识别，请检查设备麦克风权限", 3500, "error");
+    showMessage(tr("e4.speech.micFailed", "无法启动麦克风录音识别，请检查设备麦克风权限"), 3500, "error");
   }
 }

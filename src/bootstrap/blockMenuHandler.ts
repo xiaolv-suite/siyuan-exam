@@ -5,6 +5,7 @@ import { combineBlockSources } from "../core/blockSource";
 import { openPracticeView } from "../core/pluginTab";
 import { emitExamEvent } from "../core/bus";
 import type { PluginHost } from "./pluginContext";
+const tr = (plugin: PluginHost, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
 
 export function isBlockContextReadOnly(
   el?: HTMLElement | null,
@@ -191,14 +192,14 @@ async function collectBlockMenuItems(
             { targetTypes: ["fill"] },
           );
           if (!res.questions.length) {
-            showMessage("未检测到高亮（==挖空==）或加粗语法，请在重点词两侧添加 == 或 ** 后再试", 4000, "info");
+            showMessage(tr(plugin, "e4.block.noHighlightSyntax", "未检测到高亮（==挖空==）或加粗语法，请在重点词两侧添加 == 或 ** 后再试"), 4000, "info");
             return;
           }
           const targetQ = res.questions[0];
           await exam.writeManualQuestion(bank.id, targetQ);
-          showMessage(`已成功提取填空题并存入题库：《${targetQ.stem.slice(0, 20)}…》✓`, 3500, "info");
+          showMessage(tr(plugin, "e4.block.extractDonePrefix", "已成功提取填空题并存入题库：《") + targetQ.stem.slice(0, 20) + tr(plugin, "e4.block.extractDoneSuffix", "…》✓"), 3500, "info");
         } catch (e) {
-          showMessage(`制卡失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+          showMessage(tr(plugin, "e4.block.extractFailedPrefix", "制卡失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
         }
       },
     });
@@ -229,7 +230,7 @@ async function collectBlockMenuItems(
             { targetTypes: ["fill"] },
           );
           if (!res.questions.length) {
-            showMessage("未在当前文档中检测到带有 ==重点== 或 **考点** 语法的挖空句", 3500, "info");
+            showMessage(tr(plugin, "e4.block.noFillSentence", "未在当前文档中检测到带有 ==重点== 或 **考点** 语法的挖空句"), 3500, "info");
             return;
           }
           let count = 0;
@@ -241,9 +242,9 @@ async function collectBlockMenuItems(
               /* 忽略个别重复题目 */
             }
           }
-          showMessage(`已从《${doc.title || "当前文档"}》扫描并成功批量录入 ${count} 道填空题！✓`, 4000, "info");
+          showMessage(tr(plugin, "e4.block.scanDonePrefix", "已从《") + (doc.title || tr(plugin, "e4.block.currentDoc", "当前文档")) + tr(plugin, "e4.block.scanDoneMid", "》扫描并成功批量录入 ") + count + tr(plugin, "e4.block.scanDoneSuffix", " 道填空题！✓"), 4000, "info");
         } catch (e) {
-          showMessage(`批量扫描制卡失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+          showMessage(tr(plugin, "e4.block.scanFailedPrefix", "批量扫描制卡失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
         }
       },
     });
