@@ -212,7 +212,7 @@
         </div>
       {/if}
       {#if speechEvalResult && ondismissSpeechEval}
-        <SpeechEvalCapsule result={speechEvalResult} ondismiss={ondismissSpeechEval} />
+        <SpeechEvalCapsule result={speechEvalResult} ondismiss={ondismissSpeechEval} {t} />
       {/if}
       {#if !reciteRevealed}
         {#if q.kp || q.analysis}

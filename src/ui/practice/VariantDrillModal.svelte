@@ -314,7 +314,7 @@
           <span class="lv-variant-title-icon"><Icon name="zap" size={15} /></span>
           <span id="lv-variant-title" class="lv-variant-title">{t("variant.title", "AI 考点变式衍生题机")}</span>
           <span class="lv-chip" style={stageChipStyle}>
-            {stageConfig.badge} (连对 {ladderProgress.streakCorrect}/{ladderProgress.threshold})
+            {stageConfig.badge} {t("e3.t0112", "(连对")} {ladderProgress.streakCorrect}/{ladderProgress.threshold})
           </span>
         </div>
         <button class="lv-btn sm lv-btn--ghost" onclick={handleModalClose} aria-label={t("variant.closeAria", "关闭")}><Icon name="close" size={14} /></button>

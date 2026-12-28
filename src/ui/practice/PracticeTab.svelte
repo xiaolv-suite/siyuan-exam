@@ -7199,7 +7199,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       </div>
     {/if}
     {#if view === "browse" && batchMode && selectedCount > 0}
-      <BrowseBatchActionBar
+      <BrowseBatchActionBar {t}
         {selectedCount}
         {batchCardBusy}
         kernelOnline={!!app?.kernelOnline}
@@ -7238,7 +7238,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       title={t("hotkeys.title")}
       onclose={() => hotkeysHelpOpen = false}
     />
-    <AdaptiveDiagnosisModal
+    <AdaptiveDiagnosisModal {t}
       {diagnosisModal}
       onclose={() => (diagnosisModal = null)}
       onstartQuickPractice={(qs, msg) => void startQuickPractice(qs, msg)}
@@ -7261,7 +7261,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         }}
       />
     {/if}
-    <SocraticGuidanceModal
+    <SocraticGuidanceModal {t}
       bind:open={socraticModalOpen}
       q={session?.current ?? null}
       mode={socraticMode}

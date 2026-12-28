@@ -10,9 +10,11 @@
     diagnosisModal: AdaptiveDiagnosisReport | null;
     onclose: () => void;
     onstartQuickPractice: (questions: Question[], notice: string) => void;
+    t?: (key: string, fallback?: string) => string;
   }
 
-  let { diagnosisModal, onclose, onstartQuickPractice }: Props = $props();
+  let { diagnosisModal, onclose, onstartQuickPractice, t }: Props = $props();
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
 
   let dialogEl = $state<HTMLDivElement | null>(null);
   let focusTrap: FocusTrapInstance | null = null;
@@ -60,15 +62,15 @@
       <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 12px">
         <div class="lv-dialog-title-wrap">
           <span class="lv-dialog-title-icon"><Icon name="compass" size={13} /></span>
-          <span>错题自适应先修根因诊断</span>
+          <span>{tr("e3.t0097", "错题自适应先修根因诊断")}</span>
         </div>
         <button class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label="关闭"><Icon name="close" size={13} /></button>
       </div>
       <div class="lv-card" style="padding:10px 14px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);margin-bottom:12px;border:1px solid var(--lv-border-subtle)">
-        <div style="font-size:12px;color:var(--lv-text-3)">目标考点：<b>{diagnosisModal.targetKp}</b></div>
+        <div style="font-size:12px;color:var(--lv-text-3)">{tr("e3.t0098", "目标考点：")}<b>{diagnosisModal.targetKp}</b></div>
         <div style="font-size:13px;line-height:1.6;margin-top:6px;color:var(--lv-text)">{diagnosisModal.summaryText}</div>
       </div>
-      <h3 style="font-size:13px;font-weight:600;margin:12px 0 6px">🗺️ 推荐先修筑基与靶向攻克路线：</h3>
+      <h3 style="font-size:13px;font-weight:600;margin:12px 0 6px">{tr("e3.t0099", "🗺️ 推荐先修筑基与靶向攻克路线：")}</h3>
       <div class="stack-sm">
         {#each diagnosisModal.learningPath as stage, si (si)}
           <div class="lv-diagnosis-stage"
@@ -83,7 +85,7 @@
             {#if stage.recommendedQuestions.length > 0}
               <div class="lv-row" style="margin:6px 0 0;justify-content:space-between;align-items:center">
                 <span style="font-size:12px;color:var(--lv-text-3)">
-                  推荐强化题量：共 {stage.recommendedQuestions.length} 题
+                  {tr("e3.t0100", "推荐强化题量：共")} {stage.recommendedQuestions.length} {tr("e3.t0101", "题")}
                 </span>
                 <button
                   type="button"
@@ -95,7 +97,7 @@
                     onstartQuickPractice(qs, `已开启阶段【${stage.title}】针对性攻坚特训（共 ${qs.length} 题）`);
                   }}
                 >
-                  <Icon name="play" size={11} /> 攻坚此阶段
+                  <Icon name="play" size={11} /> {tr("e3.t0102", "攻坚此阶段")}
                 </button>
               </div>
             {/if}
@@ -103,7 +105,7 @@
         {/each}
       </div>
       <div class="lv-row" style="margin-top:16px;justify-content:flex-end">
-        <button class="lv-btn sm lv-btn--primary" onclick={onclose}>关闭</button>
+        <button class="lv-btn sm lv-btn--primary" onclick={onclose}>{tr("e3.t0103", "关闭")}</button>
       </div>
     </div>
   </div>

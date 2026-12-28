@@ -3,6 +3,7 @@
   import type { PrintPaperFormat } from "./services/printPaperService";
 
   interface Props {
+    t?: (key: string, fallback?: string) => string;
     selectedCount: number;
     batchCardBusy: boolean;
     kernelOnline: boolean;
@@ -22,7 +23,9 @@
     onprintSelectedQuestions,
     onopenAssembleStudio,
     onbatchConvertToCards,
+      t,
   }: Props = $props();
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
 
   let printFormat = $state<PrintPaperFormat>("exam");
 </script>
@@ -31,31 +34,31 @@
   <div class="lv-card lv-batch-action-card" style="box-shadow:var(--lv-sh-pop);padding:10px 18px;border-radius:var(--lv-r-4, 20px);border:1px solid var(--lv-border-subtle, var(--lv-border));background:var(--lv-surface)">
     <div class="lv-row lv-batch-action-row" style="margin:0;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div class="lv-row lv-batch-action-group" style="margin:0;gap:6px">
-        <span class="lv-chip lv-chip--data num">已选 {selectedCount} 题</span>
-        <button class="lv-btn sm lv-btn--ghost" onclick={onclearSelection}>清空选择</button>
+        <span class="lv-chip lv-chip--data num">{tr("e3.t0060", "已选")} {selectedCount} {tr("e3.t0031", "题")}</span>
+        <button class="lv-btn sm lv-btn--ghost" onclick={onclearSelection}>{tr("e3.t0061", "清空选择")}</button>
       </div>
       <div class="lv-row lv-batch-action-group" style="margin:0;gap:6px">
         <button class="lv-btn sm lv-btn--primary" onclick={onstartFocusDrill} title="将勾选的这批题目发起专属特训">
-          <Icon name="play" size={13} /> 开始特训
+          <Icon name="play" size={13} /> {tr("e3.t0062", "开始特训")}
         </button>
         <select class="lv-select sm" bind:value={printFormat} aria-label="选择打印试卷版式">
-          <option value="exam">标准测试卷</option>
-          <option value="card">🗂️ 标准答题卡</option>
-          <option value="answer">独立答案册</option>
-          <option value="lecture">授课讲义卷</option>
-          <option value="homework">留白作业单</option>
-          <option value="interactive">🌐 交互式讲题自测卷</option>
+          <option value="exam">{tr("e3.t0063", "标准测试卷")}</option>
+          <option value="card">{tr("e3.t0064", "🗂️ 标准答题卡")}</option>
+          <option value="answer">{tr("e3.t0065", "独立答案册")}</option>
+          <option value="lecture">{tr("e3.t0066", "授课讲义卷")}</option>
+          <option value="homework">{tr("e3.t0067", "留白作业单")}</option>
+          <option value="interactive">{tr("e3.t0068", "🌐 交互式讲题自测卷")}</option>
         </select>
         {#if onopenAssembleStudio}
           <button class="lv-btn sm lv-btn--ghost" onclick={onopenAssembleStudio} title="进入专业组卷排版打印工坊，实时 A4 纸张拟真预览与参数定制">
-            <Icon name="printer" size={13} /> 🖨️ 组卷排版
+            <Icon name="printer" size={13} /> {tr("e3.t0069", "🖨️ 组卷排版")}
           </button>
         {/if}
         <button class="lv-btn sm lv-btn--ghost" onclick={() => onprintSelectedQuestions(printFormat)} title="按所选版式直接导出 A4 双栏打印卷">
-          <Icon name="file" size={13} /> 打印试卷
+          <Icon name="file" size={13} /> {tr("e3.t0070", "打印试卷")}
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={onbatchConvertToCards} disabled={batchCardBusy || !kernelOnline} aria-busy={batchCardBusy} title="批量制成闪卡">
-          <Icon name="layers" size={13} /> 推送闪卡
+          <Icon name="layers" size={13} /> {tr("e3.t0071", "推送闪卡")}
         </button>
       </div>
     </div>

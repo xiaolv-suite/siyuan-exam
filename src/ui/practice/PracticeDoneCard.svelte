@@ -118,19 +118,19 @@
     <!-- 战报成就胶囊矩阵（9999px） -->
     <div class="lv-row" style="justify-content:center;gap:6px;margin:8px 0 14px;flex-wrap:wrap">
       <span class="lv-achievement-pill num">
-        <Icon name="target" size={13} /> {sessionDone.total > 0 ? Math.round((sessionDone.correct / sessionDone.total) * 100) : 0}% 正确率
+        <Icon name="target" size={13} /> {sessionDone.total > 0 ? Math.round((sessionDone.correct / sessionDone.total) * 100) : 0}{t("e3.t0072", "% 正确率")}
       </span>
       {#if streakDays > 0}
         <span class="lv-achievement-pill lv-achievement-pill--seal num">
-          <Icon name="flame" size={13} /> 连续 {streakDays} 天自律打卡
+          <Icon name="flame" size={13} /> {t("e3.t0073", "连续")} {streakDays} {t("e3.t0074", "天自律打卡")}
         </span>
       {/if}
       <span class="lv-achievement-pill num" title="本次会话有效答题总时长">
-        <Icon name="clock" size={13} /> 累计用时 {fmtDuration(sessionDone.totalTimeS)}
+        <Icon name="clock" size={13} /> {t("e3.t0075", "累计用时")} {fmtDuration(sessionDone.totalTimeS)}
       </span>
       {#if sessionDone.totalTimeS && sessionDone.total > 0}
         <span class="lv-achievement-pill num" title="平均单题有效专注答题时长">
-          <Icon name="zap" size={13} /> 题均 {sessionDone.avgTimeS || Math.round(sessionDone.totalTimeS / sessionDone.total)}s
+          <Icon name="zap" size={13} /> {t("e3.t0076", "题均")} {sessionDone.avgTimeS || Math.round(sessionDone.totalTimeS / sessionDone.total)}s
         </span>
       {/if}
     </div>
@@ -258,7 +258,7 @@
       <div class="lv-card" style="margin:12px 0 10px;padding:16px;background:var(--lv-surface-2);border-radius:var(--lv-r-3, 14px);border:1px solid var(--lv-border-subtle)">
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px;flex-wrap:wrap;gap:6px">
           <b style="font-size:var(--lv-font-size-body-compact);display:inline-flex;align-items:center;gap:6px">
-            <Icon name="target" size={14} /> 发现 {sessionDone.wrong} 道错题 · 推荐即时强化
+            <Icon name="target" size={14} /> {t("e3.t0077", "发现")} {sessionDone.wrong} {t("e3.t0078", "道错题 · 推荐即时强化")}
           </b>
           <button class="lv-btn sm lv-btn--ghost" aria-expanded={reviewOpen} onclick={ontoggleReview} style="display:inline-flex;align-items:center;gap:4px">
             <Icon name={reviewOpen ? "arrow-down" : "chev-right"} size={11} />
@@ -271,7 +271,7 @@
         <div class="lv-row" style="margin:0;gap:6px;justify-content:center;flex-wrap:wrap">
           <button class="lv-btn sm lv-btn--ghost" disabled={actionBusy} aria-busy={actionBusy} onclick={onwrongsToCard} title="将错题推送到思源闪卡"><Icon name="layers" size={13} /> {actionBusy ? "…" : t("session.wrongsToCard")}</button>
           <button class="lv-btn sm lv-btn--ghost" disabled={actionBusy} aria-busy={actionBusy} onclick={onwrongsToActions} title="加入待办错题列表"><Icon name="pin" size={13} /> {actionBusy ? "…" : t("action.addWrong")}</button>
-          <button class="lv-btn sm lv-btn--ghost" onclick={onopenReport} title="查看学情诊断报告"><Icon name="chart" size={13} /> 学情报告</button>
+          <button class="lv-btn sm lv-btn--ghost" onclick={onopenReport} title="查看学情诊断报告"><Icon name="chart" size={13} /> {t("e3.t0079", "学情报告")}</button>
         </div>
         {#if actionNote}<p class="lv-muted num" role="status" style="margin:6px 0 0;text-align:center">{actionNote}</p>{/if}
       </div>
@@ -285,7 +285,7 @@
               <div class="lv-muted num">{t("browse.answer")}: {aq?.answer ?? "—"}{#if a.grade.myAnswer} · {t("session.myAnswer")}: {a.grade.myAnswer}{/if}{#if aq?.analysis} · {aq.analysis}{/if}</div>
               {#if tr && tr.edits && tr.edits.length > 0}
                 <div class="lv-chip sm lv-chip--amb" style="margin-top:3px;display:inline-flex;align-items:center;gap:4px">
-                  <Icon name="rotate" size={11} /> 犹豫轨迹：首选 {tr.first} → 最终改选 {tr.edits[tr.edits.length - 1].to}（改答 {tr.edits.length} 次）
+                  <Icon name="rotate" size={11} /> {t("e3.t0080", "犹豫轨迹：首选")} {tr.first} {t("e3.t0081", "→ 最终改选")} {tr.edits[tr.edits.length - 1].to}{t("e3.t0082", "（改答")} {tr.edits.length} {t("e3.t0083", "次）")}
                 </div>
               {/if}
               {#if reflections[a.qid]}
@@ -348,14 +348,14 @@
     {:else}
       <div class="lv-card" style="margin:10px 0 8px;padding:14px;background:var(--lv-surface-2);border-radius:var(--lv-r-3, 16px);border:1px solid var(--lv-border-subtle);text-align:center">
         <b style="color:var(--lv-green);font-size:14px;display:inline-flex;align-items:center;gap:6px;margin-bottom:8px">
-          <Icon name="trophy" size={16} /> 全部正确，达成全对通关！
+          <Icon name="trophy" size={16} /> {t("e3.t0084", "全部正确，达成全对通关！")}
         </b>
         <div class="lv-row" style="margin:0;gap:8px;justify-content:center">
           <button class="lv-btn sm lv-btn--primary" onclick={onstartNextDrill}>
-            <Icon name="zap" size={14} /> 开启下一轮练习
+            <Icon name="zap" size={14} /> {t("e3.t0085", "开启下一轮练习")}
           </button>
           <button class="lv-btn sm lv-btn--ghost" onclick={onopenReport}>
-            <Icon name="chart" size={14} /> 查看学情诊断
+            <Icon name="chart" size={14} /> {t("e3.t0086", "查看学情诊断")}
           </button>
         </div>
       </div>

@@ -784,7 +784,7 @@
             </div>
           {/if}
           {#if speechEvalResult && ondismissSpeechEval}
-            <SpeechEvalCapsule result={speechEvalResult} ondismiss={ondismissSpeechEval} />
+            <SpeechEvalCapsule result={speechEvalResult} ondismiss={ondismissSpeechEval} {t} />
           {/if}
           {#if q.studyMeta?.phonetic}
             <div class="lv-phonetic-badge" style="margin:4px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand-deep)">

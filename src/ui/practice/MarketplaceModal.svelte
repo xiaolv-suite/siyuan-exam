@@ -20,6 +20,7 @@
   import type { ExamApp } from "@/app";
 
   interface Props {
+    t?: (key: string, fallback?: string) => string;
     open: boolean;
     app: ExamApp;
     readLocal: (k: string) => string | null;
@@ -37,7 +38,9 @@
     showMessage,
     onclose,
     onbankCreated,
+      t,
   }: Props = $props();
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
 
   let catalog = $state<MarketplaceCatalog>(DEFAULT_MARKETPLACE_CATALOG);
   let searchQuery = $state("");
@@ -102,13 +105,13 @@
       const res = await installMarketplaceItem(item, app);
       if (res.success) {
         installedIds.add(item.id);
-        showMessage(`已成功获取《${item.title}》并入库（共 ${res.count} 题）✓`, 3200, "info");
+        showMessage(tr("e3.market.installedPrefix", "已成功获取《") + item.title + tr("e3.market.installedMid", "》并入库（共 ") + res.count + tr("e3.market.installedSuffix", " 题）✓"), 3200, "info");
         onbankCreated?.(res.bankId);
       } else {
-        showMessage(`获取失败：${res.error || "未知错误"}`, 3500, "error");
+        showMessage(tr("e3.market.fetchFailedPrefix", "获取失败：") + (res.error || tr("e3.market.unknownError", "未知错误")), 3500, "error");
       }
     } catch (e) {
-      showMessage(`获取异常：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
+      showMessage(tr("e3.market.fetchExceptionPrefix", "获取异常：") + String(e instanceof Error ? e.message : e), 3500, "error");
     } finally {
       installingId = null;
     }
@@ -125,9 +128,9 @@
         `${item.title}.lvcards`,
         "application/json;charset=utf-8;",
       );
-      showMessage(`已导出《${item.title}》小驴闪卡包 (.lvcards) ✓`, 3000, "info");
+      showMessage(tr("e3.market.exportLvPrefix", "已导出《") + item.title + tr("e3.market.exportLvSuffix", "》小驴闪卡包 (.lvcards) ✓"), 3000, "info");
     } catch (e) {
-      showMessage(`导出闪卡包失败：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
+      showMessage(tr("e3.market.exportLvFailedPrefix", "导出闪卡包失败：") + String(e instanceof Error ? e.message : e), 3500, "error");
     }
   }
 
@@ -135,7 +138,7 @@
     const name = newSourceName.trim();
     const url = newSourceUrl.trim();
     if (!name || !url) {
-      showMessage("请完整填写订阅源名称与直链 URL", 2500, "error");
+      showMessage(tr("e3.market.customSourceRequired", "请完整填写订阅源名称与直链 URL"), 2500, "error");
       return;
     }
     const newSrc: CustomMarketplaceSource = {
@@ -152,7 +155,7 @@
     addSourceModalOpen = false;
     currentSourceUrl = url;
     void refreshCatalog(url);
-    showMessage(`已添加并切换至订阅源「${name}」✓`, 2800, "info");
+    showMessage(tr("e3.market.sourceAddedPrefix", "已添加并切换至订阅源「") + name + tr("e3.market.sourceAddedSuffix", "」✓"), 2800, "info");
   }
 
   const categories: Array<{ id: MarketplaceCategory; label: string }> = [
@@ -198,12 +201,12 @@
           <div class="lv-dialog-title-wrap" style="align-items:center;gap:8px;flex-wrap:wrap">
             <span class="lv-dialog-title-icon" style="font-size:18px"><Icon name="book" size={16} /></span>
             <h2 style="font-size:clamp(15px, 4vw, 18px);font-weight:700;margin:0;color:var(--lv-text)">
-              🏛️ 题库与闪卡公共集市
+              {tr("e3.t0001", "🏛️ 题库与闪卡公共集市")}
             </h2>
-            <span class="lv-chip sm lv-chip--acc" style="font-weight:600">公版精选 · 零版权争议</span>
+            <span class="lv-chip sm lv-chip--acc" style="font-weight:600">{tr("e3.t0002", "公版精选 · 零版权争议")}</span>
           </div>
           <p class="lv-muted" style="margin:4px 0 0;font-size:12px">
-            零集中存储、去中心化开放知识集市。精选公共领域常识、国家新课标与学术公式题卡，一键克隆入库。
+            {tr("e3.t0003", "零集中存储、去中心化开放知识集市。精选公共领域常识、国家新课标与学术公式题卡，一键克隆入库。")}
           </p>
         </div>
         <div class="lv-row" style="margin:0;gap:6px;flex-wrap:nowrap;flex-shrink:0">
@@ -217,18 +220,18 @@
       <!-- 添加外部订阅源面板 -->
       {#if addSourceModalOpen}
         <div class="lv-card" style="margin:0 0 16px;padding:12px 16px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px dashed var(--lv-border)">
-          <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:var(--lv-text)">🔗 添加第三方网络订阅源 (URL)</div>
+          <div style="font-weight:600;font-size:13px;margin-bottom:6px;color:var(--lv-text)">{tr("e3.t0004", "🔗 添加第三方网络订阅源 (URL)")}</div>
           <p class="lv-muted" style="font-size:12px;margin:0 0 8px">
-            支持输入托管在 GitHub Gist、Gitee 或自建服务器的 <code>catalog.json</code> 订阅直链（模式同开源阅读书源），客户端在前端直接拉取。
+            {tr("e3.t0005", "支持输入托管在 GitHub Gist、Gitee 或自建服务器的")} <code>catalog.json</code> {tr("e3.t0006", "订阅直链（模式同开源阅读书源），客户端在前端直接拉取。")}
           </p>
           <div class="lv-row" style="gap:8px;margin:0 0 8px;flex-wrap:wrap">
             <input class="lv-input" style="flex:1;min-width:min(140px, 100%)" bind:value={newSourceName} placeholder="订阅源名称（例如：考研专业课真题源）" />
             <input class="lv-input" style="flex:2;min-width:min(200px, 100%)" bind:value={newSourceUrl} placeholder="https://example.com/catalog.json" />
-            <button class="lv-btn sm lv-btn--primary" onclick={handleAddCustomSource}>添加并载入</button>
+            <button class="lv-btn sm lv-btn--primary" onclick={handleAddCustomSource}>{tr("e3.t0007", "添加并载入")}</button>
           </div>
           {#if customSources.length > 0}
             <div class="lv-row" style="gap:6px;align-items:center;margin:6px 0 0;flex-wrap:wrap">
-              <span class="lv-muted" style="font-size:12px">已添加源：</span>
+              <span class="lv-muted" style="font-size:12px">{tr("e3.t0008", "已添加源：")}</span>
               {#each customSources as src (src.id)}
                 <button
                   type="button"
@@ -261,7 +264,7 @@
             class:acc={currentSourceUrl === "official"}
             onclick={() => { currentSourceUrl = "official"; void refreshCatalog("official"); }}
           >
-            内置精选（离线立即可用）
+            {tr("e3.t0009", "内置精选（离线立即可用）")}
           </button>
           {#if customSources.length > 0}
             <select
@@ -270,9 +273,9 @@
               bind:value={currentSourceUrl}
               onchange={(e) => void refreshCatalog((e.target as HTMLSelectElement).value)}
             >
-              <option value="official">内置精选（离线立即可用）</option>
+              <option value="official">{tr("e3.t0009", "内置精选（离线立即可用）")}</option>
               {#each customSources as cs (cs.id)}
-                <option value={cs.url}>网络订阅：{cs.name}（需联网）</option>
+                <option value={cs.url}>{tr("e3.t0010", "网络订阅：")}{cs.name}{tr("e3.t0011", "（需联网）")}</option>
               {/each}
             </select>
           {/if}
@@ -304,13 +307,13 @@
       {#if loadingCatalog}
         <div style="padding:40px;text-align:center;color:var(--lv-text-3)">
           <Icon name="clock" size={24} />
-          <div style="margin-top:8px">正在载入知识集市资源列表…</div>
+          <div style="margin-top:8px">{tr("e3.t0012", "正在载入知识集市资源列表…")}</div>
         </div>
       {:else if filteredItems.length === 0}
         <div style="padding:40px;text-align:center;color:var(--lv-text-3)">
           <Icon name="book" size={28} />
-          <div style="margin-top:8px;font-size:14px">暂无匹配的题库或闪卡包</div>
-          <p style="font-size:12px;margin-top:4px">可尝试清空搜索词或切换学科领域分类。</p>
+          <div style="margin-top:8px;font-size:14px">{tr("e3.t0013", "暂无匹配的题库或闪卡包")}</div>
+          <p style="font-size:12px;margin-top:4px">{tr("e3.t0014", "可尝试清空搜索词或切换学科领域分类。")}</p>
         </div>
       {:else}
         <div style="display:grid;grid-template-columns:repeat(auto-fill, minmax(min(260px, 100%), 1fr));gap:14px;margin-bottom:20px">
@@ -328,7 +331,7 @@
                     {item.downloadUrl.startsWith("embedded:") ? "内置离线可用" : "需联网拉取"}
                   </span>
                   <span class="lv-muted num" style="font-size:12px;font-weight:600">
-                    {item.itemCount} 题/卡
+                    {item.itemCount} {tr("e3.t0015", "题/卡")}
                   </span>
                 </div>
                 <h3 style="font-size:14px;font-weight:700;margin:0 0 4px;color:var(--lv-text);line-height:1.4">
@@ -348,7 +351,7 @@
 
               <div style="margin-top:10px;border-top:1px dashed var(--lv-border-subtle);padding-top:10px">
                 <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px;font-size:12px;color:var(--lv-text-3)">
-                  <span>作者: {item.author.name}</span>
+                  <span>{tr("e3.t0016", "作者:")} {item.author.name}</span>
                   <span class="lv-chip sm num" title="开源授权协议">{item.license}</span>
                 </div>
 
@@ -373,7 +376,7 @@
                             onclick={() => { previewTabs[item.id] = "question"; }}
                             style="font-size:12px;padding:1px 5px"
                           >
-                            📝 题库形态
+                            {tr("e3.t0017", "📝 题库形态")}
                           </button>
                           <button
                             type="button"
@@ -382,21 +385,21 @@
                             onclick={() => { previewTabs[item.id] = "flashcard"; }}
                             style="font-size:12px;padding:1px 5px"
                           >
-                            🗂️ 闪卡形态
+                            {tr("e3.t0018", "🗂️ 闪卡形态")}
                           </button>
                         </div>
                         {#each item.previewItems.slice(0, 2) as prev, pi (pi)}
                           <div style="margin-bottom:6px;padding-bottom:4px;border-bottom:1px dashed var(--lv-border-subtle)">
                             {#if previewTabs[item.id] === "flashcard"}
-                              <div style="font-weight:600;color:var(--lv-text)">正面：{prev.stem}</div>
-                              <div style="color:var(--lv-green);margin-top:2px;font-weight:600">背面：{prev.answer || "见解析"}</div>
+                              <div style="font-weight:600;color:var(--lv-text)">{tr("e3.t0019", "正面：")}{prev.stem}</div>
+                              <div style="color:var(--lv-green);margin-top:2px;font-weight:600">{tr("e3.t0020", "背面：")}{prev.answer || "见解析"}</div>
                             {:else}
-                              <b>第 {pi + 1} 题：</b>{prev.stem}
+                              <b>{tr("e3.t0021", "第")} {pi + 1} {tr("e3.t0022", "题：")}</b>{prev.stem}
                               {#if prev.options?.length}
                                 <div style="color:var(--lv-text-3);margin-top:2px">{prev.options.join(" · ")}</div>
                               {/if}
                               {#if prev.answer}
-                                <div style="color:var(--lv-brand-deep);margin-top:2px">答案：{prev.answer}</div>
+                                <div style="color:var(--lv-brand-deep);margin-top:2px">{tr("e3.t0023", "答案：")}{prev.answer}</div>
                               {/if}
                             {/if}
                           </div>
@@ -414,11 +417,11 @@
                     onclick={() => handleInstall(item)}
                   >
                     {#if installingId === item.id}
-                      <Icon name="clock" size={13} /> 正在写入…
+                      <Icon name="clock" size={13} /> {tr("e3.t0024", "正在写入…")}
                     {:else if installedIds.has(item.id)}
-                      <Icon name="check" size={13} /> 已克隆入库
+                      <Icon name="check" size={13} /> {tr("e3.t0025", "已克隆入库")}
                     {:else}
-                      <Icon name="sparkles" size={13} /> 克隆至题库
+                      <Icon name="sparkles" size={13} /> {tr("e3.t0026", "克隆至题库")}
                     {/if}
                   </button>
                   <button
@@ -428,7 +431,7 @@
                     title="导出为小驴闪卡包 (.lvcards)"
                     onclick={() => handleExportLvCards(item)}
                   >
-                    <Icon name="layers" size={12} /> 导出闪卡包
+                    <Icon name="layers" size={12} /> {tr("e3.t0027", "导出闪卡包")}
                   </button>
                 </div>
               </div>
@@ -441,9 +444,9 @@
       <footer style="margin-top:16px;padding-top:12px;border-top:1px solid var(--lv-border-subtle);font-size:12px;color:var(--lv-text-3);line-height:1.5">
         <div style="display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:2px">
           <Icon name="check" size={12} />
-          <span>⚖️ 知识集市版权与免责声明</span>
+          <span>{tr("e3.t0028", "⚖️ 知识集市版权与免责声明")}</span>
         </div>
-        本集市基于中立开放架构构建。官方精选源仅收录公有领域 (Public Domain) 事实常识、国家标准大纲与开源授权 (CC-BY/MIT) 知识题卡；第三方自定义订阅源由用户自愿输入并自行承担合规责任。
+        {tr("e3.t0029", "本集市基于中立开放架构构建。官方精选源仅收录公有领域 (Public Domain) 事实常识、国家标准大纲与开源授权 (CC-BY/MIT) 知识题卡；第三方自定义订阅源由用户自愿输入并自行承担合规责任。")}
       </footer>
     </div>
   </div>
