@@ -52,6 +52,22 @@ export interface AttemptBackupSnapshot {
   events: AttemptEvent[];
 }
 
+/** 单次分片读取/对账异常阶段 */
+export type AttemptShardReadPhase = "list" | "load" | "conflict" | "readback" | "remove";
+
+export interface AttemptShardReadError {
+  key: string;
+  phase: AttemptShardReadPhase;
+  message: string;
+}
+
+export interface CompactAttemptShardsResult {
+  compactedKeys: string[];
+  removedRecords: number;
+  failedShards: number;
+  readErrors: AttemptShardReadError[];
+}
+
 export interface AttemptMigrationReport {
   originalCount: number;
   migratedCount: number;
@@ -65,6 +81,10 @@ export interface AttemptMigrationReport {
   } | null;
   deviceShardsWritten: string[];
   reconciled: boolean;
+  /** 读取/对账失败或需核对的分片/冲突副本键数（按 readErrors 去重） */
+  failedShards: number;
+  /** 静默点明细：保留损坏分片/冲突副本（fail-closed），由调用方非阻断提示 */
+  readErrors: AttemptShardReadError[];
   summaryText: string;
 }
 
@@ -234,6 +254,22 @@ function isValidAttemptEvent(e: unknown): e is AttemptEvent {
   return typeof o.eid === "string" && typeof o.qid === "string" && typeof o.ts === "number";
 }
 
+function shardReadError(key: string, phase: AttemptShardReadPhase, error: unknown): AttemptShardReadError {
+  const message = error instanceof Error ? error.message : String(error);
+  return { key, phase, message: message || "unknown error" };
+}
+
+function countFailedShards(readErrors: AttemptShardReadError[]): number {
+  return new Set(readErrors.map((error) => error.key)).size;
+}
+
+function isValidShardPayload(raw: unknown): boolean {
+  if (Array.isArray(raw)) return true;
+  if (!raw || typeof raw !== "object") return false;
+  const obj = raw as { records?: unknown; events?: unknown };
+  return Array.isArray(obj.records) || Array.isArray(obj.events);
+}
+
 function extractShardRecords(raw: unknown, fallbackDevice: string): AttemptShardOpRecord[] {
   if (!raw) return [];
   let list: unknown[] = [];
@@ -397,15 +433,33 @@ export async function appendAttemptOpsToShard(
 export async function compactOwnAttemptShards(
   storage: AttemptShardStorage,
   deviceId: string,
-): Promise<{ compactedKeys: string[]; removedRecords: number }> {
+): Promise<CompactAttemptShardsResult> {
   const safeDev = sanitizeAttemptDeviceId(deviceId);
-  const keys = storage.listKeys ? await storage.listKeys(ATTEMPT_SHARD_PREFIX).catch(() => [] as string[]) : [];
+  const readErrors: AttemptShardReadError[] = [];
+  let keys: string[] = [];
+  if (storage.listKeys) {
+    try {
+      keys = await storage.listKeys(ATTEMPT_SHARD_PREFIX);
+    } catch (error) {
+      readErrors.push(shardReadError(ATTEMPT_SHARD_PREFIX, "list", error));
+    }
+  }
   const ownKeys = keys.filter((k) => isOwnAttemptShardKey(k, safeDev));
   const compactedKeys: string[] = [];
   let removedRecords = 0;
 
   for (const key of ownKeys) {
-    const raw = await storage.load(key).catch(() => null);
+    let raw: unknown;
+    try {
+      raw = await storage.load(key);
+    } catch (error) {
+      readErrors.push(shardReadError(key, "load", error));
+      continue;
+    }
+    if (!isValidShardPayload(raw)) {
+      readErrors.push(shardReadError(key, "load", "invalid shard payload"));
+      continue;
+    }
     const records = extractShardRecords(raw, safeDev);
     if (!records.length) continue;
 
@@ -439,7 +493,7 @@ export async function compactOwnAttemptShards(
       compactedKeys.push(key);
     }
   }
-  return { compactedKeys, removedRecords };
+  return { compactedKeys, removedRecords, failedShards: countFailedShards(readErrors), readErrors };
 }
 
 export async function loadAndMergeAttemptShards(options: {
@@ -463,6 +517,7 @@ export async function loadAndMergeAttemptShards(options: {
 
   let badLines = 0;
   let versionTooNew = false;
+  const readErrors: AttemptShardReadError[] = [];
   const legacyEvents: AttemptEvent[] = [];
 
   if (manifest) {
@@ -481,9 +536,14 @@ export async function loadAndMergeAttemptShards(options: {
   }
 
   const originalCount = legacyEvents.length;
-  const listedKeys = storage.listKeys
-    ? await storage.listKeys("attempts/").catch(() => [] as string[])
-    : [];
+  let listedKeys: string[] = [];
+  if (storage.listKeys) {
+    try {
+      listedKeys = await storage.listKeys("attempts/");
+    } catch (error) {
+      readErrors.push(shardReadError("attempts/", "list", error));
+    }
+  }
   const allKeys = new Set<string>([
     ...listedKeys,
     ...(manifest?.shardKeys ?? []),
@@ -495,44 +555,52 @@ export async function loadAndMergeAttemptShards(options: {
   for (const sk of shardKeys) {
     try {
       const raw = await storage.load(sk);
+      if (!isValidShardPayload(raw)) {
+        readErrors.push(shardReadError(sk, "load", "invalid shard payload"));
+        continue;
+      }
       allOps.push(...extractShardRecords(raw, safeDev));
-    } catch {
-      // 忽略单分片读取异常
+    } catch (error) {
+      readErrors.push(shardReadError(sk, "load", error));
     }
   }
 
   let conflictCount = 0;
   const consumableConflicts: Array<{ ck: string; byMonth: Map<string, AttemptShardOpRecord[]> }> = [];
   for (const ck of conflictKeys) {
+    let raw: unknown;
     try {
-      const raw = await storage.load(ck);
-      if (!raw || (typeof raw !== "object" && !Array.isArray(raw))) {
-        // 损坏或非结构化冲突副本：Fail-Closed 保留绝不删除
-        continue;
-      }
-      const ops = extractShardRecords(raw, safeDev);
-      if (ops.length === 0) {
-        // 空或无有效记录冲突副本：Fail-Closed 保留绝不删除
-        continue;
-      }
-      conflictCount += ops.length;
-      const byMonth = new Map<string, AttemptShardOpRecord[]>();
-      for (const op of ops) {
-        allOps.push(op);
-        const opToPersist: AttemptShardOpRecord = {
-          ...op,
-          deviceId: safeDev,
-          recordedAt: op.recordedAt || new Date(now).toISOString(),
-        };
-        const month = getAttemptWriteShardMonth(opToPersist.recordedAt || now);
-        const arr = byMonth.get(month) ?? [];
-        arr.push(opToPersist);
-        byMonth.set(month, arr);
-      }
-      consumableConflicts.push({ ck, byMonth });
-    } catch {
+      raw = await storage.load(ck);
+    } catch (error) {
       // 读取/JSON 解析损坏：Fail-Closed 保留冲突副本绝不删除
+      readErrors.push(shardReadError(ck, "conflict", error));
+      continue;
     }
+    if (!isValidShardPayload(raw)) {
+      // 损坏或非结构化冲突副本：Fail-Closed 保留绝不删除
+      readErrors.push(shardReadError(ck, "conflict", "invalid conflict payload"));
+      continue;
+    }
+    const ops = extractShardRecords(raw, safeDev);
+    if (ops.length === 0) {
+      // 空或无有效记录冲突副本：Fail-Closed 保留绝不删除
+      continue;
+    }
+    conflictCount += ops.length;
+    const byMonth = new Map<string, AttemptShardOpRecord[]>();
+    for (const op of ops) {
+      allOps.push(op);
+      const opToPersist: AttemptShardOpRecord = {
+        ...op,
+        deviceId: safeDev,
+        recordedAt: op.recordedAt || new Date(now).toISOString(),
+      };
+      const month = getAttemptWriteShardMonth(opToPersist.recordedAt || now);
+      const arr = byMonth.get(month) ?? [];
+      arr.push(opToPersist);
+      byMonth.set(month, arr);
+    }
+    consumableConflicts.push({ ck, byMonth });
   }
 
   // 严格先将目标设备月分片耐久写盘并回读核验成功，最后才删除已消费冲突副本
@@ -547,15 +615,32 @@ export async function loadAndMergeAttemptShards(options: {
     }
     let verified = true;
     for (const w of writtenForItem) {
-      const readbackRaw = await storage.load(w.key).catch(() => null);
+      let readbackRaw: unknown;
+      try {
+        readbackRaw = await storage.load(w.key);
+      } catch (error) {
+        readErrors.push(shardReadError(w.key, "readback", error));
+        verified = false;
+        break;
+      }
+      if (!isValidShardPayload(readbackRaw)) {
+        readErrors.push(shardReadError(w.key, "readback", "readback payload invalid"));
+        verified = false;
+        break;
+      }
       const readbackIds = new Set(extractShardRecords(readbackRaw, safeDev).map((r) => r.eventId));
       if (!w.expectedEventIds.every((id) => readbackIds.has(id))) {
+        readErrors.push(shardReadError(w.key, "readback", "readback missing expected records"));
         verified = false;
         break;
       }
     }
     if (verified && storage.remove) {
-      await storage.remove(item.ck).catch(() => {});
+      try {
+        await storage.remove(item.ck);
+      } catch (error) {
+        readErrors.push(shardReadError(item.ck, "remove", error));
+      }
     }
   }
 
@@ -670,6 +755,10 @@ export async function loadAndMergeAttemptShards(options: {
   const shardTotalCount = mergedEvents.length;
   const reconciled = shardTotalCount >= originalCount || originalCount === 0;
   const deviceShardsWritten = [...deviceShardsWrittenSet].sort();
+  const failedShards = countFailedShards(readErrors);
+  const errorSummary = failedShards
+    ? ` · 需核对分片 ${failedShards}（${readErrors.slice(0, 2).map((e) => `${e.key}:${e.phase}`).join("、")}${readErrors.length > 2 ? "…" : ""}）`
+    : "";
   const report: AttemptMigrationReport = {
     originalCount,
     migratedCount,
@@ -678,7 +767,9 @@ export async function loadAndMergeAttemptShards(options: {
     rollbackAnchor,
     deviceShardsWritten,
     reconciled,
-    summaryText: `原条数 ${originalCount} · 本次迁入分片 ${migratedCount} · 分片有效总条数 ${shardTotalCount} · 消费冲突副本 ${conflictCount}${rollbackAnchor ? ` · 回滚锚点 ${rollbackAnchor.bakKey} (SHA-256: ${rollbackAnchor.sha256.slice(0, 12)}…)` : ""}`,
+    failedShards,
+    readErrors,
+    summaryText: `原条数 ${originalCount} · 本次迁入分片 ${migratedCount} · 分片有效总条数 ${shardTotalCount} · 消费冲突副本 ${conflictCount}${rollbackAnchor ? ` · 回滚锚点 ${rollbackAnchor.bakKey} (SHA-256: ${rollbackAnchor.sha256.slice(0, 12)}…)` : ""}${errorSummary}`,
   };
 
   return {

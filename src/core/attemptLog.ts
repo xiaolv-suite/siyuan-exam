@@ -15,6 +15,8 @@ import {
   sanitizeAttemptDeviceId,
   type AttemptMigrationReport,
   type AttemptShardOpRecord,
+  type AttemptShardReadError,
+  type CompactAttemptShardsResult,
   type ShardedAttemptManifest,
 } from "./attempt-shards";
 
@@ -84,6 +86,12 @@ export class AttemptLog {
   private retryCount = 0;
   private disposed = false;
   lastMigrationReport: AttemptMigrationReport | null = null;
+  private shardStatus: { failedShards: number; readErrors: AttemptShardReadError[] } = { failedShards: 0, readErrors: [] };
+
+  /** 只读：最近一次分片加载/压缩探测到的读取或对账异常（成功且无失败时清空） */
+  get shardReadStatus() {
+    return this.shardStatus;
+  }
 
   constructor(
     private readonly storage: StorageAdapter,
@@ -127,9 +135,19 @@ export class AttemptLog {
       this.knownShardKeys = new Set(merged.shardKeys);
       this.bakAnchor = merged.report.rollbackAnchor;
       this.lastMigrationReport = merged.report;
+      this.shardStatus = { failedShards: merged.report.failedShards, readErrors: merged.report.readErrors };
       this.manifestSynced = Boolean(raw && typeof raw === "object" && !Array.isArray(raw) && (raw as { sharded?: unknown }).sharded === true);
 
-      if (merged.report.migratedCount > 0 || merged.report.conflictCount > 0) {
+      const previousReport = this.manifestSynced
+        ? (raw as ShardedAttemptManifest).lastMigrationReport
+        : undefined;
+      if (
+        merged.report.migratedCount > 0 ||
+        merged.report.conflictCount > 0 ||
+        merged.report.failedShards > 0 ||
+        Boolean(previousReport?.failedShards) ||
+        Boolean(previousReport?.readErrors?.length)
+      ) {
         const manifest: ShardedAttemptManifest = {
           v: DATA_SCHEMA_VERSION,
           sharded: true,
@@ -429,8 +447,10 @@ export class AttemptLog {
     return added;
   }
 
-  async compactOwnShards(): Promise<{ compactedKeys: string[]; removedRecords: number }> {
-    return compactOwnAttemptShards(this.storage, this.device || "dev-local");
+  async compactOwnShards(): Promise<CompactAttemptShardsResult> {
+    const result = await compactOwnAttemptShards(this.storage, this.device || "dev-local");
+    this.shardStatus = { failedShards: result.failedShards, readErrors: result.readErrors };
+    return result;
   }
 
   /** 立即落盘（会话结束/面板切走时调用）。37-03 在途协调：
@@ -569,6 +589,7 @@ export class AttemptLog {
     this.manifestSynced = false;
     this.bakAnchor = null;
     this.lastMigrationReport = null;
+    this.shardStatus = { failedShards: 0, readErrors: [] };
     this.lastFlushError = "";
     this.retryCount = 0;
     this.clockAnomalies = 0;

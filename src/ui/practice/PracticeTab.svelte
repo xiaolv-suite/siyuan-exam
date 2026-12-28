@@ -6130,6 +6130,22 @@ import { confirmDialogSync } from "@/libs/dialog";
       </div>
     </div>
   {/if}
+  {#if app?.attempts?.shardReadStatus?.failedShards && view !== "session"}
+    <div class="lv-pad" style="padding-top:0;padding-bottom:0">
+      <details class="lv-attempt-shard-issues" data-testid="attempt-shard-issues" role="status" aria-live="polite">
+        <summary>
+          <Icon name="alert-triangle" size={13} />
+          <span>{t("e2.practice.shardIssuesSummary").replace("{n}", String(app.attempts.shardReadStatus.failedShards))}</span>
+        </summary>
+        <p class="lv-muted" style="margin:6px 0 0">{t("e2.practice.shardIssuesHint")}</p>
+        <ul>
+          {#each app.attempts.shardReadStatus.readErrors as item (`${item.key}|${item.phase}|${item.message}`)}
+            <li><code>{item.key}</code> <span class="lv-muted">[{item.phase}]</span> {item.message}</li>
+          {/each}
+        </ul>
+      </details>
+    </div>
+  {/if}
   {#if loading || !app}
     <div class="lv-pad" role="status" aria-live="polite" aria-busy="true">
       <p class="lv-muted">{!app ? (t("state.initializing") || "正在初始化小驴考试，请稍候…") : t("entry.loadingQuestions", "正在读取题目，请稍候…")}</p>
@@ -7328,4 +7344,32 @@ import { confirmDialogSync } from "@/libs/dialog";
       display: none !important;
     }
   }
+
+  .lv-attempt-shard-issues {
+    margin: 0;
+    padding: 4px 12px 10px;
+    border: 1px solid var(--lv-border-subtle);
+    border-left: 3px solid var(--lv-amber);
+    border-radius: var(--lv-r-2);
+    background: var(--lv-amber-soft);
+    color: var(--lv-text);
+    font-size: var(--lv-font-size-body-compact);
+  }
+  .lv-attempt-shard-issues > summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .lv-attempt-shard-issues ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-wrap: anywhere;
+  }
+  .lv-attempt-shard-issues code { word-break: break-all; }
 </style>
