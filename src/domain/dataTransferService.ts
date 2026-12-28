@@ -72,6 +72,22 @@ export function buildWrongQuestionAutomationPayload(q: {
   };
 }
 
+function isPlainRestoreRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function readOptionalRestoreRecord(value: unknown, label: string): Record<string, unknown> | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!isPlainRestoreRecord(value)) throw new Error(`Invalid ${label} payload`);
+  return value;
+}
+
+function readOptionalRestoreArray(value: unknown, label: string): unknown[] | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (!Array.isArray(value)) throw new Error(`Invalid ${label} payload`);
+  return value;
+}
+
 export class DataTransferDomainService {
   private dailyReportBlockIds = new Map<string, string>();
 
@@ -173,240 +189,375 @@ export class DataTransferDomainService {
     if (!data || typeof data !== "object") return false;
     await this.app.ensureTier2Loaded();
     this.app.assertStorageWritable();
+    const undo: Array<() => Promise<void> | void> = [];
 
     try {
+      // A-E-04: validate the whole package and capture snapshots BEFORE any write.
+      // Invalid payloads (or newer-version sections) must leave local data untouched.
       const auxiliaryEntries = readAuxiliaryTransferEntries(stripSecretsForVault(data.auxiliary));
       const restoredCheckin = data.sessionCheckin === undefined ? undefined : validateSessionLedger(data.sessionCheckin);
-      if (restoredCheckin) await withSessionCheckinLock(async () => {
-        const previous = await this.app.loadAux(SESSION_CHECKIN_KEY);
-        assertSafeSessionLedgerRestore(previous, restoredCheckin);
-        try {
-          await this.app.saveAux(SESSION_CHECKIN_KEY, restoredCheckin);
-          const readback = validateSessionLedger(await this.app.loadAux(SESSION_CHECKIN_KEY));
-          if (JSON.stringify(readback) !== JSON.stringify(restoredCheckin)) throw new Error("Restored session ledger readback failed");
-        } catch (error) {
-          await this.app.saveAux(SESSION_CHECKIN_KEY, previous ?? null);
-          throw error;
+
+      let incomingBanks: BankInfo[] | undefined;
+      if (data.banks !== undefined && data.banks !== null) {
+        if (!Array.isArray(data.banks)) throw new Error("Invalid banks payload");
+        for (const bank of data.banks) {
+          if (!isPlainRestoreRecord(bank) || typeof bank.id !== "string" || !bank.id) throw new Error("Invalid bank entry");
         }
-      });
-      if (Array.isArray(data.banks)) {
-        const bankMap = new Map(this.app.banks.map((b) => [b.id, b]));
-        for (const b of data.banks as BankInfo[]) {
-          if (b && typeof b.id === "string") {
-            bankMap.set(b.id, b);
+        incomingBanks = data.banks as BankInfo[];
+      }
+
+      let attemptEvents: AttemptEvent[] = [];
+      if (data.attempts !== undefined && data.attempts !== null) {
+        const att = data.attempts as { events?: unknown } | unknown[];
+        if (Array.isArray(att)) {
+          attemptEvents = att as AttemptEvent[];
+        } else if (isPlainRestoreRecord(att) && Array.isArray(att.events)) {
+          attemptEvents = att.events as AttemptEvent[];
+        } else {
+          throw new Error("Invalid attempts payload");
+        }
+        if (!attemptEvents.every((e) => isPlainRestoreRecord(e) && typeof e.eid === "string" && typeof e.qid === "string" && typeof e.ts === "number")) {
+          throw new Error("Invalid attempt event payload");
+        }
+      }
+
+      const incomingOverlays = readOptionalRestoreRecord(data.wrongbookOverlays, "wrongbookOverlays");
+      const incomingReasons = readOptionalRestoreRecord(data.wrongReasons, "wrongReasons");
+      const incomingReflections = readOptionalRestoreRecord(data.wrongReflections, "wrongReflections");
+      const incomingDiagnosis = readOptionalRestoreRecord(data.wrongDiagnosis, "wrongDiagnosis");
+      const incomingBlueprint = readOptionalRestoreRecord(data.mockBlueprint, "mockBlueprint");
+      const incomingRevisions = readOptionalRestoreRecord(data.revisions, "revisions");
+      const incomingActions = readOptionalRestoreArray(data.actions, "actions");
+      const incomingMockResults = readOptionalRestoreArray(data.mockResults, "mockResults");
+      const incomingSmartViews = readOptionalRestoreArray(data.smartViews, "smartViews");
+      const incomingImportMappings = readOptionalRestoreArray(data.importMappings, "importMappings");
+      const incomingEstimateHistory = readOptionalRestoreArray(data.estimateHistory, "estimateHistory");
+
+      let misdiagnosesStore: ReturnType<typeof parseMisdiagnosis>["store"] | undefined;
+      if (data.misdiagnoses !== undefined) {
+        if (!isPlainRestoreRecord(data.misdiagnoses)) throw new Error("Invalid misdiagnoses payload");
+        const parsed = parseMisdiagnosis(data.misdiagnoses);
+        if (parsed.versionTooNew) throw new Error("Unsupported newer misdiagnoses payload version");
+        if (parsed.store.items.length > 200) throw new Error("Misdiagnoses payload exceeds the item limit");
+        misdiagnosesStore = parsed.store;
+      }
+      let syllabusDoc: ReturnType<typeof parseSyllabusDoc>["doc"] | undefined;
+      if (data.syllabus !== undefined) {
+        if (!isPlainRestoreRecord(data.syllabus)) throw new Error("Invalid syllabus payload");
+        const parsed = parseSyllabusDoc(data.syllabus);
+        if (parsed.versionTooNew) throw new Error("Unsupported newer syllabus payload version");
+        syllabusDoc = parsed.doc;
+      }
+      let kpRelationsDoc: ReturnType<typeof parseRelations>["doc"] | undefined;
+      if (data.kpRelations !== undefined) {
+        if (!isPlainRestoreRecord(data.kpRelations)) throw new Error("Invalid kpRelations payload");
+        const parsed = parseRelations(data.kpRelations);
+        if (parsed.versionTooNew) throw new Error("Unsupported newer kpRelations payload version");
+        if (parsed.doc.relations.length > 1000) throw new Error("kpRelations payload exceeds the relation limit");
+        kpRelationsDoc = parsed.doc;
+      }
+      let materialsRegistry: ReturnType<typeof parseRegistry>["registry"] | undefined;
+      if (data.materials !== undefined) {
+        if (!isPlainRestoreRecord(data.materials)) throw new Error("Invalid materials payload");
+        const parsed = parseRegistry(data.materials);
+        if (parsed.versionTooNew) throw new Error("Unsupported newer materials payload version");
+        materialsRegistry = parsed.registry;
+      }
+      let materialNoteStore: ReturnType<typeof parseNoteStore>["store"] | undefined;
+      if (data.materialNotes !== undefined) {
+        if (!isPlainRestoreRecord(data.materialNotes)) throw new Error("Invalid materialNotes payload");
+        const parsed = parseNoteStore(data.materialNotes);
+        if (parsed.versionTooNew) throw new Error("Unsupported newer materialNotes payload version");
+        materialNoteStore = parsed.store;
+      }
+      let materialLinkStore: ReturnType<typeof parseLinkStore>["store"] | undefined;
+      if (data.materialLinks !== undefined) {
+        if (!isPlainRestoreRecord(data.materialLinks)) throw new Error("Invalid materialLinks payload");
+        const parsed = parseLinkStore(data.materialLinks);
+        if (parsed.versionTooNew) throw new Error("Unsupported newer materialLinks payload version");
+        materialLinkStore = parsed.store;
+      }
+
+      // Read-only snapshot of every slot that may be mutated, then compute merged payloads.
+      const previousAux = new Map<string, unknown>();
+      const touchedAuxKeys = new Set<string>([
+        SESSION_CHECKIN_KEY,
+        "wrongbook/overlays",
+        WRONG_REASON_KEY,
+        "wrongbook/reflections",
+        ACTIONS_KEY,
+        MOCK_RESULTS_KEY,
+        "mock/blueprint",
+        MISDIAGNOSIS_KEY,
+        SYLLABUS_KEY,
+        KP_RELATIONS_KEY,
+        MATERIALS_KEY,
+        MATERIAL_NOTES_KEY,
+        MATERIAL_QREFS_KEY,
+        WRONG_DIAGNOSIS_KEY,
+        "browse/smartViews",
+        "import/mappings",
+        "estimate/history",
+        REVISIONS_KEY,
+        ...auxiliaryEntries.map(([key]) => key as string),
+      ]);
+      await Promise.all([...touchedAuxKeys].map(async (key) => {
+        previousAux.set(key, await this.app.loadAux(key));
+      }));
+      if (restoredCheckin) assertSafeSessionLedgerRestore(previousAux.get(SESSION_CHECKIN_KEY), restoredCheckin);
+
+      const recordBase = (key: string): Record<string, unknown> => {
+        const existing = previousAux.get(key);
+        return isPlainRestoreRecord(existing) ? existing : {};
+      };
+      const arrayBase = (key: string): unknown[] => {
+        const existing = previousAux.get(key);
+        return Array.isArray(existing) ? existing : [];
+      };
+
+      const overlaysFinal = incomingOverlays ? { ...recordBase("wrongbook/overlays"), ...incomingOverlays } : undefined;
+      const reasonsFinal = incomingReasons ? { ...recordBase(WRONG_REASON_KEY), ...incomingReasons } : undefined;
+      const reflectionsFinal = incomingReflections ? { ...recordBase("wrongbook/reflections"), ...incomingReflections } : undefined;
+      const diagnosisFinal = incomingDiagnosis ? { ...recordBase(WRONG_DIAGNOSIS_KEY), ...incomingDiagnosis } : undefined;
+
+      let actionsFinal: unknown[] | undefined;
+      if (incomingActions) {
+        const merged = [...arrayBase(ACTIONS_KEY)];
+        const existingIds = new Set(merged.map((a) => (isPlainRestoreRecord(a) && a.id != null ? String(a.id) : "")).filter(Boolean));
+        for (const action of incomingActions) {
+          if (isPlainRestoreRecord(action) && action.id != null && !existingIds.has(String(action.id))) {
+            merged.push(action);
+            existingIds.add(String(action.id));
           }
         }
+        actionsFinal = merged;
+      }
+
+      let mockResultsFinal: unknown[] | undefined;
+      if (incomingMockResults) {
+        const existing = await this.app.listMockResults();
+        const existingRunIds = new Set(existing.map((m) => m.runId).filter(Boolean));
+        const merged: unknown[] = [...existing];
+        for (const item of incomingMockResults) {
+          if (isPlainRestoreRecord(item) && (!item.runId || !existingRunIds.has(item.runId as string))) {
+            merged.push(item);
+            if (item.runId) existingRunIds.add(item.runId as string);
+          }
+        }
+        if (merged.length > 200) console.warn("[LvExam] restoreData mockResults truncated to the latest 200 records");
+        while (merged.length > 200) merged.shift();
+        mockResultsFinal = merged;
+      }
+
+      let smartViewsFinal: unknown[] | undefined;
+      if (incomingSmartViews) {
+        const merged = [...arrayBase("browse/smartViews")];
+        const existingIds = new Set(merged.map((v) => (isPlainRestoreRecord(v) && (v.id ?? v.name) != null ? String(v.id ?? v.name) : "")).filter(Boolean));
+        for (const view of incomingSmartViews) {
+          if (!isPlainRestoreRecord(view)) continue;
+          const idValue = view.id ?? view.name;
+          const id = idValue != null ? String(idValue) : "";
+          if (id && !existingIds.has(id)) {
+            merged.push(view);
+            existingIds.add(id);
+          }
+        }
+        smartViewsFinal = merged;
+      }
+
+      let importMappingsFinal: unknown[] | undefined;
+      if (incomingImportMappings) {
+        const merged = [...arrayBase("import/mappings")];
+        const existingNames = new Set(merged.map((m) => (isPlainRestoreRecord(m) && m.name != null ? String(m.name) : "")).filter(Boolean));
+        for (const mapping of incomingImportMappings) {
+          if (!isPlainRestoreRecord(mapping)) continue;
+          const name = mapping.name != null ? String(mapping.name) : "";
+          if (name && !existingNames.has(name)) {
+            merged.push(mapping);
+            existingNames.add(name);
+          }
+        }
+        importMappingsFinal = merged;
+      }
+
+      let estimateHistoryFinal: unknown[] | undefined;
+      if (incomingEstimateHistory) {
+        const merged = [...arrayBase("estimate/history")];
+        const sigOf = (r: Record<string, unknown>) => `${r.at ?? ""}|${r.key ?? ""}|${r.percent ?? ""}`;
+        const seen = new Set(merged.filter(isPlainRestoreRecord).map(sigOf));
+        for (const row of incomingEstimateHistory) {
+          if (!isPlainRestoreRecord(row)) continue;
+          const sig = sigOf(row);
+          if (!seen.has(sig)) {
+            merged.push(row);
+            seen.add(sig);
+          }
+        }
+        estimateHistoryFinal = merged.slice(-200);
+      }
+
+      let revisionsFinal: RevisionStore | undefined;
+      if (incomingRevisions) {
+        const existing = isPlainRestoreRecord(previousAux.get(REVISIONS_KEY)) ? (previousAux.get(REVISIONS_KEY) as RevisionStore) : {};
+        let merged: RevisionStore = { ...existing };
+        for (const [qid, list] of Object.entries(incomingRevisions)) {
+          if (!qid || !Array.isArray(list)) continue;
+          for (const item of list) {
+            if (isPlainRestoreRecord(item) && typeof item.ts === "number") {
+              merged = appendRevision(merged, qid, item as unknown as RevisionStore[string][number]);
+            }
+          }
+        }
+        revisionsFinal = merged;
+      }
+
+      // ---- Apply phase: every payload is already validated; every mutation registers an undo action. ----
+      const writeAuxTracked = async (key: string, value: unknown): Promise<void> => {
+        await this.app.saveAux(key, value);
+        undo.push(async () => {
+          await this.app.saveAux(key, (previousAux.get(key) ?? null) as any);
+        });
+      };
+
+      if (restoredCheckin) {
+        await withSessionCheckinLock(async () => {
+          const current = await this.app.loadAux(SESSION_CHECKIN_KEY);
+          assertSafeSessionLedgerRestore(current, restoredCheckin);
+          try {
+            await this.app.saveAux(SESSION_CHECKIN_KEY, restoredCheckin);
+            const readback = validateSessionLedger(await this.app.loadAux(SESSION_CHECKIN_KEY));
+            if (JSON.stringify(readback) !== JSON.stringify(restoredCheckin)) throw new Error("Restored session ledger readback failed");
+          } catch (error) {
+            await this.app.saveAux(SESSION_CHECKIN_KEY, current ?? null);
+            throw error;
+          }
+        });
+        undo.push(async () => {
+          await withSessionCheckinLock(async () => {
+            await this.app.saveAux(SESSION_CHECKIN_KEY, (previousAux.get(SESSION_CHECKIN_KEY) ?? null) as any);
+          });
+        });
+      }
+
+      if (incomingBanks) {
+        const previousBanks = [...this.app.banks];
+        const bankMap = new Map(this.app.banks.map((b) => [b.id, b]));
+        for (const bank of incomingBanks) bankMap.set(bank.id, bank);
+        undo.push(async () => {
+          this.app.banks = previousBanks;
+          await this.app.bankService.saveBankRegistry();
+        });
         this.app.banks = Array.from(bankMap.values());
         await this.app.bankService.saveBankRegistry();
       }
 
-      let attemptEvents: AttemptEvent[] = [];
-      if (data.attempts && typeof data.attempts === "object") {
-        const att = data.attempts as { events?: AttemptEvent[] } | AttemptEvent[];
-        if (Array.isArray(att)) {
-          attemptEvents = att;
-        } else if (Array.isArray(att.events)) {
-          attemptEvents = att.events;
-        }
+      if (overlaysFinal) await writeAuxTracked("wrongbook/overlays", overlaysFinal);
+      if (reasonsFinal) await writeAuxTracked(WRONG_REASON_KEY, reasonsFinal);
+      if (reflectionsFinal) await writeAuxTracked("wrongbook/reflections", reflectionsFinal);
+      if (actionsFinal) await writeAuxTracked(ACTIONS_KEY, actionsFinal);
+      if (mockResultsFinal) await writeAuxTracked(MOCK_RESULTS_KEY, mockResultsFinal);
+      if (incomingBlueprint) await writeAuxTracked("mock/blueprint", incomingBlueprint);
+
+      if (misdiagnosesStore) {
+        const previousStore = this.app.misdiagnosisStore;
+        await this.app.saveAux(MISDIAGNOSIS_KEY, misdiagnosesStore);
+        undo.push(async () => {
+          this.app.misdiagnosisStore = previousStore;
+          await this.app.saveAux(MISDIAGNOSIS_KEY, (previousAux.get(MISDIAGNOSIS_KEY) ?? null) as any);
+        });
+        this.app.misdiagnosisStore = misdiagnosesStore;
       }
-      if (attemptEvents.length > 0) {
-        this.app.attempts.mergeEvents(attemptEvents);
-        await this.app.attempts.flush();
+      if (syllabusDoc) {
+        const previousDoc = this.app.syllabus;
+        await this.app.saveAux(SYLLABUS_KEY, syllabusDoc);
+        undo.push(async () => {
+          this.app.syllabus = previousDoc;
+          await this.app.saveAux(SYLLABUS_KEY, (previousAux.get(SYLLABUS_KEY) ?? null) as any);
+        });
+        this.app.syllabus = syllabusDoc;
+      }
+      if (kpRelationsDoc) {
+        const previousDoc = this.app.kpRelations;
+        await this.app.saveAux(KP_RELATIONS_KEY, kpRelationsDoc);
+        undo.push(async () => {
+          this.app.kpRelations = previousDoc;
+          await this.app.saveAux(KP_RELATIONS_KEY, (previousAux.get(KP_RELATIONS_KEY) ?? null) as any);
+        });
+        this.app.kpRelations = kpRelationsDoc;
+      }
+      if (materialsRegistry) {
+        const previousRegistry = this.app.materialsRegistry;
+        await this.app.saveAux(MATERIALS_KEY, materialsRegistry);
+        undo.push(async () => {
+          this.app.materialsRegistry = previousRegistry;
+          await this.app.saveAux(MATERIALS_KEY, (previousAux.get(MATERIALS_KEY) ?? null) as any);
+        });
+        this.app.materialsRegistry = materialsRegistry;
+      }
+      if (materialNoteStore) {
+        const previousStore = this.app.materialNoteStore;
+        await this.app.saveAux(MATERIAL_NOTES_KEY, materialNoteStore);
+        undo.push(async () => {
+          this.app.materialNoteStore = previousStore;
+          await this.app.saveAux(MATERIAL_NOTES_KEY, (previousAux.get(MATERIAL_NOTES_KEY) ?? null) as any);
+        });
+        this.app.materialNoteStore = materialNoteStore;
+      }
+      if (materialLinkStore) {
+        const previousStore = this.app.materialLinkStore;
+        await this.app.saveAux(MATERIAL_QREFS_KEY, materialLinkStore);
+        undo.push(async () => {
+          this.app.materialLinkStore = previousStore;
+          await this.app.saveAux(MATERIAL_QREFS_KEY, (previousAux.get(MATERIAL_QREFS_KEY) ?? null) as any);
+        });
+        this.app.materialLinkStore = materialLinkStore;
       }
 
-      if (data.wrongbookOverlays && typeof data.wrongbookOverlays === "object") {
-        const existing = (await this.app.loadAux<Record<string, unknown>>("wrongbook/overlays")) ?? {};
-        const merged = { ...existing, ...(data.wrongbookOverlays as Record<string, unknown>) };
-        await this.app.saveAux("wrongbook/overlays", merged);
-      }
-
-      if (data.wrongReasons && typeof data.wrongReasons === "object") {
-        const existing = (await this.app.loadAux<Record<string, unknown>>(WRONG_REASON_KEY)) ?? {};
-        const merged = { ...existing, ...(data.wrongReasons as Record<string, unknown>) };
-        await this.app.saveAux(WRONG_REASON_KEY, merged);
-      }
-
-      if (data.wrongReflections && typeof data.wrongReflections === "object") {
-        const existing = (await this.app.loadAux<Record<string, unknown>>("wrongbook/reflections")) ?? {};
-        const merged = { ...existing, ...(data.wrongReflections as Record<string, unknown>) };
-        await this.app.saveAux("wrongbook/reflections", merged);
-      }
-
-      if (Array.isArray(data.actions)) {
-        const existing = (await this.app.loadAux<any[]>(ACTIONS_KEY)) ?? [];
-        const existingIds = new Set(existing.map((a) => a.id));
-        const merged = [...existing];
-        for (const a of data.actions as any[]) {
-          if (a && a.id && !existingIds.has(a.id)) {
-            merged.push(a);
-            existingIds.add(a.id);
-          }
-        }
-        await this.app.saveAux(ACTIONS_KEY, merged);
-      }
-
-      if (Array.isArray(data.mockResults)) {
-        const existing = await this.app.listMockResults();
-        const existingRunIds = new Set(existing.map((m) => m.runId).filter(Boolean));
-        const merged = [...existing];
-        for (const m of data.mockResults as any[]) {
-          if (m && (!m.runId || !existingRunIds.has(m.runId))) {
-            merged.push(m);
-            if (m.runId) existingRunIds.add(m.runId);
-          }
-        }
-        while (merged.length > 200) merged.shift();
-        await this.app.saveAux(MOCK_RESULTS_KEY, merged);
-      }
-
-      if (data.mockBlueprint && typeof data.mockBlueprint === "object") {
-        await this.app.saveAux("mock/blueprint", data.mockBlueprint);
-      }
-
-      if (data.misdiagnoses !== undefined) {
-        if (!data.misdiagnoses || typeof data.misdiagnoses !== "object" || Array.isArray(data.misdiagnoses)) {
-          throw new Error("Invalid misdiagnoses payload");
-        }
-        const parsed = parseMisdiagnosis(data.misdiagnoses);
-        if (!parsed.versionTooNew) {
-          await this.app.saveAux(MISDIAGNOSIS_KEY, parsed.store);
-          this.app.misdiagnosisStore = parsed.store;
-        }
-      }
-      if (data.syllabus !== undefined) {
-        if (!data.syllabus || typeof data.syllabus !== "object" || Array.isArray(data.syllabus)) {
-          throw new Error("Invalid syllabus payload");
-        }
-        const parsed = parseSyllabusDoc(data.syllabus);
-        if (!parsed.versionTooNew) {
-          await this.app.saveAux(SYLLABUS_KEY, parsed.doc);
-          this.app.syllabus = parsed.doc;
-        }
-      }
-      if (data.kpRelations !== undefined) {
-        if (!data.kpRelations || typeof data.kpRelations !== "object" || Array.isArray(data.kpRelations)) {
-          throw new Error("Invalid kpRelations payload");
-        }
-        const parsed = parseRelations(data.kpRelations);
-        if (!parsed.versionTooNew) {
-          await this.app.saveAux(KP_RELATIONS_KEY, parsed.doc);
-          this.app.kpRelations = parsed.doc;
-        }
-      }
-      if (data.materials !== undefined) {
-        if (!data.materials || typeof data.materials !== "object" || Array.isArray(data.materials)) {
-          throw new Error("Invalid materials payload");
-        }
-        const parsed = parseRegistry(data.materials);
-        if (!parsed.versionTooNew) {
-          await this.app.saveAux(MATERIALS_KEY, parsed.registry);
-          this.app.materialsRegistry = parsed.registry;
-        }
-      }
-      if (data.materialNotes !== undefined) {
-        if (!data.materialNotes || typeof data.materialNotes !== "object" || Array.isArray(data.materialNotes)) {
-          throw new Error("Invalid materialNotes payload");
-        }
-        const parsed = parseNoteStore(data.materialNotes);
-        if (!parsed.versionTooNew) {
-          await this.app.saveAux(MATERIAL_NOTES_KEY, parsed.store);
-          this.app.materialNoteStore = parsed.store;
-        }
-      }
-      if (data.materialLinks !== undefined) {
-        if (!data.materialLinks || typeof data.materialLinks !== "object" || Array.isArray(data.materialLinks)) {
-          throw new Error("Invalid materialLinks payload");
-        }
-        const parsed = parseLinkStore(data.materialLinks);
-        if (!parsed.versionTooNew) {
-          await this.app.saveAux(MATERIAL_QREFS_KEY, parsed.store);
-          this.app.materialLinkStore = parsed.store;
-        }
-      }
-
-      if (data.wrongDiagnosis && typeof data.wrongDiagnosis === "object" && !Array.isArray(data.wrongDiagnosis)) {
-        const existing = (await this.app.loadAux<Record<string, unknown>>(WRONG_DIAGNOSIS_KEY)) ?? {};
-        const merged = { ...existing, ...(data.wrongDiagnosis as Record<string, unknown>) };
-        await this.app.saveAux(WRONG_DIAGNOSIS_KEY, merged);
-      }
-
-      if (Array.isArray(data.smartViews)) {
-        const existing = (await this.app.loadAux<Array<Record<string, unknown>>>("browse/smartViews")) ?? [];
-        const existingIds = new Set(existing.map((v) => String(v?.id ?? v?.name ?? "")).filter(Boolean));
-        const merged = [...existing];
-        for (const v of data.smartViews as Array<Record<string, unknown>>) {
-          if (!v || typeof v !== "object") continue;
-          const id = String(v.id ?? v.name ?? "");
-          if (id && !existingIds.has(id)) {
-            merged.push(v);
-            existingIds.add(id);
-          }
-        }
-        await this.app.saveAux("browse/smartViews", merged);
-      }
-
-      if (Array.isArray(data.importMappings)) {
-        const existing = (await this.app.loadAux<Array<Record<string, unknown>>>("import/mappings")) ?? [];
-        const existingNames = new Set(existing.map((m) => String(m?.name ?? "")).filter(Boolean));
-        const merged = [...existing];
-        for (const m of data.importMappings as Array<Record<string, unknown>>) {
-          if (!m || typeof m !== "object") continue;
-          const name = String(m.name ?? "");
-          if (name && !existingNames.has(name)) {
-            merged.push(m);
-            existingNames.add(name);
-          }
-        }
-        await this.app.saveAux("import/mappings", merged);
-      }
-
-      if (Array.isArray(data.estimateHistory)) {
-        const existing = (await this.app.loadAux<Array<Record<string, unknown>>>("estimate/history")) ?? [];
-        const sigOf = (r: Record<string, unknown>) => `${r.at ?? ""}|${r.key ?? ""}|${r.percent ?? ""}`;
-        const seen = new Set(existing.map(sigOf));
-        const merged = [...existing];
-        for (const r of data.estimateHistory as Array<Record<string, unknown>>) {
-          if (!r || typeof r !== "object") continue;
-          const sig = sigOf(r);
-          if (!seen.has(sig)) {
-            merged.push(r);
-            seen.add(sig);
-          }
-        }
-        await this.app.saveAux("estimate/history", merged.slice(-200));
-      }
-
-      if (data.revisions !== undefined) {
-        if (!data.revisions || typeof data.revisions !== "object" || Array.isArray(data.revisions)) {
-          throw new Error("Invalid revisions payload");
-        }
-        const existing = ((await this.app.loadAux<RevisionStore>(REVISIONS_KEY)) ?? {}) as RevisionStore;
-        let merged: RevisionStore = { ...existing };
-        for (const [qid, list] of Object.entries(data.revisions as Record<string, unknown>)) {
-          if (!qid || !Array.isArray(list)) continue;
-          for (const item of list) {
-            if (item && typeof item === "object" && typeof (item as { ts?: unknown }).ts === "number") {
-              merged = appendRevision(merged, qid, item as RevisionStore[string][number]);
-            }
-          }
-        }
-        await this.app.saveAux(REVISIONS_KEY, merged);
+      if (diagnosisFinal) await writeAuxTracked(WRONG_DIAGNOSIS_KEY, diagnosisFinal);
+      if (smartViewsFinal) await writeAuxTracked("browse/smartViews", smartViewsFinal);
+      if (importMappingsFinal) await writeAuxTracked("import/mappings", importMappingsFinal);
+      if (estimateHistoryFinal) await writeAuxTracked("estimate/history", estimateHistoryFinal);
+      if (revisionsFinal) {
+        await writeAuxTracked(REVISIONS_KEY, revisionsFinal);
         this.app.questionService?.clearRevisionCache?.();
       }
 
       for (const [key, value] of auxiliaryEntries) {
-        // These include live checkpoints, undo snapshots and pending queues. Never
-        // overwrite a local value (even an empty collection); null/absent is a missing slot.
+        // Preserve live checkpoints/queues: never overwrite an existing local slot.
         await this.app.queueStorageWrite(key, async (token) => {
           if ((await this.app.loadAux(key)) == null) {
             await this.app.saveAux(key, value, token);
+            undo.push(async () => {
+              await this.app.saveAux(key, (previousAux.get(key) ?? null) as any);
+            });
           }
         });
+      }
+
+      if (attemptEvents.length > 0) {
+        const previousAttempts = [...this.app.attempts.all()];
+        undo.push(async () => {
+          await this.app.attempts.resetAll();
+          this.app.attempts.mergeEvents(previousAttempts as AttemptEvent[]);
+          if (previousAttempts.length > 0) await this.app.attempts.flush();
+        });
+        this.app.attempts.mergeEvents(attemptEvents);
+        await this.app.attempts.flush();
       }
 
       this.app.invalidate();
       return true;
     } catch (err) {
+      for (let i = undo.length - 1; i >= 0; i--) {
+        try {
+          await undo[i]();
+        } catch (rollbackError) {
+          console.error("[LvExam] restoreData 回滚失败:", rollbackError);
+        }
+      }
+      if (undo.length > 0) {
+        try { this.app.invalidate(); } catch { /* ignore */ }
+      }
       console.error("[LvExam] restoreData 异常:", err);
       return false;
     }

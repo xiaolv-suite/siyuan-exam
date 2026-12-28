@@ -256,13 +256,13 @@
       <div class="lv-empty-icon"><Icon name="search" size={24} /></div>
       <p style="margin:8px 0 0">{t("materials.noMatch")}</p>
       {#if materialsSearch}
-        <button type="button" class="lv-btn sm" style="margin-top:10px" onclick={() => { materialsSearch = ""; }}>清空筛选</button>
+        <button type="button" class="lv-btn sm" style="margin-top:10px" onclick={() => { materialsSearch = ""; }}>{t("u1252.MaterialsView.01", "清空筛选")}</button>
       {/if}
     </div>
   {:else}
     <div class="lv-materials-workspace">
       <aside class="lv-card lv-material-list" aria-label={t("materials.title")}>
-        <div class="lv-section-head"><div><span class="lv-eyebrow">资料库</span><h2>{t("materials.title")}</h2></div><span class="lv-chip lv-chip--data num">{materialsFiltered.length}</span></div>
+        <div class="lv-section-head"><div><span class="lv-eyebrow">{t("u1252.MaterialsView.02", "资料库")}</span><h2>{t("materials.title")}</h2></div><span class="lv-chip lv-chip--data num">{materialsFiltered.length}</span></div>
         {#each materialsFiltered as m (m.id)}
           <button class="lv-material-item" class:selected={selectedMaterial?.id === m.id} aria-current={selectedMaterial?.id === m.id ? "true" : undefined} disabled={materialsBusy} aria-disabled={materialsBusy} onclick={() => { if (!materialsBusy) onselectMaterial(m.id); }}>
             <span class="lv-material-icon"><Icon name={matIconName(m.kind)} size={15} /></span>
@@ -275,7 +275,7 @@
         {@const m = selectedMaterial}
         <section class="lv-card lv-material-detail" aria-busy={materialsBusy}>
           <div class="lv-section-head">
-            <div><span class="lv-eyebrow">资料详情</span><h2>{m.title}</h2></div>
+            <div><span class="lv-eyebrow">{t("u1252.MaterialsView.03", "资料详情")}</span><h2>{m.title}</h2></div>
             <span class="lv-chip">{t("mkind." + m.kind)}</span>
           </div>
           <div class="lv-row lv-material-tags">
@@ -291,19 +291,19 @@
             {/each}
           </div>
           <div class="lv-material-actions-panel" style="margin:12px 0;padding:12px 14px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px solid var(--lv-border-subtle)">
-            <b style="display:block;font-size:12px;color:var(--lv-text-3);margin-bottom:8px">资料应用与备考转化：</b>
+            <b style="display:block;font-size:12px;color:var(--lv-text-3);margin-bottom:8px">{t("u1252.MaterialsView.04", "资料应用与备考转化：")}</b>
             <div class="lv-row" style="margin:0;gap:8px;flex-wrap:wrap">
               <button class="lv-btn lv-btn--primary sm" onclick={() => onbridgeToManual(m)} title="把当前资料来源带入手工录题台">
-                <Icon name="pencil" size={13} /> 带入手工出题工坊
+                <Icon name="pencil" size={13} /> {t("u1252.MaterialsView.05", "带入手工出题工坊")}
               </button>
               <button class="lv-btn sm" onclick={() => onbridgeToAi(m)} title="把当前资料与笔记带入 AI 出题">
-                <Icon name="sparkles" size={13} /> 带入 AI 智能出题
+                <Icon name="sparkles" size={13} /> {t("u1252.MaterialsView.06", "带入 AI 智能出题")}
               </button>
               <button class="lv-btn sm lv-btn--ghost" aria-expanded={notesOpenId === m.id} aria-busy={materialsBusy} onclick={() => ontoggleNotes(m)} disabled={materialsBusy}>
                 <Icon name="clipboard" size={13} /> {t("materials.notes")}（<span class="num">{materialNoteCounts.get(m.id) ?? 0}</span>）
               </button>
               <button class="lv-btn sm lv-btn--ghost" onclick={() => onopenMaterial(m)} title="在思源/浏览器中打开原件">
-                <Icon name="external-link" size={13} /> 打开原件 ↗
+                <Icon name="external-link" size={13} /> {t("u1252.MaterialsView.07", "打开原件 ↗")}
               </button>
               <button class="lv-btn sm lv-btn--ghost" style="margin-left:auto" onclick={() => onremoveMaterial(m)} disabled={materialsBusy || app?.materialsReadonly} title="从资料库移除">
                 <Icon name="trash" size={13} />
@@ -312,7 +312,7 @@
           </div>
           {#if notesOpenId === m.id}
             <div class="lv-material-notes">
-              <div class="lv-section-head"><div><span class="lv-eyebrow">整理与回忆</span><h2>{t("materials.notes")}</h2></div></div>
+              <div class="lv-section-head"><div><span class="lv-eyebrow">{t("u1252.MaterialsView.08", "整理与回忆")}</span><h2>{t("materials.notes")}</h2></div></div>
               {#each notesCache as n (n.id)}
                 <div class="lv-material-note" role="region" aria-label={n.locator ? locatorLabel(n.locator) : "学习笔记"}>
                   <div class="lv-row" style="margin:0;gap:var(--lv-space-1);flex-wrap:wrap">
@@ -355,16 +355,16 @@
     >
       <div class="lv-card" style="box-shadow:var(--lv-sh-pop);padding:3px 8px;display:flex;align-items:center;flex-wrap:wrap;gap:3px;max-width:calc(100vw - 20px);box-sizing:border-box;border-radius:var(--lv-radius-pill);border:1px solid var(--lv-border-subtle);background:var(--lv-surface)">
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(1)} title="[1] 将所选词带入手工录题" aria-label="1 学习：录题">
-          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">1</span> <Icon name="edit" size={12} /> 学习
+          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">1</span> <Icon name="edit" size={12} /> {t("u1252.MaterialsView.09", "学习")}
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(2)} title="[2] 将所选词挖空成填空题" aria-label="2 挖空制题">
-          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">2</span> <Icon name="layers" size={12} /> 挖空
+          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">2</span> <Icon name="layers" size={12} /> {t("u1252.MaterialsView.10", "挖空")}
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(3)} title="[3] 作为引文记笔记" aria-label="3 摘录笔记">
-          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">3</span> <Icon name="book" size={12} /> 批注
+          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">3</span> <Icon name="book" size={12} /> {t("u1252.MaterialsView.11", "批注")}
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => handleAction(4)} title="[4] 带入 AI 追问" aria-label="4 询问 AI">
-          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">4</span> <Icon name="sparkles" size={12} /> 询问
+          <span class="num" style="opacity:0.6;font-size:12px;margin-right:2px">4</span> <Icon name="sparkles" size={12} /> {t("u1252.MaterialsView.12", "询问")}
         </button>
         <button class="lv-btn sm lv-btn--ghost" onclick={() => (selectionToolbar = null)} title="关闭操作栏" aria-label="关闭操作栏" style="padding:2px 5px">
           <Icon name="close" size={11} />
