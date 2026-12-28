@@ -46,7 +46,7 @@
 - 验证口径：`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm release:check` 结果见发版记录；主包 gzip 298,283 B（棘轮 303,844 B，Release 实际 zip 内 index.js 实测）。本地测试不替代真实宿主验收。
 - v2026.12.28 Release 实际构建（Linux CI，2026-12-18）：`dist/index.js` 880935 B（gzip 298283 B，棘轮 303,844 B）、`dist/index.css` 202280 B、`package.zip` 3234149 B / SHA-256 `2cb7c66de6903da38c4465c3d3275c8fbf786532a62a9e6ad0358c566fc16978`（`package.zip.sha256` 已按 Release 回填；Release 资产另附 `SHA256SUMS`，实际下载 zip 实算 SHA 一致）。
 - 历史：v2026.12.22 Release 实际构建（Linux CI，2026-12-17）：`dist/index.js` 886912 B（gzip 298497 B）、`dist/index.css` 202280 B、`package.zip` 3228840 B / SHA-256 `13d85f12f605f610ca8ab638e99fdcd3231155d3d8890f0be422875937c90d5e`。
-- 已知边界：候补 A-E-04 restore 事务化、A-E-06 错题行/设置分区 UI 余项、OBS-03 不在本版；LP5（块助手/低频工作台拆包）仍 blocked，不在本版。
+- 已知边界（v2026.12.28 当时）：候补 A-E-04 restore 事务化、A-E-06 错题行/设置分区 UI 余项、OBS-03 不在本版；LP5（块助手/低频工作台拆包）仍 blocked，不在本版。（`A-E-04` 已于 `v2026.12.52` PR #69 交付，见下。）
 - 下一步：live 同步与发版后复核由 lead 另行安排。
 
 ## 开放待办与历史归档（G0-3，2026-12-17）
@@ -54,17 +54,18 @@
 - 当前开放待办只在本文件维护；历史 TODO/ROADMAP/backlog 池已移至 [docs/archive/README.md](archive/README.md)，原路径（除特殊说明外）保留短指针。
 - 归档注记：已落地/历史口径：阶段 2「全量导出漏键」「草稿纸固定 z-index」等已完成；TODO-09 已落地，docs/33 为 v0.14 旧方向且与 docs/29/当前实现冲突，仅作历史留档；开放待办只在 docs/CURRENT-STATUS.md 维护。
 
-## 下一版本本地候选（未发布，版本号仍 2026.12.28）
+## 历史：v2026.12.29 阶段 1 候选（已发布）
 
-- tag `v2026.12.28` 之后的本地提交：Release sidecar 回写与 Linux zip preflight CI；Wave1 kit 同步（共享 K-03~K-06 与 sponsor-card 无损重压）；阶段 1 E-01/E-02/E-03（评分回流等待题库就绪/事件重放 + 去重键提前占位、9–11px 清零与 PDF 框选画布键盘路径、`marketplace.test.ts` stub fetch 离线通过）；Q-01 模态/菜单/确认框层级收敛到 `--lv-z-*` 令牌（含装饰性豁免）。
-- 以上仅为本地提交与本地验证记录，不代表已发布或已同步 live；发版仍需门禁、构建与验收复核。
+- tag `v2026.12.28` 之后、已随 `v2026.12.29` 发布（commit `a8a9a437d`）：Release sidecar 回写与 Linux zip preflight CI；Wave1 kit 同步（共享 K-03~K-06 与 sponsor-card 无损重压）；阶段 1 E-01/E-02/E-03（评分回流等待题库就绪/事件重放 + 去重键提前占位、9–11px 清零与 PDF 框选画布键盘路径、`marketplace.test.ts` stub fetch 离线通过）；Q-01 模态/菜单/确认框层级收敛到 `--lv-z-*` 令牌（含装饰性豁免）。
+- 以上为历史本地候选记录，已随 `v2026.12.29`（GitHub Release）发布；原「本地候选（未发布，版本号仍 2026.12.28）」口径已过期。live 同步与发版后复核由 lead 另行安排。
 
 ## 遗留编号速查（本仓相关）
 
 - 已发布 `v2026.12.49`：只读内核 MCP `lv_exam` 正式化（`src/kernel.ts` 复用共享 `lv-kernel-mcp.ts`，5 个只读 action：`list_banks`/`stats`/`search_questions`/`get_question`/`wrong_summary`，全部先过 `lsNotebooks` 加密/关闭本/锁定本与 `banks.json` 作用域守卫，隔离 3.9.1 `/mcp` E2E 29/29）；`E-06` 跨日阶梯/顽固题托管闪卡（`src/core/eliminationLadder.ts` 跨日门禁、错题本跨日阶梯看板与顽固题托管闪卡入口，已上线，不再列为后移项）。
-- 本地候选（未发布）：`E-01` 评分回流等待题库就绪/事件重放 + 去重键提前占位（B-P2-02）；`E-02` 9–11px 清零 + PDF 框选画布键盘路径；`E-03` `marketplace.test.ts` stub fetch 离线通过；`Q-01` 层级令牌统一。
+- 已发布 `v2026.12.29`：`E-01` 评分回流等待题库就绪/事件重放 + 去重键提前占位（B-P2-02）；`E-02` 9–11px 清零 + PDF 框选画布键盘路径；`E-03` `marketplace.test.ts` stub fetch 离线通过（commit `a8a9a437d`）；`Q-01` 层级令牌统一（v2026.12.29 CHANGELOG 已记载，装饰层豁免）。
 - 已发布 `v2026.12.28`：`K-01` 通知套件零行为瘦身、`K-02` 罗盘拆 `lv-kit-capture.js` 懒分包（备份/恢复归 `lv-kit-vault.js`）。
-- 后移/候补：`A-E-04` restore 事务化、`OBS-03` 为候补未纳入；`A-E-06` 错题行/设置分区 UI 余项未纳入（与已上线 `E-06` 跨日阶梯/顽固题托管区分）；`P-08`（人脉）为其他仓后移项（`F-07` 闪卡、`X-04` 常用已分别随 `v2026.12.49` / `v2026.12.50` 发布，不再列为后移）；完整清单见根仓方案 §六《12.22 遗留与验证债（逐项验收清单）》。
+- 已交付 `v2026.12.52`（PR #69，commit `2f7497c3a` / merge `ee13153bf`）：`A-E-04` restore 事务化（整包预校验、失败回滚、`versionTooNew` 零写入）。
+- 后移/候补：`OBS-03` 为候补未纳入；`A-E-06` 错题行/设置分区 UI 余项未纳入（与已上线 `E-06` 跨日阶梯/顽固题托管区分）；`P-08`（人脉）为其他仓后移项（`F-07` 闪卡、`X-04` 常用已分别随 `v2026.12.49` / `v2026.12.50` 发布，不再列为后移）；完整清单见根仓方案 §六《12.22 遗留与验证债（逐项验收清单）》。
 
 ## 12.22 NOT_TESTED 与已知验证边界
 
