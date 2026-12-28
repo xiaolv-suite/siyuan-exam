@@ -7,6 +7,7 @@ import { installMobilePromptFocusGuard } from "../libs/mobileFocusGuard";
 import { installLvAiRouterRuntime } from "../libs/lv-ai-router";
 import { installLvUiPrefsRuntime } from "../libs/lv-ui-prefs";
 import type { DisposerRegistry } from "../core/disposer";
+const tr = (plugin: { i18n?: Record<string, string> }, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
 import {
   createExamVaultAdapter,
   EXAM_VAULT_PLUGIN_ID,
@@ -500,7 +501,7 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       if (isGoodOrEasy) {
         if (eliminated) {
           showMessage(
-            `[小驴考试] 错题已在小驴闪卡连续复习达标（Good/Easy），已自动从错题本出库！`,
+            tr(plugin, "e4.ecosystem.wrongRegularDone", "[小驴考试] 错题已在小驴闪卡连续复习达标（Good/Easy），已自动从错题本出库！"),
             4200,
             "info",
           );
@@ -511,7 +512,7 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
           );
           const remaining = Math.max(1, eliminateThreshold - (wrongAfter?.streakCorrect ?? 0));
           showMessage(
-            `[小驴考试] 错题已在小驴闪卡复练推进 1 阶（当前连对 ${wrongAfter.streakCorrect} 次，再答对 ${remaining} 次即可出库）！`,
+            tr(plugin, "e4.ecosystem.wrongProgressPrefix", "[小驴考试] 错题已在小驴闪卡复练推进 1 阶（当前连对 ") + wrongAfter.streakCorrect + tr(plugin, "e4.ecosystem.wrongProgressMid", " 次，再答对 ") + remaining + tr(plugin, "e4.ecosystem.wrongProgressSuffix", " 次即可出库）！"),
             3800,
             "info",
           );

@@ -4,6 +4,7 @@ import { openPracticeView } from "../core/pluginTab";
 import { emitExamEvent } from "../core/bus";
 import { withLvAiWait } from "../libs/lv-notice-kit";
 import type { PluginHost } from "./pluginContext";
+const tr = (plugin: PluginHost, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
 
 export function handleImageMenu(
   plugin: PluginHost,
@@ -39,7 +40,7 @@ export function handleImageMenu(
           async (signal) => plugin.examApp!.ocrAndParseQuestion(cleanPath, { signal }),
         );
         if (cancelled) {
-          showMessage("已取消图片识题", 2200, "info");
+          showMessage(tr(plugin, "e4.menu.ocrCancelled", "已取消图片识题"), 2200, "info");
           return;
         }
         q.status = "draft";
@@ -50,7 +51,7 @@ export function handleImageMenu(
           plugin.pendingEditBank = bank.id;
           emitExamEvent("edit-question", { qid: q.id, bank: bank.id });
           plugin.openPractice();
-          showMessage("已识别试题并以草稿入库，正在打开编辑表单…", 3000, "info");
+          showMessage(tr(plugin, "e4.menu.ocrDraftSaved", "已识别试题并以草稿入库，正在打开编辑表单…"), 3000, "info");
         } else {
           await plugin.examApp.saveAux("draft/manual", {
             v: 1,
@@ -72,14 +73,14 @@ export function handleImageMenu(
             at: Date.now(),
           });
           openPracticeView(plugin, "manual");
-          showMessage("已识别试题内容并填入录题草稿，请先创建题库后保存…", 3200, "info");
+          showMessage(tr(plugin, "e4.menu.ocrDraftFilled", "已识别试题内容并填入录题草稿，请先创建题库后保存…"), 3200, "info");
         }
       } catch (e) {
         if (cancelled || (e instanceof Error && e.name === "AbortError")) {
-          showMessage("已取消图片识题", 2200, "info");
+          showMessage(tr(plugin, "e4.menu.ocrCancelled", "已取消图片识题"), 2200, "info");
           return;
         }
-        showMessage(`识题失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+        showMessage(tr(plugin, "e4.menu.ocrFailedPrefix", "识题失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
       }
     },
   });
@@ -161,7 +162,7 @@ export function handleBlockRefMenu(
         emitExamEvent("open-practice-questions", { qids: [hit.q.id], bank: hit.bank.id });
         plugin.openPractice();
       } else {
-        showMessage("该引用块未在小驴考试中登记为试题", 3000, "info");
+        showMessage(tr(plugin, "e4.menu.notRegisteredQuestion", "该引用块未在小驴考试中登记为试题"), 3000, "info");
       }
     },
   });

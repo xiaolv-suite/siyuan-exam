@@ -113,6 +113,7 @@
   let { initialProps }: { initialProps: StudioImportHostProps } = $props();
   // svelte-ignore state_referenced_locally
   let currentProps = $state<StudioImportHostProps>({ ...initialProps });
+  const tr = (key: string, fallback = ""): string => currentProps.t?.(key, fallback) ?? fallback;
   let appliedSeedSeq = 0;
 
   let importFileInput = $state<HTMLInputElement | null>(null);
@@ -409,7 +410,7 @@
           batch: `batch_${Date.now()}`,
         };
         importPreviewBankId = targetBankId;
-        currentProps.showMessage(`已识别标准 Agent 题卡（QCard），成功载入 ${qres.count} 道试题 ✓`, 3500, "info");
+        currentProps.showMessage(tr("e4.import.qcardLoadedPrefix", "已识别标准 Agent 题卡（QCard），成功载入 ") + qres.count + tr("e4.import.qcardLoadedSuffix", " 道试题 ✓"), 3500, "info");
         return;
       }
       const { parseLvCardsJsonToQuestions } = await import("@/core/lvcardsBridge");
@@ -430,12 +431,13 @@
         importPreviewBankId = targetBankId;
         const conflictNote =
           conflict && conflict.conflicts > 0
-            ? `；同号冲突 ${conflict.conflicts} 道（重命名 ${conflict.renamed} 道、内容相同去重 ${conflict.deduped} 道）`
+            ? tr("e4.import.lvConflictPrefix", "；同号冲突 ") + conflict.conflicts + tr("e4.import.lvConflictMid", " 道（重命名 ") + conflict.renamed + tr("e4.import.lvConflictMid2", " 道、内容相同去重 ") + conflict.deduped + tr("e4.import.lvConflictSuffix", " 道）")
             : "";
+        const deckName = lvres.deckName || tr("e4.import.unnamedDeck", "未命名卡包");
         currentProps.showMessage(
           lvres.questions.length > 0
-            ? `已识别小驴闪卡包（.lvcards - 《${lvres.deckName || "未命名卡包"}》），成功载入 ${lvres.count} 道试题 ✓${conflictNote}`
-            : `已识别小驴闪卡包（.lvcards - 《${lvres.deckName || "未命名卡包"}》），${conflict?.deduped ?? 0} 道与题库内容相同已去重${conflictNote}`,
+            ? tr("e4.import.lvLoadedPrefix", "已识别小驴闪卡包（.lvcards - 《") + deckName + tr("e4.import.lvLoadedMid", "》），成功载入 ") + lvres.count + tr("e4.import.lvLoadedSuffix", " 道试题 ✓") + conflictNote
+            : tr("e4.import.lvDedupedPrefix", "已识别小驴闪卡包（.lvcards - 《") + deckName + tr("e4.import.lvDedupedMid", "》），") + (conflict?.deduped ?? 0) + tr("e4.import.lvDedupedSuffix", " 道与题库内容相同已去重") + conflictNote,
           4400,
           "info",
         );
@@ -530,7 +532,7 @@
           }
           importText = text;
           importSubTab = "standard";
-          currentProps.showMessage(`已解压图文题库包《${file.name}》（含 ${bundle.images.length} 张配图），正在解析预览…`, 3400, "info");
+          currentProps.showMessage(tr("e4.import.zipLoadedPrefix", "已解压图文题库包《") + file.name + tr("e4.import.zipLoadedMid", "》（含 ") + bundle.images.length + tr("e4.import.zipLoadedSuffix", " 张配图），正在解析预览…"), 3400, "info");
           await parseImportTextCore();
           return;
         }
@@ -543,7 +545,7 @@
         activeSheet = parsed.activeSheet;
         parseActiveSheet();
         if (bundle.images.length > 0 || (parsed.totalImages ?? 0) > 0) {
-          currentProps.showMessage(`已载入图文包《${file.name}》，共匹配图片 ${(parsed.totalImages ?? 0) + bundle.images.length} 张（入库时才上传思源）`, 3600, "info");
+          currentProps.showMessage(tr("e4.import.imagePkgLoadedPrefix", "已载入图文包《") + file.name + tr("e4.import.imagePkgLoadedMid", "》，共匹配图片 ") + ((parsed.totalImages ?? 0) + bundle.images.length) + tr("e4.import.imagePkgLoadedSuffix", " 张（入库时才上传思源）"), 3600, "info");
         }
       } catch (err) {
         importError = `ZIP 图文包解析失败：${String(err instanceof Error ? err.message : err)}`;
@@ -560,7 +562,7 @@
         const content = await file.text();
         importText = content;
         importSubTab = "standard";
-        currentProps.showMessage(`已成功载入文件《${file.name}》，正在自动解析预览…`, 3000, "info");
+        currentProps.showMessage(tr("e4.import.fileLoadedPrefix", "已成功载入文件《") + file.name + tr("e4.import.fileLoadedSuffix", "》，正在自动解析预览…"), 3000, "info");
         await parseImportTextCore();
       } catch (err) {
         importError = `文本文件读取失败：${String(err instanceof Error ? err.message : err)}`;
@@ -584,8 +586,8 @@
         } else {
           importText = docxText;
           importSubTab = "standard";
-          const imgNote = media.size > 0 ? `（含 ${media.size} 张内嵌图片，确认入库时自动上传思源）` : "";
-          currentProps.showMessage(`已成功提取 Word 文档《${file.name}》正文${imgNote}，正在自动解析试题…`, 3400, "info");
+          const imgNote = media.size > 0 ? tr("e4.import.docxImagesPrefix", "（含 ") + media.size + tr("e4.import.docxImagesSuffix", " 张内嵌图片，确认入库时自动上传思源）") : "";
+          currentProps.showMessage(tr("e4.import.docxLoadedPrefix", "已成功提取 Word 文档《") + file.name + tr("e4.import.docxLoadedMid", "》正文") + imgNote + tr("e4.import.docxLoadedSuffix", "，正在自动解析试题…"), 3400, "info");
           await parseImportTextCore();
         }
       } catch (err) {
@@ -611,7 +613,7 @@
       activeSheet = parsed.activeSheet;
       parseActiveSheet();
       if ((parsed.totalImages ?? 0) > 0) {
-        currentProps.showMessage(`已提取表格内嵌图片 ${parsed.totalImages} 张（预览走内存，确认入库才上传思源）`, 3400, "info");
+        currentProps.showMessage(tr("e4.import.sheetImagesPrefix", "已提取表格内嵌图片 ") + parsed.totalImages + tr("e4.import.sheetImagesSuffix", " 张（预览走内存，确认入库才上传思源）"), 3400, "info");
       }
     } catch (err) {
       importError = String(err instanceof Error ? err.message : err);
@@ -667,7 +669,7 @@
       retryPool = [];
       importText = "";
       importSubTab = "standard";
-      currentProps.showMessage(`整卷切题完成！已切出 ${ok.length} 道试题（含质检标记），请在下方审校台核对！`, 4000, "info");
+      currentProps.showMessage(tr("e4.import.examSegmentedPrefix", "整卷切题完成！已切出 ") + ok.length + tr("e4.import.examSegmentedSuffix", " 道试题（含质检标记），请在下方审校台核对！"), 4000, "info");
     } catch (err) {
       importError = `整卷切题失败：${String(err instanceof Error ? err.message : err)}`;
     } finally {
@@ -708,7 +710,7 @@
       await doSegmentPaperText(res.text, fileName.replace(/\.pdf$/i, ""));
     } catch (err) {
       if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
-        currentProps.showMessage("已取消 PDF 解析识别", 2400, "info");
+        currentProps.showMessage(tr("e4.import.pdfCancelled", "已取消 PDF 解析识别"), 2400, "info");
         return;
       }
       const msg = `PDF 解析失败：${String(err instanceof Error ? err.message : err)}`;
@@ -750,7 +752,7 @@
       await doSegmentPaperText(ocrRes.text, fileName);
     } catch (err) {
       if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
-        currentProps.showMessage("已取消整卷 OCR 识别", 2400, "info");
+        currentProps.showMessage(tr("e4.import.ocrCancelled", "已取消整卷 OCR 识别"), 2400, "info");
         return;
       }
       const msg = `试卷 OCR 识别失败：${String(err instanceof Error ? err.message : err)}`;
@@ -1290,12 +1292,12 @@
         ? await currentProps.app.searchRiffCardBlocks()
         : await currentProps.app.searchBlocksByTag(tag);
       currentProps.showMessage(
-        taggedBlocks.length ? `成功检索到 ${taggedBlocks.length} 个相关考点块！` : `未检索到包含 ${tag} 的内容块`,
+        taggedBlocks.length ? tr("e4.import.tagFoundPrefix", "成功检索到 ") + taggedBlocks.length + tr("e4.import.tagFoundSuffix", " 个相关考点块！") : tr("e4.import.tagNotFoundPrefix", "未检索到包含 ") + tag + tr("e4.import.tagNotFoundSuffix", " 的内容块"),
         2500,
         "info",
       );
     } catch (err) {
-      currentProps.showMessage(`检索标签失败：${String(err instanceof Error ? err.message : err)}`, 3000, "error");
+      currentProps.showMessage(tr("e4.import.tagSearchFailedPrefix", "检索标签失败：") + String(err instanceof Error ? err.message : err), 3000, "error");
     } finally {
       tagSearchBusy = false;
     }
@@ -1311,7 +1313,7 @@
         message: `已从 ${tag} 成功提取 ${report.ok.length} 道试题！`,
       });
     } catch (err) {
-      currentProps.showMessage(`从标签提取试题失败：${String(err instanceof Error ? err.message : err)}`, 3500, "error");
+      currentProps.showMessage(tr("e4.import.tagExtractFailedPrefix", "从标签提取试题失败：") + String(err instanceof Error ? err.message : err), 3500, "error");
     } finally {
       tagSearchBusy = false;
     }

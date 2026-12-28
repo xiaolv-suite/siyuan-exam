@@ -5,6 +5,7 @@ import { emitExamEvent } from "../core/bus";
 import { lvSnapshotVault } from "../libs/lv-notice-kit";
 import { withPreMigrationSnapshot } from "../libs/lv-en-wire";
 import type { PluginHost } from "./pluginContext";
+const tr = (plugin: PluginHost, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
 
 export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
   plugin.settingUtils = new SettingUtils({
@@ -317,12 +318,12 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
             | { ok?: boolean; skipped?: boolean; reason?: string; error?: string; recordCount?: number }
             | undefined;
           if (res?.ok) {
-            showMessage(`已备份小驴考试快照到跨机容灾中心（${res.recordCount ?? 0} 条记录）✓`, 3200, "info");
+            showMessage(tr(plugin, "e4.settings.backupDonePrefix", "已备份小驴考试快照到跨机容灾中心（") + (res.recordCount ?? 0) + tr(plugin, "e4.settings.backupDoneSuffix", " 条记录）✓"), 3200, "info");
           } else {
-            showMessage(res?.error || res?.reason || "当前暂无可备份的数据记录或已跳过", 3400, res?.error ? "error" : "info");
+            showMessage(res?.error || res?.reason || tr(plugin, "e4.settings.backupEmpty", "当前暂无可备份的数据记录或已跳过"), 3400, res?.error ? "error" : "info");
           }
         } catch (err) {
-          showMessage(`跨机容灾备份失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
+          showMessage(tr(plugin, "e4.settings.backupFailedPrefix", "跨机容灾备份失败：") + String(err instanceof Error ? err.message : err), 4000, "error");
         } finally {
           backupBtn.disabled = false;
           backupBtn.textContent = origText;
@@ -335,7 +336,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
       restoreBtn.textContent = "全生态跨机恢复向导";
       restoreBtn.addEventListener("click", () => {
         void lvSnapshotVault.openRestoreWizardDialog().catch((err) => {
-          showMessage(`打开跨机恢复向导失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
+          showMessage(tr(plugin, "e4.settings.restoreOpenFailedPrefix", "打开跨机恢复向导失败：") + String(err instanceof Error ? err.message : err), 4000, "error");
         });
       });
 
@@ -362,7 +363,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
       btn.addEventListener("click", async () => {
         const wrongbook = (plugin.examApp as { wrongbook?: { migrateLegacyReflectionsToBlocks: () => Promise<{ originalCount: number; migratedCount: number; conflictCount: number }> } } | null)?.wrongbook;
         if (!wrongbook) {
-          showMessage("考试应用尚未就绪，请稍后重试", 3200, "error");
+          showMessage(tr(plugin, "e4.settings.appNotReady", "考试应用尚未就绪，请稍后重试"), 3200, "error");
           return;
         }
         btn.disabled = true;
@@ -373,9 +374,9 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
             { host: lvSnapshotVault, pluginId: "siyuan-exam", reason: "旧版错题反思迁移" },
             () => wrongbook.migrateLegacyReflectionsToBlocks(),
           );
-          showMessage(`旧反思迁移完成：${report.migratedCount}/${report.originalCount} 条${report.conflictCount ? `，冲突 ${report.conflictCount}` : ""}`, 4200, "info");
+          showMessage(tr(plugin, "e4.settings.legacyMigrationDonePrefix", "旧反思迁移完成：") + report.migratedCount + "/" + report.originalCount + tr(plugin, "e4.settings.legacyMigrationDoneSuffix", " 条") + (report.conflictCount ? tr(plugin, "e4.settings.legacyMigrationConflictPrefix", "，冲突 ") + report.conflictCount : ""), 4200, "info");
         } catch (err) {
-          showMessage(`旧反思迁移失败：${String(err instanceof Error ? err.message : err)}`, 5000, "error");
+          showMessage(tr(plugin, "e4.settings.legacyMigrationFailedPrefix", "旧反思迁移失败：") + String(err instanceof Error ? err.message : err), 5000, "error");
         } finally {
           btn.disabled = false;
           btn.textContent = origText;

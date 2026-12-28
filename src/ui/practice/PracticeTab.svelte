@@ -715,6 +715,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           if (res.score >= 80 && soundEnabled) playSuccessChime();
         },
         showMessage,
+        t,
       });
     }
     /** 39-03：本次背诵评级的结果状态（未转卡/已写回/待确认/失败/离线未写回） */
@@ -1264,13 +1265,13 @@ import { confirmDialogSync } from "@/libs/dialog";
     async function printSelectedQuestions(format: PrintPaperFormat = "exam") {
       if (!selectedCount) return;
       const targetQuestions = filterSelectedQuestions(questions, selectedIds);
-      await printQuestionsByFormat(format, `${bankName || "题库"} · 勾选题卷`, targetQuestions, showMessage);
+      await printQuestionsByFormat(format, `${bankName || "题库"} · 勾选题卷`, targetQuestions, showMessage, undefined, t);
     }
 
     async function printFilteredByFormat(format: PrintPaperFormat) {
       const targetQuestions = filteredQuestions.filter((q) => q.type !== "material");
       if (!targetQuestions.length) return;
-      await printQuestionsByFormat(format, bankName || "题库", targetQuestions, showMessage);
+      await printQuestionsByFormat(format, bankName || "题库", targetQuestions, showMessage, undefined, t);
     }
 
     function previewBatch() {
@@ -1401,9 +1402,9 @@ import { confirmDialogSync } from "@/libs/dialog";
     }
 
     // ---------- 打印视图（68-01 lite）：题册/答案册分离，作用于当前筛选全集 ----------
-    const printQuestionSheet = () => printFilteredQuestionSheet(bankName, filteredQuestions, showMessage);
-    const printAnswerSheet = () => printFilteredAnswerSheet(bankName, filteredQuestions, showMessage);
-    const printAnswerCard = () => printFilteredAnswerCard(bankName, filteredQuestions, showMessage);
+    const printQuestionSheet = () => printFilteredQuestionSheet(bankName, filteredQuestions, showMessage, t);
+    const printAnswerSheet = () => printFilteredAnswerSheet(bankName, filteredQuestions, showMessage, t);
+    const printAnswerCard = () => printFilteredAnswerCard(bankName, filteredQuestions, showMessage, t);
 
     // ---------- 纸笔回录（68-02 lite）：题号=作答 → 判分预览 → append 流水（mode=paper，不覆盖任何线上数据） ----------
     let paperOpen = $state(false);
@@ -4641,7 +4642,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (cheatSheetBusy || !app) return;
       cheatSheetBusy = true;
       try {
-        await executeBankExportAction("cheat_sheet", app, activeBankId, bankName, showMessage);
+        await executeBankExportAction("cheat_sheet", app, activeBankId, bankName, showMessage, t);
       } finally {
         cheatSheetBusy = false;
       }
@@ -4694,6 +4695,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           wrongQids: filteredWrongQueue.map((w) => w.qid),
           allQuestions: questions,
           showMessage,
+          t,
         });
       } finally {
         printWrongBusy = false;
@@ -6919,17 +6921,17 @@ import { confirmDialogSync } from "@/libs/dialog";
       onprintAnswerSheet={printAnswerSheet}
       onprintAnswerCard={printAnswerCard}
       onprintFilteredByFormat={(f) => void printFilteredByFormat(f)}
-      onexportItemQualityReport={() => void executeBankExportAction("quality_report", app, activeBankId, bankName, showMessage)}
-      onexportGiftFormat={() => void executeBankExportAction("gift", app, activeBankId, bankName, showMessage)}
-      onexportAnkiFormat={() => void executeBankExportAction("anki", app, activeBankId, bankName, showMessage)}
-      onexportMdDocFormat={() => void executeBankExportAction("mddoc", app, activeBankId, bankName, showMessage)}
+      onexportItemQualityReport={() => void executeBankExportAction("quality_report", app, activeBankId, bankName, showMessage, t)}
+      onexportGiftFormat={() => void executeBankExportAction("gift", app, activeBankId, bankName, showMessage, t)}
+      onexportAnkiFormat={() => void executeBankExportAction("anki", app, activeBankId, bankName, showMessage, t)}
+      onexportMdDocFormat={() => void executeBankExportAction("mddoc", app, activeBankId, bankName, showMessage, t)}
       onexportLvCardsPackage={async () => {
         const { exportLvCardsPackageFile } = await import("./services/bankExportService");
-        await exportLvCardsPackageFile(bankName, activeBankId, questions, showMessage);
+        await exportLvCardsPackageFile(bankName, activeBankId, questions, showMessage, t);
       }}
       onexportQCardsJson={async () => {
         const { exportQCardsJsonFile } = await import("./services/bankExportService");
-        await exportQCardsJsonFile(bankName, questions, showMessage);
+        await exportQCardsJsonFile(bankName, questions, showMessage, t);
       }}
       onclearSectionSel={() => { sectionSel = null; }}
       onsearchKp={(kp) => setSearch(kp)}
@@ -6937,7 +6939,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onpreviewKpFill={previewKpFill}
       onapplyKpPlan={(plan) => void applyKpPlan(plan)}
       ondownloadSyllabusGaps={downloadSyllabusGaps}
-      onexportSyllabusAudit={() => void executeBankExportAction("syllabus_audit", app, activeBankId, bankName, showMessage)}
+      onexportSyllabusAudit={() => void executeBankExportAction("syllabus_audit", app, activeBankId, bankName, showMessage, t)}
       onpreviewSyllabus={previewSyllabus}
       onimportSyllabus={() => void importSyllabus()}
       onapplyTaxonomyPreset={async () => {

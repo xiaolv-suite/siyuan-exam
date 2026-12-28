@@ -33,7 +33,7 @@ export function getQuestionScratchpadContent(
 export async function copyScratchpadText(
   text: string,
   showMessage: (msg: string, time?: number, type?: string) => void,
-  t: (k: string) => string,
+  t: (k: string, fb?: string) => string,
 ): Promise<boolean> {
   const content = text.trim();
   if (!content) return false;
@@ -44,10 +44,10 @@ export async function copyScratchpadText(
       showMessage(t("scratchpad.copied"), 2000, "info");
       return true;
     }
-    showMessage("当前环境不支持自动剪贴板，请手动选中文本复制", 3000, "error");
+    showMessage(t("e4.scratch.clipboardUnsupported", "当前环境不支持自动剪贴板，请手动选中文本复制"), 3000, "error");
     return false;
   } catch {
-    showMessage("复制失败，请检查剪贴板权限或手动复制", 3000, "error");
+    showMessage(t("e4.scratch.copyFailed", "复制失败，请检查剪贴板权限或手动复制"), 3000, "error");
     return false;
   }
 }

@@ -22,6 +22,7 @@
   let { initialProps }: { initialProps: StudioMarketHostProps } = $props();
   // svelte-ignore state_referenced_locally
   let currentProps = $state<StudioMarketHostProps>({ ...initialProps });
+  const tr = (key: string, fallback = ""): string => currentProps.t?.(key, fallback) ?? fallback;
 
   export function updateProps(nextProps: StudioMarketHostProps): void {
     currentProps = { ...nextProps };
@@ -38,7 +39,7 @@
       if (!targetBankId) {
         const bRes = await installCartQuestionsToBank(currentProps.app, bankTitle, qs);
         if (!bRes.success || !bRes.bankId) {
-          currentProps.showMessage(`创建专练题库失败：${bRes.error || "未知错误"}`, 3500, "error");
+          currentProps.showMessage(tr("e4.market.createFailedPrefix", "创建专练题库失败：") + (bRes.error || tr("e4.market.unknownError", "未知错误")), 3500, "error");
           return;
         }
         targetBankId = bRes.bankId;
@@ -50,7 +51,7 @@
       }
       await currentProps.onstartCartDrillPrepared?.(targetBankId, qs, createdNewBank);
     } catch (err) {
-      currentProps.showMessage(`启动试题篮练习异常：${String(err instanceof Error ? err.message : err)}`, 3500, "error");
+      currentProps.showMessage(tr("e4.market.basketLaunchFailedPrefix", "启动试题篮练习异常：") + String(err instanceof Error ? err.message : err), 3500, "error");
     }
   }
 
@@ -59,12 +60,12 @@
       const qs = cartItemsToQuestions(cartItems);
       const bRes = await installCartQuestionsToBank(currentProps.app, bankName, qs);
       if (!bRes.success || !bRes.bankId) {
-        currentProps.showMessage(`保存题库失败：${bRes.error || "未知错误"}`, 3500, "error");
+        currentProps.showMessage(tr("e4.market.saveFailedPrefix", "保存题库失败：") + (bRes.error || tr("e4.market.unknownError", "未知错误")), 3500, "error");
         return;
       }
       await currentProps.oncloneCartToBankPrepared?.(bRes.bankId, bankName, qs);
     } catch (err) {
-      currentProps.showMessage(`保存专属题库异常：${String(err instanceof Error ? err.message : err)}`, 3500, "error");
+      currentProps.showMessage(tr("e4.market.saveExceptionPrefix", "保存专属题库异常：") + String(err instanceof Error ? err.message : err), 3500, "error");
     }
   }
 </script>

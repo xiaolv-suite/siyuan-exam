@@ -99,7 +99,10 @@ export async function printQuestionsByFormat(
   targetQuestions: Question[],
   showMessage: MessageReporter,
   customOptions: Partial<PrintProOptions> = {},
+  t?: (key: string, fallback?: string) => string,
 ): Promise<void> {
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
+
   if (!targetQuestions.length) return;
   const label = bankName || "题库";
   try {
@@ -172,7 +175,7 @@ export async function printQuestionsByFormat(
     });
     openOrDownloadHtml(html, `${label}-标准测试卷.html`, "已生成标准测试卷文件", showMessage);
   } catch (e) {
-    showMessage(`生成打印版式失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+    showMessage(tr("e4.print.layoutFailedPrefix", "生成打印版式失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
   }
 }
 
@@ -209,7 +212,10 @@ export async function printSelectedQuestionsPaper(
   targetQuestions: Question[],
   showMessage: MessageReporter,
   customOptions: Partial<PrintProOptions> = {},
+  t?: (key: string, fallback?: string) => string,
 ): Promise<void> {
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
+
   if (!targetQuestions.length) return;
   try {
     const { buildCompactQuestionSheetPro } = await loadPrintPro();
@@ -228,7 +234,7 @@ export async function printSelectedQuestionsPaper(
     });
     openOrDownloadHtml(html, `${bankName || "题库"}-精选题卷.html`, "已生成勾选题排版试卷文件", showMessage);
   } catch (e) {
-    showMessage(`打印勾选题失败：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+    showMessage(tr("e4.print.selectedFailedPrefix", "打印勾选题失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
   }
 }
 
