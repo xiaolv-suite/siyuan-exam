@@ -21,6 +21,7 @@
     onsaveToNote?: () => void;
     saveBusy?: boolean;
     saved?: boolean;
+    t?: (key: string, fallback?: string) => string;
   }
 
   let {
@@ -38,7 +39,9 @@
     onsaveToNote,
     saveBusy = false,
     saved = false,
+    t,
   }: Props = $props();
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
 
   let followUpText = $state("");
   let modalEl = $state<HTMLDivElement | null>(null);
@@ -208,7 +211,7 @@
         {#if q.kp}
           <div class="lv-socratic-kp">
             <Icon name="tag" size={11} />
-            <span>核心考点：<b>{q.kp}</b></span>
+            <span>{tr("e3.t0104", "核心考点：")}<b>{q.kp}</b></span>
           </div>
         {/if}
       </div>
@@ -231,7 +234,7 @@
           />
           <div style="display:flex;justify-content:center;margin-top:8px">
             <button type="button" class="lv-btn sm lv-btn--ghost lv-socratic-cancel-btn" onclick={onclose}>
-              收起等待 (后台继续生成)
+              {tr("e3.t0105", "收起等待 (后台继续生成)")}
             </button>
           </div>
         </div>
@@ -256,7 +259,7 @@
               <div class="lv-socratic-bubble-content">
                 {#if draft}
                   <div class="lv-chip lv-chip--amb sm" role="status" style="margin-bottom:6px;display:inline-flex;align-items:center;gap:4px">
-                    ⚠️ 离线草稿 · 非 AI 生成
+                    {tr("e3.t0106", "⚠️ 离线草稿 · 非 AI 生成")}
                   </div>
                 {/if}
                 {text}
@@ -269,7 +272,7 @@
         </div>
       {:else}
         <div class="lv-empty" style="padding:24px 0">
-          <p class="lv-muted">点击下方启发引导开始对话</p>
+          <p class="lv-muted">{tr("e3.t0107", "点击下方启发引导开始对话")}</p>
         </div>
       {/if}
     </div>
@@ -292,7 +295,7 @@
               onclick={handleSend}
               disabled={!followUpText.trim() || busy}
             >
-              发送
+              {tr("e3.t0108", "发送")}
             </button>
           </div>
         {/if}
@@ -310,7 +313,7 @@
             </button>
           {/if}
           <button type="button" class="lv-btn sm" style="margin-left:auto" onclick={onclose}>
-            完成阅读
+            {tr("e3.t0109", "完成阅读")}
           </button>
         </div>
       </footer>

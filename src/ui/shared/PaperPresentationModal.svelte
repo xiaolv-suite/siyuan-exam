@@ -147,10 +147,10 @@
       <div class="lv-row" style="margin:0;gap:8px;align-items:center">
         <span class="lv-chip sm lv-chip--acc num">{t("qtype." + currentQ.type)}</span>
         <span class="lv-present-idx num">{currentIndex + 1} / {total}</span>
-        {#if currentQ.score}<span class="lv-chip sm num">{currentQ.score} 分</span>{/if}
+        {#if currentQ.score}<span class="lv-chip sm num">{currentQ.score} {t("e3.t0087", "分")}</span>{/if}
         {#if currentQ.kp}<span class="lv-chip sm">{currentQ.kp}</span>{/if}
         {#if currentQ.prerequisites && currentQ.prerequisites.length > 0}
-          <span class="lv-chip sm" title="先修依赖考点"><Icon name="compass" size={11} /> 先修: {currentQ.prerequisites.join("、")}</span>
+          <span class="lv-chip sm" title="先修依赖考点"><Icon name="compass" size={11} /> {t("e3.t0088", "先修:")} {currentQ.prerequisites.join("、")}</span>
         {/if}
       </div>
       <div class="lv-present-title" title={title}>
@@ -173,7 +173,7 @@
           title="退出大屏放映 (Esc)"
           aria-label="退出大屏放映"
         >
-          <Icon name="close" size={14} /> <span class="lv-present-close-text">退出放映</span>
+          <Icon name="close" size={14} /> <span class="lv-present-close-text">{t("e3.t0089", "退出放映")}</span>
         </button>
       </div>
     </header>
@@ -227,18 +227,18 @@
         {#if revealed}
           <div class="lv-present-answer-panel">
             <div class="lv-present-ans-row">
-              <span class="ans-label">参考答案：</span>
+              <span class="ans-label">{t("e3.t0090", "参考答案：")}</span>
               <b class="ans-val num">{formatDisplayAnswer(currentQ.answer) || "（主观作答，参考要点）"}</b>
             </div>
             {#if currentQ.analysis}
               <div class="lv-present-analysis b3-typography">
-                <b>【思路解析】</b>
+                <b>{t("e3.t0091", "【思路解析】")}</b>
                 {@html sanitizeRichHtml(renderMathAndDiagramsInText(currentQ.analysis))}
               </div>
             {/if}
             {#if currentQ.expansion}
               <div class="lv-present-expansion b3-typography" style="margin-top:10px;padding:8px 12px;background:var(--lv-surface-2);border-left:3px solid var(--lv-accent);border-radius:4px">
-                <b style="color:var(--lv-accent)">【💡 思路拓展与秒杀技巧】</b>
+                <b style="color:var(--lv-accent)">{t("e3.t0092", "【💡 思路拓展与秒杀技巧】")}</b>
                 {@html sanitizeRichHtml(renderMathAndDiagramsInText(currentQ.expansion))}
               </div>
             {/if}
@@ -246,12 +246,12 @@
               {@const criteria = (currentQ.rubric as any)?.criteria}
               {#if Array.isArray(criteria) && criteria.length}
                 <div class="lv-present-rubric">
-                  <div class="rubric-header">🎯 采分点标准：</div>
+                  <div class="rubric-header">{t("e3.t0093", "🎯 采分点标准：")}</div>
                   <ul>
                     {#each criteria as c, ci (ci)}
                       <li>
                         <b>{c.label || `采分点 ${ci + 1}`}</b>
-                        <span class="num">（权重 {Math.round((c.weight ?? 0) * 100)}%）</span>
+                        <span class="num">{t("e3.t0094", "（权重")} {Math.round((c.weight ?? 0) * 100)}%）</span>
                         {#if c.example}<span>：{c.example}</span>{/if}
                       </li>
                     {/each}
@@ -274,7 +274,7 @@
         onclick={prevQ}
         title="上一题 (快捷键 ←)"
       >
-        <Icon name="chev-left" size={15} /> 上一题
+        <Icon name="chev-left" size={15} /> {t("e3.t0095", "上一题")}
       </button>
 
       <button
@@ -295,7 +295,7 @@
         onclick={nextQ}
         title="下一题 (快捷键 →)"
       >
-        下一题 <Icon name="chev-right" size={15} />
+        {t("e3.t0096", "下一题")} <Icon name="chev-right" size={15} />
       </button>
     </div>
   </div>

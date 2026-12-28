@@ -1029,7 +1029,7 @@
     onclose={() => (presentationOpen = false)}
   />
 
-  <MarketplacePublishModal
+  <MarketplacePublishModal {t}
     open={publishModalOpen}
     bankName={bankName || "题库试题"}
     bankId={activeBankId}
