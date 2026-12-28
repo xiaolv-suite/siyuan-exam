@@ -6,6 +6,7 @@
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
   import PaperPresentationModal from "../shared/PaperPresentationModal.svelte";
   import ChunkHostMount from "../shared/ChunkHostMount.svelte";
+  import WrongbookRowActions, { type RowAction } from "./WrongbookRowActions.svelte";
   import { showExamNotice } from "../../libs/notice";
   import {
     getEliminationStage,
@@ -289,6 +290,156 @@
       onprintWrongSheet(wrongPrintFormat);
     }
   }
+  function activeRowActions(w: any, q: Question | undefined): { primary: RowAction[]; more: RowAction[] } {
+    const primary: RowAction[] = [
+      { key: "retry", label: t("wrongbook.retry"), icon: "play", variant: "primary", onclick: () => { onstartWrongFor(w.qid); } },
+      {
+        key: "mastered",
+        label: wrongBusyId === w.qid ? "…" : t("wrongbook.mastered"),
+        icon: "check",
+        variant: "ghost",
+        extraStyle: "color:var(--lv-green);font-weight:600",
+        title: t("wrongbook.masteredTip"),
+        disabled: wrongBusyId === w.qid || !!wrongBusyId,
+        busy: wrongBusyId === w.qid,
+        onclick: () => { onmasterWrong(w.qid); },
+      },
+    ];
+    const more: RowAction[] = [];
+    if (q?.blockId && onopenInSiYuan) {
+      more.push({
+        key: "openOrigin",
+        label: t("wrongbook.openOrigin"),
+        icon: "pin",
+        title: "在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）",
+        variant: "ghost",
+        onclick: (event) => onopenInSiYuan(q.rootId || "", q.blockId, { event }),
+      });
+    }
+    if (oneditReflection) {
+      more.push({
+        key: "reflection",
+        label: reflections[w.qid]?.text ? t("reflection.edit") : t("reflection.add"),
+        icon: "pencil",
+        title: "记录或修改本题复盘反思（同步写回思源题块）",
+        onclick: () => { oneditReflection(w.qid); },
+      });
+    }
+    if (w.wrongCount >= 2) {
+      more.push({
+        key: "pushCard",
+        label: t("wrongbook.pushCardShort"),
+        icon: "layers",
+        title: "顽疾错题：推送到小驴闪卡卡包进行智能间隔复习",
+        extraStyle: "color:var(--lv-brand-deep);font-weight:600",
+        onclick: () => { onsyncSingleWrongToCard(w.qid); },
+      });
+    }
+    more.push({
+      key: "mother",
+      label: t("wrongbook.motherQuestion"),
+      icon: "compass",
+      title: t("wrongbook.traceMother"),
+      onclick: () => { const qq = qOf(w.qid); if (qq) ontraceMotherQuestion(qq); },
+    });
+    more.push({
+      key: "variant",
+      label: t("wrongbook.variantMachine"),
+      icon: "zap",
+      title: "✨ AI 考点变式衍生题机：4维换元变式测验与阶梯攻坚",
+      extraStyle: "color:var(--lv-brand-deep);font-weight:600",
+      onclick: () => { const qq = qOf(w.qid); if (qq) openVariantModal(qq, w); },
+    });
+    if (ondiagnosePrereqs) {
+      more.push({
+        key: "rootCause",
+        label: t("wrongbook.rootCause"),
+        icon: "compass",
+        title: "自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径",
+        onclick: () => { const qq = qOf(w.qid); if (qq) ondiagnosePrereqs(qq); },
+      });
+    }
+    more.push({
+      key: "snooze",
+      label: t("wrongbook.snooze7"),
+      icon: "clock",
+      title: t("wrongbook.snooze7"),
+      onclick: () => { onsnoozeWrong(w.qid, 7); },
+    });
+    more.push({
+      key: "archive",
+      label: t("wrongbook.archive"),
+      icon: "folder",
+      title: t("wrongbook.archiveTip"),
+      onclick: () => { onarchiveWrong(w.qid); },
+    });
+    return { primary, more };
+  }
+
+  function cbmRowActions(qid: string, q: Question | undefined): { primary: RowAction[]; more: RowAction[] } {
+    const primary: RowAction[] = [
+      { key: "retry", label: t("wrongbook.retry"), icon: "play", variant: "default", onclick: () => { onstartWrongFor(qid); } },
+      { key: "sameKp", label: t("wrongbook.sameKp"), icon: "link", variant: "ghost", title: t("wrongbook.sameKpTip"), onclick: () => { onstartSameKpFor(qid); } },
+    ];
+    const more: RowAction[] = [];
+    if (q?.blockId && onopenInSiYuan) {
+      more.push({
+        key: "openOrigin",
+        label: t("wrongbook.openOrigin"),
+        icon: "pin",
+        title: "在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）",
+        variant: "ghost",
+        onclick: (event) => onopenInSiYuan(q.rootId || "", q.blockId, { event }),
+      });
+    }
+    if (ondiagnosePrereqs) {
+      more.push({
+        key: "rootCause",
+        label: t("wrongbook.rootCause"),
+        icon: "compass",
+        title: "自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径",
+        onclick: () => { const qq = qOf(qid); if (qq) ondiagnosePrereqs(qq); },
+      });
+    }
+    return { primary, more };
+  }
+
+  function eliminatedRowActions(w: any, q: Question | undefined): { primary: RowAction[]; more: RowAction[] } {
+    const primary: RowAction[] = [
+      { key: "retry", label: t("wrongbook.retry"), icon: "play", variant: "ghost", onclick: () => { onstartWrongFor(w.qid); } },
+      { key: "restoreToActive", label: t("wrongbook.restoreToActive"), icon: "rotate", variant: "ghost", onclick: () => { onrestoreWrongToActive(w.qid); } },
+    ];
+    const more: RowAction[] = [];
+    if (q?.blockId && onopenInSiYuan) {
+      more.push({
+        key: "openOrigin",
+        label: t("wrongbook.openOrigin"),
+        icon: "pin",
+        title: "在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）",
+        variant: "ghost",
+        onclick: (event) => onopenInSiYuan(q.rootId || "", q.blockId, { event }),
+      });
+    }
+    return { primary, more };
+  }
+
+  function archivedRowActions(w: any, q: Question | undefined): { primary: RowAction[]; more: RowAction[] } {
+    const primary: RowAction[] = [
+      { key: "unarchive", label: t("wrongbook.unarchive"), icon: "rotate", variant: "primary", onclick: () => { onunarchiveWrong(w.qid); } },
+    ];
+    const more: RowAction[] = [];
+    if (q?.blockId && onopenInSiYuan) {
+      more.push({
+        key: "openOrigin",
+        label: t("wrongbook.openOrigin"),
+        icon: "pin",
+        title: "在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）",
+        variant: "ghost",
+        onclick: (event) => onopenInSiYuan(q.rootId || "", q.blockId, { event }),
+      });
+    }
+    return { primary, more };
+  }
 </script>
 
 <div class="lv-pad">
@@ -570,6 +721,7 @@
             </div>
             {#each shownWrongQueue as w, wi (w.qid)}
               {@const q = qOf(w.qid)}
+              {@const actions = activeRowActions(w, q) }
               {@const stubborn = isStubbornWrong(w)}
               {@const stage = getEliminationStage(w, effectiveEliminateStreak)}
               {@const gate = getLadderGateState(w, Date.now(), effectiveEliminateStreak)}
@@ -648,54 +800,8 @@
                 </div>
 
                 <div class="lv-wrong-toolbar">
-                  <div class="lv-row" style="margin:0;gap:6px;align-items:center">
-                    <button class="lv-btn sm lv-btn--primary" onclick={() => onstartWrongFor(w.qid)}>
-                      <Icon name="play" size={13} /> {t("wrongbook.retry")}
-                    </button>
-                    {#if q?.blockId && onopenInSiYuan}
-                      <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}>
-                        <Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}
-                      </button>
-                    {/if}
-                    {#if oneditReflection}
-                      <button class="lv-btn sm lv-btn--ghost" title="记录或修改本题复盘反思（同步写回思源题块）" onclick={() => oneditReflection(w.qid)}>
-                        <Icon name="pencil" size={12} /> {reflections[w.qid]?.text ? t("reflection.edit") : t("reflection.add")}
-                      </button>
-                    {/if}
+                    <WrongbookRowActions t={t} rowKey={w.qid} primary={actions.primary} more={actions.more} />
                   </div>
-                  <div class="lv-row" style="margin:0;gap:4px;align-items:center">
-                    {#if w.wrongCount >= 2}
-                      <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-brand-deep);font-weight:600" title="顽疾错题：推送到小驴闪卡卡包进行智能间隔复习" onclick={() => onsyncSingleWrongToCard(w.qid)}>
-                        <Icon name="layers" size={12} /> {t("wrongbook.pushCardShort")}
-                      </button>
-                    {/if}
-                    <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.traceMother")} onclick={() => { const q = qOf(w.qid); if (q) ontraceMotherQuestion(q); }}>
-                      <Icon name="compass" size={12} /> {t("wrongbook.motherQuestion")}
-                    </button>
-                    <button
-                      class="lv-btn sm lv-btn--ghost"
-                      style="color:var(--lv-brand-deep);font-weight:600"
-                      title="✨ AI 考点变式衍生题机：4维换元变式测验与阶梯攻坚"
-                      onclick={() => { const q = qOf(w.qid); if (q) openVariantModal(q, w); }}
-                    >
-                      <Icon name="zap" size={12} /> {t("wrongbook.variantMachine")}
-                    </button>
-                    {#if ondiagnosePrereqs}
-                      <button class="lv-btn sm lv-btn--ghost" title="自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径" onclick={() => { const q = qOf(w.qid); if (q) ondiagnosePrereqs(q); }}>
-                        <Icon name="compass" size={12} /> {t("wrongbook.rootCause")}
-                      </button>
-                    {/if}
-                    <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.snooze7")} onclick={() => onsnoozeWrong(w.qid, 7)}>
-                      <Icon name="clock" size={12} /> {t("wrongbook.snooze7")}
-                    </button>
-                    <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.archiveTip")} onclick={() => onarchiveWrong(w.qid)}>
-                      <Icon name="folder" size={12} /> {t("wrongbook.archive")}
-                    </button>
-                    <button class="lv-btn sm lv-btn--ghost" style="color:var(--lv-green);font-weight:600" title={t("wrongbook.masteredTip")} disabled={wrongBusyId === w.qid || !!wrongBusyId} aria-busy={wrongBusyId === w.qid} onclick={() => onmasterWrong(w.qid)}>
-                      <Icon name="check" size={12} /> {wrongBusyId === w.qid ? "…" : t("wrongbook.mastered")}
-                    </button>
-                  </div>
-                </div>
               </div>
             {:else}
               <div class="lv-empty" style="margin:8px 0;padding:28px 16px" role="status">
@@ -740,6 +846,7 @@
             <div class="stack-sm" style="margin-top:6px">
               {#each cbmHighrisk as s, wi (s.qid)}
                 {@const q = qOf(s.qid)}
+                {@const actions = cbmRowActions(s.qid, q) }
                 <div class="lv-wrong-row" style="border-left:3px solid var(--lv-red)">
                   <div class="lv-wrong-header">
                     <span class="task-number num" style="background:color-mix(in srgb, var(--lv-red) 14%, transparent);color:var(--lv-red-deep, var(--lv-red))">{wi + 1}</span>
@@ -766,18 +873,7 @@
                     </div>
                   </div>
                   <div class="lv-wrong-toolbar">
-                    <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-                      <button class="lv-btn sm" onclick={() => onstartWrongFor(s.qid)}><Icon name="play" size={13} /> {t("wrongbook.retry")}</button>
-                      {#if q?.blockId && onopenInSiYuan}
-                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
-                      {/if}
-                      <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.sameKpTip")} onclick={() => onstartSameKpFor(s.qid)}><Icon name="link" size={13} /> {t("wrongbook.sameKp")}</button>
-                      {#if ondiagnosePrereqs}
-                        <button class="lv-btn sm lv-btn--ghost" title="自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径" onclick={() => { const q = qOf(s.qid); if (q) ondiagnosePrereqs(q); }}>
-                          <Icon name="compass" size={12} /> {t("wrongbook.rootCause")}
-                        </button>
-                      {/if}
-                    </div>
+                    <WrongbookRowActions t={t} rowKey={s.qid} primary={actions.primary} more={actions.more} />
                   </div>
                 </div>
               {:else}
@@ -799,6 +895,7 @@
             <div class="stack-sm" style="margin-top:6px">
               {#each cbmFragile as s, wi (s.qid)}
                 {@const q = qOf(s.qid)}
+                {@const actions = cbmRowActions(s.qid, q) }
                 <div class="lv-wrong-row" style="border-left:3px solid var(--lv-amber)">
                   <div class="lv-wrong-header">
                     <span class="task-number num" style="background:color-mix(in srgb, var(--lv-amber) 16%, transparent);color:var(--lv-amber-deep)">{wi + 1}</span>
@@ -824,18 +921,7 @@
                     </div>
                   </div>
                   <div class="lv-wrong-toolbar">
-                    <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-                      <button class="lv-btn sm" onclick={() => onstartWrongFor(s.qid)}><Icon name="play" size={13} /> {t("wrongbook.retry")}</button>
-                      {#if q?.blockId && onopenInSiYuan}
-                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
-                      {/if}
-                      <button class="lv-btn sm lv-btn--ghost" title={t("wrongbook.sameKpTip")} onclick={() => onstartSameKpFor(s.qid)}><Icon name="link" size={13} /> {t("wrongbook.sameKp")}</button>
-                      {#if ondiagnosePrereqs}
-                        <button class="lv-btn sm lv-btn--ghost" title="自适应根因溯源：分析前置依赖链，定位导致本题失分的先修短板与推荐攻克路径" onclick={() => { const q = qOf(s.qid); if (q) ondiagnosePrereqs(q); }}>
-                          <Icon name="compass" size={12} /> {t("wrongbook.rootCause")}
-                        </button>
-                      {/if}
-                    </div>
+                    <WrongbookRowActions t={t} rowKey={s.qid} primary={actions.primary} more={actions.more} />
                   </div>
                 </div>
               {:else}
@@ -846,6 +932,7 @@
             <div class="stack-sm" style="margin-top:8px">
               {#each eliminatedWrongList as w, wi (w.qid)}
                 {@const q = qOf(w.qid)}
+                {@const actions = eliminatedRowActions(w, q) }
                 <div class="lv-wrong-row" style="border-left:3px solid var(--lv-green)">
                   <div class="lv-wrong-header">
                     <span class="task-number num" style="background:var(--lv-green-soft);color:var(--lv-green)">{wi + 1}</span>
@@ -871,17 +958,7 @@
                     </div>
                   </div>
                   <div class="lv-wrong-toolbar">
-                    <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-                      {#if q?.blockId && onopenInSiYuan}
-                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
-                      {/if}
-                      <button class="lv-btn sm lv-btn--ghost" onclick={() => onstartWrongFor(w.qid)}>
-                        <Icon name="play" size={13} /> {t("wrongbook.retry")}
-                      </button>
-                      <button class="lv-btn sm lv-btn--ghost" onclick={() => onrestoreWrongToActive(w.qid)}>
-                        <Icon name="rotate" size={12} /> {t("wrongbook.restoreToActive")}
-                      </button>
-                    </div>
+                    <WrongbookRowActions t={t} rowKey={w.qid} primary={actions.primary} more={actions.more} />
                   </div>
                 </div>
               {:else}
@@ -947,6 +1024,7 @@
             <div class="stack-sm" style="margin-top:8px">
               {#each archivedWrongList as w, wi (w.qid)}
                 {@const q = qOf(w.qid)}
+                {@const actions = archivedRowActions(w, q) }
                 <div class="lv-wrong-row" style="opacity:0.85">
                   <div class="lv-wrong-header">
                     <span class="task-number num">{wi + 1}</span>
@@ -971,14 +1049,7 @@
                     </div>
                   </div>
                   <div class="lv-wrong-toolbar">
-                    <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-                      {#if q?.blockId && onopenInSiYuan}
-                        <button type="button" class="lv-btn sm lv-btn--ghost" title="在思源笔记中打开并高亮原题块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" onclick={(e) => onopenInSiYuan(q.rootId || "", q.blockId, { event: e })}><Icon name="pin" size={12} /> {t("wrongbook.openOrigin")}</button>
-                      {/if}
-                      <button class="lv-btn sm lv-btn--primary" onclick={() => onunarchiveWrong(w.qid)}>
-                        <Icon name="rotate" size={12} /> {t("wrongbook.unarchive")}
-                      </button>
-                    </div>
+                    <WrongbookRowActions t={t} rowKey={w.qid} primary={actions.primary} more={actions.more} />
                   </div>
                 </div>
               {:else}
