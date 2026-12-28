@@ -11,7 +11,7 @@
 - **裸中文清零（E1–E4 / PR #76–#79）**：清零五大工作区视图、做题会话与提示弹层、集市/发布/批量栏/完成卡/放映/诊断弹层、bootstrap/分包/服务/共享通知裸中文，门禁口径 544→0；三本词典同步并集至 3290 键，en 零 CJK。
 - **状态修正（PR #75）**：修正当前状态过期指针（E-01/E-02/E-03 已发布，A-E-04 于 12.52 交付）。
 - **测试与验证**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test`（含 `tests/prereleaseAuditExam.test.ts`）与集市 `bazaar-release-preflight --tag v2026.12.54`（`BAZAAR_PREFLIGHT_OK`）通过；预算 JSON 未改。
-- **本地构建（2026-12-28）**：待构建回填。
+- **本地构建（2026-12-28）**：`dist/index.js` 994550 B（gzip 332859 B，棘轮 335,979 B 余 3,120 B，hard 336,000 B 余 3,141 B）、`dist/index.css` 213391 B、`dist/chunks/practice.js` 1,179,357 B（1,270,000 B 上限余 90,643 B）、`package.zip` 3676338 B / SHA-256 `151e6710b774c55ad1149ef84cc0b8c5785817ed4d2b724004d09fe29ef9c07b`（`package.zip.sha256` 已按本地构建回填；本地快照留档）；仅作本地记录，发行校验以 Release 实际资产为准。
 - **发布校验**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；实际 tag CI 包大小与 SHA-256 待发版后回写。
 
 ## 2026.12.52 - 2026-12-28
