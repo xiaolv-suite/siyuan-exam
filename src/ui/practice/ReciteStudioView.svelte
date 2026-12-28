@@ -142,7 +142,7 @@
         </button>
       {/if}
       {#if reciteQueue[reciteCursor]?.prerequisites && reciteQueue[reciteCursor].prerequisites!.length > 0}
-        <span class="lv-chip sm lv-recite-meta-chip" title="先修依赖考点"><Icon name="compass" size={11} /> 先修: {reciteQueue[reciteCursor].prerequisites!.join("、")}</span>
+        <span class="lv-chip sm lv-recite-meta-chip" title="先修依赖考点"><Icon name="compass" size={11} /> {t("e1.t0267", "先修:")} {reciteQueue[reciteCursor].prerequisites!.join("、")}</span>
       {/if}
       {#if reciteQueue[reciteCursor]?.group}
         <span class="lv-chip num lv-recite-meta-chip"><Icon name="link" size={12} /> {t("session.groupPos")}</span>
@@ -170,29 +170,29 @@
         <div class="lv-card" style="margin:10px 0 12px;padding:14px;background:var(--lv-surface-2);border-radius:var(--lv-r-3, 16px);border:1px solid var(--lv-border-subtle)">
           <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px">
             <b style="font-size:var(--lv-font-size-body-compact);display:inline-flex;align-items:center;gap:6px">
-              <Icon name="rotate" size={14} /> 发现 {forgotCount} 道忘却内容 · 推荐即时重记
+              <Icon name="rotate" size={14} /> {t("e1.t0269", "发现")} {forgotCount} {t("e1.t0270", "道忘却内容 · 推荐即时重记")}
             </b>
           </div>
           <button class="lv-btn lv-btn--primary" style="width:100%;margin-bottom:8px" onclick={onretryForgot}>
             <Icon name="rotate" size={15} /> {t("recite.retryForgot")}（{forgotCount}）
           </button>
           <div class="lv-row" style="margin:0;gap:6px;justify-content:center;flex-wrap:wrap">
-            <button class="lv-btn sm lv-btn--ghost" onclick={onforgotToCard} title="将忘却题推送到思源闪卡"><Icon name="layers" size={13} /> 推送到闪卡</button>
-            <button class="lv-btn sm lv-btn--ghost" onclick={onforgotToActions} title="加入待办列表"><Icon name="pin" size={13} /> 加待办重练</button>
-            <button class="lv-btn sm lv-btn--ghost" onclick={onopenReport} title="查看学情诊断报告"><Icon name="chart" size={13} /> 学情报告</button>
+            <button class="lv-btn sm lv-btn--ghost" onclick={onforgotToCard} title="将忘却题推送到思源闪卡"><Icon name="layers" size={13} /> {t("e1.t0272", "推送到闪卡")}</button>
+            <button class="lv-btn sm lv-btn--ghost" onclick={onforgotToActions} title="加入待办列表"><Icon name="pin" size={13} /> {t("e1.t0274", "加待办重练")}</button>
+            <button class="lv-btn sm lv-btn--ghost" onclick={onopenReport} title="查看学情诊断报告"><Icon name="chart" size={13} /> {t("e1.t0275", "学情报告")}</button>
           </div>
         </div>
       {:else}
         <div class="lv-card" style="margin:10px 0 12px;padding:14px;background:var(--lv-surface-2);border-radius:var(--lv-r-3, 16px);border:1px solid var(--lv-border-subtle);text-align:center">
           <b style="color:var(--lv-green);font-size:14px;display:inline-flex;align-items:center;gap:6px;margin-bottom:8px">
-            <Icon name="trophy" size={16} /> 完美记忆，本轮全部熟练通关！
+            <Icon name="trophy" size={16} /> {t("e1.t0276", "完美记忆，本轮全部熟练通关！")}
           </b>
           <div class="lv-row" style="margin:0;gap:8px;justify-content:center">
             <button class="lv-btn sm lv-btn--primary" onclick={onstartNextRecite}>
-              <Icon name="rotate" size={14} /> 开启下一轮背诵
+              <Icon name="rotate" size={14} /> {t("e1.t0277", "开启下一轮背诵")}
             </button>
             <button class="lv-btn sm lv-btn--ghost" onclick={onopenReport}>
-              <Icon name="chart" size={14} /> 查看学情报告
+              <Icon name="chart" size={14} /> {t("e1.t0140", "查看学情报告")}
             </button>
           </div>
         </div>
@@ -239,7 +239,7 @@
             <div class="lv-analysis lv-rich" use:protectHorizontalScroll={analysisText}>
               {#if isLong}
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
-                  <span style="font-size:12px;font-weight:600;color:var(--lv-text-3)">解析</span>
+                  <span style="font-size:12px;font-weight:600;color:var(--lv-text-3)">{t("e1.t0278", "解析")}</span>
                   <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:2px 8px;font-size:12px" aria-expanded={!longAnalysisCollapsed} onclick={toggleLongAnalysisFold}>
                     {longAnalysisCollapsed ? `展开完整解析（共 ${q.analysis.split(/\r?\n/).length} 行）` : "收起长解析"}
                   </button>
@@ -250,7 +250,7 @@
           {/if}
           {#if q.expansion}
             <div class="lv-analysis" style="margin-top:8px;padding:8px 12px;background:var(--lv-surface-2);border-left:3px solid var(--lv-accent);border-radius:4px">
-              <b style="color:var(--lv-accent)">💡 思路拓展与秒杀技巧：</b>
+              <b style="color:var(--lv-accent)">{t("e1.t0279", "💡 思路拓展与秒杀技巧：")}</b>
               <div style="margin-top:2px">{q.expansion}</div>
             </div>
           {/if}
