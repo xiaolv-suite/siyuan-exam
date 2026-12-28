@@ -19,7 +19,7 @@
     source?: string;
   }
 
-  let { t: _t, oncreate, kp = "", source = "" }: Props = $props();
+  let { t, oncreate, kp = "", source = "" }: Props = $props();
 
   interface DraftMask {
     id: string;
@@ -189,17 +189,17 @@
 <div class="lv-occl-editor" style="border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-3, 14px);padding:14px 16px;background:var(--lv-surface-2);margin:10px 0">
   <div class="lv-row" style="margin:0 0 8px;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
     <b style="display:inline-flex;align-items:center;gap:6px;font-size:var(--lv-font-size-body-compact)">
-      <Icon name="layers" size={14} /> 图片遮挡填图出题
+      <Icon name="layers" size={14} /> {t("u1252.OcclusionEditor.01", "图片遮挡填图出题")}
     </b>
-    <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">拖拽框选图中区域 → 填写各区域答案 → 一键裂变同族题</span>
+    <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">{t("u1252.OcclusionEditor.02", "拖拽框选图中区域 → 填写各区域答案 → 一键裂变同族题")}</span>
   </div>
 
   <div class="lv-row" style="margin:0 0 8px;flex-wrap:wrap;gap:6px">
-    <label class="lv-chip" for="lv-occl-url">图片地址</label>
+    <label class="lv-chip" for="lv-occl-url">{t("u1252.OcclusionEditor.03", "图片地址")}</label>
     <input id="lv-occl-url" class="lv-input" style="flex:1;min-width:200px" bind:value={imageUrl}
       placeholder="粘贴图片 URL 或选择本地图片" aria-label="图片地址" onkeydown={handleImageUrlKeydown} />
     <button class="lv-btn sm lv-btn--ghost" onclick={() => fileInput?.click()} aria-label="选择本地图片文件">
-      <Icon name="file" size={13} /> 本地图片
+      <Icon name="file" size={13} /> {t("u1252.OcclusionEditor.04", "本地图片")}
     </button>
     <input type="file" accept="image/*" bind:this={fileInput} onchange={handleFileChange} style="display:none" aria-hidden="true" tabindex="-1" />
   </div>
@@ -234,9 +234,9 @@
 
     <div class="lv-row" style="margin:10px 0 4px;flex-wrap:wrap;gap:6px;align-items:center">
       <button class="lv-btn sm lv-btn--ghost" onclick={addFullCoverMask} title="键盘用户替代拖拽：先加全图遮罩，再用下方数值微调">
-        <Icon name="plus" size={13} /> 全图遮罩（键盘替代）
+        <Icon name="plus" size={13} /> {t("u1252.OcclusionEditor.05", "全图遮罩（键盘替代）")}
       </button>
-      <span class="lv-chip lv-chip--data num" role="status" aria-live="polite">已画 {masks.length} 块遮罩</span>
+      <span class="lv-chip lv-chip--data num" role="status" aria-live="polite">{t("u1252.OcclusionEditor.06", "已画 {0} 块遮罩").replace("{0}", String(masks.length))}</span>
       <button class="lv-btn lv-btn--primary sm" onclick={generate} disabled={!allAnswered || creating} aria-busy={creating}
         title={allAnswered ? "" : "请先为每一块遮罩填写答案"}>
         <Icon name="zap" size={13} /> {creating ? "生成中…" : `生成 ${masks.length} 道同族题`}
@@ -248,29 +248,29 @@
         {#each masks as m, mi (m.id)}
           <div class="lv-occl-mask-row" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1);margin:4px 0">
             <span class="lv-chip num" style="min-width:32px;justify-content:center" aria-hidden="true">{CIRCLE_NUMBERS[mi] ?? mi + 1}</span>
-            <label class="lv-chip" for={`lv-occl-ans-${m.id}`}>答案</label>
+            <label class="lv-chip" for={`lv-occl-ans-${m.id}`}>{t("u1252.OcclusionEditor.07", "答案")}</label>
             <input id={`lv-occl-ans-${m.id}`} class="lv-input" style="flex:1;min-width:120px" bind:value={m.answer} placeholder="该区域正确名称（必填）" />
-            <label class="lv-chip" for={`lv-occl-hint-${m.id}`}>提示</label>
+            <label class="lv-chip" for={`lv-occl-hint-${m.id}`}>{t("u1252.OcclusionEditor.08", "提示")}</label>
             <input id={`lv-occl-hint-${m.id}`} class="lv-input" style="flex:1;min-width:100px" bind:value={m.hint} placeholder="可选提示" />
             <label class="lv-chip num" for={`lv-occl-x-${m.id}`} title="遮罩几何（键盘可编辑，百分比）">X</label>
             <input id={`lv-occl-x-${m.id}`} class="lv-input num" type="number" inputMode="numeric" min="0" max="100" step="0.5" style="width:64px" value={pct(m.x)} oninput={(e) => onMaskGeoInput(m, "x", (e.target as HTMLInputElement).value)} aria-label={`遮罩 ${mi + 1} 横坐标百分比`} />
             <label class="lv-chip num" for={`lv-occl-y-${m.id}`}>Y</label>
             <input id={`lv-occl-y-${m.id}`} class="lv-input num" type="number" inputMode="numeric" min="0" max="100" step="0.5" style="width:64px" value={pct(m.y)} oninput={(e) => onMaskGeoInput(m, "y", (e.target as HTMLInputElement).value)} aria-label={`遮罩 ${mi + 1} 纵坐标百分比`} />
-            <label class="lv-chip num" for={`lv-occl-w-${m.id}`}>宽</label>
+            <label class="lv-chip num" for={`lv-occl-w-${m.id}`}>{t("u1252.OcclusionEditor.09", "宽")}</label>
             <input id={`lv-occl-w-${m.id}`} class="lv-input num" type="number" inputMode="numeric" min="1.5" max="100" step="0.5" style="width:64px" value={pct(m.w)} oninput={(e) => onMaskGeoInput(m, "w", (e.target as HTMLInputElement).value)} aria-label={`遮罩 ${mi + 1} 宽度百分比`} />
-            <label class="lv-chip num" for={`lv-occl-h-${m.id}`}>高</label>
+            <label class="lv-chip num" for={`lv-occl-h-${m.id}`}>{t("u1252.OcclusionEditor.10", "高")}</label>
             <input id={`lv-occl-h-${m.id}`} class="lv-input num" type="number" inputMode="numeric" min="1.5" max="100" step="0.5" style="width:64px" value={pct(m.h)} oninput={(e) => onMaskGeoInput(m, "h", (e.target as HTMLInputElement).value)} aria-label={`遮罩 ${mi + 1} 高度百分比`} />
             <button class="lv-btn sm lv-btn--ghost" onclick={() => removeMask(m.id)} aria-label={`删除遮罩 ${mi + 1}`} title="删除该遮罩">
               <Icon name="close" size={13} />
             </button>
           </div>
         {/each}
-        <p class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:4px 0 0">每块遮罩生成一道独立填图题，同族联动（siblingBury 防干扰）；A4 打印自动输出白底带圈序号卷面，绝不泄漏答案</p>
+        <p class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:4px 0 0">{t("u1252.OcclusionEditor.11", "每块遮罩生成一道独立填图题，同族联动（siblingBury 防干扰）；A4 打印自动输出白底带圈序号卷面，绝不泄漏答案")}</p>
       </div>
     {/if}
   {:else if imgLoadError}
-    <div class="lv-error" role="alert" style="margin:6px 0">图片加载失败，请检查地址是否可访问</div>
+    <div class="lv-error" role="alert" style="margin:6px 0">{t("u1252.OcclusionEditor.12", "图片加载失败，请检查地址是否可访问")}</div>
   {:else}
-    <p class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:2px 0">先在上方粘贴图片 URL 或选择本地图片，即可开始框选</p>
+    <p class="lv-muted" style="font-size:var(--lv-font-size-caption);margin:2px 0">{t("u1252.OcclusionEditor.13", "先在上方粘贴图片 URL 或选择本地图片，即可开始框选")}</p>
   {/if}
 </div>
