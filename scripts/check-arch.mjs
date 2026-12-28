@@ -45,6 +45,7 @@ for (const f of [
   "src/core/bankCsv.ts",
   "src/core/batchEdit.ts",
   "src/core/actions.ts",
+  "src/core/practiceTimer.ts",
   "src/ai/task.ts",
   "src/ui/shared/SaveStatus.svelte",
 ])
