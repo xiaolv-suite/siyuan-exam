@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.54** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.55** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.54-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.55-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,20 +26,20 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.54 (Settings Search, Pause Timer When Viewing Source Note, Bare-CJK Zero & Status Correction)
+## 🚀 What's New in v2026.12.55 (Shard Read Failure Observability, Wrongbook Row Action Consolidation & Settings Sections/Reset Defaults)
 
-> Follows `v2026.12.52` (`v2026.12.53` was not released for Lv Exam). This 2026.12.54 unified release for Lv Exam adds global search in the settings dialog (25 settings / 9 groups, keyboard navigation and a 1.8s highlight); automatically pauses the per-question timer while viewing the source note during practice (full mock exams keep timing); zeroes bare Chinese across E1–E4 (544 → 0); and corrects stale current-status pointers. User Markdown, data model and budget JSON (`bundle-budget.json`) remain unchanged.
+> Follows `v2026.12.54`. This 2026.12.55 unified release for Lv Exam adds observability plus a non-blocking practice-page warning for attempt-shard read/reconcile failures (fail-closed retention of damaged shards and conflict copies); consolidates wrongbook row actions into "Retry + Mastered + More" (desktop popover / ≤680px mobile bottom sheet); and adds 9 settings section headings, jump chips and a shared "Restore defaults" entry to the settings dialog. User Markdown, data model and budget JSON (`bundle-budget.json`) remain unchanged.
 
-- **Settings search (Fast Win ④ / PR #80)**: adds a read-only search bar and results panel at the top of SiYuan's native settings dialog, covering all 25 settings / 9 groups; supports `/` and Ctrl/Cmd+K focus, Enter for the first hit, arrow/Home/End keys, Esc, clear button, result count and no-result empty state; opening a result scrolls to it, focuses its control and highlights it for 1.8s; while searching, the native settings body is hidden via CSS only and stays mounted with unsaved input preserved; mobile gets 44px touch targets and 16px input text.
-- **Pause per-question timer when viewing source note (Fast Win ① / PR #74)**: opening the source note during practice automatically pauses the per-question timer and resumes after returning; full mock exams keep timing without pausing.
-- **Bare-CJK cleanup (E1–E4 / PR #76–#79)**: zeroes bare Chinese in five workspace views, practice sessions and hint dialogs, marketplace/publish/bulk-bar/completion-card/slideshow/diagnostics layers, and bootstrap/chunks/services/shared notices, moving the gate count from 544 → 0; the three dictionaries are synced to a 3290-key union with zero CJK in `en`.
-- **Status correction (PR #75)**: corrects stale pointers in the current-status document (E-01/E-02/E-03 are released; A-E-04 shipped in 12.52).
-- **Verification**: `pnpm check`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm test` and the Bazaar `bazaar-release-preflight --tag v2026.12.54` (`BAZAAR_PREFLIGHT_OK`) results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.54` tag CI Release assets.
+- **Shard read failure observability (OBS-03 / PR #82)**: `AttemptMigrationReport` and `compactOwnAttemptShards` add `failedShards` / `readErrors[{key,phase,message}]` covering list/load/conflict/readback/remove silent points; damaged shards, conflict copies and readback/remove failures are kept strictly fail-closed; no global read-only lock is triggered; a non-blocking collapsible practice-page warning ("N attempt shard(s) failed to load / need review") expands to details and clears after a clean load.
+- **Wrongbook row action consolidation (A-E-06① / PR #84)**: row primary actions keep "Retry + Mastered" while remaining actions move into "More" (desktop fixed popover / ≤680px mobile bottom sheet); existing callbacks and disabled states are preserved, with Esc/outside-close/focus return and keyboard navigation.
+- **Settings sections/jump/restore defaults (A-E-06② / PR #85)**: the native settings dialog gains 9 section headings, group jump chips and a top "Restore defaults" button (confirm dialog, preserves `aiKey`, failure notice; no new setting keys/defaults/schema), compatible with settings search #80 hidden state and jumps.
+- **Verification**: `pnpm check`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm test` and the Bazaar `bazaar-release-preflight --tag v2026.12.55` (`BAZAAR_PREFLIGHT_OK`) results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.55` tag CI Release assets.
 - **Release checksum convention**: the release checksum asset remains `SHA256SUMS` (not `package.zip.sha256`); actual tag CI package size and SHA-256 will be written back after release.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.54 (2026-12-28)**: Settings search, pause timer when viewing source note, bare-CJK cleanup and status correction — read-only global settings search (25 settings / 9 groups, `/` and Ctrl/Cmd+K, keyboard navigation, 1.8s highlight); pause per-question timer while viewing the source note (full mock exams keep timing); E1–E4 bare Chinese zeroed (544→0); stale current-status pointers corrected.
 - **v2026.12.52 (2026-12-28)**: Transactional data restore, bare-CJK cleanup -277 and dependency upgrades — A-E-04 `restoreData` pre-validation/rollback/zero writes for `versionTooNew`; bare Chinese zeroed in 7 more modules (manual studio, import review, materials, occlusion editor, bank manager, report, practice session; 821→544); `siyuan` 1.3.0 and dev/CI dependency updates.
 - **v2026.12.51 (2026-12-28)**: Mobile polish, C2 bare-CJK cleanup and shared lv-kit hardening sync — practice views split into `bank-manager`/`recite`/`wrongbook` lazy chunks while keeping `practice.js ≤ 1,270,000 B`; mobile/coarse-pointer autofocus guards, session-header grid and bottom safe-area fixes; bare Chinese zeroed in mock/marketplace/import/paper-assembly files; shared lv-kit hardening projection synced.
 - **v2026.12.49 (2026-12-27)**: Read-only kernel MCP `lv_exam` formalized (5 read-only actions, `lsNotebooks` encrypted/closed-notebook and `banks.json` scope guards, isolated 3.9.1 `/mcp` E2E 29/29); E-06 cross-day ladder and stubborn-question hosting; bare-CJK gate `1,254→1,162`.
@@ -179,7 +179,7 @@ Create built-in sample bank        Full-keyboard fast practice / error tags     
 
 Configure in SiYuan **Settings → Plugin Settings → Lv Exam**; all options are reactive Svelte bindings and take effect immediately without restarting:
 
-The settings dialog includes a global search across all 25 settings / 9 groups, with `/` and Ctrl/Cmd+K shortcuts plus keyboard navigation.
+The settings dialog includes a global search across all 25 settings / 9 groups, with `/` and Ctrl/Cmd+K shortcuts plus keyboard navigation, along with 9 section headings, group jump chips and a Restore defaults entry (preserving the AI key).
 
 | Section | Option | Key | Type | Default | Impact & Guidance |
 | :--- | :--- | :--- | :---: | :---: | :--- |

@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.54** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.55** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.54-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.55-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,20 +25,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.54 · 设置搜索、跳原笔记暂停秒表、裸中文清零与状态修正）
+## 🚀 本次更新要点（v2026.12.55 · 分片读取失败可观测、错题行主操作收敛与设置页分区/恢复默认）
 
-> 承接 `v2026.12.52`（`v2026.12.53` 未发考试仓）。本版为 2026.12.54 统一发版之考试仓：设置弹窗新增全局搜索（25 项 / 9 分组，支持键盘跳转与 1.8s 高亮）；练习中打开原笔记自动暂停单题秒表（全真模考不暂停）；E1–E4 裸中文清零 544→0；修正过期当前状态指针。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+> 承接 `v2026.12.54`。本版为 2026.12.55 统一发版之考试仓：作答分片读取/对账失败新增可观测与非阻断练习页告警（fail-closed 保留损坏分片/冲突副本）；错题行收敛为「重练 + 掌握 + 更多」（桌面浮层 / ≤680px 移动 bottom sheet）；设置弹窗新增 9 组分区标题/跳转胶囊与「恢复默认」共享入口。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
 
-- **设置搜索（快赢 ④ / PR #80）**：思源原生设置弹窗顶部新增只读搜索条与结果面板，覆盖 25 个设置项 / 9 个分组；支持 `/`、Ctrl/Cmd+K 聚焦，Enter 首命中，上下/Home/End、Esc、清除按钮、结果计数与无结果空态；打开结果滚动定位、聚焦控件并 1.8s 高亮；搜索期间设置正文仅 CSS 隐藏、保持挂载与未保存输入；移动端 44px 触控与 16px 输入。
-- **跳原笔记暂停单题秒表（快赢 ① / PR #74）**：练习中查看原笔记时自动暂停单题计时，返回练习后继续；全真模考场景保持计时不暂停。
-- **裸中文清零（E1–E4 / PR #76–#79）**：清零五大工作区视图、做题会话与提示弹层、集市/发布/批量栏/完成卡/放映/诊断弹层、bootstrap/分包/服务/共享通知裸中文，门禁口径 544→0；三本词典同步并集至 3290 键，en 零 CJK。
-- **状态修正（PR #75）**：修正当前状态过期指针（E-01/E-02/E-03 已发布，A-E-04 于 12.52 交付）。
-- **验证口径**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test` 与集市 `bazaar-release-preflight --tag v2026.12.54`（`BAZAAR_PREFLIGHT_OK`）结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.54` tag CI Release 实际资产为准。
+- **分片读取失败可观测（OBS-03 / PR #82）**：`AttemptMigrationReport` 与 `compactOwnAttemptShards` 新增 `failedShards` / `readErrors[{key,phase,message}]`，覆盖 list/load/conflict/readback/remove 静默点；损坏分片/冲突副本与回读/remove 失败严格 fail-closed 保留；不触发全局只读锁，练习页非阻断折叠告警「有 N 个分片读取失败/需核对」可展开看明细，成功且无失败时清除。
+- **错题行主操作收敛（A-E-06① / PR #84）**：错题行主操作保留「重练 + 掌握」，其余操作收敛进「更多」（桌面 fixed 浮层 / ≤680px 移动 bottom sheet）；既有回调/禁用态保留，Esc/外点关闭与焦点返回、键盘操作可用。
+- **设置页分区/跳转/恢复默认（A-E-06② / PR #85）**：原生设置弹窗新增 9 组分区标题、分组跳转胶囊与顶部「恢复默认」按钮（确认框、保留 `aiKey`、失败提示；不改设置 key/默认值/schema），与设置搜索 #80 隐藏/跳转兼容。
+- **验证口径**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test` 与集市 `bazaar-release-preflight --tag v2026.12.55`（`BAZAAR_PREFLIGHT_OK`）结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.55` tag CI Release 实际资产为准。
 - **发布校验口径**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；实际 tag CI 包大小与 SHA-256 待发版后回写。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.54（2026-12-28）**：设置搜索、跳原笔记暂停秒表、裸中文清零与状态修正——设置弹窗新增只读全局搜索（25 项 / 9 分组、`/` 与 Ctrl/Cmd+K、键盘跳转、1.8s 高亮）；练习中打开原笔记暂停单题秒表（全真模考不暂停）；E1–E4 裸中文清零 544→0；修正过期当前状态指针。
 - **v2026.12.52（2026-12-28）**：数据恢复事务化、i18n 裸中文再降 277 与依赖升级——A-E-04 `restoreData` 整包预校验/失败回滚/`versionTooNew` 零写入；录题、导入审核、资料、遮挡、题库管理、报告、刷题壳 7 个模块裸中文清零（821→544）；升级 `siyuan` 1.3.0 与开发/CI 依赖。
 - **v2026.12.51（2026-12-28）**：移动端体验修复、C2 裸中文清零与共享 lv-kit 加固同步——练习视图拆分 `bank-manager`/`recite`/`wrongbook` 懒加载分包并保持 `practice.js ≤ 1,270,000 B`；移动/粗指针自动聚焦守卫、会话头网格与底部安全区修复；模考/集市/导入/组卷文件裸中文清零；同步 lv-kit 加固投影。
 - **v2026.12.49（2026-12-27）**：只读内核 MCP `lv_exam` 正式化（5 个只读 action、`lsNotebooks` 加密/关闭本与 `banks.json` 作用域守卫、3.9.1 `/mcp` E2E 29/29）；E-06 跨日阶梯与顽固错题托管闪卡；裸中文门禁 `1,254→1,162`。
@@ -178,7 +178,7 @@
 
 思源顶部菜单「设置」→「插件设置」→「小驴考试」中配置，全部选项经 Svelte 响应式派生，**修改确认后即时生效，无需重启插件**：
 
-设置弹窗顶部提供全局搜索（25 项 / 9 分组），支持 `/`、Ctrl/Cmd+K 聚焦与键盘跳转定位。
+设置弹窗顶部提供全局搜索（25 项 / 9 分组），支持 `/`、Ctrl/Cmd+K 聚焦与键盘跳转定位；同时提供 9 组分区标题、分组跳转胶囊与「恢复默认」入口（保留 AI Key）。
 
 | 分类分组 | 设置项名称 | 键名 (`key`) | 类型 | 默认值 | 实际作用与影响说明 |
 | :--- | :--- | :--- | :---: | :---: | :--- |
