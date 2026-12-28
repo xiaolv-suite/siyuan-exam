@@ -342,7 +342,8 @@ describe("八轮巡查 P1/P2 深度根治回归套件", () => {
       ]) {
         const idx = pSrc.indexOf(fn);
         expect(idx).toBeGreaterThan(0);
-        expect(pSrc.slice(idx, idx + 1000)).toContain("requireAiConsent()");
+        // E2 i18n 迁移后函数头部新增 t("e2.practice.*", 中文兜底) 调用约百余字符，放宽源码窗口以保持「函数内接入 requireAiConsent()」原意（不改业务断言）
+        expect(pSrc.slice(idx, idx + 1600)).toContain("requireAiConsent()");
       }
 
       const aiHostSrc = readFileSync(resolve(ROOT, "src/chunks/StudioAiHost.svelte"), "utf8");
