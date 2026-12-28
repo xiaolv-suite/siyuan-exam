@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.52 - 2026-12-28
+
+### 用户可读摘要 · 2026.12.52 · 数据恢复事务化、i18n 裸中文再降 277 与依赖升级
+
+> 承接 `v2026.12.51`。本版为 2026.12.52 维护与减债版：A-E-04 `restoreData` 事务化（整包预校验、失败回滚、`versionTooNew` 零写入）；继续清零录题/导入审核/资料/遮挡/题库管理/报告/刷题壳 7 个模块裸中文（821 → 544，-277）；升级 `siyuan` 1.3.0 与开发/CI 依赖。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **A-E-04 数据恢复事务化**：`restoreData` 写入前做整包形状与六类版本预校验；`versionTooNew` 改为整单拒绝返回 false（零写入）；写入前快照旧磁盘值与内存 stores，任一写入失败逆序回滚（attempts 最后写入，失败重置回旧事件快照）；新增 `tests/a-e-04-restore-tx.test.ts` 3 项定向测试。
+- **i18n 裸中文再降**：`ManualStudioView`、`ImportReviewPanel`、`MaterialsView`、`OcclusionEditor`、`BankManagerView`、`ReportTab`、`PracticeSessionView` 7 个模块裸中文清零，门禁口径 821 → 544（-277），三本词典同步并集至 2656 键，en 零 CJK。
+- **依赖升级**：Dependabot 维护合并——`siyuan` 1.2.9 → 1.3.0、npm minor/patch 21 项、GitHub Actions 3 项。
+- **测试与验证**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test`（含 `tests/prereleaseAuditExam.test.ts`）与集市 `bazaar-release-preflight --tag v2026.12.52`（`BAZAAR_PREFLIGHT_OK`）通过；预算 JSON 未改。
+- **本地构建（2026-12-28）**：`dist/index.js` 982030 B（gzip 328774 B，棘轮 335,979 B 余 7,205 B，hard 336,000 B 余 7,226 B）、`dist/index.css` 207536 B、`dist/chunks/practice.js` 1,155,969 B（1,270,000 B 上限余 114,031 B）、`package.zip` 3616259 B / SHA-256 `94b71e20d05f16ddec489267f8170dd679cd373ff293e912fd2163fb76e8113d`（`package.zip.sha256` 已按本地构建回填）；仅作本地记录，发行校验以 tag 后 CI Release 实际资产为准。
+- **发布校验**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；实际 tag CI 包大小与 SHA-256 待发版后回写。
+
 ## 2026.12.51 - 2026-12-28
 
 ### 用户可读摘要 · 2026.12.51 · 移动端体验修复、C2 裸中文清零与共享 lv-kit 加固同步
