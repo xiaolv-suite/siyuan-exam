@@ -417,7 +417,7 @@
       <!-- 数理手绘板工具栏 -->
       <div class="lv-row" style="margin:4px 0 6px;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap">
         <div class="lv-row" style="margin:0;gap:4px;align-items:center">
-          <span class="lv-muted" style="font-size:12px">工具:</span>
+          <span class="lv-muted" style="font-size:12px">{t("e2.scratch.toolsLabel", "工具:")}</span>
           <button
             type="button"
             class="lv-chip sm"
@@ -425,7 +425,7 @@
             onclick={() => (sketchTool = "pen")}
             title="自由手绘铅笔"
           >
-            ✏️ 铅笔
+            {t("e2.scratch.pen", "✏️ 铅笔")}
           </button>
           <button
             type="button"
@@ -434,7 +434,7 @@
             onclick={() => (sketchTool = "highlighter")}
             title="🖍️ 半透明荧光笔（圈画题干重点与题眼）"
           >
-            <Icon name="highlighter" size={12} /> 荧光笔
+            <Icon name="highlighter" size={12} /> {t("e2.scratch.highlighter", "荧光笔")}
           </button>
           <button
             type="button"
@@ -443,7 +443,7 @@
             onclick={() => (sketchTool = "line")}
             title="绘制直线"
           >
-            📏 直线
+            {t("e2.scratch.line", "📏 直线")}
           </button>
           <button
             type="button"
@@ -452,10 +452,10 @@
             onclick={() => (sketchTool = "eraser")}
             title="橡皮擦"
           >
-            🧹 橡皮
+            {t("e2.scratch.eraser", "🧹 橡皮")}
           </button>
           <div style="width:1px;height:14px;background:var(--lv-border);margin:0 4px"></div>
-          <span class="lv-muted" style="font-size:12px">颜色:</span>
+          <span class="lv-muted" style="font-size:12px">{t("e2.scratch.colorLabel", "颜色:")}</span>
 	          {#if sketchTool === "highlighter"}
 		            {#each [
 		              { c: "var(--lv-hl-yellow, rgba(250, 204, 21, 0.45))", name: "明黄荧光" },
@@ -486,15 +486,15 @@
 	          {/if}
 	        </div>
 	        <div class="lv-row" style="margin:0;gap:4px;align-items:center">
-	          <span class="lv-muted" style="font-size:12px">几何印章:</span>
+	          <span class="lv-muted" style="font-size:12px">{t("e2.scratch.stampLabel", "几何印章:")}</span>
 	          <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-28" style="padding:4px 8px;font-size:12px" onclick={stampAxis} title="快速印出标准 X-Y 坐标数轴">
-	            ➕ 坐标轴
+	            {t("e2.scratch.axis", "➕ 坐标轴")}
 	          </button>
 	          <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-28" style="padding:4px 8px;font-size:12px" onclick={() => stampShape("triangle")} title="快速印出直角三角形">
-	            ➕ 直角△
+	            {t("e2.scratch.triangle", "➕ 直角△")}
 	          </button>
 	          <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-28" style="padding:4px 8px;font-size:12px" onclick={() => stampShape("circle")} title="快速印出标准圆">
-            ➕ 圆形
+            {t("e2.scratch.circle", "➕ 圆形")}
           </button>
         </div>
       </div>
@@ -518,10 +518,10 @@
       </summary>
       <div class="lv-card" style="margin-top:4px;padding:8px 12px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-3, 14px);max-height:160px;overflow-y:auto">
         <div style="display:flex;flex-direction:column;gap:4px">
-          <div><b>导数表：</b><code>(xⁿ)' = n·xⁿ⁻¹</code> · <code>(eˣ)' = eˣ</code> · <code>(ln x)' = 1/x</code> · <code>(sin x)' = cos x</code> · <code>(cos x)' = -sin x</code></div>
-          <div><b>三角恒等：</b><code>sin²α + cos²α = 1</code> · <code>sin(2α) = 2sinα·cosα</code> · <code>cos(2α) = 2cos²α - 1</code></div>
-          <div><b>物理常数：</b><code>c = 3.0×10⁸ m/s</code> · <code>G = 6.67×10⁻¹¹</code> · <code>NA = 6.02×10²³</code> · <code>e = 1.60×10⁻¹⁹ C</code> · <code>h = 6.63×10⁻³⁴ J·s</code></div>
-          <div><b>立体几何：</b><code>S_圆 = πr²</code> · <code>V_球 = 4/3·πr³</code> · <code>V_锥 = 1/3·πr²h</code></div>
+          <div><b>{t("e2.scratch.derivativeSheet", "导数表：")}</b><code>(xⁿ)' = n·xⁿ⁻¹</code> · <code>(eˣ)' = eˣ</code> · <code>(ln x)' = 1/x</code> · <code>(sin x)' = cos x</code> · <code>(cos x)' = -sin x</code></div>
+          <div><b>{t("e2.scratch.trigIdentities", "三角恒等：")}</b><code>sin²α + cos²α = 1</code> · <code>sin(2α) = 2sinα·cosα</code> · <code>cos(2α) = 2cos²α - 1</code></div>
+          <div><b>{t("e2.scratch.physicsConstants", "物理常数：")}</b><code>c = 3.0×10⁸ m/s</code> · <code>G = 6.67×10⁻¹¹</code> · <code>NA = 6.02×10²³</code> · <code>e = 1.60×10⁻¹⁹ C</code> · <code>h = 6.63×10⁻³⁴ J·s</code></div>
+          <div><b>{t("e2.scratch.solidGeometry", "立体几何：")}</b><code>{t("e2.scratch.formulaCircle", "S_圆 = πr²")}</code> · <code>{t("e2.scratch.formulaSphere", "V_球 = 4/3·πr³")}</code> · <code>{t("e2.scratch.formulaCone", "V_锥 = 1/3·πr²h")}</code></div>
         </div>
       </div>
     </details>

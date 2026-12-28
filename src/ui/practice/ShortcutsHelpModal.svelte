@@ -8,9 +8,11 @@
     version: string;
     title: string;
     onclose: () => void;
+    t?: (key: string, fallback?: string) => string;
   }
 
-  let { open, version, title, onclose }: Props = $props();
+  let { open, version, title, onclose, t }: Props = $props();
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
 
   let hotkeyCategory = $state<"all" | "session" | "recite" | "nav">("all");
   let dialogEl = $state<HTMLDivElement | null>(null);
@@ -60,38 +62,38 @@
         <button class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label="关闭"><Icon name="close" size={13} /></button>
       </div>
       <div class="lv-session-dock" role="tablist" tabindex="-1" aria-label="快捷键分类" style="margin:0 0 12px;width:100%" onkeydown={handleTablistKeydown}>
-        <button type="button" role="tab" tabindex={hotkeyCategory === "all" ? 0 : -1} class="lv-chip" class:acc={hotkeyCategory === "all"} aria-selected={hotkeyCategory === "all"} onclick={() => hotkeyCategory = "all"}>全部</button>
-        <button type="button" role="tab" tabindex={hotkeyCategory === "session" ? 0 : -1} class="lv-chip" class:acc={hotkeyCategory === "session"} aria-selected={hotkeyCategory === "session"} onclick={() => hotkeyCategory = "session"}>做题台</button>
-        <button type="button" role="tab" tabindex={hotkeyCategory === "recite" ? 0 : -1} class="lv-chip" class:acc={hotkeyCategory === "recite"} aria-selected={hotkeyCategory === "recite"} onclick={() => hotkeyCategory = "recite"}>纸面背诵</button>
-        <button type="button" role="tab" tabindex={hotkeyCategory === "nav" ? 0 : -1} class="lv-chip" class:acc={hotkeyCategory === "nav"} aria-selected={hotkeyCategory === "nav"} onclick={() => hotkeyCategory = "nav"}>全局导航</button>
+        <button type="button" role="tab" tabindex={hotkeyCategory === "all" ? 0 : -1} class="lv-chip" class:acc={hotkeyCategory === "all"} aria-selected={hotkeyCategory === "all"} onclick={() => hotkeyCategory = "all"}>{tr("e2.shortcuts.catAll", "全部")}</button>
+        <button type="button" role="tab" tabindex={hotkeyCategory === "session" ? 0 : -1} class="lv-chip" class:acc={hotkeyCategory === "session"} aria-selected={hotkeyCategory === "session"} onclick={() => hotkeyCategory = "session"}>{tr("e2.shortcuts.catSession", "做题台")}</button>
+        <button type="button" role="tab" tabindex={hotkeyCategory === "recite" ? 0 : -1} class="lv-chip" class:acc={hotkeyCategory === "recite"} aria-selected={hotkeyCategory === "recite"} onclick={() => hotkeyCategory = "recite"}>{tr("e2.shortcuts.catRecite", "纸面背诵")}</button>
+        <button type="button" role="tab" tabindex={hotkeyCategory === "nav" ? 0 : -1} class="lv-chip" class:acc={hotkeyCategory === "nav"} aria-selected={hotkeyCategory === "nav"} onclick={() => hotkeyCategory = "nav"}>{tr("e2.shortcuts.catNav", "全局导航")}</button>
       </div>
       <div class="lv-hotkeys-grid" role="region" aria-label="快捷键清单">
         {#if hotkeyCategory === "all" || hotkeyCategory === "session"}
-          <div class="lv-hotkeys-row"><span class="lv-kbd">A</span> - <span class="lv-kbd">J</span><span>快速选择单选 / 多选选项</span></div>
-          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span>/<span class="lv-kbd">T</span> · <span class="lv-kbd">2</span>/<span class="lv-kbd">F</span></span><span>判断题快速选择「对 / 错」（答题态优先于把握度）</span></div>
-          <div class="lv-hotkeys-row"><span><span class="lv-kbd">Enter</span> / <span class="lv-kbd">Space</span></span><span>确认作答 / 判分后下一题</span></div>
-          <div class="lv-hotkeys-row"><span><span class="lv-kbd">J</span> / <span class="lv-kbd">K</span></span><span>判分后下一题（J）/ 返回上一题（K）</span></div>
-          <div class="lv-hotkeys-row"><span><span class="lv-kbd">U</span> / <span class="lv-kbd">Ctrl+Z</span></span><span>撤销本次提交（判分后可用）</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">Shift+S</span><span>打开 / 收起草稿纸</span></div>
-          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span> - <span class="lv-kbd">3</span> / <span class="lv-kbd">G</span></span><span>优先级：答错判分后 1-3 标错因；答题态判断题 1/2 优先，其余 1确定/2模糊/3或G猜测（≥7 选项时 G 作选项键）</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">E</span><span>收藏 / 取消收藏本题</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">V</span><span>朗读本题题干（语音助记）</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">Alt+X</span><span>展开 / 收起 AI 解析卡片</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">A</span> - <span class="lv-kbd">J</span><span>{tr("e2.shortcuts.selectOption", "快速选择单选 / 多选选项")}</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span>/<span class="lv-kbd">T</span> · <span class="lv-kbd">2</span>/<span class="lv-kbd">F</span></span><span>{tr("e2.shortcuts.judgeTrueFalse", "判断题快速选择「对 / 错」（答题态优先于把握度）")}</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">Enter</span> / <span class="lv-kbd">Space</span></span><span>{tr("e2.shortcuts.confirmNext", "确认作答 / 判分后下一题")}</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">J</span> / <span class="lv-kbd">K</span></span><span>{tr("e2.shortcuts.nextPrev", "判分后下一题（J）/ 返回上一题（K）")}</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">U</span> / <span class="lv-kbd">Ctrl+Z</span></span><span>{tr("e2.shortcuts.undoSubmit", "撤销本次提交（判分后可用）")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">Shift+S</span><span>{tr("e2.shortcuts.toggleScratch", "打开 / 收起草稿纸")}</span></div>
+          <div class="lv-hotkeys-row"><span><span class="lv-kbd">1</span> - <span class="lv-kbd">3</span> / <span class="lv-kbd">G</span></span><span>{tr("e2.shortcuts.priority", "优先级：答错判分后 1-3 标错因；答题态判断题 1/2 优先，其余 1确定/2模糊/3或G猜测（≥7 选项时 G 作选项键）")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">E</span><span>{tr("e2.shortcuts.favorite", "收藏 / 取消收藏本题")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">V</span><span>{tr("e2.shortcuts.readQuestion", "朗读本题题干（语音助记）")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">Alt+X</span><span>{tr("e2.shortcuts.toggleAi", "展开 / 收起 AI 解析卡片")}</span></div>
         {/if}
         {#if hotkeyCategory === "all" || hotkeyCategory === "recite"}
-          <div class="lv-hotkeys-row"><span class="lv-kbd">Space</span><span>背诵模式翻开答案 / 练习先回忆揭示</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">1</span> - <span class="lv-kbd">4</span><span>背诵模式四级自评（1重来 2困难 3良好 4熟练）</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">H</span><span>查看背诵下一级提示</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">Space</span><span>{tr("e2.shortcuts.reciteReveal", "背诵模式翻开答案 / 练习先回忆揭示")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">1</span> - <span class="lv-kbd">4</span><span>{tr("e2.shortcuts.reciteRate", "背诵模式四级自评（1重来 2困难 3良好 4熟练）")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">H</span><span>{tr("e2.shortcuts.reciteHint", "查看背诵下一级提示")}</span></div>
           {#if hotkeyCategory === "recite"}
-            <div class="lv-hotkeys-row"><span class="lv-kbd">V</span><span>朗读本题题干（语音助记）</span></div>
+            <div class="lv-hotkeys-row"><span class="lv-kbd">V</span><span>{tr("e2.shortcuts.readQuestion", "朗读本题题干（语音助记）")}</span></div>
           {/if}
         {/if}
         {#if hotkeyCategory === "all" || hotkeyCategory === "nav"}
-          <div class="lv-hotkeys-row"><span class="lv-kbd" style="display:inline-flex;align-items:center;gap:3px"><Icon name="arrow-up" size={10} /> / <Icon name="arrow-down" size={10} /></span><span>题库抽屉上一题 / 下一题连续翻阅</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">Ctrl/Cmd + 点击</span><span>在右侧分屏打开原笔记，并排对照学习</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">⌘K / Ctrl+K</span><span>随时呼出全局命令面板</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">?</span><span>打开 / 关闭本快捷键速查指南</span></div>
-          <div class="lv-hotkeys-row"><span class="lv-kbd">Esc</span><span>退出当前会话 / 关闭详情抽屉与浮层</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd" style="display:inline-flex;align-items:center;gap:3px"><Icon name="arrow-up" size={10} /> / <Icon name="arrow-down" size={10} /></span><span>{tr("e2.shortcuts.drawerNav", "题库抽屉上一题 / 下一题连续翻阅")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">{tr("e2.shortcuts.ctrlClickKey", "Ctrl/Cmd + 点击")}</span><span>{tr("e2.shortcuts.ctrlClick", "在右侧分屏打开原笔记，并排对照学习")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">⌘K / Ctrl+K</span><span>{tr("e2.shortcuts.palette", "随时呼出全局命令面板")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">?</span><span>{tr("e2.shortcuts.shortcuts", "打开 / 关闭本快捷键速查指南")}</span></div>
+          <div class="lv-hotkeys-row"><span class="lv-kbd">Esc</span><span>{tr("e2.shortcuts.escape", "退出当前会话 / 关闭详情抽屉与浮层")}</span></div>
         {/if}
       </div>
     </div>
