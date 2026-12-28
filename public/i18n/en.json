@@ -2836,6 +2836,8 @@
   "e2.practice.storageReadonlyPrefix": "Data read failed; writes paused to protect existing content (",
   "e2.practice.listSeparatorCn": "; ",
   "e2.practice.storageReadonlySuffix": "). Reload SiYuan and try again.",
+  "e2.practice.shardIssuesSummary": "{n} attempt shard(s) failed to load / need review",
+  "e2.practice.shardIssuesHint": "These shards or conflict copies failed to read/remove and were kept fail-closed; practice remains usable. Export a backup, then reload SiYuan to review:",
   "e2.practice.viewRecoveredTitle": "View state safely recovered",
   "e2.practice.viewMismatchReset": "Practice state mismatch detected; automatically reset to the bank home page.",
   "e2.practice.backToBankHome": "Back to bank home",
