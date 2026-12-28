@@ -53,6 +53,14 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     direction: "row",
   });
   plugin.settingUtils.addItem({
+    title: `[考期与目标] ${plugin.i18n["setting.examProfiles.title"]}`,
+    description: plugin.i18n["setting.examProfiles.desc"],
+    type: "textarea",
+    key: "examProfiles",
+    value: "",
+    direction: "column",
+  });
+  plugin.settingUtils.addItem({
     title: `[做题偏好] ${plugin.i18n["setting.reciteGroup.title"]}`,
     description: plugin.i18n["setting.reciteGroup.desc"],
     type: "number",
@@ -88,14 +96,6 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     key: "materialInterleave",
     value: false,
     direction: "row",
-  });
-  plugin.settingUtils.addItem({
-    title: `[考期与目标] ${plugin.i18n["setting.examProfiles.title"]}`,
-    description: plugin.i18n["setting.examProfiles.desc"],
-    type: "textarea",
-    key: "examProfiles",
-    value: "",
-    direction: "column",
   });
   plugin.settingUtils.addItem({
     title: `[做题偏好] ${plugin.i18n["setting.quickAvoidDays.title"]}`,
@@ -168,14 +168,6 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
     description: plugin.i18n["setting.aiCustomHint.desc"],
     type: "textarea",
     key: "aiCustomHint",
-    value: "",
-    direction: "row",
-  });
-  plugin.settingUtils.addItem({
-    title: `[OCR识图] ${plugin.i18n["setting.ocrEndpoint.title"]}`,
-    description: plugin.i18n["setting.ocrEndpoint.desc"],
-    type: "textinput",
-    key: "ocrEndpoint",
     value: "",
     direction: "row",
   });
@@ -252,6 +244,14 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
       }
       syncAiKeyPlaceholder(pendingAiKeyInput);
     },
+  });
+  plugin.settingUtils.addItem({
+    title: `[OCR识图] ${plugin.i18n["setting.ocrEndpoint.title"]}`,
+    description: plugin.i18n["setting.ocrEndpoint.desc"],
+    type: "textinput",
+    key: "ocrEndpoint",
+    value: "",
+    direction: "row",
   });
   plugin.settingUtils.addItem({
     title: `[语音音效] ${plugin.i18n["setting.ttsLang.title"]}`,

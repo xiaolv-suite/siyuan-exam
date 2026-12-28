@@ -24,6 +24,7 @@ import { cbmScan, cbmSettleSummary } from "@/core/cbm";
 import { rankWeakTags, sampleWeakSpotDrill } from "@/core/weakSpot";
 import { sanitizeRichHtml } from "@/libs/sanitize";
 import { confirmDialogSync } from "@/libs/dialog";
+import { resetExamSettings } from "@/libs/setting-reset";
     import { ttsSpeak, ttsStop, ttsSupported } from "@/core/tts";
     import type { ExamApp } from "../../app";
     import type { Question } from "../../core/types";
@@ -2652,22 +2653,11 @@ import { confirmDialogSync } from "@/libs/dialog";
         plugin.openSetting?.();
       },
       resetSettings: async () => {
-        const ok = await confirmDialogSync({
-          title: "恢复默认设置",
-          content: "确定要恢复小驴考试的全部默认参数配置吗？（AI 密钥将被妥善保留，不会清空）",
+        await resetExamSettings({
+          i18n: (plugin as any).i18n,
+          defaults: (plugin as any).settingDefaults,
+          utils: (plugin.settingUtils as any) ?? null,
         });
-        if (ok) {
-          for (const [key, def] of (plugin as any).settingDefaults ?? []) {
-            if (key === "aiKey") continue;
-            plugin.settingUtils?.set?.(key, def);
-          }
-          try {
-            await plugin.settingUtils?.save?.();
-            showMessage(t("setting.resetDone", "已恢复默认设置（AI Key 兜底副本保留，未清除）"), 4000, "info");
-          } catch (e) {
-            showMessage(String(e instanceof Error ? e.message : e), 5000, "error");
-          }
-        }
       },
     }));
 
