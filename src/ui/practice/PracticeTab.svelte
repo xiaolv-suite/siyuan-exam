@@ -579,7 +579,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       await safeStart(qs, "quick", () => {
         enterSessionView();
         restoreQuestionControls();
-        showMessage(`已开启艾宾浩斯临界考点急救特训（共 ${qs.length} 题）`, 3000, "info");
+        showMessage(t("e2.practice.cramCriticalPrefix", "已开启艾宾浩斯临界考点急救特训（共 ") + qs.length + t("e2.practice.questionCountSuffix", " 题）"), 3000, "info");
       });
     }
 
@@ -598,7 +598,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (reciteAutoTts && reciteQueue[0]) {
         ttsSpeak(reciteQueue[0].stem, { lang: reciteQueue[0].studyMeta?.lang, rate: ttsSlowRate ? 0.85 : 1 });
       }
-      showMessage(`已开启艾宾浩斯临界考点背诵流（共 ${qs.length} 题）`, 3000, "info");
+      showMessage(t("e2.practice.reciteCriticalPrefix", "已开启艾宾浩斯临界考点背诵流（共 ") + qs.length + t("e2.practice.questionCountSuffix", " 题）"), 3000, "info");
     }
 
     // 题库管理中心与集市状态
@@ -612,9 +612,9 @@ import { confirmDialogSync } from "@/libs/dialog";
       try {
         const res = await executeSetBankCategory(app, id, category);
         banks = res.banks;
-        showMessage(`题库分类已更新为：${res.label} ✓`, 2500, "info");
+        showMessage(t("e2.practice.categoryUpdatedPrefix", "题库分类已更新为：") + res.label + " ✓", 2500, "info");
       } catch (e) {
-        showMessage(`更新分类失败：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
+        showMessage(t("e2.practice.categoryUpdateFailedPrefix", "更新分类失败：") + String(e instanceof Error ? e.message : e), 3500, "error");
       }
     }
 
@@ -631,7 +631,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       try {
         const res = await executeSyncBankToDoc(app, bId);
         lastSyncedDocs = { ...lastSyncedDocs, bankDocId: res.docId };
-        showMessage(`已同步为思源笔记文档：《${res.title}》✓`, 3500, "info");
+        showMessage(t("e2.practice.syncedDocPrefix", "已同步为思源笔记文档：《") + res.title + "》✓", 3500, "info");
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
       }
@@ -648,7 +648,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         });
         if (res) {
           lastSavedWrongbookDoc = { docId: res.docId, title: res.title };
-          showMessage(`已在思源中生成错题集文档：《${res.title}》✓`, 3500, "info");
+          showMessage(t("e2.practice.wrongBookDocPrefix", "已在思源中生成错题集文档：《") + res.title + "》✓", 3500, "info");
         }
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
@@ -1108,7 +1108,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (res.success) {
           await refreshQuestionsAfterWrite(questions.length - res.othersCount);
           activeClusterIndex = -1;
-          showMessage(`${t("health.mergeSuccess")}（迁移 ${res.mergedAttemptsCount} 条作答记录）`, 3200, "info");
+          showMessage(t("health.mergeSuccess") + t("e2.practice.mergedAttemptsPrefix", "（迁移 ") + res.mergedAttemptsCount + t("e2.practice.mergedAttemptsSuffix", " 条作答记录）"), 3200, "info");
         }
       } catch (e) {
         showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
@@ -1755,7 +1755,7 @@ import { confirmDialogSync } from "@/libs/dialog";
               } else if (bootResume.resumeTargetView === "session" && session) {
                 await resume();
               } else if (wantsExplicitResume && !hasExplicitNonEntryTarget) {
-                showMessage("当前没有未完成的练习，可直接在主页开始新练习", 2600, "info");
+                showMessage(t("e2.practice.noUnfinishedPractice", "当前没有未完成的练习，可直接在主页开始新练习"), 2600, "info");
               }
               rebuildPlan();
             } catch {
@@ -1909,7 +1909,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         } else {
           mType = "short";
         }
-        showMessage("[小驴考试] 已由长文划词自动载入出题制卡工坊 ✓", 3200, "info");
+        showMessage(t("e2.practice.selectionToStudioLoaded", "[小驴考试] 已由长文划词自动载入出题制卡工坊 ✓"), 3200, "info");
       }
 
       const offs = [
@@ -1946,7 +1946,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           if (app) {
             void resume().then((resumed) => {
               if (!resumed) {
-                showMessage("当前没有未完成的练习，可直接在主页开始新练习", 2600, "info");
+                showMessage(t("e2.practice.noUnfinishedPractice", "当前没有未完成的练习，可直接在主页开始新练习"), 2600, "info");
               }
             });
           }
@@ -2135,7 +2135,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (target) {
         activeBankId = target.id;
         await onBankSwitch();
-        showMessage(`已切换至题库「${target.name}」（共 ${bankQuestionCounts[target.id]} 题）✓`, 2800, "info");
+        showMessage(t("e2.practice.bankSwitchedPrefix", "已切换至题库「") + target.name + t("e2.practice.bankSwitchedMid", "」（共 ") + bankQuestionCounts[target.id] + t("e2.practice.bankSwitchedSuffix", " 题）✓"), 2800, "info");
         return;
       }
       switchView("banks");
@@ -2223,7 +2223,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       receiptAbortCtrl?.abort();
       receiptAbortCtrl = null;
       receiptBusy = "";
-      showMessage("已取消错因分析", 2200, "info");
+      showMessage(t("e2.practice.reasonAnalysisCancelled", "已取消错因分析"), 2200, "info");
     }
 
     function toggleReceipts(qid: string) {
@@ -2283,7 +2283,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       flashAbortCtrl?.abort();
       flashAbortCtrl = null;
       flashBusy = "";
-      showMessage("已取消拆解闪卡候选", 2200, "info");
+      showMessage(t("e2.practice.flashcardCandidatesCancelled", "已取消拆解闪卡候选"), 2200, "info");
     }
 
     async function makeFlashCandidates(q: Question) {
@@ -2352,7 +2352,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         await refreshQuestionsAfterWrite(0);
         void refreshBankCounts(true);
         emitExamEvent("bank-changed", { bank: bank.id });
-        showMessage(`已新建题库「${bank.name}」✓`, 2400, "info");
+        showMessage(t("e2.practice.bankCreatedPrefix", "已新建题库「") + bank.name + "」✓", 2400, "info");
         return true;
       } catch (e) {
         const msg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
@@ -2695,12 +2695,12 @@ import { confirmDialogSync } from "@/libs/dialog";
             return;
           }
         }
-        showMessage("正在打开全真模拟考场… ✓", 2600, "info");
+        showMessage(t("e2.practice.openingMockExam", "正在打开全真模拟考场… ✓"), 2600, "info");
         plugin.openMock?.();
         return;
       }
       if (target === "report") {
-        showMessage("正在打开学情诊断与复盘报告中心… ✓", 2600, "info");
+        showMessage(t("e2.practice.openingReportCenter", "正在打开学情诊断与复盘报告中心… ✓"), 2600, "info");
         plugin.openReport?.();
         return;
       }
@@ -2874,13 +2874,13 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!shownQuestions.length) return;
       const qs = shownQuestions.filter((q) => q.type !== "material");
       if (!qs.length) {
-        showMessage("当前筛选题目中无可用练习题", 2500, "info");
+        showMessage(t("e2.practice.noFilteredPractice", "当前筛选题目中无可用练习题"), 2500, "info");
         return;
       }
       await safeStart(groupAdjacent(qs), "quick", () => {
         enterSessionView();
         restoreQuestionControls();
-        showMessage(`已开启当前筛选专项目标特训（共 ${qs.length} 题）`, 3000, "info");
+        showMessage(t("e2.practice.filteredSpecialTrainingPrefix", "已开启当前筛选专项目标特训（共 ") + qs.length + t("e2.practice.questionCountSuffix", " 题）"), 3000, "info");
       });
     }
 
@@ -3282,7 +3282,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         restoreQuestionControls();
       } catch (e) {
         errorMsg = String(e instanceof Error ? e.message : e);
-        showMessage(`导入挑战码失败：${errorMsg}`, 4000, "error");
+        showMessage(t("e2.practice.challengeCodeImportFailedPrefix", "导入挑战码失败：") + errorMsg, 4000, "error");
       }
     }
 
@@ -3355,7 +3355,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         const mod = await loadChunk<{ downloadImportTemplate: () => Promise<void> }>("studio-import");
         await mod.downloadImportTemplate();
       } catch (err) {
-        showMessage(`模板生成引擎加载失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
+        showMessage(t("e2.practice.templateEngineLoadFailedPrefix", "模板生成引擎加载失败：") + String(err instanceof Error ? err.message : err), 4000, "error");
       }
     }
 
@@ -3442,7 +3442,7 @@ import { confirmDialogSync } from "@/libs/dialog";
 
     function cancelExplain() {
       closeExplain();
-      showMessage("已取消 AI 生成", 2200, "info");
+      showMessage(t("e2.practice.aiGenerationCancelled", "已取消 AI 生成"), 2200, "info");
     }
 
     async function handleSocraticFollowUp(msg: string) {
@@ -3492,15 +3492,15 @@ import { confirmDialogSync } from "@/libs/dialog";
     async function explainCurrent(mode: "explain" | "hint" | "socratic" | "dual-loop" | "storm" = "explain") {
       const q = session?.current;
       if (!q) {
-        showMessage("当前无进行中的题目", 2000, "info");
+        showMessage(t("e2.practice.noActiveQuestion", "当前无进行中的题目"), 2000, "info");
         return;
       }
       if (explainBusy) {
-        showMessage("AI 正在思考中，请稍候…", 2000, "info");
+        showMessage(t("e2.practice.aiThinking", "AI 正在思考中，请稍候…"), 2000, "info");
         return;
       }
       if (mode !== "socratic" && mode !== "hint" && !feedback) {
-        showMessage("请先作答提交后再查看完整解析依据，或使用提示/苏格拉底启发引导", 3000, "info");
+        showMessage(t("e2.practice.submitBeforeAnalysis", "请先作答提交后再查看完整解析依据，或使用提示/苏格拉底启发引导"), 3000, "info");
         return;
       }
       explainSavedQid = ""; explainSaveError = ""; explainSaveErrorQid = ""; leakPending = null;
@@ -3551,7 +3551,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           explainText = "";
           explainError = formatEnvStatusLine(res.env, t);
           explainDraft = false;
-          showMessage("AI 响应未就绪：请查看下方解决方案指引", 3200, "info");
+          showMessage(t("e2.practice.aiResponseNotReady", "AI 响应未就绪：请查看下方解决方案指引"), 3200, "info");
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;
@@ -3560,7 +3560,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         explainText = "";
         explainError = appendAiFailureGuidance(errMsg);
         explainDraft = false;
-        showMessage("AI 任务失败：请检查思源设置或专属模型配置", 3600, "error");
+        showMessage(t("e2.practice.aiTaskFailed", "AI 任务失败：请检查思源设置或专属模型配置"), 3600, "error");
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
           explainBusy = false;
@@ -3708,16 +3708,16 @@ import { confirmDialogSync } from "@/libs/dialog";
           if (res.chId && res.tokens) void app.recordAiUsage(res.chId, res.tokens, 1).catch(() => undefined);
         } else if (res.env && res.env.status !== "ok") {
           explainError = formatEnvStatusLine(res.env, t);
-          showMessage("AI 追问失败，请查看下方错误说明", 3200, "error");
+          showMessage(t("e2.practice.aiFollowUpFailed", "AI 追问失败，请查看下方错误说明"), 3200, "error");
         } else if (res.error) {
           explainError = appendAiFailureGuidance(res.error);
-          showMessage("AI 追问失败，请查看下方错误说明", 3200, "error");
+          showMessage(t("e2.practice.aiFollowUpFailed", "AI 追问失败，请查看下方错误说明"), 3200, "error");
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
         explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
-        showMessage("AI 追问失败，请查看下方错误说明", 3200, "error");
+        showMessage(t("e2.practice.aiFollowUpFailed", "AI 追问失败，请查看下方错误说明"), 3200, "error");
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
           explainBusy = false;
@@ -4022,7 +4022,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       misdiagnosisAbortCtrl?.abort();
       misdiagnosisAbortCtrl = null;
       misdiagnosisBusy = "";
-      showMessage("已取消错因分析", 2200, "info");
+      showMessage(t("e2.practice.reasonAnalysisCancelled", "已取消错因分析"), 2200, "info");
     }
 
     /** 本次会话该题最近一次作答的 confidence/help（流水口径；无记录=缺证据，模板如实标注） */
@@ -4535,7 +4535,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           ocrEndpoint,
         });
         if (res.cancelled || ctrl.signal.aborted) {
-          showMessage("已取消图片 OCR 识别", 2200, "info");
+          showMessage(t("e2.practice.imageOcrCancelled", "已取消图片 OCR 识别"), 2200, "info");
           return;
         }
         if (res.form) {
@@ -4607,7 +4607,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         }
         clearManualValidation();
         lastPastedManualImage = { file, assetPath: res.assetPath };
-        showMessage(`${res.message}（若需识字可点「识图转文字」）`, 3600, "info");
+        showMessage(res.message + t("e2.practice.imageOcrHintSuffix", "（若需识字可点「识图转文字」）"), 3600, "info");
       } finally {
         manualImageBusy = false;
       }
@@ -4813,12 +4813,12 @@ import { confirmDialogSync } from "@/libs/dialog";
         mSaved = res.question!.id;
         showMessage(
           mirrorNoteFailed
-            ? "试题已成功入库，但同步追加原笔记失败"
+            ? t("e2.practice.mirrorNoteFailed", "试题已成功入库，但同步追加原笔记失败")
             : opts?.syncAppendToNote && formData.sourceBlockId && statusToSave === "published"
-              ? "试题已入库并同步追加折叠题块到原笔记 ✓"
+              ? t("e2.practice.savedWithMirror", "试题已入库并同步追加折叠题块到原笔记 ✓")
               : statusToSave === "draft"
-                ? "试题已成功保存为草稿 ✓"
-                : "试题已成功入库 ✓",
+                ? t("e2.practice.savedAsDraft", "试题已成功保存为草稿 ✓")
+                : t("e2.practice.savedSuccess", "试题已成功入库 ✓"),
           2800,
           "info",
         );
@@ -4845,7 +4845,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         const errText = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
         errorMsg = errText;
         manualErrorMsg = errText;
-        showMessage(`保存失败，草稿已保留：${errText}`, 4200, "error");
+        showMessage(t("e2.practice.saveFailedDraftKeptPrefix", "保存失败，草稿已保留：") + errText, 4200, "error");
         return false;
       } finally { mSaving = false; }
     }
@@ -4916,11 +4916,11 @@ import { confirmDialogSync } from "@/libs/dialog";
         }
         const okCount = generated.length - failed.length;
         if (okCount > 0) {
-          showMessage(`遮挡填图题已入库 ${okCount} 道（同族联动）✓`, 3200, "info");
+          showMessage(t("e2.practice.occlusionSavedPrefix", "遮挡填图题已入库 ") + okCount + t("e2.practice.occlusionSavedSuffix", " 道（同族联动）✓"), 3200, "info");
           await refreshQuestionsAfterWrite(questions.length + okCount);
         }
         if (failed.length) {
-          showMessage(`${failed.length} 道写入失败：${failed.join("；")}`, 5200, "error");
+          showMessage(failed.length + t("e2.practice.bulkWriteFailedMid", " 道写入失败：") + failed.join(t("e2.practice.listSeparatorSemicolon", "；")), 5200, "error");
         }
       } finally {
         occlusionBusy = false;
@@ -4937,7 +4937,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (!ok) return;
       }
       clearManualFormWithoutConfirm();
-      showMessage("已准备好空白录题表单", 2000, "info");
+      showMessage(t("e2.practice.blankManualFormReady", "已准备好空白录题表单"), 2000, "info");
     }
 
     /** 120-06 最低查看：assets → 内核静态 URL（浏览器原生看 PDF/播媒体）；link → 经隐私闸打开 */
@@ -4963,7 +4963,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         await navigator.clipboard.writeText(link.href);
         showMessage(t("gate.linkCopied"), 2400, "info");
       } catch {
-        showMessage("复制链接失败，请手动长按链接复制", 2400, "error");
+        showMessage(t("e2.practice.copyLinkFailed", "复制链接失败，请手动长按链接复制"), 2400, "error");
       }
     }
 
@@ -5440,10 +5440,10 @@ import { confirmDialogSync } from "@/libs/dialog";
             app?.saveWrongReason(qid, r)
               .then(() => {
                 savedReason = r;
-                showMessage(`已记录错因：${t("reason." + r)}`, 2000, "info");
+                showMessage(t("e2.practice.reasonRecordedPrefix", "已记录错因：") + t("reason." + r), 2000, "info");
               })
               .catch((err) => {
-                showMessage(`错因保存失败：${String(err instanceof Error ? err.message : err)}`, 3500, "error");
+                showMessage(t("e2.practice.reasonSaveFailedPrefix", "错因保存失败：") + String(err instanceof Error ? err.message : err), 3500, "error");
               });
           }
           break;
@@ -5666,9 +5666,9 @@ import { confirmDialogSync } from "@/libs/dialog";
         taggedBlocks = isRiff
           ? await app.searchRiffCardBlocks()
           : await app.searchBlocksByTag(tag);
-        showMessage(taggedBlocks.length ? `成功检索到 ${taggedBlocks.length} 个相关考点块！` : `未检索到包含 ${tag} 的内容块`, 2500, "info");
+        showMessage(taggedBlocks.length ? t("e2.practice.tagFoundPrefix", "成功检索到 ") + taggedBlocks.length + t("e2.practice.tagFoundSuffix", " 个相关考点块！") : t("e2.practice.tagNotFoundPrefix", "未检索到包含 ") + tag + t("e2.practice.tagNotFoundSuffix", " 的内容块"), 2500, "info");
       } catch (err) {
-        showMessage(`检索标签失败：${String(err instanceof Error ? err.message : err)}`, 3000, "error");
+        showMessage(t("e2.practice.tagSearchFailedPrefix", "检索标签失败：") + String(err instanceof Error ? err.message : err), 3000, "error");
       } finally {
         tagSearchBusy = false;
       }
@@ -5684,7 +5684,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           message: `已从 ${tag} 成功提取 ${report.ok.length} 道试题！`,
         });
       } catch (err) {
-        showMessage(`从标签提取试题失败：${String(err instanceof Error ? err.message : err)}`, 3500, "error");
+        showMessage(t("e2.practice.tagExtractFailedPrefix", "从标签提取试题失败：") + String(err instanceof Error ? err.message : err), 3500, "error");
       } finally {
         tagSearchBusy = false;
       }
@@ -5782,7 +5782,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         const docRes = await app.bridge.exportDocMarkdown(docId);
         const mdText = docRes.content || "";
         if (!mdText.trim()) {
-          showMessage(`《${title}》文档内容为空，无法进行 AI 出题`, 3000, "info");
+          showMessage(t("e2.practice.noteEmptyForAiPrefix", "《") + title + t("e2.practice.noteEmptyForAiSuffix", "》文档内容为空，无法进行 AI 出题"), 3000, "info");
           return;
         }
         pushAiSeed({
@@ -5791,9 +5791,9 @@ import { confirmDialogSync } from "@/libs/dialog";
           sourceBlockId: docId,
         });
         switchView("ai");
-        showMessage(`已将笔记《${title}》载入 AI 智能出题（原笔记未受任何修改）✓`, 3400, "info");
+        showMessage(t("e2.practice.noteLoadedToAiPrefix", "已将笔记《") + title + t("e2.practice.noteLoadedToAiSuffix", "》载入 AI 智能出题（原笔记未受任何修改）✓"), 3400, "info");
       } catch (err) {
-        showMessage(`读取笔记失败：${String(err instanceof Error ? err.message : err)}`, 4000, "error");
+        showMessage(t("e2.practice.readNoteFailedPrefix", "读取笔记失败：") + String(err instanceof Error ? err.message : err), 4000, "error");
       } finally {
         siyuanDocBusy = false;
       }
@@ -5973,7 +5973,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (assetPath) lastPastedManualImage = { file: blob, assetPath };
       pdfCropOpen = false;
       view = "manual";
-      showMessage(`已将 PDF 第 ${pageNum} 页框选区域插入题干配图 ✓`, 3000, "info");
+      showMessage(t("e2.practice.pdfCropImageInsertedPrefix", "已将 PDF 第 ") + pageNum + t("e2.practice.pdfCropImageInsertedSuffix", " 页框选区域插入题干配图 ✓"), 3000, "info");
     }
 
     async function handleCropOcrToManual(blob: Blob, pageNum: number, attachCropImage = false) {
@@ -6000,9 +6000,9 @@ import { confirmDialogSync } from "@/libs/dialog";
         mKp = res.form.kp;
         pdfCropOpen = false;
         view = "manual";
-        showMessage(`已识别 PDF 第 ${pageNum} 页框选题目并填入录题表单${attachedMsg} ✓`, 3200, "info");
+        showMessage(t("e2.practice.pdfCropOcrFilledPrefix", "已识别 PDF 第 ") + pageNum + t("e2.practice.pdfCropOcrFilledMid", " 页框选题目并填入录题表单") + attachedMsg + " ✓", 3200, "info");
       } else {
-        showMessage(res.message || "框选区域未能识别出文字", 3600, "error");
+        showMessage(res.message || t("e2.practice.cropNoText", "框选区域未能识别出文字"), 3600, "error");
       }
     }
 
@@ -6031,7 +6031,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         combinedParts.push(text);
       }
       if (!combinedParts.length) {
-        showMessage("批量框选区域均未识别出有效文字，请框选更清晰区域", 3800, "error");
+        showMessage(t("e2.practice.batchCropNoText", "批量框选区域均未识别出有效文字，请框选更清晰区域"), 3800, "error");
         return;
       }
       pdfCropOpen = false;
@@ -6053,7 +6053,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         umiOcrEndpoint: umiEndpoint,
       });
       if (!res.text.trim()) {
-        showMessage(res.warning || "框选区域未识别出有效文字，请框选更清晰区域或插入为题干配图", 3800, "error");
+        showMessage(res.warning || t("e2.practice.cropNoTextOrImage", "框选区域未识别出有效文字，请框选更清晰区域或插入为题干配图"), 3800, "error");
         return;
       }
       let finalText = res.text;
@@ -6126,7 +6126,7 @@ import { confirmDialogSync } from "@/libs/dialog";
   {#if app?.storageReadonly && view !== "session"}
     <div class="lv-pad" style="padding-top:0;padding-bottom:0">
       <div class="lv-error" role="alert" style="overflow-wrap:anywhere">
-        数据读取失败，已暂停写入以保护原有内容（{[...app.storageReadErrors.keys()].slice(0, 3).join("、")}）。请重载思源后重试。
+        {t("e2.practice.storageReadonlyPrefix", "数据读取失败，已暂停写入以保护原有内容（")}{[...app.storageReadErrors.keys()].slice(0, 3).join(t("e2.practice.listSeparatorCn", "、"))}{t("e2.practice.storageReadonlySuffix", "）。请重载思源后重试。")}
       </div>
     </div>
   {/if}
@@ -6239,7 +6239,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onopenInSiYuan={(rid, bid, opt) => openInSiYuan(rid, bid, opt)}
     />
   {:else if view === "banks"}
-    <ChunkHostMount
+    <ChunkHostMount t={t}
       chunkName="bank-manager"
       title="题库管理"
       loadingText="正在按需加载题库管理与统计面板…"
@@ -6481,7 +6481,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onrateBlindFlash={(remembered) => rateBlindFlash(remembered)}
     />
   {:else if view === "recite"}
-    <ChunkHostMount
+    <ChunkHostMount t={t}
       chunkName="recite"
       title="背诵工坊"
       loadingText="正在按需加载背诵工坊…"
@@ -6526,7 +6526,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       }}
     />
   {:else if view === "wrongbook"}
-    <ChunkHostMount
+    <ChunkHostMount t={t}
       chunkName="wrongbook"
       title="错题本"
       loadingText="正在按需加载错题本与跨日阶梯看板…"
@@ -6694,7 +6694,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       <OcclusionEditor {t} kp={mKp} source={mSource} oncreate={(qs) => void saveOcclusionQuestions(qs)} />
     {/if}
   {:else if view === "ai"}
-    <ChunkHostMount
+    <ChunkHostMount t={t}
       chunkName="studio-ai"
       title="AI 智能出题工坊"
       loadingText="正在按需加载 AI 智能出题工坊与候选审校台…"
@@ -6722,7 +6722,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       }}
     />
   {:else if view === "materials"}
-    <ChunkHostMount
+    <ChunkHostMount t={t}
       chunkName="studio-materials"
       title="学习资料库"
       loadingText="正在按需加载学习资料管理与笔记联动模块…"
@@ -7091,7 +7091,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onGoBrowse={() => { view = "browse"; void loadQuestions(); }}
     />
   {:else if view === "import"}
-    <ChunkHostMount
+    <ChunkHostMount t={t}
       chunkName="studio-import"
       title="试题导入工坊"
       loadingText="正在按需加载 Excel / Word / PDF / OCR 批量导入工坊…"
@@ -7128,7 +7128,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       }}
     />
   {:else if view === "marketplace"}
-    <ChunkHostMount
+    <ChunkHostMount t={t}
       chunkName="studio-market"
       title="题库集市"
       loadingText="正在按需加载精选公开题库集市与跨学科试题篮…"
@@ -7174,10 +7174,10 @@ import { confirmDialogSync } from "@/libs/dialog";
     <div class="lv-pad">
       <div class="lv-empty">
         <div class="lv-empty-icon"><Icon name="book" size={32} /></div>
-        <b>视图状态已安全恢复</b>
-        <p class="lv-muted" style="margin-top:6px;font-size:12.5px">检测到练习状态失配，已为您自动重置至题库首页。</p>
+        <b>{t("e2.practice.viewRecoveredTitle", "视图状态已安全恢复")}</b>
+        <p class="lv-muted" style="margin-top:6px;font-size:12.5px">{t("e2.practice.viewMismatchReset", "检测到练习状态失配，已为您自动重置至题库首页。")}</p>
         <div class="lv-row" style="justify-content:center;margin-top:14px">
-          <button class="lv-btn lv-btn--primary" onclick={() => { view = "entry"; void loadQuestions(); }}>返回题库主页</button>
+          <button class="lv-btn lv-btn--primary" onclick={() => { view = "entry"; void loadQuestions(); }}>{t("e2.practice.backToBankHome", "返回题库主页")}</button>
         </div>
       </div>
     </div>
@@ -7194,7 +7194,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           title="展开会话答题卡"
         >
           <Icon name="grid" size={13} />
-          <span>{curProgress.done}/{curProgress.total} 题</span>
+          <span>{curProgress.done}/{curProgress.total} {t("e2.practice.questionUnit", "题")}</span>
         </button>
       </div>
     {/if}
@@ -7232,7 +7232,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         sessionSheetOpen = false;
       }}
     />
-    <ShortcutsHelpModal
+    <ShortcutsHelpModal t={t}
       open={hotkeysHelpOpen}
       version={manifest.version}
       title={t("hotkeys.title")}
@@ -7244,7 +7244,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       onstartQuickPractice={(qs, msg) => void startQuickPractice(qs, msg)}
     />
     {#if tabAssembleOpen}
-      <ChunkHostMount
+      <ChunkHostMount t={t}
         chunkName="paper-assemble"
         title="专业组卷排版工坊"
         loadingText="正在按需加载 A4 组卷排版与打印工坊…"
@@ -7277,14 +7277,14 @@ import { confirmDialogSync } from "@/libs/dialog";
       saveBusy={explainSaveBusy}
       saved={Boolean(session?.current && explainSavedQid === session.current.id)}
     />
-    <ImageZoomLightbox
+    <ImageZoomLightbox t={t}
       open={Boolean(zoomImageSrc)}
       src={zoomImageSrc}
       alt={zoomImageAlt}
       onclose={() => { zoomImageSrc = ""; zoomImageAlt = ""; }}
     />
     {#if pdfCropOpen}
-      <ChunkHostMount
+      <ChunkHostMount t={t}
         chunkName="pdf-crop"
         title="PDF 框选截题工坊"
         loadingText="正在按需加载 PDF 可视化框选截题工具…"
@@ -7300,6 +7300,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           onOcrCropToImport: (blob: Blob, pageNum: number, attach: boolean) => handleCropOcrToImport(blob, pageNum, attach),
           onBatchOcrToImport: (items: Array<{ blob: Blob; pageNum: number; attachImage: boolean }>) => handleCropBatchOcrToImport(items),
           showMessage,
+          t,
         }}
       />
     {/if}

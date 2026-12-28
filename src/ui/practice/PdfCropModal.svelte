@@ -47,6 +47,7 @@
     onOcrCropToImport?: (blob: Blob, pageNum: number, attachCropImage?: boolean) => void | Promise<void>;
     onBatchOcrToImport?: (items: Array<{ blob: Blob; pageNum: number; attachImage: boolean }>) => void | Promise<void>;
     showMessage?: (msg: string, timeout?: number, type?: "info" | "error") => void;
+    t?: (key: string, fallback?: string) => string;
   }
 
   let {
@@ -59,7 +60,9 @@
     onOcrCropToImport,
     onBatchOcrToImport,
     showMessage,
+    t,
   }: Props = $props();
+  const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
 
   let dialogEl = $state<HTMLDivElement | null>(null);
   let canvasEl = $state<HTMLCanvasElement | null>(null);
@@ -91,7 +94,7 @@
   function addCurrentCropToQueue() {
     if (!croppedBlob || !croppedPreviewUrl) return;
     if (cropQueue.length >= 10) {
-      showMessage?.("待识别框选篮最多连续添加 10 个区域，请先批量送审校", 3000, "info");
+      showMessage?.(tr("e2.pdfCrop.queueLimit", "待识别框选篮最多连续添加 10 个区域，请先批量送审校"), 3000, "info");
       return;
     }
     cropQueue = [
@@ -106,7 +109,7 @@
       },
     ];
     clearSelection();
-    showMessage?.(`已加入第 ${cropQueue.length} 个待识别区域（可继续翻页框选）`, 2200, "info");
+    showMessage?.(tr("e2.pdfCrop.addedPrefix", "已加入第 ") + cropQueue.length + tr("e2.pdfCrop.addedSuffix", " 个待识别区域（可继续翻页框选）"), 2200, "info");
   }
 
   function removeCropQueueItem(id: string) {
@@ -121,7 +124,7 @@
       await onBatchOcrToImport(payload);
       cropQueue = [];
     } catch (e) {
-      showMessage?.(`批量识别失败：${String(e instanceof Error ? e.message : e)}`, 3600, "error");
+      showMessage?.(tr("e2.pdfCrop.batchOcrFailedPrefix", "批量识别失败：") + String(e instanceof Error ? e.message : e), 3600, "error");
     } finally {
       actionBusy = false;
     }
@@ -366,7 +369,7 @@
         await onOcrCropToImport(croppedBlob, currentPage, attachCropImage);
       }
     } catch (e) {
-      showMessage?.(`框选处理失败：${String(e instanceof Error ? e.message : e)}`, 3600, "error");
+      showMessage?.(tr("e2.pdfCrop.cropFailedPrefix", "框选处理失败：") + String(e instanceof Error ? e.message : e), 3600, "error");
     } finally {
       actionBusy = false;
     }
@@ -520,30 +523,30 @@
         <div class="lv-row" style="margin:0;gap:8px;align-items:center;min-width:0">
           <Icon name="camera" size={16} />
           <b id="lv-pdf-crop-title" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-            PDF 框选截题 · {fileName}
+            {tr("e2.pdfCrop.titlePrefix", "PDF 框选截题 · ")}{fileName}
           </b>
           {#if totalPages > 0}
-            <span class="lv-chip sm num">第 {currentPage} / {totalPages} 页</span>
+            <span class="lv-chip sm num">{tr("e2.pdfCrop.pagePrefix", "第 ")}{currentPage} / {totalPages}{tr("e2.pdfCrop.pageSuffix", " 页")}</span>
           {/if}
         </div>
         <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="lv-btn sm" disabled={loadingDoc || renderingPage || currentPage <= 1} onclick={() => goPage(currentPage - 1)}>上一页</button>
-          <button type="button" class="lv-btn sm" disabled={loadingDoc || renderingPage || currentPage >= totalPages} onclick={() => goPage(currentPage + 1)}>下一页</button>
+          <button type="button" class="lv-btn sm" disabled={loadingDoc || renderingPage || currentPage <= 1} onclick={() => goPage(currentPage - 1)}>{tr("e2.pdfCrop.previousPage", "上一页")}</button>
+          <button type="button" class="lv-btn sm" disabled={loadingDoc || renderingPage || currentPage >= totalPages} onclick={() => goPage(currentPage + 1)}>{tr("e2.pdfCrop.nextPage", "下一页")}</button>
           <span class="lv-chip sm num">{Math.round(zoomScale * 100)}%</span>
           <button type="button" class="lv-btn sm" onclick={() => (zoomScale = clampZoomScale(zoomScale - 0.25))}>－</button>
           <button type="button" class="lv-btn sm" onclick={() => (zoomScale = 1)}>100%</button>
           <button type="button" class="lv-btn sm" onclick={() => (zoomScale = clampZoomScale(zoomScale + 0.25))}>＋</button>
-          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => overlayEl?.focus()} title="聚焦 PDF 框选画布，使用键盘框选">⌨ 键盘框选</button>
+          <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => overlayEl?.focus()} title={tr("e2.pdfCrop.keyboardFocusTitle", "聚焦 PDF 框选画布，使用键盘框选")}>{tr("e2.pdfCrop.keyboardCrop", "⌨ 键盘框选")}</button>
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onclose} aria-label="关闭"><Icon name="close" size={14} /></button>
         </div>
       </header>
 
       <div class="lv-crop-tip">
-        <span>💡 拖拽矩形框选整道题目区域，松手后即可裁剪为题干插图或送入 OCR 识图；移动端支持双指捏合缩放与双击复原。</span>
+        <span>{tr("e2.pdfCrop.tip", "💡 拖拽矩形框选整道题目区域，松手后即可裁剪为题干插图或送入 OCR 识图；移动端支持双指捏合缩放与双击复原。")}</span>
         {#if selectionDisplayRect && croppedPixelSize}
-          <span class="lv-chip lv-chip--grn sm num">已框选 {croppedPixelSize.width} × {croppedPixelSize.height} px</span>
+          <span class="lv-chip lv-chip--grn sm num">{tr("e2.pdfCrop.selectedPrefix", "已框选 ")}{croppedPixelSize.width} × {croppedPixelSize.height} px</span>
         {/if}
-        <span id="lv-crop-keyboard-hint" class="lv-crop-kb-hint">键盘：聚焦画布后方向键移动选区，Shift+方向键调整大小，Alt 加速，Enter 确认裁剪，Esc 取消选区/关闭，PageUp/PageDown 翻页。</span>
+        <span id="lv-crop-keyboard-hint" class="lv-crop-kb-hint">{tr("e2.pdfCrop.keyboardHint", "键盘：聚焦画布后方向键移动选区，Shift+方向键调整大小，Alt 加速，Enter 确认裁剪，Esc 取消选区/关闭，PageUp/PageDown 翻页。")}</span>
         <span class="lv-crop-sr-only" role="status" aria-live="polite">
           {selectionDisplayRect
             ? `已选区域 ${Math.round(selectionDisplayRect.width)} × ${Math.round(selectionDisplayRect.height)} 像素`
@@ -606,35 +609,35 @@
         {#if croppedPreviewUrl || cropQueue.length > 0}
           <aside class="lv-crop-sidebar">
             {#if croppedPreviewUrl}
-              <b style="font-size:13px">当前裁剪区域预览</b>
+              <b style="font-size:13px">{tr("e2.pdfCrop.previewTitle", "当前裁剪区域预览")}</b>
               <img src={croppedPreviewUrl} alt="已框选 PDF 区域预览" class="lv-crop-preview-img" />
               <label class="lv-row" style="margin:2px 0;gap:6px;font-size:12px;align-items:center;cursor:pointer">
                 <input type="checkbox" bind:checked={attachCropImage} />
-                <span>OCR 识别时同时附带框选配图</span>
+                <span>{tr("e2.pdfCrop.attachCrop", "OCR 识别时同时附带框选配图")}</span>
               </label>
               <div style="display:grid;gap:6px;margin-top:4px">
                 {#if onBatchOcrToImport}
                   <button type="button" class="lv-btn lv-btn--primary sm" disabled={actionBusy || cropQueue.length >= 10} onclick={addCurrentCropToQueue}>
-                    ➕ 加入待识别框选篮 ({cropQueue.length}/10)
+                    {tr("e2.pdfCrop.addToQueuePrefix", "➕ 加入待识别框选篮 (")}{cropQueue.length}/10)
                   </button>
                 {/if}
                 {#if onInsertImageToManual}
                   <button type="button" class="lv-btn sm" disabled={actionBusy} onclick={() => void runCropAction("image")}>
-                    📸 插入为题干配图
+                    {tr("e2.pdfCrop.insertAsStemImage", "📸 插入为题干配图")}
                   </button>
                 {/if}
                 {#if onOcrCropToManual}
                   <button type="button" class="lv-btn sm" disabled={actionBusy} onclick={() => void runCropAction("manual-ocr")}>
-                    🔍 裁剪区识图录题
+                    {tr("e2.pdfCrop.cropOcrManual", "🔍 裁剪区识图录题")}
                   </button>
                 {/if}
                 {#if onOcrCropToImport}
                   <button type="button" class="lv-btn sm" disabled={actionBusy} onclick={() => void runCropAction("import-ocr")}>
-                    📄 单区识别送审校
+                    {tr("e2.pdfCrop.cropOcrImport", "📄 单区识别送审校")}
                   </button>
                 {/if}
                 <button type="button" class="lv-btn sm lv-btn--ghost" disabled={actionBusy} onclick={clearSelection}>
-                  重选区域 (Esc)
+                  {tr("e2.pdfCrop.reselectArea", "重选区域 (Esc)")}
                 </button>
               </div>
             {/if}
@@ -642,8 +645,8 @@
             {#if cropQueue.length > 0}
               <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--lv-border-subtle);display:flex;flex-direction:column;gap:6px">
                 <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0">
-                  <b style="font-size:12.5px">🧺 待识别框选篮 ({cropQueue.length})</b>
-                  <button type="button" class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:1px 6px" disabled={actionBusy} onclick={() => { cropQueue = []; }}>清空</button>
+                  <b style="font-size:12.5px">{tr("e2.pdfCrop.queueTitlePrefix", "🧺 待识别框选篮 (")}{cropQueue.length})</b>
+                  <button type="button" class="lv-btn sm lv-btn--ghost" style="font-size:12px;padding:1px 6px" disabled={actionBusy} onclick={() => { cropQueue = []; }}>{tr("e2.pdfCrop.clear", "清空")}</button>
                 </div>
                 <div style="display:grid;gap:6px;max-height:180px;overflow-y:auto">
                   {#each cropQueue as item, idx (item.id)}

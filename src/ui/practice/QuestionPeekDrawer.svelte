@@ -370,7 +370,7 @@
       {#if q.kp}<span class="lv-chip">{q.kp}</span>{/if}
       {#if q.secondaryKps && q.secondaryKps.length}
         {#each q.secondaryKps as skp (skp)}
-          <span class="lv-chip sm lv-chip--data num" title="辅助考查知识点">辅: {skp}</span>
+          <span class="lv-chip sm lv-chip--data num" title={t("e2.peek.auxTitle", "辅助考查知识点")}>{t("e2.peek.auxLabel", "辅:")} {skp}</span>
         {/each}
       {/if}
       {#if q.source}<span class="lv-muted lv-peek-src">{q.source}</span>{/if}
@@ -416,7 +416,7 @@
     <!-- 快捷考点与难度就地即时点改 -->
     <div class="lv-row" style="margin:6px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
       <div class="lv-chip sm" style="gap:2px;display:inline-flex;align-items:center">
-        <span class="lv-muted">难度:</span>
+        <span class="lv-muted">{t("e2.peek.difficultyLabel", "难度:")}</span>
         {#each [1, 2, 3, 4, 5] as star (star)}
           <button type="button" class="lv-btn sm lv-btn--ghost lv-touch-minh-30 lv-touch-minw-30"
             style="padding:3px 6px;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation;color:{star <= (q.difficulty ?? 1) ? 'var(--lv-amber-deep)' : 'var(--lv-text-3)'};cursor:pointer"
@@ -428,14 +428,14 @@
       </div>
 
       {#if !quickKpEditing}
-        <button type="button" class="lv-chip sm lv-touch-minh-28" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px" onclick={() => { quickKpValue = q.kp || ""; quickKpEditing = true; }} title="点击快速修改考点">
-          <Icon name="tag" size={11} /> 考点: <b>{q.kp || "未分类考点"}</b> <Icon name="pencil" size={10} />
+        <button type="button" class="lv-chip sm lv-touch-minh-28" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px" onclick={() => { quickKpValue = q.kp || ""; quickKpEditing = true; }} title={t("e2.peek.kpEditTitle", "点击快速修改考点")}>
+          <Icon name="tag" size={11} /> {t("e2.peek.kpLabel", "考点:")} <b>{q.kp || t("e2.peek.uncategorizedKp", "未分类考点")}</b> <Icon name="pencil" size={10} />
         </button>
       {:else}
         <div class="lv-row" style="margin:0;gap:4px;align-items:center">
-          <input class="lv-input sm lv-touch-h-28" style="max-width:140px;font-size:12px" bind:value={quickKpValue} placeholder="输入考点…" />
-          <button type="button" class="lv-btn sm lv-btn--primary lv-touch-minh-28" style="padding:2px 8px;font-size:12px" onclick={saveQuickKp}>保存</button>
-          <button type="button" class="lv-btn sm lv-touch-minh-28" style="padding:2px 8px;font-size:12px" onclick={() => quickKpEditing = false}>取消</button>
+          <input class="lv-input sm lv-touch-h-28" style="max-width:140px;font-size:12px" bind:value={quickKpValue} placeholder={t("e2.peek.kpPlaceholder", "输入考点…")} />
+          <button type="button" class="lv-btn sm lv-btn--primary lv-touch-minh-28" style="padding:2px 8px;font-size:12px" onclick={saveQuickKp}>{t("e2.peek.save", "保存")}</button>
+          <button type="button" class="lv-btn sm lv-touch-minh-28" style="padding:2px 8px;font-size:12px" onclick={() => quickKpEditing = false}>{t("e2.peek.cancel", "取消")}</button>
         </div>
       {/if}
     </div>
@@ -444,23 +444,23 @@
     <div class="lv-row" style="margin:6px 0 10px;gap:6px;align-items:center;flex-wrap:wrap">
       {#if q.sourceBlockId}
         <span class="lv-chip lv-chip--acc" style="font-size:12px;padding:2px 8px;display:inline-flex;align-items:center;gap:4px">
-          <Icon name="link" size={11} /> 来源笔记: {q.source || "思源笔记文档"}
+          <Icon name="link" size={11} /> {t("e2.peek.sourceLabel", "来源笔记:")} {q.source || t("e2.peek.sourceDefault", "思源笔记文档")}
         </span>
         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={(e) => onopenInSiYuan("", q.sourceBlockId, { event: e })} title="在思源笔记中打开并定位原段落（按住 Ctrl/Cmd 点击可在右侧分屏打开）" style="font-size:12px;padding:2px 6px">
-          <Icon name="pin" size={11} /> 定位原笔记 ↗
+          <Icon name="pin" size={11} /> {t("e2.peek.locateOriginal", "定位原笔记 ↗")}
         </button>
       {/if}
       {#if q.blockId}
         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={(e) => onopenInSiYuan(q.rootId, q.blockId, { event: e })} title="在思源中定位此题题库块（按住 Ctrl/Cmd 点击可在右侧分屏打开）" style="font-size:12px;padding:2px 6px">
-          <Icon name="folder" size={11} /> 题库块 ↗
+          <Icon name="folder" size={11} /> {t("e2.peek.bankBlock", "题库块 ↗")}
         </button>
       {/if}
       <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { drawerDocPickerOpen = !drawerDocPickerOpen; }} title="绑定或换绑来源思源笔记文档" style="font-size:12px;padding:2px 6px">
-        <Icon name="link" size={11} /> {q.sourceBlockId ? "换绑笔记" : "🔗 绑定思源笔记"}
+        <Icon name="link" size={11} /> {q.sourceBlockId ? t("e2.peek.rebindNote", "换绑笔记") : t("e2.peek.bindNote", "🔗 绑定思源笔记")}
       </button>
       {#if q.sourceBlockId}
         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={appendCurrentQToBoundNote} title="在绑定的思源原笔记末尾追加该题折叠自测块" style="font-size:12px;padding:2px 6px">
-          <Icon name="plus" size={11} /> 写入原笔记
+          <Icon name="plus" size={11} /> {t("e2.peek.writeOriginal", "写入原笔记")}
         </button>
       {/if}
     </div>
@@ -470,22 +470,22 @@
       <div class="lv-card" style="margin:6px 0 10px;padding:10px 12px;background:var(--lv-surface-2);border:1px solid var(--lv-accent);border-radius:var(--lv-r-2);box-shadow:var(--lv-sh-pop)">
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 6px">
           <b style="font-size:12px;color:var(--lv-text);display:flex;align-items:center;gap:4px">
-            <Icon name="link" size={12} /> 选择要绑定的思源笔记文档
+            <Icon name="link" size={12} /> {t("e2.peek.pickDocTitle", "选择要绑定的思源笔记文档")}
           </b>
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => drawerDocPickerOpen = false}><Icon name="close" size={11} /></button>
         </div>
         <div class="lv-row" style="margin:0 0 6px;gap:6px">
-          <input class="lv-input sm" style="flex:1" placeholder="搜索文档标题或路径…" bind:value={drawerDocSearch} oninput={(e) => scheduleDrawerDocSearch((e.target as HTMLInputElement).value)} />
-          <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => searchDocsForDrawer(drawerDocSearch)}>搜索</button>
+          <input class="lv-input sm" style="flex:1" placeholder={t("e2.peek.docSearchPlaceholder", "搜索文档标题或路径…")} bind:value={drawerDocSearch} oninput={(e) => scheduleDrawerDocSearch((e.target as HTMLInputElement).value)} />
+          <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => searchDocsForDrawer(drawerDocSearch)}>{t("e2.peek.search", "搜索")}</button>
         </div>
         <div class="stack-sm" style="max-height:160px;overflow-y:auto;border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-2);padding:4px;background:var(--lv-surface)">
           {#if drawerDocBusy}
-            <div class="lv-muted" style="padding:10px;text-align:center">正在检索思源笔记…</div>
+            <div class="lv-muted" style="padding:10px;text-align:center">{t("e2.peek.searchingDocs", "正在检索思源笔记…")}</div>
           {:else if !drawerDocCandidates.length}
             <div class="lv-muted" style="padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px">
-              <span>{!drawerDocSearch.trim() ? "请输入文档标题或路径关键词搜索要绑定的笔记" : "未找到相关笔记文档"}</span>
+              <span>{!drawerDocSearch.trim() ? t("e2.peek.docSearchHint", "请输入文档标题或路径关键词搜索要绑定的笔记") : t("e2.peek.docNoResults", "未找到相关笔记文档")}</span>
               {#if !drawerDocSearch.trim()}
-                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={browseRecentDocsForDrawer}>查看最近 10 篇</button>
+                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={browseRecentDocsForDrawer}>{t("e2.peek.recentTen", "查看最近 10 篇")}</button>
               {/if}
             </div>
           {:else}
@@ -507,8 +507,8 @@
     {#if q.studyMeta?.phonetic}
       <div class="lv-phonetic-badge" style="margin:6px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand-deep)">
         <Icon name="volume" size={12} />
-        <span>注音 / 粤拼：{q.studyMeta.phonetic}</span>
-        <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px;display:inline-flex;align-items:center;gap:4px" onclick={() => onttsSpeak([q.stem, ...q.options].join(" "), q.studyMeta?.lang ? { lang: q.studyMeta.lang } : 1)} title="听发音朗读"><Icon name="volume" size={11} /> 听发音</button>
+        <span>{t("e2.peek.phoneticLabel", "注音 / 粤拼：")}{q.studyMeta.phonetic}</span>
+        <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px;display:inline-flex;align-items:center;gap:4px" onclick={() => onttsSpeak([q.stem, ...q.options].join(" "), q.studyMeta?.lang ? { lang: q.studyMeta.lang } : 1)} title={t("e2.peek.pronounceTitle", "听发音朗读")}><Icon name="volume" size={11} /> {t("e2.peek.pronounce", "听发音")}</button>
       </div>
     {/if}
 
@@ -519,30 +519,30 @@
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
             <div style="display:flex;align-items:center;gap:8px">
               <span class="lv-achievement-pill lv-achievement-pill--seal" style="font-size:12px;padding:2px 8px;font-weight:700">
-                <Icon name="check" size={12} /> 参考答案
+                <Icon name="check" size={12} /> {t("e2.peek.referenceAnswer", "参考答案")}
               </span>
               <strong class="num" style="font-size:16px;color:var(--lv-brand-deep);letter-spacing:0.5px">
                 {#if !peekHideAnswer}
-                  {q.answer || "未设答案"}
+                  {q.answer || t("e2.peek.noAnswer", "未设答案")}
                 {:else}
-                  ••••（已遮挡自测）
+                  {t("e2.peek.answerHidden", "••••（已遮挡自测）")}
                 {/if}
               </strong>
             </div>
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={ontoggleHideAnswer} title="切换答案显隐（自测翻看）" style="font-size:12px">
-              <Icon name={peekHideAnswer ? "eye" : "eyeoff"} size={12} /> {peekHideAnswer ? "揭晓答案" : "遮挡自测"}
+              <Icon name={peekHideAnswer ? "eye" : "eyeoff"} size={12} /> {peekHideAnswer ? t("e2.peek.revealAnswer", "揭晓答案") : t("e2.peek.hideAnswer", "遮挡自测")}
             </button>
           </div>
           {#if !peekHideAnswer && q.analysis}
             <div class="lv-rich b3-typography" style="font-size:12.5px;line-height:1.6;color:var(--lv-text-2);margin-top:6px;padding-top:6px;border-top:1px solid var(--lv-border-subtle)">
-              <b>💡 试题解析：</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
+              <b>{t("e2.peek.analysisLabel", "💡 试题解析：")}</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
             </div>
           {/if}
         </div>
       {:else if q.analysis}
         <div class="lv-peek-answer-card" style="margin:10px 0 12px;padding:12px 16px;background:var(--lv-surface-2);border-left:4px solid var(--lv-accent);border-radius:var(--lv-r-2)">
           <div class="lv-rich b3-typography" style="font-size:12.5px;line-height:1.6;color:var(--lv-text-2)">
-            <b>💡 材料解析：</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
+            <b>{t("e2.peek.materialAnalysisLabel", "💡 材料解析：")}</b>{@html sanitizeRichHtml(renderMathAndDiagramsInText(q.analysis))}
           </div>
         </div>
       {/if}
@@ -559,7 +559,7 @@
               </span>
               <span style="font-size:13.5px;line-height:1.55;color:var(--lv-text);flex:1">{@html renderInlineText(opt)}</span>
               {#if isCorrect && !peekHideAnswer}
-                <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 6px">正确项</span>
+                <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 6px">{t("e2.peek.correctOption", "正确项")}</span>
               {/if}
             </div>
           {/each}
@@ -753,7 +753,7 @@
                       {@const stemDiff = computeTextDiff(r.stem || "", q.stem || "")}
                       {@const analysisDiff = computeTextDiff(r.analysis || "", q.analysis || "")}
                       <div class="lv-card" style="width:100%;padding:8px 10px;margin-top:6px;background:var(--lv-surface);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-1, 6px);font-size:12px">
-                        <b>题干差异对比（绿色为当前新增，红色为旧版删除）：</b>
+                        <b>{t("e2.peek.stemDiffTitle", "题干差异对比（绿色为当前新增，红色为旧版删除）：")}</b>
                         <div style="line-height:1.6;margin:4px 0 8px">
                           {#each stemDiff as d, _di (_di)}
                             {#if d.op === "equal"}
@@ -766,7 +766,7 @@
                           {/each}
                         </div>
                         {#if (r.analysis || q.analysis) && r.analysis !== q.analysis}
-                          <b>解析差异对比：</b>
+                          <b>{t("e2.peek.analysisDiffTitle", "解析差异对比：")}</b>
                           <div style="line-height:1.6;margin-top:4px">
                             {#each analysisDiff as d, _di (_di)}
                               {#if d.op === "equal"}
@@ -791,7 +791,7 @@
         {/if}
         <div class="lv-row" style="flex-wrap:wrap;gap:var(--lv-space-1)">
           {#if q.type !== "material"}
-            <button class="lv-btn sm lv-btn--ghost" onclick={() => oncloneToManualStudio(q)} title="基于此题克隆为变式题并进入手工录题台"><Icon name="layers" size={13} /> 衍生变式题</button>
+            <button class="lv-btn sm lv-btn--ghost" onclick={() => oncloneToManualStudio(q)} title={t("e2.peek.variantCloneTitle", "基于此题克隆为变式题并进入手工录题台")}><Icon name="layers" size={13} /> {t("e2.peek.variantClone", "衍生变式题")}</button>
           {/if}
           <button class="lv-btn sm lv-btn--ghost" class:acc-btn={isQuestionDisputed(q)} aria-expanded={disputeFormOpenFor === q.id} onclick={() => ontoggleDisputeForm(q)}>
             <Icon name="alert-triangle" size={13} /> {isQuestionDisputed(q) ? t("dispute.resolveAction") : t("dispute.flagAction")}
