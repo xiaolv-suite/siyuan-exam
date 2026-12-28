@@ -24,6 +24,7 @@ import { seededPickN } from "../core/random";
 import { pickRandom } from "../core/session";
 import { PENDING_RATING_KEY } from "../constants";
 import { getBridgeSafely } from "../libs/ecosystem-bridge-kit";
+import { loadExamTools } from "../libs/chunk-loader";
 import { getExamBridgeCallerProof } from "../core/bridge-caller-proof";
 import { buildExamCardStructuredFields, pushExamCardSafely } from "./examCardPush";
 
@@ -539,7 +540,7 @@ export class CardBridgeService {
     }
     if (!this.app.kernelOnline) return "";
     try {
-      const { renderMathDiagramsInText } = await import("../core/mathDiagram");
+      const { renderMathDiagramsInText } = await loadExamTools();
       const stemWithDiagrams = renderMathDiagramsInText(q.stem);
       const raw = await this.app.bridge.renderMarkdown(stemWithDiagrams);
       const html = sanitizeRichHtml(raw);

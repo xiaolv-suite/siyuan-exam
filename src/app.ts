@@ -53,7 +53,6 @@ import {
   type ExamUrgency,
 } from "./domain/examEmergencyCramService";
 
-export * from "./app-exports";
 export type { BankInfo } from "./domain/bankService";
 export type { BankCategory } from "./core/bankCategory";
 export type { ImportCommitResult, MockRecord };

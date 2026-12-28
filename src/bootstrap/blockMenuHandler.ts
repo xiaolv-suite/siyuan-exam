@@ -1,6 +1,7 @@
 import type { Menu } from "siyuan";
 import { showMessage } from "../libs/notice";
 import { getCleanBlockText } from "@/libs/lv-notice-kit";
+import { loadExamTools } from "@/libs/chunk-loader";
 import { combineBlockSources } from "../core/blockSource";
 import { openPracticeView } from "../core/pluginTab";
 import { emitExamEvent } from "../core/bus";
@@ -182,7 +183,7 @@ async function collectBlockMenuItems(
         }
         try {
           const kramdown = await exam.bridge.getBlockKramdown(blockId);
-          const { extractCardsFromExcerpt } = await import("@/core/excerptCard");
+          const { extractCardsFromExcerpt } = await loadExamTools();
           const res = extractCardsFromExcerpt(
             {
               text: kramdown,
@@ -220,7 +221,7 @@ async function collectBlockMenuItems(
           const rows = await exam.bridge.sql(`SELECT root_id, content FROM blocks WHERE id='${blockId.replace(/'/g, "''")}' LIMIT 1`);
           const rootDocId = rows[0]?.root_id ? String(rows[0].root_id) : blockId;
           const doc = await exam.bridge.exportDocMarkdown(rootDocId);
-          const { extractCardsFromExcerpt } = await import("@/core/excerptCard");
+          const { extractCardsFromExcerpt } = await loadExamTools();
           const res = extractCardsFromExcerpt(
             {
               text: doc.content,

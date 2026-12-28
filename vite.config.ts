@@ -30,6 +30,7 @@ const ALLOWED_CHUNKS = [
   "recite",
   "wrongbook",
   "samples",
+  "analysis",
 ];
 const chunkTarget = ALLOWED_CHUNKS.includes(env.VITE_CHUNK ?? "") ? env.VITE_CHUNK! : "";
 const isUiChunk = [
@@ -46,7 +47,7 @@ const isUiChunk = [
   "recite",
   "wrongbook",
 ].includes(chunkTarget);
-const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples";
+const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples" || chunkTarget === "analysis";
 // 内核只读 MCP（lv_exam）：VITE_BUILD_TARGET=kernel 产出根目录 kernel.js；前端 app/chunks 构建路径不变。
 const buildTarget = env.VITE_BUILD_TARGET === "kernel" ? "kernel" : "app";
 

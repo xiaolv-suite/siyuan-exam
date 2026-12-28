@@ -5,6 +5,7 @@ import { openPracticeView } from "../core/pluginTab";
 import { streak } from "../core/replayer";
 import { collectExamPublicStats } from "../core/publicStats";
 import type { PluginHost } from "./pluginContext";
+import { loadExamTools } from "@/libs/chunk-loader";
 
 export function handleQuickAction(plugin: PluginHost, action: string): void {
   void plugin.ensureTier2Loaded().catch((err) => console.warn("[LvExam] handleQuickAction ensureTier2Loaded catch:", err));
@@ -102,8 +103,7 @@ export async function startWeakSpotTraining(plugin: PluginHost, count = 10): Pro
       return false;
     }
     const derived = plugin.examApp.derived();
-    const { masteryByKp, weakTop } = await import("@/core/report");
-    const { sampleWeakSpotDrill } = await import("@/core/weakSpot");
+    const { masteryByKp, weakTop, sampleWeakSpotDrill } = await loadExamTools();
     const mastery = masteryByKp(questions, derived.byQuestion, plugin.examApp.attempts.all());
     const weak = weakTop(mastery, 10);
     const weakRoots = weak.map((w) => w.root);
