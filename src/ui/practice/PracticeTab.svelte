@@ -53,6 +53,15 @@ import { confirmDialogSync } from "@/libs/dialog";
     import { kpAudit } from "@/core/kpGovernance";
     import { resolveLink } from "@/core/externalLinks";
     import { redactUrlForDisplay } from "@/core/urlRedaction";
+    import {
+      elapsedClockMs,
+      idleClock,
+      isClockPaused,
+      pauseClock,
+      resumeClock,
+      startClock,
+      type PausableClock,
+    } from "../../core/practiceTimer";
     import { onExamEvent, emitExamEvent } from "@/core/bus";
     import { diagnoseQuestionRootCauses, type AdaptiveDiagnosisReport } from "@/core/diagnosticEngine";
     import PracticeSessionView from "./PracticeSessionView.svelte";
@@ -580,7 +589,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       reciteQueue = qs;
       reciteCursor = 0; reciteRevealed = false; reciteDone = false; reciteHint = 0; reciteRatings = [];
       reciteSessionId = `s-recite-rescue-${Date.now().toString(36)}`;
-      reciteCardStart = Date.now();
+      reciteClock = startClock();
       persistReciteSnapshot();
       if (view !== "session" && view !== "recite") sessionSourceView = view;
       view = "recite";
@@ -676,7 +685,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     let reciteSaving = $state(false);
     let reciteError = $state("");
     let reciteRatings = $state<number[]>([]);
-    let reciteCardStart = $state(0);
+    let reciteClock = $state<PausableClock>(idleClock());
     let reciteAutoTts = $state(readLocal("lv-exam/recite-auto-tts") === "1");
     let ttsSlowRate = $state(readLocal("lv-exam/tts-slow") === "1");
     const speechEvalEnabled = $derived.by(() => {
@@ -717,12 +726,25 @@ import { confirmDialogSync } from "@/libs/dialog";
     let session = $state<PracticeSession | null>(null);
     let feedback = $state<null | { verdict: string; myAnswer: string | null }>(null);
     let selected = $state<string>("");
-    let answerStart = $state(0);
+    let answerClock = $state<PausableClock>(idleClock());
     /** 草稿的响应式镜像：session 类实例非响应式（$state 不代理类实例），提交键的禁用态
      *  需要跟随草稿变化——三个作答框（数值/多空/文本）oninput 时同步此镜像 */
     let draftLive = $state("");
     let resumeError = $state("");
     let exitBusy = $state(false);
+
+    /** 跳原笔记查看期间暂停单题秒表，返回/交互后继续；全真模考倒计时不走这里。 */
+    function pauseActivePracticeClock(now: number = Date.now()) {
+      if (view === "session" && answerClock.startedAt > 0) {
+        answerClock = pauseClock(answerClock, now);
+      } else if (view === "recite" && reciteClock.startedAt > 0) {
+        reciteClock = pauseClock(reciteClock, now);
+      }
+    }
+    function resumePausedPracticeClocks(now: number = Date.now()) {
+      if (isClockPaused(answerClock)) answerClock = resumeClock(answerClock, now);
+      if (isClockPaused(reciteClock)) reciteClock = resumeClock(reciteClock, now);
+    }
 
     /** 43-01 lite：题目修订时间线（app.appendRevision 在编辑成功后落快照；此处只读+恢复） */
     let revOpenFor = $state("");
@@ -1101,7 +1123,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       const t = setInterval(() => { qTick++; }, 1000);
       return () => clearInterval(t);
     });
-    const qElapsedS = $derived.by(() => { void qTick; return answerStart <= 0 ? 0 : Math.max(0, Math.floor((Date.now() - answerStart) / 1000)); });
+    const qElapsedS = $derived.by(() => { void qTick; return Math.floor(elapsedClockMs(answerClock) / 1000); });
     /** 会话推进版本号：PracticeSession 是类实例（$state 不代理类实例），其内部变更（next/submit）
      *  不触发模板更新——会话读数（当前题/进度）的响应式来源是本计数器。
      *  bump 点：提交后、切题后；session 变量赋值点（start/resume/discard）本身即响应式。 */
@@ -1724,7 +1746,7 @@ import { confirmDialogSync } from "@/libs/dialog";
                 reciteHint = bootResume.reciteSnapshot.hint;
                 reciteRatings = bootResume.reciteSnapshot.ratings;
                 reciteSessionId = bootResume.reciteSnapshot.sessionId;
-                reciteCardStart = Date.now();
+                reciteClock = startClock();
               }
 
               if (bootResume.resumeTargetView === "recite" && reciteQueue.length > 0 && !reciteDone) {
@@ -1943,6 +1965,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       let lastHotRefreshAt = 0;
       const onHostFocusOrVisible = () => {
         if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+        resumePausedPracticeClocks();
         if (!app || !activeBankId || loading || importBusy || mSaving || creating || syncDocsBusy) return;
         if (!["entry", "browse", "wrongbook"].includes(view)) return;
         const now = Date.now();
@@ -2712,7 +2735,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         session = res.session;
         syncSessionScratchpad(res.session);
         trails.clear();
-        answerStart = Date.now();
+        answerClock = startClock();
         return true;
       }
       if (res.error) {
@@ -2763,7 +2786,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         if (existing && existing.phase === "running" && existing.state.bankId === bankId && existingIds && existingIds.size === pickedIds.size && [...pickedIds].every((id) => existingIds.has(id))) {
           session = existing;
           syncSessionScratchpad(existing);
-          answerStart = Date.now();
+          answerClock = startClock();
         } else if (!(await negotiateStart(groupAdjacent(picked), "query", bankId))) return;
         activeBankId = bankId;
         rememberBank(bankId);
@@ -2900,7 +2923,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!q) return;
       blindFlashBusy = true;
       try {
-        const timeMs = Date.now() - answerStart;
+        resumePausedPracticeClocks();
+        const timeMs = elapsedClockMs(answerClock);
         const r = session.submit(remembered ? "盲练记住" : "盲练仍错", timeMs, {
           overrideVerdict: remembered ? "correct" : "wrong",
         });
@@ -3015,7 +3039,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (session.jumpTo(sib.sessionCursor)) {
         clearReciteSubmitTimer();
         resetSessionViewState();
-        answerStart = Date.now();
+        answerClock = startClock();
         hideOptions = false;
         recallDraft = "";
         leakPending = null;
@@ -3096,7 +3120,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     /** 跳回源笔记精确位置（iDoRecall 范式 lite：doc zoomIn 到题目块，支持分屏） */
     function jumpToSource(e?: MouseEvent | KeyboardEvent) {
       const q = reciteQueue[reciteCursor] as Question & { blockId?: string; rootId?: string };
-      if (q?.rootId) openSiYuanTarget(plugin, q.rootId, q.blockId, showMessage, t, { event: e });
+      if (q?.rootId) openInSiYuan(q.rootId, q.blockId, { event: e });
     }
     function persistReciteSnapshot(): Promise<void> {
       return saveReciteSnapshot(app, activeBankId, {
@@ -3122,7 +3146,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!s) { errorMsg = t("state.emptyBank"); return; }
       reciteQueue = s.queue; reciteCursor = s.cursor; reciteRevealed = s.revealed;
       reciteDone = s.done; reciteHint = s.hint; reciteRatings = s.ratings; reciteSessionId = s.sessionId;
-      reciteCardStart = Date.now();
+      reciteClock = startClock();
       await persistReciteSnapshot();
       if (view !== "session" && view !== "recite") sessionSourceView = view;
       view = "recite";
@@ -3150,7 +3174,8 @@ import { confirmDialogSync } from "@/libs/dialog";
       reciteSaving = true;
       reciteError = "";
       try {
-        const elapsedMs = reciteCardStart > 0 ? Math.max(0, Date.now() - reciteCardStart) : 0;
+        resumePausedPracticeClocks();
+        const elapsedMs = elapsedClockMs(reciteClock);
         const res = await executeReciteRating({
           app,
           bankName,
@@ -3169,7 +3194,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         reciteRevealed = adv.revealed;
         reciteDone = adv.done;
         speechEvalResult = null; speechRecording = false;
-        reciteCardStart = Date.now();
+        reciteClock = startClock();
         if (adv.done) {
           disarmExamHistory();
           await clearReciteSnapshot(app).catch(() => undefined);
@@ -3223,7 +3248,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       sessionSourceView = "entry";
       if (!keepProgress) {
         reciteQueue = []; reciteRevealed = false; reciteDone = false; reciteHint = 0; reciteRatings = [];
-        reciteCardStart = 0;
+        reciteClock = idleClock();
       }
       reciteGuard.clear(); reciteOutcome = null;
     }
@@ -3274,7 +3299,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       reciteHint = s.hint;
       reciteRatings = s.ratings;
       reciteSessionId = s.sessionId;
-      reciteCardStart = Date.now();
+      reciteClock = startClock();
       persistReciteSnapshot();
       if (reciteAutoTts) {
         const payload = getReciteTtsPayload(reciteQueue[0], "stem", ttsSlowRate);
@@ -3820,7 +3845,7 @@ import { confirmDialogSync } from "@/libs/dialog";
     function resumeRecite() {
       if (!reciteQueue.length || reciteDone) return;
       if (view !== "session" && view !== "recite") sessionSourceView = view;
-      reciteCardStart = Date.now();
+      reciteClock = startClock();
       view = "recite";
       armPracticeExamHistory();
       void tick().then(() => scrollMainToTop());
@@ -3853,7 +3878,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         reciteHint = 0;
         reciteRatings = [];
         reciteSessionId = "";
-        reciteCardStart = 0;
+        reciteClock = idleClock();
         reciteGuard.clear();
         reciteOutcome = null;
       } catch (e) {
@@ -3908,7 +3933,7 @@ import { confirmDialogSync } from "@/libs/dialog";
           } else {
             enterSessionView();
             restoreQuestionControls();
-            answerStart = Date.now(); // 首题计时基线（否则 qElapsedS 从 0 基线算出纪元秒）
+            answerClock = startClock(); // 首题计时基线（否则 qElapsedS 从 0 基线算出纪元秒）
           }
           sessionRev++;
           if (res.missingCount) showMessage(t("resume.missing").replace("{n}", String(res.missingCount)), 4200, "info");
@@ -4118,7 +4143,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       feedback = restored.feedback;
       selected = restored.selected;
       draftLive = restored.draftLive;
-      confidenceSel = ""; materialExpanded = false; answerStart = Date.now();
+      confidenceSel = ""; materialExpanded = false; answerClock = startClock();
       hideOptions = false; recallDraft = ""; leakPending = null;
       speechEvalResult = null; speechRecording = false;
       abortExplainInFlight();
@@ -4141,6 +4166,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       if (!session || feedback) return;
       const q = session.current;
       if (!q) return;
+      resumePausedPracticeClocks();
 
       // 📖 考前背题速记模式 (FLOW-02)：直接揭示参考答案与解析，不判错、不污染统计与错题本
       if (reciteToggle && !selected && !session.getDraft(q.id)) {
@@ -4151,7 +4177,7 @@ import { confirmDialogSync } from "@/libs/dialog";
         return;
       }
 
-      const timeMs = Date.now() - answerStart;
+      const timeMs = elapsedClockMs(answerClock);
       // 选择题/判断用 selected；填空/简答用 draft
       const ans = isChoiceQuestion(q) ? selected : session.getDraft(q.id);
       if (hideOptions) session.markRecalled(q.id); // 未揭示就提交也算先回忆作答（52-02 可追溯）
@@ -4229,7 +4255,7 @@ import { confirmDialogSync } from "@/libs/dialog";
       lastNextAt = now;
       clearReciteSubmitTimer();
       clearAutoNext();
-      feedback = null; selected = ""; draftLive = ""; confidenceSel = ""; materialExpanded = false; answerStart = Date.now();
+      feedback = null; selected = ""; draftLive = ""; confidenceSel = ""; materialExpanded = false; answerClock = startClock();
       hideOptions = false; recallDraft = ""; leakPending = null; // 52-02：切题重置先回忆态（揭示/草稿不沿用上一题，U02 口径）；114-01 泄露待决随之作废
       abortExplainInFlight();
       explainCoordinator.invalidate();
@@ -5263,7 +5289,20 @@ import { confirmDialogSync } from "@/libs/dialog";
       } finally { backlinkBusyFor = ""; }
     }
 
-    const openInSiYuan = (rootId: string, blockId?: string, opt?: any) => openSiYuanTarget(plugin, rootId, blockId, showMessage, t, opt);
+    const openInSiYuan = (rootId: string, blockId?: string, opt?: any) => {
+      const targetId = blockId || rootId;
+      if (targetId && (view === "session" || view === "recite")) {
+        pauseActivePracticeClock();
+        try {
+          openSiYuanTarget(plugin, rootId, blockId, showMessage, t, opt);
+        } catch (e) {
+          resumePausedPracticeClocks();
+          throw e;
+        }
+        return;
+      }
+      openSiYuanTarget(plugin, rootId, blockId, showMessage, t, opt);
+    };
 
     // ---------- 题面富文本（同步命中缓存/本地富文本直出防闪烁，异步 md2html 升级） ----------
     const renderStemFallback = (raw: string): string =>
@@ -6038,7 +6077,7 @@ import { confirmDialogSync } from "@/libs/dialog";
 
 <svelte:window onkeydown={onKeydown} onclick={(e) => { onRichTextClick(e); onWindowClick(e); }} onauxclick={onRichTextClick} ondragover={(e) => { if (tabRoot?.contains(e.target as Node)) e.preventDefault(); }} ondrop={onDrop} />
 
-<div class="fn__flex-1 lv-exam-tab" class:lv-keyboard-open={keyboardOpen} bind:this={tabRoot} role="region" aria-label={t("tab.practice")}>
+<div class="fn__flex-1 lv-exam-tab" class:lv-keyboard-open={keyboardOpen} bind:this={tabRoot} role="region" aria-label={t("tab.practice")} onpointerdown={() => resumePausedPracticeClocks()} onkeydown={() => resumePausedPracticeClocks()} onfocusin={() => resumePausedPracticeClocks()}>
   <!-- 移动端顶部关闭按钮由 PracticeTopBar 承载：class="lv-mobile-close-btn" -->
   <PracticeTopBar
     {view}
