@@ -12,6 +12,8 @@ import { ensureLegacyAiKeyMigratedForSave } from "../ai/secrets";
 import { SETTING_SEARCH_KEYWORDS, type SettingsSearchEntry } from "../core/settingsSearch";
 import { watchSiYuanTheme } from "./lv-theme";
 import { mountSettingSearch } from "./setting-search";
+import { clearSettingSections, ensureSettingSections } from "./setting-sections";
+import { resetExamSettings } from "./setting-reset";
 
 /**
  * The default function to get the value of the element
@@ -240,6 +242,25 @@ export class SettingUtils {
     this.settingSearchCleanup?.();
     this.settingSearchCleanup = null;
     this.settingSearchDialog = null;
+    clearSettingSections(this.markedDialogEl);
+  }
+
+  /** 设置弹窗顶栏「恢复默认」：复用共享 reset helper（确认/保留 AI Key/失败提示）。 */
+  private async resetDefaults(): Promise<void> {
+    await resetExamSettings({
+      i18n: (this.plugin as unknown as { i18n?: Readonly<Record<string, string>> }).i18n,
+      defaults: (this.plugin as unknown as { settingDefaults?: Iterable<readonly [string, unknown]> }).settingDefaults,
+      utils: this,
+    });
+  }
+
+  private ensureSettingSections(dialogEl: HTMLElement): void {
+    if (!dialogEl.querySelector(".b3-dialog__container")) return;
+    ensureSettingSections({
+      dialog: dialogEl,
+      i18n: (this.plugin as unknown as { i18n?: Readonly<Record<string, string>> }).i18n,
+      onResetDefaults: () => this.resetDefaults(),
+    });
   }
 
   private collectSettingSearchEntries(): SettingsSearchEntry[] {
@@ -304,6 +325,7 @@ export class SettingUtils {
           this.themeUnwatch = watchSiYuanTheme(dialogEl);
         }
         this.ensureSettingSearch(dialogEl);
+        this.ensureSettingSections(dialogEl);
         return true;
       }
       return false;

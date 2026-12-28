@@ -1,4 +1,5 @@
 import { showMessage } from "../libs/notice";
+import { resetExamSettings } from "../libs/setting-reset";
 import manifest from "../../plugin.json";
 import { lvLaunchpad } from "@/libs/lv-notice-kit";
 import { getCleanBlockText } from "@/libs/lv-notice-kit";
@@ -85,16 +86,11 @@ export function registerCommands(plugin: PluginHost): void {
   plugin.addCommand({
     langKey: "command.resetSettings",
     callback: async () => {
-      for (const [key, def] of plugin.settingDefaults) {
-        if (key === "aiKey") continue;
-        plugin.settingUtils.set(key, def);
-      }
-      try {
-        await plugin.settingUtils.save();
-        showMessage(plugin.i18n["setting.resetDone"], 4000, "info");
-      } catch (e) {
-        showMessage((plugin.i18n["setting.saveFailed"]) + " " + String(e instanceof Error ? e.message : e), 6000, "error");
-      }
+      await resetExamSettings({
+        i18n: plugin.i18n,
+        defaults: plugin.settingDefaults,
+        utils: plugin.settingUtils,
+      });
     },
   });
   plugin.addCommand({
