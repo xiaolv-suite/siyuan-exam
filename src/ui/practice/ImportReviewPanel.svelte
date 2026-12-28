@@ -376,7 +376,7 @@
   <div class="lv-card" style="margin:12px 0;padding:14px 18px;border-left:4px solid var(--lv-accent);background:color-mix(in srgb, var(--lv-accent-soft) 25%, var(--lv-surface));border-radius:var(--lv-r-2);box-shadow:var(--lv-sh-1)">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
       <Icon name="sparkles" size={16} />
-      <b style="font-size:13.5px;color:var(--lv-text)">未在所选文档中检测到显式考题格式</b>
+      <b style="font-size:13.5px;color:var(--lv-text)">{t("u1252.ImportReviewPanel.01", "未在所选文档中检测到显式考题格式")}</b>
     </div>
     <p class="lv-muted" style="margin:0 0 10px;font-size:12.5px;line-height:1.6">
       {importReport.errors[0]?.reason || "文档中暂无明显的选择题、判断题或问答定义。建议交由 AI 自动阅读整篇正文并提炼出题！"}
@@ -384,12 +384,12 @@
     <div class="lv-row" style="margin:0;gap:8px">
       {#if onBackToDocList}
         <button class="lv-btn sm lv-btn--primary" onclick={onBackToDocList}>
-          <Icon name="rotate" size={13} /> 返回思源文档列表
+          <Icon name="rotate" size={13} /> {t("u1252.ImportReviewPanel.02", "返回思源文档列表")}
         </button>
       {/if}
       {#if onGoAi}
         <button class="lv-btn sm" onclick={onGoAi}>
-          <Icon name="sparkles" size={13} /> 前往 AI 出题工作台
+          <Icon name="sparkles" size={13} /> {t("u1252.ImportReviewPanel.03", "前往 AI 出题工作台")}
         </button>
       {/if}
     </div>
@@ -403,54 +403,54 @@
       <span class="lv-chip lv-chip--red num" style="display:inline-flex;align-items:center;gap:3px"><Icon name="close" size={11} /> {importReport.errors.length}</span>
       {#if importReport.duplicates}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title={t("import.dupeHint")}><Icon name="copy" size={11} /> {importReport.duplicates}</span>{/if}
       {#if importReport.nearDuplicates?.length}<span class="lv-chip lv-chip--amb num" data-testid="import-near-dupe-chip" style="display:inline-flex;align-items:center;gap:4px" title="统一近似重复检查（题干相似度 ≥78%，与手工/AI 出题同口径）"><Icon name="copy" size={11} /> {t("import.nearDupeChip", "近似重复 {n}").replace("{n}", String(importReport.nearDuplicates.length))}</span>{/if}
-      {#if importReport.lvcardsConflict?.renamed}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title="外部闪卡包同号但内容不同，已自动重命名并保留原始题号"><Icon name="edit" size={11} /> 重命名 {importReport.lvcardsConflict.renamed}</span>{/if}
+      {#if importReport.lvcardsConflict?.renamed}<span class="lv-chip lv-chip--amb num" style="display:inline-flex;align-items:center;gap:4px" title="外部闪卡包同号但内容不同，已自动重命名并保留原始题号"><Icon name="edit" size={11} /> {t("u1252.ImportReviewPanel.04", "重命名 {0}").replace("{0}", String(importReport.lvcardsConflict.renamed))}</span>{/if}
     </div>
     {#if importReport.ok.length}
       <div class="lv-import-preview-section" style="margin:14px 0 12px;padding:14px 16px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 12px);border:1px solid var(--lv-border-subtle)">
         <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px;flex-wrap:wrap;gap:8px">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="lv-achievement-pill lv-achievement-pill--seal" style="font-size:12px;padding:2px 8px;font-weight:700">
-              <Icon name="file" size={12} /> 待入库试题校对与微调清单
+              <Icon name="file" size={12} /> {t("u1252.ImportReviewPanel.05", "待入库试题校对与微调清单")}
             </span>
             <b style="font-size:13.5px;color:var(--lv-text)">
-              可入库 {committableTotalCount} 题 / 待修复 {blockedTotalCount} 题 · 已勾选 {selectedImportCount} 题
+              {t("u1252.ImportReviewPanel.06", "可入库 {0} 题 / 待修复 {1} 题 · 已勾选 {2} 题").replace("{0}", String(committableTotalCount)).replace("{1}", String(blockedTotalCount)).replace("{2}", String(selectedImportCount))}
             </b>
             {#if blockedTotalCount > 0 || reviewQueueSummary.counts.warning > 0}
               <button type="button" class="lv-btn sm lv-btn--ghost" style="color:var(--lv-red);font-weight:600" onclick={jumpToNextFixItem} title="跳转到第一道待修复或有警告的题目">
-                🎯 定位待修复题 ({blockedTotalCount || reviewQueueSummary.counts.warning})
+                {t("u1252.ImportReviewPanel.07", "🎯 定位待修复题 ({0})").replace("{0}", String(blockedTotalCount || reviewQueueSummary.counts.warning))}
               </button>
             {/if}
             <div class="lv-row" style="margin:0;gap:4px;flex-wrap:wrap" role="group" aria-label="审核队列三态筛选">
               <button type="button" class="lv-chip sm" class:acc={reviewStateFilter === "all"} onclick={() => reviewStateFilter = "all"}>
-                队列全部 ({reviewQueueSummary.counts.all})
+                {t("u1252.ImportReviewPanel.08", "队列全部 ({0})").replace("{0}", String(reviewQueueSummary.counts.all))}
               </button>
               <button type="button" class="lv-chip lv-chip--grn sm" class:acc={reviewStateFilter === "confirmed"} onclick={() => reviewStateFilter = "confirmed"} title="已确认可入库的无警告题目">
-                ✅ 已确认入库 ({reviewQueueSummary.counts.confirmed})
+                {t("u1252.ImportReviewPanel.09", "✅ 已确认入库 ({0})").replace("{0}", String(reviewQueueSummary.counts.confirmed))}
               </button>
               <button type="button" class="lv-chip lv-chip--amb sm" class:acc={reviewStateFilter === "pending"} onclick={() => reviewStateFilter = "pending"} title="待人工校对确认的无警告题目">
-                🟡 待校对 ({reviewQueueSummary.counts.pending})
+                {t("u1252.ImportReviewPanel.10", "🟡 待校对 ({0})").replace("{0}", String(reviewQueueSummary.counts.pending))}
               </button>
               {#if reviewQueueSummary.counts.warning > 0}
                 <button type="button" class="lv-chip lv-chip--red sm" class:acc={reviewStateFilter === "warning"} onclick={() => reviewStateFilter = "warning"} title="含缺答案、选项重复或空题干等警告的题目">
-                  ⚠️ 有警告 ({reviewQueueSummary.counts.warning})
+                  {t("u1252.ImportReviewPanel.11", "⚠️ 有警告 ({0})").replace("{0}", String(reviewQueueSummary.counts.warning))}
                 </button>
               {/if}
             </div>
             <div class="lv-row" style="margin:0;gap:4px">
               <button type="button" class="lv-chip sm" class:acc={confidenceFilter === "all"} onclick={() => confidenceFilter = "all"}>
-                全部 ({importReport.ok.length})
+                {t("u1252.ImportReviewPanel.12", "全部 ({0})").replace("{0}", String(importReport.ok.length))}
               </button>
               <button type="button" class="lv-chip lv-chip--grn sm" class:acc={confidenceFilter === "high"} onclick={() => confidenceFilter = "high"} title="置信度≥85%且无严重瑕疵的题目">
-                🎯 高置信 ({highConfidenceCount})
+                {t("u1252.ImportReviewPanel.13", "🎯 高置信 ({0})").replace("{0}", String(highConfidenceCount))}
               </button>
               {#if needReviewCount > 0}
                 <button type="button" class="lv-chip lv-chip--amb sm" class:acc={confidenceFilter === "need_review"} onclick={() => confidenceFilter = "need_review"} title="缺少答案或格式存疑需核验的题目">
-                  ⚠️ 待核验 ({needReviewCount})
+                  {t("u1252.ImportReviewPanel.14", "⚠️ 待核验 ({0})").replace("{0}", String(needReviewCount))}
                 </button>
               {/if}
               {#if malformedCount > 0}
                 <button type="button" class="lv-chip lv-chip--red sm" class:acc={confidenceFilter === "malformed"} onclick={() => confidenceFilter = "malformed"} title="选项超过 A–J 上限（>10 个）或存在空干缺陷的题目">
-                  🚩 异常项 ({malformedCount})
+                  {t("u1252.ImportReviewPanel.15", "🚩 异常项 ({0})").replace("{0}", String(malformedCount))}
                 </button>
               {/if}
             </div>
@@ -458,33 +458,33 @@
           <div class="lv-row" style="margin:0;gap:6px;flex-wrap:wrap">
             {#if reviewQueueSummary.counts.pending > 0}
               <button type="button" class="lv-btn sm lv-btn--primary" onclick={confirmAllNonWarningQuestions} title="一键批量确认所有无警告题，自动跳过有警告题">
-                <Icon name="check" size={12} /> 一键确认无警告题 ({reviewQueueSummary.counts.pending})
+                <Icon name="check" size={12} /> {t("u1252.ImportReviewPanel.16", "一键确认无警告题 ({0})").replace("{0}", String(reviewQueueSummary.counts.pending))}
               </button>
             {/if}
             {#if highConfidenceCount > 0}
               <button type="button" class="lv-btn sm lv-btn--primary" onclick={selectOnlyHighConfidence} title="只勾选高置信度好题，一键剔除噪音">
-                <Icon name="check" size={12} /> 仅勾选高置信题
+                <Icon name="check" size={12} /> {t("u1252.ImportReviewPanel.17", "仅勾选高置信题")}
               </button>
             {/if}
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={autoFixImportQuestions} title="自动标准化多选题答案、修正大小写与标点瑕疵">
-              ⚡ 一键自愈修偏
+              {t("u1252.ImportReviewPanel.18", "⚡ 一键自愈修偏")}
             </button>
             {#if malformedCount > 0}
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={pruneAllExcessOptions} title="将所有超过 4 项的选择题自动收敛为标准 A-D 四项，多余选项存入解析">
-                ✂️ 一键收敛选项 (至4项)
+                {t("u1252.ImportReviewPanel.19", "✂️ 一键收敛选项 (至4项)")}
               </button>
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={convertMalformedToShort} title="将畸形选择题一键转为简答题">
-                📄 异常题转简答
+                {t("u1252.ImportReviewPanel.20", "📄 异常题转简答")}
               </button>
             {/if}
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={dropLowConfidenceQuestions} title="一键丢弃置信度低于 60% 的残缺题目">
-              🗑️ 丢弃低分残题
+              {t("u1252.ImportReviewPanel.21", "🗑️ 丢弃低分残题")}
             </button>
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={toggleSelectAllImportQuestions}>
               {selectedImportCount === importReport.ok.length ? "取消全选" : "全选所有题目"}
             </button>
             <button type="button" class="lv-btn sm lv-btn--ghost" disabled={spotBusy} aria-busy={spotBusy} onclick={onSpotCheckRender}>
-              <Icon name="shuffle" size={12} /> 抽查排版渲染
+              <Icon name="shuffle" size={12} /> {t("u1252.ImportReviewPanel.22", "抽查排版渲染")}
             </button>
           </div>
         </div>
@@ -506,30 +506,30 @@
                   }} aria-label={`选择第 ${qi + 1} 题`} title={isBlocked ? "存在 L1 硬拦截缺陷，修复后方可勾选入库" : ""} style="cursor:{isBlocked ? 'not-allowed' : 'pointer'}" />
                   <span class="num" style="font-weight:700;color:var(--lv-accent);font-size:13px">#{qi + 1}</span>
                   {#if isBlocked}
-                    <span class="lv-chip lv-chip--red sm" style="font-size:12px;padding:1px 6px;font-weight:700">⛔ L1 阻断（待修复）</span>
+                    <span class="lv-chip lv-chip--red sm" style="font-size:12px;padding:1px 6px;font-weight:700">{t("u1252.ImportReviewPanel.23", "⛔ L1 阻断（待修复）")}</span>
                   {:else if reviewItem?.state === "confirmed"}
-                    <span class="lv-chip lv-chip--grn sm" style="font-size:12px;padding:1px 6px">✅ 已确认</span>
+                    <span class="lv-chip lv-chip--grn sm" style="font-size:12px;padding:1px 6px">{t("u1252.ImportReviewPanel.24", "✅ 已确认")}</span>
                   {:else if reviewItem?.state === "warning"}
-                    <span class="lv-chip lv-chip--amb sm" style="font-size:12px;padding:1px 6px">⚠️ 待审校</span>
+                    <span class="lv-chip lv-chip--amb sm" style="font-size:12px;padding:1px 6px">{t("u1252.ImportReviewPanel.25", "⚠️ 待审校")}</span>
                   {:else}
-                    <span class="lv-chip lv-chip--amb sm" style="font-size:12px;padding:1px 6px">🟡 待校对</span>
+                    <span class="lv-chip lv-chip--amb sm" style="font-size:12px;padding:1px 6px">{t("u1252.ImportReviewPanel.26", "🟡 待校对")}</span>
                   {/if}
                   <select class="lv-select sm" bind:value={q.type} style="max-width:110px;padding:2px 8px" aria-label="题型选择">
-                    <option value="single">单选题</option>
-                    <option value="multiple">多选题</option>
-                    <option value="judge">判断题</option>
-                    <option value="fill">填空题</option>
-                    <option value="short">简答题</option>
+                    <option value="single">{t("u1252.ImportReviewPanel.27", "单选题")}</option>
+                    <option value="multiple">{t("u1252.ImportReviewPanel.28", "多选题")}</option>
+                    <option value="judge">{t("u1252.ImportReviewPanel.29", "判断题")}</option>
+                    <option value="fill">{t("u1252.ImportReviewPanel.30", "填空题")}</option>
+                    <option value="short">{t("u1252.ImportReviewPanel.31", "简答题")}</option>
                   </select>
                   {#if (q.confidence ?? 1) >= 0.85 && (!q.lintIssues || q.lintIssues.length === 0)}
-                    <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 6px">🎯 {Math.round((q.confidence ?? 1) * 100)}% 高置信</span>
+                    <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 6px">{t("u1252.ImportReviewPanel.32", "🎯 {0}% 高置信").replace("{0}", String(Math.round((q.confidence ?? 1) * 100)))}</span>
                   {:else if (q.confidence ?? 0.7) >= 0.60}
-                    <span class="lv-chip lv-chip--amb num sm" style="font-size:12px;padding:1px 6px">⚠️ {Math.round((q.confidence ?? 0.7) * 100)}% 待核对</span>
+                    <span class="lv-chip lv-chip--amb num sm" style="font-size:12px;padding:1px 6px">{t("u1252.ImportReviewPanel.33", "⚠️ {0}% 待核对").replace("{0}", String(Math.round((q.confidence ?? 0.7) * 100)))}</span>
                   {:else}
-                    <span class="lv-chip lv-chip--red num sm" style="font-size:12px;padding:1px 6px">❓ {Math.round((q.confidence ?? 0.5) * 100)}% 存疑</span>
+                    <span class="lv-chip lv-chip--red num sm" style="font-size:12px;padding:1px 6px">{t("u1252.ImportReviewPanel.34", "❓ {0}% 存疑").replace("{0}", String(Math.round((q.confidence ?? 0.5) * 100)))}</span>
                   {/if}
                   {#if imgCount > 0}
-                    <span class="lv-chip lv-chip--data num sm" style="font-size:12px;padding:1px 6px">🖼️ 含 {imgCount} 张插图</span>
+                    <span class="lv-chip lv-chip--data num sm" style="font-size:12px;padding:1px 6px">{t("u1252.ImportReviewPanel.35", "🖼️ 含 {0} 张插图").replace("{0}", String(imgCount))}</span>
                   {/if}
                   {#if q.kp}
                     <span class="lv-chip num sm" style="font-size:12px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title={q.kp}>{q.kp}</span>
@@ -537,7 +537,7 @@
                   {#if (q.type === "single" || q.type === "multiple") && (!q.answer || !q.answer.trim())}
                     {@const stemAns = (q.stem.match(/[（([【]\s*([A-D])\s*[)）\]】]/i) || q.stem.match(/答案[：:]\s*([A-D])/i))?.[1]?.toUpperCase()}
                     <div class="lv-row" style="margin:0;gap:3px;align-items:center;background:var(--lv-red-soft);padding:1px 6px;border-radius:4px" title="该题缺失答案，请点击字母秒设">
-                      <span style="font-size:12px;color:var(--lv-red);font-weight:600">设答案:</span>
+                      <span style="font-size:12px;color:var(--lv-red);font-weight:600">{t("u1252.ImportReviewPanel.36", "设答案:")}</span>
                       {#each q.options as _opt, oi (oi)}
                         {@const letter = String.fromCharCode(65 + oi)}
                         <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = letter; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>
@@ -546,15 +546,15 @@
                       {/each}
                       {#if stemAns}
                         <button type="button" class="lv-chip sm lv-chip--grn" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = stemAns; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>
-                          识别为 {stemAns}
+                          {t("u1252.ImportReviewPanel.37", "识别为 {0}").replace("{0}", String(stemAns))}
                         </button>
                       {/if}
                     </div>
                   {:else if q.type === "judge" && (!q.answer || !q.answer.trim())}
                     <div class="lv-row" style="margin:0;gap:3px;align-items:center;background:var(--lv-red-soft);padding:1px 6px;border-radius:4px" title="该题缺失判断答案，请点击秒设">
-                      <span style="font-size:12px;color:var(--lv-red);font-weight:600">设答案:</span>
-                      <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = "对"; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>✓对</button>
-                      <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = "错"; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>✗错</button>
+                      <span style="font-size:12px;color:var(--lv-red);font-weight:600">{t("u1252.ImportReviewPanel.38", "设答案:")}</span>
+                      <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = "对"; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>{t("u1252.ImportReviewPanel.39", "✓对")}</button>
+                      <button type="button" class="lv-chip sm" style="padding:0 5px;font-size:12px;cursor:pointer" onclick={() => { q.answer = "错"; q.status = "published"; q.lintIssues = (q.lintIssues || []).filter(i => !i.includes("答案")); }}>{t("u1252.ImportReviewPanel.40", "✗错")}</button>
                     </div>
                   {/if}
                 </div>
@@ -563,7 +563,7 @@
                     {reviewItem?.state === "confirmed" ? "取消确认" : "✅ 确认"}
                   </button>
                   <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => removeImportQuestion(q)} title="不导入此题" aria-label="删除此题" style="color:var(--lv-red);padding:2px 6px">
-                    <Icon name="close" size={12} /> 不导入
+                    <Icon name="close" size={12} /> {t("u1252.ImportReviewPanel.41", "不导入")}
                   </button>
                 </div>
               </div>
@@ -579,14 +579,14 @@
               {#if q.options && q.options.length > 4}
                 <div class="lv-row" style="margin:2px 0 6px;padding:3px 8px;background:var(--lv-amber-soft);border-radius:4px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px">
                   <span style="font-size:12px;color:var(--lv-amber-deep);font-weight:600">
-                    ⚠️ 选项达 {q.options.length} 个（疑似列表误判）：
+                    {t("u1252.ImportReviewPanel.42", "⚠️ 选项达 {0} 个（疑似列表误判）：").replace("{0}", String(q.options.length))}
                   </span>
                   <div class="lv-row" style="margin:0;gap:4px">
                     <button type="button" class="lv-chip sm lv-chip--amb" onclick={() => void pruneSingleQuestion(qi)} title="保留前4项A-D，其余选项文字自动存入解析">
-                      ✂️ 仅保留前4项
+                      {t("u1252.ImportReviewPanel.43", "✂️ 仅保留前4项")}
                     </button>
                     <button type="button" class="lv-chip sm" onclick={() => void convertSingleQuestionToShort(qi)} title="安全转为简答题，选项保留为参考答案">
-                      📄 转为简答题
+                      {t("u1252.ImportReviewPanel.44", "📄 转为简答题")}
                     </button>
                   </div>
                 </div>
@@ -595,14 +595,14 @@
               {#if q.type === "fill" && !hasBlankPlaceholder(q.stem)}
                 <div class="lv-row" style="margin:2px 0 6px;padding:3px 8px;background:var(--lv-amber-soft);border-radius:4px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px">
                   <span style="font-size:12px;color:var(--lv-amber-deep);font-weight:600">
-                    ⚠️ 填空题干未发现挖空占位符（如 ____ 或 （ ））：
+                    {t("u1252.ImportReviewPanel.45", "⚠️ 填空题干未发现挖空占位符（如 ____ 或 （ ））：")}
                   </span>
                   <div class="lv-row" style="margin:0;gap:4px">
                     <button type="button" class="lv-chip sm lv-chip--amb" onclick={() => convertFillToShortSingle(qi)} title="安全转为简答题，支持自主回忆与要点自评">
-                      📄 转为简答题
+                      {t("u1252.ImportReviewPanel.46", "📄 转为简答题")}
                     </button>
                     <button type="button" class="lv-chip sm" onclick={() => addBlankToStemSingle(qi)} title="在题干末尾自动补充（   ）占位符">
-                      🪄 补全（ ）挖空
+                      {t("u1252.ImportReviewPanel.47", "🪄 补全（ ）挖空")}
                     </button>
                   </div>
                 </div>
@@ -633,7 +633,7 @@
                       </button>
                       <input class="lv-input sm" style="flex:1;font-size:12.5px" bind:value={q.options[oi]} placeholder={`选项 ${letter} 内容`} aria-label={`选项 ${letter}`} />
                       {#if isAns}
-                        <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 5px">正确项</span>
+                        <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:1px 5px">{t("u1252.ImportReviewPanel.48", "正确项")}</span>
                       {/if}
                       {#if q.options.length > 2}
                         <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q.options.splice(oi, 1); q.options = [...q.options]; }} title="删除该选项" style="padding:2px 4px"><Icon name="close" size={11} /></button>
@@ -642,25 +642,25 @@
                   {/each}
                   {#if q.options.length < 10}
                     <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { q.options = [...q.options, ""]; }} style="justify-content:flex-start;font-size:12px;color:var(--lv-brand-deep)">
-                      <Icon name="plus" size={11} /> 增加选项
+                      <Icon name="plus" size={11} /> {t("u1252.ImportReviewPanel.49", "增加选项")}
                     </button>
                   {/if}
                 </div>
               {:else if q.type === "judge"}
                 <div class="lv-row" style="margin:6px 0 8px;gap:8px;align-items:center">
-                  <span class="lv-muted" style="font-size:12px">设定标准答案：</span>
-                  <button type="button" class="lv-chip" class:acc={q.answer === "对" || q.answer === "正确"} onclick={() => { q.answer = "对"; q.status = "published"; }}>✓ 对（正确）</button>
-                  <button type="button" class="lv-chip" class:acc={q.answer === "错" || q.answer === "错误"} onclick={() => { q.answer = "错"; q.status = "published"; }}>✗ 错（错误）</button>
+                  <span class="lv-muted" style="font-size:12px">{t("u1252.ImportReviewPanel.50", "设定标准答案：")}</span>
+                  <button type="button" class="lv-chip" class:acc={q.answer === "对" || q.answer === "正确"} onclick={() => { q.answer = "对"; q.status = "published"; }}>{t("u1252.ImportReviewPanel.51", "✓ 对（正确）")}</button>
+                  <button type="button" class="lv-chip" class:acc={q.answer === "错" || q.answer === "错误"} onclick={() => { q.answer = "错"; q.status = "published"; }}>{t("u1252.ImportReviewPanel.52", "✗ 错（错误）")}</button>
                 </div>
               {:else}
                 <div class="lv-row" style="margin:6px 0 8px;gap:8px;align-items:center">
-                  <span class="lv-muted" style="font-size:12px;min-width:60px">参考答案：</span>
+                  <span class="lv-muted" style="font-size:12px;min-width:60px">{t("u1252.ImportReviewPanel.53", "参考答案：")}</span>
                   <input class="lv-input sm" style="flex:1" bind:value={q.answer} placeholder="待补答案（可直接留空入草稿，或在此补全）…" aria-label="标准答案" />
                 </div>
               {/if}
 
               <div class="lv-row" style="margin:4px 0 0;gap:8px;align-items:flex-start">
-                <span class="lv-muted" style="font-size:12px;min-width:60px;padding-top:6px">💡 试题解析：</span>
+                <span class="lv-muted" style="font-size:12px;min-width:60px;padding-top:6px">{t("u1252.ImportReviewPanel.54", "💡 试题解析：")}</span>
                 <textarea class="lv-input lv-textarea sm lv-touch-minh-32" rows={q.analysis && q.analysis.includes("\n") ? 3 : 1} style="flex:1;font-size:12px;resize:vertical!important" bind:value={q.analysis} placeholder="试题解析与破题思路（可选）…" aria-label="试题解析"></textarea>
               </div>
             </div>
@@ -670,7 +670,7 @@
     {/if}
     {#if spotIds.length}
       <div class="lv-detail" style="margin:8px 0;padding:10px 14px;background:var(--lv-surface);border:1px solid var(--lv-border);border-radius:var(--lv-r-2)">
-        <b>抽查题面富文本渲染：</b>
+        <b>{t("u1252.ImportReviewPanel.55", "抽查题面富文本渲染：")}</b>
         {#each spotIds as sid, _si (_si)}
           {@const sq = importReport.ok.find((q) => q.id === sid)}
           {#if sq}

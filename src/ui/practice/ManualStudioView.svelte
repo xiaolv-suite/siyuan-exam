@@ -363,10 +363,10 @@
   <div class="lv-row">
     <button class="lv-btn lv-btn--ghost lv-mobile-back" onclick={onback} style="display:inline-flex;align-items:center;gap:4px"><Icon name="chev-left" size={13} /> {t("mode.practice")}</button>
     <span class="lv-chip">{t("manual.title")}</span>
-    <button class="lv-btn sm lv-btn--primary" onclick={onopenOcrModal} title="粘贴整段试题文本或试卷图片，一键智能拆分填入所有字段"><Icon name="sparkles" size={13} /> ⚡ 智能粘贴拆单</button>
-    <button type="button" class="lv-btn sm" onclick={() => { ocrModalOpen = true; }} disabled={ocrUploadBusy} title="上传或粘贴题目图片执行识图转文字 (OCR)"><Icon name="camera" size={13} /> 识图转文字 (OCR)</button>
+    <button class="lv-btn sm lv-btn--primary" onclick={onopenOcrModal} title="粘贴整段试题文本或试卷图片，一键智能拆分填入所有字段"><Icon name="sparkles" size={13} /> {t("u1252.ManualStudioView.01", "⚡ 智能粘贴拆单")}</button>
+    <button type="button" class="lv-btn sm" onclick={() => { ocrModalOpen = true; }} disabled={ocrUploadBusy} title="上传或粘贴题目图片执行识图转文字 (OCR)"><Icon name="camera" size={13} /> {t("u1252.ManualStudioView.02", "识图转文字 (OCR)")}</button>
     {#if onOpenPdfCrop}
-      <button type="button" class="lv-btn sm" disabled={ocrUploadBusy || manualImageBusy} onclick={() => pdfCropInput?.click()} title="选择 PDF 试卷手动矩形框选题目图片或识图填入表单">✂️ PDF 框选截题</button>
+      <button type="button" class="lv-btn sm" disabled={ocrUploadBusy || manualImageBusy} onclick={() => pdfCropInput?.click()} title="选择 PDF 试卷手动矩形框选题目图片或识图填入表单">{t("u1252.ManualStudioView.03", "✂️ PDF 框选截题")}</button>
       <input type="file" bind:this={pdfCropInput} accept=".pdf,application/pdf" hidden onchange={(e) => {
         const input = e.target as HTMLInputElement;
         const file = input.files?.[0];
@@ -397,7 +397,7 @@
       (e.target as HTMLSelectElement).value = "";
       onshowChartMessage();
     }}>
-      <option value="">插入数学图表…</option>
+      <option value="">{t("u1252.ManualStudioView.04", "插入数学图表…")}</option>
       <option value="plot">{t("manual.insertPlot")}</option>
       <option value="diagram">{t("manual.insertDiagram")}</option>
       <option value="bar">{t("manual.insertBar")}</option>
@@ -411,20 +411,20 @@
     <div class="lv-card" style="margin:10px 0;background:var(--lv-surface-2);border:1px solid var(--lv-accent-soft);border-radius:var(--lv-r-3, 16px);box-shadow:var(--lv-sh-1)">
       <label class="lv-field">
         <span style="font-weight:var(--lv-font-weight-semibold);display:flex;align-items:center;gap:6px">
-          <Icon name="sparkles" size={14} /> ⚡ 智能试题文本拆单与识别填入
+          <Icon name="sparkles" size={14} /> {t("u1252.ManualStudioView.05", "⚡ 智能试题文本拆单与识别填入")}
         </span>
         <textarea class="lv-input lv-textarea" style="min-height:100px;margin-top:6px" bind:value={ocrInputText} aria-label="智能拆单文本" placeholder="直接粘贴整段试题文本（支持任意排版：单选、多选、判断、填空、问答，自动拆分题干、A/B/C/D 选项、答案、解析与考点）"></textarea>
       </label>
       <div class="lv-row" style="margin-top:8px">
         <button class="lv-btn lv-btn--primary sm" onclick={onapplyOcrFill} disabled={!ocrInputText.trim()}>
-          <Icon name="sparkles" size={13} /> 一键智能拆分填入
+          <Icon name="sparkles" size={13} /> {t("u1252.ManualStudioView.06", "一键智能拆分填入")}
         </button>
         <button type="button" class="lv-btn sm lv-btn--ghost" disabled={ocrUploadBusy} onclick={(e) => ((e.currentTarget as HTMLElement).nextElementSibling as HTMLInputElement | null)?.click()}>
           <Icon name="camera" size={13} /> {ocrUploadBusy ? t("manual.ocrUploading") : "选择试卷图片识别"}
         </button>
         <input type="file" accept="image/*" style="display:none" onchange={onfileInputChange} disabled={ocrUploadBusy} />
-        <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">支持快捷键 Ctrl+V 直接粘贴试卷图片或文本</span>
-        <button class="lv-btn lv-btn--ghost sm" style="margin-left:auto" onclick={() => (ocrModalOpen = false)}>取消</button>
+        <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">{t("u1252.ManualStudioView.07", "支持快捷键 Ctrl+V 直接粘贴试卷图片或文本")}</span>
+        <button class="lv-btn lv-btn--ghost sm" style="margin-left:auto" onclick={() => (ocrModalOpen = false)}>{t("u1252.ManualStudioView.08", "取消")}</button>
       </div>
       {#if ocrUploadBusy}
         <div style="margin-top:10px">
@@ -526,12 +526,12 @@
             (e.target as HTMLSelectElement).value = "";
           }}
         >
-          <option value="">⚡ 填入题型示例…</option>
-          <option value="single">单选题示例</option>
-          <option value="multiple">多选题示例</option>
-          <option value="judge">判断题示例</option>
-          <option value="fill">填空题示例</option>
-          <option value="short">简答题示例</option>
+          <option value="">{t("u1252.ManualStudioView.09", "⚡ 填入题型示例…")}</option>
+          <option value="single">{t("u1252.ManualStudioView.10", "单选题示例")}</option>
+          <option value="multiple">{t("u1252.ManualStudioView.11", "多选题示例")}</option>
+          <option value="judge">{t("u1252.ManualStudioView.12", "判断题示例")}</option>
+          <option value="fill">{t("u1252.ManualStudioView.13", "填空题示例")}</option>
+          <option value="short">{t("u1252.ManualStudioView.14", "简答题示例")}</option>
         </select>
       </div>
       <div class="lv-field">
@@ -540,9 +540,9 @@
             {t("manual.stem")} <span style="color:var(--lv-accent-seal)">*</span>
           </label>
           <div class="lv-session-dock" role="tablist" tabindex="-1" aria-label="符号分类" style="margin:0" onkeydown={handleTablistKeydown}>
-            <button type="button" role="tab" tabindex={manualSymbolTab === "math" ? 0 : -1} class="lv-chip sm" class:acc={manualSymbolTab === "math"} aria-selected={manualSymbolTab === "math"} onclick={() => (manualSymbolTab = "math")}><Icon name="compass" size={12} /> 数理</button>
-            <button type="button" role="tab" tabindex={manualSymbolTab === "pinyin" ? 0 : -1} class="lv-chip sm" class:acc={manualSymbolTab === "pinyin"} aria-selected={manualSymbolTab === "pinyin"} onclick={() => (manualSymbolTab = "pinyin")}><Icon name="edit" size={12} /> 拼音</button>
-            <button type="button" role="tab" tabindex={manualSymbolTab === "phonetic" ? 0 : -1} class="lv-chip sm" class:acc={manualSymbolTab === "phonetic"} aria-selected={manualSymbolTab === "phonetic"} onclick={() => (manualSymbolTab = "phonetic")}><Icon name="mic" size={12} /> 音标</button>
+            <button type="button" role="tab" tabindex={manualSymbolTab === "math" ? 0 : -1} class="lv-chip sm" class:acc={manualSymbolTab === "math"} aria-selected={manualSymbolTab === "math"} onclick={() => (manualSymbolTab = "math")}><Icon name="compass" size={12} /> {t("u1252.ManualStudioView.15", "数理")}</button>
+            <button type="button" role="tab" tabindex={manualSymbolTab === "pinyin" ? 0 : -1} class="lv-chip sm" class:acc={manualSymbolTab === "pinyin"} aria-selected={manualSymbolTab === "pinyin"} onclick={() => (manualSymbolTab = "pinyin")}><Icon name="edit" size={12} /> {t("u1252.ManualStudioView.16", "拼音")}</button>
+            <button type="button" role="tab" tabindex={manualSymbolTab === "phonetic" ? 0 : -1} class="lv-chip sm" class:acc={manualSymbolTab === "phonetic"} aria-selected={manualSymbolTab === "phonetic"} onclick={() => (manualSymbolTab = "phonetic")}><Icon name="mic" size={12} /> {t("u1252.ManualStudioView.17", "音标")}</button>
           </div>
         </div>
         <!-- 独立的符号快捷工具条，绝不挤压 label -->
@@ -603,15 +603,15 @@
         </div>
         <textarea id="lv-manual-stem" class="lv-input lv-textarea" style="min-height:90px;resize:vertical!important;width:100%" bind:value={mStem} oninput={onclearManualValidation} placeholder={t("manual.stemPlaceholder")} data-manual-field="stem" aria-invalid={manualErrorField === "stem" ? "true" : undefined} aria-describedby={manualErrorField === "stem" ? "manual-validation-error" : undefined}></textarea>
         {#if manualImageBusy}
-          <div class="lv-chip sm" style="margin-top:4px">正在上传粘贴的配图到思源资产库…</div>
+          <div class="lv-chip sm" style="margin-top:4px">{t("u1252.ManualStudioView.18", "正在上传粘贴的配图到思源资产库…")}</div>
         {:else if lastPastedManualImage}
           <div class="lv-row" style="margin:6px 0 0;padding:6px 10px;background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-2);align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <span style="font-size:12px;color:var(--lv-text);display:inline-flex;align-items:center;gap:5px">
-              <Icon name="check" size={12} /> 已插入图文混排配图 <code>{lastPastedManualImage.assetPath}</code>
+              <Icon name="check" size={12} /> {t("u1252.ManualStudioView.19", "已插入图文混排配图")} <code>{lastPastedManualImage.assetPath}</code>
             </span>
             <div class="lv-row" style="margin:0;gap:6px">
               <button type="button" class="lv-btn sm" disabled={ocrUploadBusy} onclick={onrunOcrOnLastImage} title="若剪贴板是整道试题截图，可点此转为文字填入表单">
-                <Icon name="camera" size={12} /> 识图转文字 (OCR)
+                <Icon name="camera" size={12} /> {t("u1252.ManualStudioView.20", "识图转文字 (OCR)")}
               </button>
               <button type="button" class="lv-btn sm lv-btn--ghost" onclick={ondismissLastImage} aria-label="关闭提示"><Icon name="close" size={11} /></button>
             </div>
@@ -643,13 +643,13 @@
         {#if mStem.length > 15 && (/(?:^|\s+)[A-D][.、:：\s]/m.test(mStem) || /答案|解析|【答案】/i.test(mStem) || /[（(]\s*[A-D√×对错]\s*[)）]/.test(mStem))}
           <div class="lv-row" style="margin:4px 0;padding:6px 10px;background:color-mix(in srgb, var(--lv-accent-soft) 28%, var(--lv-surface));border-radius:var(--lv-r-2);align-items:center;justify-content:space-between">
             <span style="font-size:12px;color:var(--lv-text);display:inline-flex;align-items:center;gap:5px">
-              <Icon name="sparkles" size={13} /> 检测到题干中包含选项或答案内容
+              <Icon name="sparkles" size={13} /> {t("u1252.ManualStudioView.21", "检测到题干中包含选项或答案内容")}
             </span>
             <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => {
               ocrInputText = mStem;
               onapplyOcrFill();
             }}>
-              ⚡ 一键自动拆分到各选项与答案
+              {t("u1252.ManualStudioView.22", "⚡ 一键自动拆分到各选项与答案")}
             </button>
           </div>
         {/if}
@@ -664,13 +664,13 @@
           </div>
           {#if quickSplitOpen}
             <div class="lv-card" style="margin-bottom:8px;padding:8px 12px;background:var(--lv-surface-2);border:1px dashed var(--lv-border);border-radius:var(--lv-r-2)">
-              <div class="lv-muted" style="font-size:12px;margin-bottom:4px">将试卷中复制的整行选项（如 “A. 红 B. 蓝 C. 绿 D. 黄 答案: B”）粘贴到下方：</div>
+              <div class="lv-muted" style="font-size:12px;margin-bottom:4px">{t("u1252.ManualStudioView.23", "将试卷中复制的整行选项（如 “A. 红 B. 蓝 C. 绿 D. 黄 答案: B”）粘贴到下方：")}</div>
               <input class="lv-input sm" style="width:100%" placeholder="在此粘贴整行或多行选项…" bind:value={quickSplitInput} onkeydown={(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter") applyQuickSplit(); }} />
               <div class="lv-row" style="margin:6px 0 0;justify-content:flex-end;gap:6px">
                 <button type="button" class="lv-btn sm lv-btn--primary" onclick={applyQuickSplit} disabled={!quickSplitInput.trim()}>
-                  <Icon name="check" size={12} /> 一键秒拆到各选项槽
+                  <Icon name="check" size={12} /> {t("u1252.ManualStudioView.24", "一键秒拆到各选项槽")}
                 </button>
-                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (quickSplitOpen = false)}>取消</button>
+                <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => (quickSplitOpen = false)}>{t("u1252.ManualStudioView.25", "取消")}</button>
               </div>
             </div>
           {/if}
@@ -685,7 +685,7 @@
               </button>
               <input class="lv-input" style="flex:1" bind:value={mOptions[i]} oninput={onclearManualValidation} placeholder={`选项 ${letter} 内容`} aria-label={`${t("manual.options")} ${letter}`} data-manual-field={`option-${i}`} aria-invalid={manualErrorField === `option-${i}` ? "true" : undefined} aria-describedby={manualErrorField === `option-${i}` ? "manual-validation-error" : undefined} />
               {#if isSelected}
-                <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:2px 6px">正确项</span>
+                <span class="lv-chip lv-chip--grn num sm" style="font-size:12px;padding:2px 6px">{t("u1252.ManualStudioView.26", "正确项")}</span>
               {/if}
               <div class="lv-row" style="margin:0;gap:4px;align-items:center">
                 {#if i > 0}
@@ -706,8 +706,8 @@
         </div>
       {:else if mType === "judge"}
         <div class="lv-row">
-          <button class="lv-chip" class:acc={mAnswer === "对"} onclick={() => { onclearManualValidation(); mAnswer = "对"; }} data-manual-field="answer" aria-pressed={mAnswer === "对"} aria-describedby={manualErrorField === "answer" ? "manual-validation-error" : undefined}>对</button>
-          <button class="lv-chip" class:acc={mAnswer === "错"} onclick={() => { onclearManualValidation(); mAnswer = "错"; }} aria-pressed={mAnswer === "错"}>错</button>
+          <button class="lv-chip" class:acc={mAnswer === "对"} onclick={() => { onclearManualValidation(); mAnswer = "对"; }} data-manual-field="answer" aria-pressed={mAnswer === "对"} aria-describedby={manualErrorField === "answer" ? "manual-validation-error" : undefined}>{t("u1252.ManualStudioView.27", "对")}</button>
+          <button class="lv-chip" class:acc={mAnswer === "错"} onclick={() => { onclearManualValidation(); mAnswer = "错"; }} aria-pressed={mAnswer === "错"}>{t("u1252.ManualStudioView.28", "错")}</button>
         </div>
       {:else}
         <div class="lv-field"><label class="lv-muted" for="lv-manual-answer">{t("manual.answer")}</label>
@@ -739,7 +739,7 @@
               {#if mAnswer.includes(";;")}
                 <label class="lv-chip lv-chip--tap" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;margin-top:4px">
                   <input type="checkbox" bind:checked={mSpecOrderIndependent} />
-                  <span>无序多空（作答空位可任意互换对齐）</span>
+                  <span>{t("u1252.ManualStudioView.29", "无序多空（作答空位可任意互换对齐）")}</span>
                 </label>
               {/if}
             </div>
@@ -789,14 +789,14 @@
       </div>
       <div class="lv-field">
         <label class="lv-muted" for="lv-manual-expansion" style="font-weight:600;font-size:13px;display:flex;align-items:center;gap:6px">
-          <Icon name="bulb" size={13} /> 💡 思路拓展与秒杀技巧（选填）
+          <Icon name="bulb" size={13} /> {t("u1252.ManualStudioView.30", "💡 思路拓展与秒杀技巧（选填）")}
         </label>
         <textarea id="lv-manual-expansion" class="lv-input lv-textarea" style="min-height:64px;resize:vertical!important;width:100%" bind:value={mExpansion} placeholder="考点考法拓宽、命题陷阱分析、一题多解或秒杀技巧规律总结…"></textarea>
       </div>
       <div class="lv-row" style="flex-wrap:wrap">
         <label class="lv-chip" for="lv-manual-kp">{t("manual.kp")}</label><input id="lv-manual-kp" class="lv-input" style="max-width:180px" bind:value={mKp} placeholder={t("manual.kpHint")} />
-        <label class="lv-chip" for="lv-manual-sec-kp">辅助考点</label><input id="lv-manual-sec-kp" class="lv-input" style="max-width:180px" bind:value={mSecondaryKps} placeholder="考点1, 考点2 (逗号分隔)" />
-        <label class="lv-chip lv-chip--acc" for="lv-manual-prereqs" title="先修前置概念，用于自适应错题根因溯源诊断"><Icon name="compass" size={11} /> 先修依赖</label><input id="lv-manual-prereqs" class="lv-input" style="max-width:180px" bind:value={mPrerequisites} placeholder="前置概念1, 前置概念2" />
+        <label class="lv-chip" for="lv-manual-sec-kp">{t("u1252.ManualStudioView.31", "辅助考点")}</label><input id="lv-manual-sec-kp" class="lv-input" style="max-width:180px" bind:value={mSecondaryKps} placeholder="考点1, 考点2 (逗号分隔)" />
+        <label class="lv-chip lv-chip--acc" for="lv-manual-prereqs" title="先修前置概念，用于自适应错题根因溯源诊断"><Icon name="compass" size={11} /> {t("u1252.ManualStudioView.32", "先修依赖")}</label><input id="lv-manual-prereqs" class="lv-input" style="max-width:180px" bind:value={mPrerequisites} placeholder="前置概念1, 前置概念2" />
         <label class="lv-chip" for="lv-manual-source">{t("manual.source")}</label><input id="lv-manual-source" class="lv-input" style="max-width:160px" bind:value={mSource} placeholder={t("manual.sourceHint")} />
         <label class="lv-chip" for="lv-manual-group">{t("manual.group")}</label><input id="lv-manual-group" class="lv-input num" style="max-width:200px" bind:value={mGroup} placeholder="grp-…" />
       </div>
@@ -808,9 +808,9 @@
         {#if mSourceBlockId}
           <span class="lv-chip lv-chip--acc" style="display:inline-flex;align-items:center;gap:5px;font-size:12px">
             <Icon name="check" size={11} />
-            <span>已绑定笔记：《{mSource || mSourceBlockId.slice(-8)}》</span>
+            <span>{t("u1252.ManualStudioView.33", "已绑定笔记：《{0}》").replace("{0}", String(mSource || mSourceBlockId.slice(-8)))}</span>
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => onopenInSiYuan("", mSourceBlockId)} title="在思源中打开并高亮原笔记段落" style="padding:1px 5px;font-size:12px">
-              <Icon name="pin" size={11} /> 定位原块 ↗
+              <Icon name="pin" size={11} /> {t("u1252.ManualStudioView.34", "定位原块 ↗")}
             </button>
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { mSourceBlockId = ""; mSource = ""; }} title="解除文档绑定" style="padding:1px 5px;font-size:12px">
               <Icon name="close" size={11} />
@@ -818,7 +818,7 @@
           </span>
           <label class="lv-chip lv-chip--tap" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">
             <input type="checkbox" bind:checked={syncAppendToNote} />
-            <span>保存时同步在原笔记末尾追加折叠题块</span>
+            <span>{t("u1252.ManualStudioView.35", "保存时同步在原笔记末尾追加折叠题块")}</span>
           </label>
         {/if}
       </div>
@@ -828,19 +828,19 @@
         <div class="lv-card" style="margin:6px 0 10px;padding:12px 14px;background:var(--lv-surface-2);border:1.5px solid var(--lv-accent);border-radius:var(--lv-r-2);box-shadow:var(--lv-sh-pop)">
           <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 8px">
             <b style="font-size:13px;color:var(--lv-text);display:flex;align-items:center;gap:5px">
-              <Icon name="link" size={13} /> 选择要绑定的思源笔记文档
+              <Icon name="link" size={13} /> {t("u1252.ManualStudioView.36", "选择要绑定的思源笔记文档")}
             </b>
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => docPickerOpen = false}><Icon name="close" size={12} /></button>
           </div>
           <div class="lv-row" style="margin:0 0 8px;gap:6px">
             <input class="lv-input sm" style="flex:1" placeholder="输入关键词搜索思源笔记本或文档标题…" bind:value={docPickerSearch} oninput={(e) => searchDocsForManual((e.target as HTMLInputElement).value)} />
-            <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => searchDocsForManual(docPickerSearch)}>搜索</button>
+            <button type="button" class="lv-btn sm lv-btn--primary" onclick={() => searchDocsForManual(docPickerSearch)}>{t("u1252.ManualStudioView.37", "搜索")}</button>
           </div>
           <div class="stack-sm" style="max-height:180px;overflow-y:auto;border:1px solid var(--lv-border-subtle);border-radius:var(--lv-r-2);padding:4px;background:var(--lv-surface)">
             {#if docPickerBusy}
-              <div class="lv-muted" style="padding:12px;text-align:center">正在检索思源笔记…</div>
+              <div class="lv-muted" style="padding:12px;text-align:center">{t("u1252.ManualStudioView.38", "正在检索思源笔记…")}</div>
             {:else if !docPickerCandidates.length}
-              <div class="lv-muted" style="padding:12px;text-align:center">未找到相关笔记文档</div>
+              <div class="lv-muted" style="padding:12px;text-align:center">{t("u1252.ManualStudioView.39", "未找到相关笔记文档")}</div>
             {:else}
               {#each docPickerCandidates as cd (cd.id)}
                 <button type="button" class="lv-row" style="width:100%;text-align:left;padding:6px 8px;border-radius:4px;border:none;background:transparent;cursor:pointer;justify-content:space-between;align-items:center" onclick={() => pickDocForManual(cd)}>
@@ -853,14 +853,14 @@
         </div>
       {/if}
       <div class="lv-row" style="margin:4px 0 0;flex-wrap:wrap">
-        <span class="lv-chip"><Icon name="volume" size={12} /> 朗读语言</span>
+        <span class="lv-chip"><Icon name="volume" size={12} /> {t("u1252.ManualStudioView.40", "朗读语言")}</span>
         <select class="lv-select sm" bind:value={mStudyLang} aria-label="朗读语言" style="max-width:140px">
-          <option value="zh-CN">普通话 (zh-CN)</option>
-          <option value="zh-HK">粤语 (zh-HK)</option>
-          <option value="en-US">英语 (en-US)</option>
-          <option value="ja-JP">日语 (ja-JP)</option>
+          <option value="zh-CN">{t("u1252.ManualStudioView.41", "普通话 (zh-CN)")}</option>
+          <option value="zh-HK">{t("u1252.ManualStudioView.42", "粤语 (zh-HK)")}</option>
+          <option value="en-US">{t("u1252.ManualStudioView.43", "英语 (en-US)")}</option>
+          <option value="ja-JP">{t("u1252.ManualStudioView.44", "日语 (ja-JP)")}</option>
         </select>
-        <label class="lv-chip" for="lv-manual-phonetic">注音 / 粤拼</label>
+        <label class="lv-chip" for="lv-manual-phonetic">{t("u1252.ManualStudioView.45", "注音 / 粤拼")}</label>
         <input id="lv-manual-phonetic" class="lv-input" style="flex:1;min-width:160px;font-family:monospace" bind:value={mStudyPhonetic} placeholder="例如：m4 goi1 或拼音/音标（可选）" />
       </div>
 
@@ -870,7 +870,7 @@
           <span style="font-weight:600;display:inline-flex;align-items:center;gap:4px">
             <Icon name={isReady ? "check" : "info"} size={13} />
             <span>{isReady ? "试题就绪状态：" : "出题就绪要求："}</span>
-            {#if mStatus === "draft"}<span class="lv-chip num sm">草稿态</span>{/if}
+            {#if mStatus === "draft"}<span class="lv-chip num sm">{t("u1252.ManualStudioView.46", "草稿态")}</span>{/if}
           </span>
           <span class="lv-chip num sm" class:acc={hasStem}>{hasStem ? "✓ 题干已填" : "待输入题干"}</span>
           <span class="lv-chip num sm" class:acc={hasAnswer}>
@@ -881,13 +881,13 @@
             {:else if mType === "fill"}
               {hasAnswer ? "✓ 答案已填" : "待填写标准答案"}
             {:else}
-              ✓ 简答题无需设选项
+              {t("u1252.ManualStudioView.47", "✓ 简答题无需设选项")}
             {/if}
           </span>
         </div>
         {#if !hasAnswer && hasStem && (mType === "single" || mType === "multiple")}
           <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => { onsetCorrectOption(0); }} style="color:var(--lv-brand-deep);font-size:12px">
-            ⚡ 设 A 为答案
+            {t("u1252.ManualStudioView.48", "⚡ 设 A 为答案")}
           </button>
         {/if}
       </div>
@@ -903,21 +903,21 @@
           <Icon name="plus" size={13} /> {pinAttributes ? "📌 连录下一题" : "入库并继续下一题"}
         </button>
         <button class="lv-btn" onclick={() => void requestManualSave("draft")} disabled={mSaving || !hasStem} title="未填答案亦可保存为思源草稿块，方便随时暂存">
-          存为草稿块
+          {t("u1252.ManualStudioView.49", "存为草稿块")}
         </button>
         <button class="lv-btn" onclick={onblankManualDraft} disabled={mSaving || (!mStem && !mAnswer && !mAnalysis)} title={t("manual.blankTitle", "清空并开始录入新题")}>
-          换一道新题
+          {t("u1252.ManualStudioView.50", "换一道新题")}
         </button>
-        {#if mSaved}<span class="lv-muted" role="status" style="color:var(--lv-accent);font-size:12px;display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={12} /> 已保存为思源原生题块 ✓</span>{/if}
+        {#if mSaved}<span class="lv-muted" role="status" style="color:var(--lv-accent);font-size:12px;display:inline-flex;align-items:center;gap:4px"><Icon name="check" size={12} /> {t("u1252.ManualStudioView.51", "已保存为思源原生题块 ✓")}</span>{/if}
       </div>
     </div>
     <section class="lv-card lv-pad-card lv-preview-card" aria-live="polite">
       <div class="lv-section-head">
         <div>
           <span class="lv-eyebrow">{t("manual.title")}</span>
-          <h2>实际题面预览</h2>
+          <h2>{t("u1252.ManualStudioView.52", "实际题面预览")}</h2>
         </div>
-        <span class="lv-chip lv-chip--acc">同步预览</span>
+        <span class="lv-chip lv-chip--acc">{t("u1252.ManualStudioView.53", "同步预览")}</span>
       </div>
       <div class="lv-preview-face">
         <span class="lv-chip lv-chip--acc">{t("qtype." + mType)}</span>
@@ -952,7 +952,7 @@
                   </div>
                 {/each}
               </div>
-              <div class="lv-preview-spec-hint">逐空判分 · {blanks.length} 个空，按题目顺序分别核对</div>
+              <div class="lv-preview-spec-hint">{t("u1252.ManualStudioView.54", "逐空判分 · {0} 个空，按题目顺序分别核对").replace("{0}", String(blanks.length))}</div>
             {:else}
               <div class="lv-preview-blank-row">
                 <input class="lv-input" placeholder={mStem.includes("____") ? "填写划线处内容" : "填写答案"} disabled />
@@ -960,7 +960,7 @@
               </div>
               {#if mSpecOpen || mSpecUnit || mSpecAbsTol || mSpecRelPct}
                 <div class="lv-preview-spec-hint">
-                  数值判分 · 单位：{mSpecUnit || "无"} · 绝对容差：±{mSpecAbsTol || "0"} · 相对容差：{mSpecRelPct ? `${mSpecRelPct}%` : "无"}
+                  {t("u1252.ManualStudioView.55", "数值判分 · 单位：{0} · 绝对容差：±{1} · 相对容差：{2}").replace("{0}", String(mSpecUnit || "无")).replace("{1}", String(mSpecAbsTol || "0")).replace("{2}", String(mSpecRelPct ? `${mSpecRelPct}%` : "无"))}
                 </div>
               {/if}
             {/if}
@@ -976,18 +976,18 @@
           {#if mAnalysis.trim()}<small>{mAnalysis}</small>{/if}
           {#if mExpansion.trim()}
             <div style="margin-top:6px;padding:4px 8px;background:var(--lv-surface-2);border-left:3px solid var(--lv-accent);border-radius:2px;font-size:12px;color:var(--lv-text)">
-              <strong>💡 思路拓展：</strong> {mExpansion}
+              <strong>{t("u1252.ManualStudioView.56", "💡 思路拓展：")}</strong> {mExpansion}
             </div>
           {/if}
           {#if mPrerequisites.trim()}
             <div style="margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--lv-brand-deep)">
-              <Icon name="compass" size={11} /> <span>先修依赖：{mPrerequisites.trim()}</span>
+              <Icon name="compass" size={11} /> <span>{t("u1252.ManualStudioView.57", "先修依赖：{0}").replace("{0}", String(mPrerequisites.trim()))}</span>
             </div>
           {/if}
         </div>
         {#if mKp.trim() || mSource.trim()}<div class="lv-preview-meta"><span>{mKp.trim() || t("manual.kp")}</span><span>{mSource.trim() || t("manual.source")}</span></div>{/if}
       </div>
-      <p class="lv-muted lv-preview-note">编辑左侧内容，右侧会同步展示用户实际看到的题面。</p>
+      <p class="lv-muted lv-preview-note">{t("u1252.ManualStudioView.58", "编辑左侧内容，右侧会同步展示用户实际看到的题面。")}</p>
     </section>
   </div>
 </div>
