@@ -187,9 +187,9 @@
 <div class="lv-pad lv-siyuan-studio">
   <!-- 顶部主标题栏 -->
   <div class="lv-screen-head">
-    <span class="lv-eyebrow">思源笔记原生出题</span>
-    <h1 class="lv-h1">从思源笔记提炼出题</h1>
-    <p>直接读取思源笔记文档正文、划重点高光、#考点# 标签及小驴拾遗剪藏，一键提炼试题入库，自动关联原笔记双向溯源链接。</p>
+    <span class="lv-eyebrow">{t("e1.t0001", "思源笔记原生出题")}</span>
+    <h1 class="lv-h1">{t("e1.t0002", "从思源笔记提炼出题")}</h1>
+    <p>{t("e1.t0003", "直接读取思源笔记文档正文、划重点高光、#考点# 标签及小驴拾遗剪藏，一键提炼试题入库，自动关联原笔记双向溯源链接。")}</p>
   </div>
 
   <!-- 一级出题工作台导航（手工录题 / 思源出题 / 外部导入 / AI出题 / 学习资料 平级） -->
@@ -204,7 +204,7 @@
     >
       <Icon name="chev-left" size={13} /> {t("import.back", "返回")}
     </button>
-    <span class="lv-chip">📑 思源笔记原生出题</span>
+    <span class="lv-chip">{t("e1.t0004", "📑 思源笔记原生出题")}</span>
   </div>
 
   {#if !hasBank}
@@ -232,7 +232,7 @@
           onclick={() => { subMode = "docs"; onDoSearchDocs(docSearchQuery || ""); }}
         >
           <Icon name="book" size={13} />
-          <span>从思源文档提炼</span>
+          <span>{t("e1.t0007", "从思源文档提炼")}</span>
         </button>
 
         <button
@@ -245,7 +245,7 @@
           onclick={() => { subMode = "tags"; onDoSearchTags(selectedTag || "#考点"); }}
         >
           <Icon name="tag" size={13} />
-          <span>按标签与闪卡提炼</span>
+          <span>{t("e1.t0008", "按标签与闪卡提炼")}</span>
         </button>
 
         <button
@@ -258,7 +258,7 @@
           onclick={() => { subMode = "cloze"; }}
         >
           <Icon name="edit" size={13} />
-          <span>划重点高光挖空</span>
+          <span>{t("e1.t0009", "划重点高光挖空")}</span>
         </button>
 
         <button
@@ -271,7 +271,7 @@
           onclick={() => { subMode = "glean"; onloadGleanClips(); }}
         >
           <Icon name="bookmark" size={13} />
-          <span>小驴拾遗剪藏提题</span>
+          <span>{t("e1.t0010", "小驴拾遗剪藏提题")}</span>
         </button>
       </div>
 
@@ -282,13 +282,13 @@
           <div class="lv-card lv-guide-card">
             <div class="lv-guide-title">
               <Icon name="sparkles" size={14} />
-              <b>思源原生笔记试题提取指引（核心特色）</b>
+              <b>{t("e1.t0011", "思源原生笔记试题提取指引（核心特色）")}</b>
             </div>
             <p class="lv-guide-desc">
-              直接读取思源笔记正文，支持单选/多选/判断/表格题、<code>==高亮划重点填空==</code>、<code>**术语定义**</code> 以及 <code>::</code> 闪卡语法。提取后的题目自动与思源原笔记段落建立双向溯源链接！
+              {t("e1.t0012", "直接读取思源笔记正文，支持单选/多选/判断/表格题、")}<code>{t("e1.t0013", "==高亮划重点填空==")}</code>、<code>{t("e1.t0014", "**术语定义**")}</code> {t("e1.t0015", "以及")} <code>::</code> {t("e1.t0016", "闪卡语法。提取后的题目自动与思源原笔记段落建立双向溯源链接！")}
             </p>
             <div class="lv-guide-safety" role="note">
-              🛡️ 只读安全保障：仅读取文档文本生成题目，绝不修改、覆盖或删除您的原有思源笔记内容。
+              {t("e1.t0017", "🛡️ 只读安全保障：仅读取文档文本生成题目，绝不修改、覆盖或删除您的原有思源笔记内容。")}
             </div>
             <div class="lv-zero-touch-tips">
               <button
@@ -297,15 +297,15 @@
                 aria-expanded={tipsExpanded}
                 onclick={() => (tipsExpanded = !tipsExpanded)}
               >
-                <span>✨ 零破坏书写建议（4 条轻量推荐格式，原笔记零改造即可提取，遵循后精度可达 98%+）</span>
+                <span>{t("e1.t0018", "✨ 零破坏书写建议（4 条轻量推荐格式，原笔记零改造即可提取，遵循后精度可达 98%+）")}</span>
                 <Icon name={tipsExpanded ? "arrow-down" : "chev-right"} size={12} />
               </button>
               {#if tipsExpanded}
                 <ol class="lv-tips-list">
-                  <li><b>题目开头：</b>正常写 <code>1. 题干</code> 或 <code>**1.** 题干</code>；大题下的小问请用 <code>(1)(2)</code>，其间的表格与 <code>![图](assets/...)</code> 插图会自动归属母题。</li>
-                  <li><b>答案与解析（可选）：</b>题干括号顺手写 <code>( B )</code> 或文末写 <code>答案：B</code> / <code>&lt;details&gt;</code>；无答案空白卷/教辅章节也可直接提取入审校队列后再补答案。</li>
-                  <li><b>知识点归类：</b>用各级标题（<code>### 知识点 1 算术平均数</code>）或独立加粗行 <code>**知识点 1 ...**</code> 分节，小节名自动写为考点标签。</li>
-                  <li><b>填空与概念笔记：</b>用 <code>____</code> 或 <code>$\underline{'{\\quad}'}$</code> 标空；正文关键词用 <code>==高亮==</code> 或 <code>概念 :: 释义</code> 即可秒变记忆卡。</li>
+                  <li><b>{t("e1.t0019", "题目开头：")}</b>{t("e1.t0020", "正常写")} <code>{t("e1.t0021", "1. 题干")}</code> {t("e1.t0022", "或")} <code>{t("e1.t0023", "**1.** 题干")}</code>{t("e1.t0024", "；大题下的小问请用")} <code>(1)(2)</code>{t("e1.t0025", "，其间的表格与")} <code>{t("e1.t0026", "![图](assets/...)")}</code> {t("e1.t0027", "插图会自动归属母题。")}</li>
+                  <li><b>{t("e1.t0028", "答案与解析（可选）：")}</b>{t("e1.t0029", "题干括号顺手写")} <code>( B )</code> {t("e1.t0030", "或文末写")} <code>{t("e1.t0031", "答案：B")}</code> / <code>&lt;details&gt;</code>{t("e1.t0032", "；无答案空白卷/教辅章节也可直接提取入审校队列后再补答案。")}</li>
+                  <li><b>{t("e1.t0033", "知识点归类：")}</b>{t("e1.t0034", "用各级标题（")}<code>{t("e1.t0035", "### 知识点 1 算术平均数")}</code>{t("e1.t0036", "）或独立加粗行")} <code>{t("e1.t0037", "**知识点 1 ...**")}</code> {t("e1.t0038", "分节，小节名自动写为考点标签。")}</li>
+                  <li><b>{t("e1.t0039", "填空与概念笔记：")}</b>{t("e1.t0040", "用")} <code>____</code> {t("e1.t0022", "或")} <code>$\underline{'{\\quad}'}$</code> {t("e1.t0041", "标空；正文关键词用")} <code>{t("e1.t0042", "==高亮==")}</code> {t("e1.t0022", "或")} <code>{t("e1.t0043", "概念 :: 释义")}</code> {t("e1.t0044", "即可秒变记忆卡。")}</li>
                 </ol>
               {/if}
             </div>
@@ -313,7 +313,7 @@
 
           <!-- 识别场景引擎切换 -->
           <div class="lv-row lv-profile-row" role="group" aria-label="识别场景引擎预设">
-            <span class="lv-muted" style="font-size:12px">识别模式：</span>
+            <span class="lv-muted" style="font-size:12px">{t("e1.t0046", "识别模式：")}</span>
             {#each [
               { id: "all", label: "🎯 智能全能", desc: "10大引擎全量并发，并自动排重与置信度评分" },
               { id: "paper", label: "📄 标准试卷", desc: "专精大题章节、题号与选项，屏蔽正文概念" },
@@ -375,16 +375,16 @@
               <div class="lv-muted lv-doc-empty" style="display:flex;flex-direction:column;align-items:center;gap:8px">
                 <span>
                   {#if siyuanDocBusy}
-                    正在搜索思源文档…
+                    {t("e1.t0048", "正在搜索思源文档…")}
                   {:else if !docSearchQuery.trim()}
-                    请输入文档标题或路径关键词搜索思源笔记（空查询不自动拉取全库，防止误全选）
+                    {t("e1.t0049", "请输入文档标题或路径关键词搜索思源笔记（空查询不自动拉取全库，防止误全选）")}
                   {:else}
-                    未找到匹配文档，请尝试输入其他关键词
+                    {t("e1.t0050", "未找到匹配文档，请尝试输入其他关键词")}
                   {/if}
                 </span>
                 {#if !siyuanDocBusy && !docSearchQuery.trim() && onBrowseRecentDocs}
                   <button type="button" class="lv-btn sm lv-btn--ghost" onclick={onBrowseRecentDocs}>
-                    <Icon name="clock" size={12} /> 查看最近 10 篇文档
+                    <Icon name="clock" size={12} /> {t("e1.t0051", "查看最近 10 篇文档")}
                   </button>
                 {/if}
               </div>
@@ -404,7 +404,7 @@
                         <span>{selectedDocCount === siyuanDocCandidates.length ? "已全选" : `已选 ${selectedDocCount}`}</span>
                       {:else}
                         <span class="lv-checkbox-stub"></span>
-                        <span>全选</span>
+                        <span>{t("e1.t0052", "全选")}</span>
                       {/if}
                     </button>
                     <span class="lv-muted lv-doc-count-label">
@@ -435,7 +435,7 @@
               {:else}
                 <div class="lv-row lv-batch-action-bar">
                   <span class="lv-muted lv-doc-count-label">
-                    <Icon name="clock" size={11} /> 最近编辑笔记（最多 {siyuanDocCandidates.length} 篇 · 输入关键词筛选后可批量全选）
+                    <Icon name="clock" size={11} /> {t("e1.t0053", "最近编辑笔记（最多")} {siyuanDocCandidates.length} {t("e1.t0054", "篇 · 输入关键词筛选后可批量全选）")}
                   </span>
                   {#if selectedDocCount > 0}
                     <button
@@ -485,7 +485,7 @@
                       onclick={() => onAiExtractDoc?.(doc.id, doc.title)}
                       title="由 AI 自动阅读此篇笔记正文提炼试题（完全不改动原笔记！）"
                     >
-                      <Icon name="sparkles" size={12} /> AI 提炼
+                      <Icon name="sparkles" size={12} /> {t("e1.t0057", "AI 提炼")}
                     </button>
                   </div>
                 </div>
@@ -500,15 +500,15 @@
           <div class="lv-card lv-guide-card">
             <div class="lv-guide-title">
               <Icon name="tag" size={14} />
-              <b>按思源标签与原生闪卡汇聚题库</b>
+              <b>{t("e1.t0058", "按思源标签与原生闪卡汇聚题库")}</b>
             </div>
             <p class="lv-guide-desc">
-              支持扫描思源全库中带有 <code>#考点#</code>、<code>#必考#</code>、<code>#真题#</code>、<code>#错题#</code> 等标签的内容块，或思源原生闪卡包，一键将日常散落的重点笔记汇聚为独立题库，题目与思源原块原生双向绑定！
+              {t("e1.t0059", "支持扫描思源全库中带有")} <code>{t("e1.t0060", "#考点#")}</code>、<code>{t("e1.t0061", "#必考#")}</code>、<code>{t("e1.t0062", "#真题#")}</code>、<code>{t("e1.t0063", "#错题#")}</code> {t("e1.t0064", "等标签的内容块，或思源原生闪卡包，一键将日常散落的重点笔记汇聚为独立题库，题目与思源原块原生双向绑定！")}
             </p>
           </div>
 
           <div class="lv-row" style="margin:4px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="lv-muted" style="font-size:12px">常用考点标签：</span>
+            <span class="lv-muted" style="font-size:12px">{t("e1.t0065", "常用考点标签：")}</span>
             {#each ["#考点", "#必考", "#真题", "#错题", "#重点", "#背诵", "思源闪卡"] as tg (tg)}
               <button
                 type="button"
@@ -549,12 +549,12 @@
 
           <div class="stack-sm lv-doc-list-box">
             {#if tagSearchBusy}
-              <div class="lv-muted lv-doc-empty">正在检索全库标签块…</div>
+              <div class="lv-muted lv-doc-empty">{t("e1.t0067", "正在检索全库标签块…")}</div>
             {:else if !taggedBlocks.length}
-              <div class="lv-muted lv-doc-empty">未找到带有该标签的内容块，请在上方点击常用标签或在思源笔记中添加 <code>#考点#</code></div>
+              <div class="lv-muted lv-doc-empty">{t("e1.t0068", "未找到带有该标签的内容块，请在上方点击常用标签或在思源笔记中添加")} <code>{t("e1.t0060", "#考点#")}</code></div>
             {:else}
               <div class="lv-row lv-batch-action-bar">
-                <span class="lv-muted" style="font-size:12px">检索到 <b>{taggedBlocks.length}</b> 个包含 <code>{selectedTag}</code> 的内容块</span>
+                <span class="lv-muted" style="font-size:12px">{t("e1.t0069", "检索到")} <b>{taggedBlocks.length}</b> {t("e1.t0070", "个包含")} <code>{selectedTag}</code> {t("e1.t0071", "的内容块")}</span>
                 <button class="lv-btn sm lv-btn--primary" disabled={tagSearchBusy} aria-busy={tagSearchBusy} onclick={() => onImportTagQuestions(selectedTag)}>
                   <Icon name="import" size={12} /> {tagSearchBusy ? "提取中…" : `一键全部转换为试题并入库 (${taggedBlocks.length})`}
                 </button>
@@ -577,24 +577,24 @@
           <div class="lv-card lv-guide-card">
             <div class="lv-guide-title">
               <Icon name="edit" size={14} />
-              <b>正文划重点挖空出题说明</b>
+              <b>{t("e1.t0072", "正文划重点挖空出题说明")}</b>
             </div>
             <p class="lv-guide-desc">
-              将任意复习段落粘贴到下方，使用 <code>==高亮==</code>、<code>{`{大括号}`}</code> 或 <code>((圆括号))</code> 标记想要作为考点的重点词汇，点击「生成挖空试题」即可一键批量转换入库！
+              {t("e1.t0073", "将任意复习段落粘贴到下方，使用")} <code>{t("e1.t0042", "==高亮==")}</code>、<code>{`{大括号}`}</code> {t("e1.t0022", "或")} <code>{t("e1.t0074", "((圆括号))")}</code> {t("e1.t0075", "标记想要作为考点的重点词汇，点击「生成挖空试题」即可一键批量转换入库！")}
             </p>
           </div>
 
           <div class="lv-row" role="group" aria-label="识别语法模式" style="margin:4px 0 8px;gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">识别语法：</span>
+            <span class="lv-muted" style="font-size:var(--lv-font-size-caption)">{t("e1.t0077", "识别语法：")}</span>
             <button type="button" class="lv-chip sm" class:acc={clozeModes.includes("highlight")} aria-pressed={clozeModes.includes("highlight")} onclick={() => onToggleClozeMode("highlight")}>{t("cloze.modeHighlight", "==高亮==")}</button>
             <button type="button" class="lv-chip sm" class:acc={clozeModes.includes("curly")} aria-pressed={clozeModes.includes("curly")} onclick={() => onToggleClozeMode("curly")}>{t("cloze.modeCurly", "{大括号}")}</button>
             <button type="button" class="lv-chip sm" class:acc={clozeModes.includes("bracket")} aria-pressed={clozeModes.includes("bracket")} onclick={() => onToggleClozeMode("bracket")}>{t("cloze.modeBracket", "(圆括号)")}</button>
             <button type="button" class="lv-chip sm" onclick={() => {
               clozeInputText = "在操作系统的体系结构中，==内核== 是最核心的部分，负责直接管理硬件资源，运行在最高特权级的 ==内核态== 中。";
-            }}>⚡ 高亮示例</button>
+            }}>{t("e1.t0078", "⚡ 高亮示例")}</button>
             <button type="button" class="lv-chip sm" onclick={() => {
               clozeInputText = "TCP 提供 {{面向连接}} 的、{{可靠}} 的字节流服务，而 UDP 提供 {{无连接}} 的数据报服务。";
-            }}>⚡ 大括号示例</button>
+            }}>{t("e1.t0079", "⚡ 大括号示例")}</button>
           </div>
 
           <textarea
@@ -623,12 +623,12 @@
               {#each clozeParsedItems as it, idx (idx)}
                 <div class="lv-card" style="padding:10px 14px;background:var(--lv-surface);border-radius:var(--lv-r-3, 14px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-1)">
                   <div class="lv-row" style="justify-content:space-between;margin:0 0 4px">
-                    <b class="num" style="color:var(--lv-accent)">#{idx + 1} 填空题</b>
-                    <span class="lv-chip num sm">{it.blankCount} 空</span>
+                    <b class="num" style="color:var(--lv-accent)">#{idx + 1} {t("e1.t0081", "填空题")}</b>
+                    <span class="lv-chip num sm">{it.blankCount} {t("e1.t0082", "空")}</span>
                   </div>
                   <div style="font-size:var(--lv-font-size-sm);margin:4px 0">{it.stem}</div>
                   <div class="lv-muted num" style="font-size:var(--lv-font-size-caption)">
-                    答案: <b style="color:var(--lv-accent)">{it.combinedAnswer}</b>
+                    {t("e1.t0083", "答案:")} <b style="color:var(--lv-accent)">{it.combinedAnswer}</b>
                   </div>
                 </div>
               {/each}
@@ -642,31 +642,31 @@
           <div class="lv-card lv-guide-card">
             <div class="lv-guide-title">
               <Icon name="bookmark" size={14} />
-              <b>从小驴拾遗（siyuan-glean）提炼试题</b>
+              <b>{t("e1.t0084", "从小驴拾遗（siyuan-glean）提炼试题")}</b>
             </div>
             <p class="lv-guide-desc">
-              读取小驴拾遗精粹剪藏与稍后读，自动提取重点内容、定义句式与挖空卡片，试题自动与剪藏文档建立双向链接！
+              {t("e1.t0085", "读取小驴拾遗精粹剪藏与稍后读，自动提取重点内容、定义句式与挖空卡片，试题自动与剪藏文档建立双向链接！")}
             </p>
           </div>
 
           {#if !hasGleanPlugin}
             <div class="lv-card" style="text-align:center;padding:32px 16px;border:1px dashed var(--lv-border);border-radius:var(--lv-r-2);background:var(--lv-surface)">
               <Icon name="bookmark" size={28} />
-              <p style="margin:8px 0 4px;font-weight:600">未检测到小驴拾遗插件（siyuan-glean）</p>
-              <p class="lv-muted" style="font-size:12px">前往思源集市安装小驴拾遗后，即可直接将网页与图书稍后读剪藏一键提取为考题！</p>
+              <p style="margin:8px 0 4px;font-weight:600">{t("e1.t0086", "未检测到小驴拾遗插件（siyuan-glean）")}</p>
+              <p class="lv-muted" style="font-size:12px">{t("e1.t0087", "前往思源集市安装小驴拾遗后，即可直接将网页与图书稍后读剪藏一键提取为考题！")}</p>
             </div>
           {:else if gleanClipsLoading}
-            <div class="lv-muted lv-doc-empty"><Icon name="loader" size={18} /> 正在拉取拾遗剪藏素材…</div>
+            <div class="lv-muted lv-doc-empty"><Icon name="loader" size={18} /> {t("e1.t0088", "正在拉取拾遗剪藏素材…")}</div>
           {:else if !gleanClipsList.length}
             <div class="lv-card" style="text-align:center;padding:24px;border-radius:var(--lv-r-2);background:var(--lv-surface)">
-              <p class="lv-muted">暂无待处理的拾遗稍后读剪藏。</p>
-              <button class="lv-btn sm" onclick={onloadGleanClips}>刷新剪藏</button>
+              <p class="lv-muted">{t("e1.t0089", "暂无待处理的拾遗稍后读剪藏。")}</p>
+              <button class="lv-btn sm" onclick={onloadGleanClips}>{t("e1.t0090", "刷新剪藏")}</button>
             </div>
           {:else}
             <div class="lv-row lv-batch-action-bar">
-              <span class="lv-muted" style="font-size:12px">找到 <b>{gleanClipsList.length}</b> 条拾遗剪藏，已选 <b>{selectedGleanCount}</b> 条</span>
+              <span class="lv-muted" style="font-size:12px">{t("e1.t0091", "找到")} <b>{gleanClipsList.length}</b> {t("e1.t0092", "条拾遗剪藏，已选")} <b>{selectedGleanCount}</b> {t("e1.t0093", "条")}</span>
               <div class="lv-row" style="margin:0;gap:6px">
-                <button class="lv-btn sm lv-btn--ghost" onclick={ontoggleSelectAllGlean}>全选/反选</button>
+                <button class="lv-btn sm lv-btn--ghost" onclick={ontoggleSelectAllGlean}>{t("e1.t0094", "全选/反选")}</button>
                 {#if selectedGleanCount > 0}
                   <button class="lv-btn sm lv-btn--primary" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={onextractSelectedGlean}>
                     <Icon name="import" size={12} /> {siyuanDocBusy ? "提炼中…" : `批量提炼已选 (${selectedGleanCount})`}
@@ -699,10 +699,10 @@
                   </div>
                   <div class="lv-row lv-doc-actions">
                     <button class="lv-btn sm lv-btn--primary" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={() => onPickGleanClip(c)} title="直接提取文中文法题">
-                      <Icon name="import" size={12} /> 直接提取
+                      <Icon name="import" size={12} /> {t("e1.t0096", "直接提取")}
                     </button>
                     <button class="lv-btn sm lv-btn--ghost" disabled={siyuanDocBusy} aria-busy={siyuanDocBusy} onclick={() => onAiExtractGleanClip(c)} title="由 AI 自动阅读此篇剪藏正文提炼试题">
-                      <Icon name="sparkles" size={12} /> AI 提炼
+                      <Icon name="sparkles" size={12} /> {t("e1.t0057", "AI 提炼")}
                     </button>
                   </div>
                 </div>

@@ -258,14 +258,14 @@
       <div class="lv-card lv-resume" style="margin-bottom:12px;padding:12px 18px;background:color-mix(in srgb, var(--lv-amber-soft) 35%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
           <b style="font-size:14px;display:flex;align-items:center;gap:6px"><Icon name="clock" size={14} /> {t("resume.title", "上次练习尚未完成")}</b>
-          <div class="lv-muted" style="font-size:12px;margin-top:2px">当前已答进度：<span class="num">{session.answeredCount ?? session.progress.done} / {session.progress.total}</span> 题</div>
+          <div class="lv-muted" style="font-size:12px;margin-top:2px">{t("e1.t0098", "当前已答进度：")}<span class="num">{session.answeredCount ?? session.progress.done} / {session.progress.total}</span> {t("e1.t0099", "题")}</div>
         </div>
         <div class="lv-row" style="margin:0;gap:8px">
           <button class="lv-btn lv-btn--primary sm" onclick={onResume} disabled={resumeBusy || exitBusy}>
             <Icon name="play" size={12} /> {resumeBusy ? "…" : "继续做题"}
           </button>
           <button class="lv-btn lv-btn--ghost sm" disabled={resumeBusy || exitBusy} onclick={ondiscardSession} title="清空未完成练习并重新开始" aria-label="放弃该次练习" style="color:var(--lv-accent-seal)">
-            <Icon name="trash" size={12} /> <span class="lv-resume-discard-label">放弃该次练习</span>
+            <Icon name="trash" size={12} /> <span class="lv-resume-discard-label">{t("e1.t0101", "放弃该次练习")}</span>
           </button>
         </div>
       </div>
@@ -276,12 +276,12 @@
     <div class="lv-pad lv-resume-pad" style={session && session.phase === "running" && (!session.state?.bankId || session.state.bankId === activeBankId) ? "padding-top:0" : ""}>
       <div class="lv-card lv-resume lv-resume--recite" style="margin-bottom:12px;padding:12px 18px;background:color-mix(in srgb, var(--lv-amber-soft) 35%, var(--lv-surface));border-left:3.5px solid var(--lv-amber);border-radius:var(--lv-r-2);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div>
-          <b style="font-size:14px;display:flex;align-items:center;gap:6px"><Icon name="rotate" size={14} /> 上次背诵尚未完成</b>
-          <div class="lv-muted" style="font-size:12px;margin-top:2px">当前进度：第 <span class="num">{Math.min(reciteCursor + 1, reciteQueue.length)} / {reciteQueue.length}</span> 题</div>
+          <b style="font-size:14px;display:flex;align-items:center;gap:6px"><Icon name="rotate" size={14} /> {t("e1.t0102", "上次背诵尚未完成")}</b>
+          <div class="lv-muted" style="font-size:12px;margin-top:2px">{t("e1.t0103", "当前进度：第")} <span class="num">{Math.min(reciteCursor + 1, reciteQueue.length)} / {reciteQueue.length}</span> {t("e1.t0099", "题")}</div>
         </div>
         <div class="lv-row" style="margin:0;gap:8px">
           <button class="lv-btn lv-btn--primary sm" disabled={reciteDiscardBusy} onclick={onResumeRecite}>
-            <Icon name="play" size={12} /> 继续背诵
+            <Icon name="play" size={12} /> {t("e1.t0104", "继续背诵")}
           </button>
           {#if ondiscardRecite}
             <button class="lv-btn lv-btn--ghost sm" disabled={reciteDiscardBusy} aria-busy={reciteDiscardBusy} onclick={ondiscardRecite} title="清空未完成背诵并重新开始" aria-label="放弃该次背诵" style="color:var(--lv-accent-seal)">
@@ -336,7 +336,7 @@
             {#if hasBank}
               <span style="display:inline-flex;align-items:center;gap:5px">
                 <Icon name={getBankCategoryMeta(bankCategory).icon} size={13} />
-                <span>当前题库：{getBankCategoryMeta(bankCategory).label} · 考备专区</span>
+                <span>{t("e1.t0107", "当前题库：")}{getBankCategoryMeta(bankCategory).label} {t("e1.t0108", "· 考备专区")}</span>
               </span>
             {:else}
               {t("head.entry.eyebrow")}
@@ -346,20 +346,20 @@
             <h1 class="lv-h1" style="margin:0">{hasBank ? bankName : t("head.entry.title")}</h1>
             {#if hasBank}
               <button type="button" class="lv-chip lv-chip--acc" onclick={onopenBankHub} title="点击展开题库列表，快速切换或新建其他题库" style="cursor:pointer;font-weight:600">
-                <Icon name="folder" size={12} /> 切换其他题库 ({banks.length}) ▾
+                <Icon name="folder" size={12} /> {t("e1.t0110", "切换其他题库 (")}{banks.length}) ▾
               </button>
             {/if}
           </div>
         </div>
       </div>
-      <p style="margin:4px 0 0;font-size:12.5px;color:var(--lv-text-3)">备考闭环：导入/录题 → 今日练习 → 错题消灭 → 全真模考 → 复盘沉淀。</p>
+      <p style="margin:4px 0 0;font-size:12.5px;color:var(--lv-text-3)">{t("e1.t0111", "备考闭环：导入/录题 → 今日练习 → 错题消灭 → 全真模考 → 复盘沉淀。")}</p>
     </div>
     {#if bankCreateError}<div class="lv-error" role="alert" style="margin-bottom:14px">{bankCreateError}</div>{/if}
     {#if sampleNotice}
       <div class="lv-card lv-sample-welcome-banner" role="status">
         <div class="lv-sample-welcome-main">
           <div class="lv-sample-welcome-lead">
-            <span class="lv-achievement-pill lv-achievement-pill--seal"><Icon name="sparkles" size={12} /> 示范题库已就绪</span>
+            <span class="lv-achievement-pill lv-achievement-pill--seal"><Icon name="sparkles" size={12} /> {t("e1.t0112", "示范题库已就绪")}</span>
             <b class="lv-sample-welcome-title">{sampleNotice}</b>
           </div>
           <p class="lv-muted" style="margin:4px 0 10px;font-size:13px;line-height:1.55">{t("guard.demoGuide")}</p>
@@ -396,7 +396,7 @@
           </div>
           <h2 style="font-size:20px;font-weight:700;color:var(--lv-text);margin:0 0 6px">{t("entry.emptyTitle", "当前题库暂无题目")}</h2>
           <p class="lv-muted" style="max-width:520px;margin:0 auto;line-height:1.6;font-size:13px">
-            可以从思源笔记或文件导入试题、手工录题，或一键创建内置示例题库先走一遍练习闭环。
+            {t("e1.t0114", "可以从思源笔记或文件导入试题、手工录题，或一键创建内置示例题库先走一遍练习闭环。")}
           </p>
         </div>
 
@@ -404,38 +404,38 @@
           {#if banks.some((b) => b.id !== activeBankId && (bankQuestionCounts[b.id] ?? 0) > 0)}
             {@const bestOther = banks.find((b) => b.id !== activeBankId && (bankQuestionCounts[b.id] ?? 0) > 0)}
             <button class="lv-btn lv-btn--primary" onclick={() => onswitchToNonEmptyBank ? onswitchToNonEmptyBank() : onopenBankHub()}>
-              <Icon name="folder" size={15} /> 切换至「{bestOther?.name}」刷题 ({bankQuestionCounts[bestOther?.id]} 题)
+              <Icon name="folder" size={15} /> {t("e1.t0115", "切换至「")}{bestOther?.name}{t("e1.t0116", "」刷题 (")}{bankQuestionCounts[bestOther?.id]} {t("e1.t0117", "题)")}
             </button>
             {#if banks.length > 1}
               <button class="lv-btn lv-btn--ghost" onclick={onopenBankHub}>
-                <Icon name="grid" size={15} /> 全部题库 ({banks.length})
+                <Icon name="grid" size={15} /> {t("e1.t0118", "全部题库 (")}{banks.length})
               </button>
             {/if}
           {:else if banks.length > 1}
             <button class="lv-btn lv-btn--primary" onclick={() => void oncreateSampleBank("general")} disabled={creating || offline}>
-              <Icon name="grid" size={15} /> 创建示例题库体验刷题（{SAMPLE_QUESTION_COUNT} 题）
+              <Icon name="grid" size={15} /> {t("e1.t0119", "创建示例题库体验刷题（")}{SAMPLE_QUESTION_COUNT} {t("e1.t0120", "题）")}
             </button>
             <button class="lv-btn lv-btn--ghost" onclick={() => onswitchToNonEmptyBank ? onswitchToNonEmptyBank() : onopenBankHub()}>
-              <Icon name="folder" size={15} /> 查看题库列表 ({banks.length})
+              <Icon name="folder" size={15} /> {t("e1.t0121", "查看题库列表 (")}{banks.length})
             </button>
           {:else}
             <button class="lv-btn lv-btn--primary" onclick={() => void oncreateSampleBank("general")} disabled={creating || offline}>
-              <Icon name="grid" size={15} /> 创建示例题库体验刷题（{SAMPLE_QUESTION_COUNT} 题）
+              <Icon name="grid" size={15} /> {t("e1.t0119", "创建示例题库体验刷题（")}{SAMPLE_QUESTION_COUNT} {t("e1.t0120", "题）")}
             </button>
           {/if}
           {#if banks.some((b) => b.id !== activeBankId && (bankQuestionCounts[b.id] ?? 0) > 0)}
             <button class="lv-btn lv-btn--ghost" onclick={() => void oncreateSampleBank("general")} disabled={creating || offline}>
-              <Icon name="grid" size={15} /> 创建示例题库体验刷题（{SAMPLE_QUESTION_COUNT} 题）
+              <Icon name="grid" size={15} /> {t("e1.t0119", "创建示例题库体验刷题（")}{SAMPLE_QUESTION_COUNT} {t("e1.t0120", "题）")}
             </button>
           {/if}
           <button class="lv-btn lv-btn--ghost lv-desktop-author-action" onclick={() => onnavView("import", "siyuan")}>
-            <Icon name="file" size={15} /> 从思源笔记智能提取试题
+            <Icon name="file" size={15} /> {t("e1.t0122", "从思源笔记智能提取试题")}
           </button>
           <button class="lv-btn lv-btn--ghost lv-desktop-author-action" onclick={() => onnavView("import", "standard")}>
-            <Icon name="import" size={15} /> 批量导入 (Excel / CSV / Aiken)
+            <Icon name="import" size={15} /> {t("e1.t0123", "批量导入 (Excel / CSV / Aiken)")}
           </button>
           <button class="lv-btn lv-btn--ghost lv-desktop-author-action" onclick={() => onnavView("manual")}>
-            <Icon name="clipboard" size={15} /> 手工录题工坊
+            <Icon name="clipboard" size={15} /> {t("e1.t0124", "手工录题工坊")}
           </button>
         </div>
       </div>
@@ -456,7 +456,7 @@
               <div class="lv-entry-reason">{planReasonText(plan)}</div>
               <div class="lv-hero-actions">
                 <button class="lv-btn lv-btn--primary" onclick={onstartToday} disabled={!todayQueue.length} title={todayQueue.length ? "" : t("state.emptyBank")}>
-                  <Icon name="play" size={15} /> 开始今日练习
+                  <Icon name="play" size={15} /> {t("e1.t0125", "开始今日练习")}
                 </button>
                 <button class="lv-btn lv-btn--ghost lv-hero-copy-btn" onclick={oncopyTodayReport} title={t("entry.copyReportTip")}>
                   <Icon name="copy" size={14} /> {t("entry.copyReport")}
@@ -559,25 +559,25 @@
         <section class="lv-card lv-home-panel lv-quick-practice-cards" aria-label="快速练习三卡">
           <div class="lv-home-panel-head">
             <b style="display:inline-flex;align-items:center;gap:6px">
-              <Icon name="zap" size={15} /> 快速练习三卡
+              <Icon name="zap" size={15} /> {t("e1.t0126", "快速练习三卡")}
             </b>
-            <span class="lv-muted" style="font-size:12px">即时反馈 · 靶向击破</span>
+            <span class="lv-muted" style="font-size:12px">{t("e1.t0127", "即时反馈 · 靶向击破")}</span>
           </div>
           <div class="lv-home-btn-group">
             <button class="lv-btn sm" disabled={!practiceQuestions.length} onclick={() => onstartDrill("quick")} style="display:flex;align-items:center;width:100%">
-              <Icon name="play" size={13} /> <span>快速自测</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">10题</span>
+              <Icon name="play" size={13} /> <span>{t("e1.t0128", "快速自测")}</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">{t("e1.t0129", "10题")}</span>
             </button>
             <button class="lv-btn sm" disabled={!wrongList.length} onclick={() => onstartDrill("wrong")} style="display:flex;align-items:center;width:100%">
-              <Icon name="xcircle" size={13} /> <span>错题复仇特训</span>
+              <Icon name="xcircle" size={13} /> <span>{t("e1.t0130", "错题复仇特训")}</span>
               {#if wrongList.length}<span class="lv-chip num sm" style="margin-left:auto;color:var(--lv-accent-seal)">{wrongList.length}</span>{/if}
             </button>
             <button class="lv-btn sm" disabled={!cramCount && !practiceQuestions.length} onclick={() => onstartDrill("cram")} style="display:flex;align-items:center;width:100%">
-              <Icon name="flame" size={13} /> <span>薄弱特训</span>
+              <Icon name="flame" size={13} /> <span>{t("e1.t0131", "薄弱特训")}</span>
               {#if cramCount}<span class="lv-chip num sm" style="margin-left:auto">{cramCount}</span>{/if}
             </button>
             {#if favoriteCount}
               <button class="lv-btn sm" onclick={() => onstartDrill("fav")} style="display:flex;align-items:center;width:100%">
-                <Icon name="star" size={13} /> <span>重点题目收藏</span>
+                <Icon name="star" size={13} /> <span>{t("e1.t0132", "重点题目收藏")}</span>
                 <span class="lv-chip num sm" style="margin-left:auto">{favoriteCount}</span>
               </button>
             {/if}
@@ -588,23 +588,23 @@
         <section class="lv-card lv-home-panel lv-study-modes-panel" aria-label="概念背诵与全真模考">
           <div class="lv-home-panel-head">
             <b style="display:inline-flex;align-items:center;gap:6px">
-              <Icon name="clock" size={15} /> 概念背诵与全真模考
+              <Icon name="clock" size={15} /> {t("e1.t0133", "概念背诵与全真模考")}
             </b>
-            <span class="lv-muted" style="font-size:12px">主动回忆 · 实战验真</span>
+            <span class="lv-muted" style="font-size:12px">{t("e1.t0134", "主动回忆 · 实战验真")}</span>
           </div>
           <div class="lv-home-btn-group">
             <button class="lv-btn sm lv-mode" disabled={!practiceQuestions.length} onclick={onstartRecite} title="不看答案先回忆，以纸面背题模式进行记忆巩固" style="display:flex;align-items:center;width:100%">
-              <Icon name="rotate" size={13} /> <span>纸面背诵模式</span>
+              <Icon name="rotate" size={13} /> <span>{t("e1.t0136", "纸面背诵模式")}</span>
             </button>
             <button class="lv-btn sm lv-btn--primary" onclick={onopenMock} title="进入全真模拟考场" style="display:flex;align-items:center;width:100%">
-              <Icon name="clock" size={13} /> <span>进入全真模考场</span>
+              <Icon name="clock" size={13} /> <span>{t("e1.t0138", "进入全真模考场")}</span>
             </button>
             <button class="lv-btn sm" onclick={onopenReport} title="查看学情诊断报告" style="display:flex;align-items:center;width:100%">
-              <Icon name="chart" size={13} /> <span>查看学情报告</span>
+              <Icon name="chart" size={13} /> <span>{t("e1.t0140", "查看学情报告")}</span>
             </button>
             {#if criticalForgettingKps.length > 0}
               <button class="lv-btn sm" onclick={onrescueEbbinghausNow} style="color:var(--lv-accent-seal);display:flex;align-items:center;width:100%" title={t("entry.retestPractice")}>
-                <Icon name="flame" size={13} /> <span>独立复测</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">最多10题</span>
+                <Icon name="flame" size={13} /> <span>{t("e1.t0141", "独立复测")}</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">{t("e1.t0142", "最多10题")}</span>
               </button>
             {/if}
           </div>
@@ -614,7 +614,7 @@
         <details class="lv-mobile-folded-section" bind:this={foldedDetailsEl} bind:open={mobileToolsOpen}>
           <summary class="lv-mobile-folded-summary">
             <span style="display:inline-flex;align-items:center;gap:6px">
-              <Icon name="folder" size={15} /> 题库录入与维护 <small class="lv-muted">(建议电脑端)</small>
+              <Icon name="folder" size={15} /> {t("e1.t0143", "题库录入与维护")} <small class="lv-muted">{t("e1.t0144", "(建议电脑端)")}</small>
             </span>
             <span class="lv-chip sm">{mobileToolsOpen ? "收起 ▲" : "展开 ▼"}</span>
           </summary>
@@ -623,69 +623,69 @@
             <section class="lv-card lv-home-panel" aria-label="试题录入与题库维护">
               <div class="lv-home-panel-head">
                 <b style="display:inline-flex;align-items:center;gap:6px">
-                  <Icon name="folder" size={15} /> 试题录入与题库维护
+                  <Icon name="folder" size={15} /> {t("e1.t0145", "试题录入与题库维护")}
                 </b>
-                <span class="lv-muted" style="font-size:12px">思源沉淀 · 格式导入</span>
+                <span class="lv-muted" style="font-size:12px">{t("e1.t0146", "思源沉淀 · 格式导入")}</span>
               </div>
               <div class="lv-home-btn-group">
                 <button class="lv-btn sm" onclick={() => onnavView("import", "siyuan")}>
-                  <Icon name="file" size={13} /> 从思源笔记智能提取
+                  <Icon name="file" size={13} /> {t("e1.t0147", "从思源笔记智能提取")}
                 </button>
                 <button class="lv-btn sm" onclick={() => onnavView("import", "standard")}>
-                  <Icon name="import" size={13} /> 批量导入 (Excel/CSV/Aiken)
+                  <Icon name="import" size={13} /> {t("e1.t0148", "批量导入 (Excel/CSV/Aiken)")}
                 </button>
                 <button class="lv-btn sm" onclick={() => onnavView("manual")}>
-                  <Icon name="pencil" size={13} /> 手工录题 (带原文溯源)
+                  <Icon name="pencil" size={13} /> {t("e1.t0149", "手工录题 (带原文溯源)")}
                 </button>
                 <button class="lv-btn sm" onclick={() => { onnavView("materials"); onloadMaterials(); }}>
-                  <Icon name="book" size={13} /> 考纲与参考资料
+                  <Icon name="book" size={13} /> {t("e1.t0150", "考纲与参考资料")}
                 </button>
                 <div class="lv-row" style="margin:4px 0 0;gap:6px;width:100%">
                   <button class="lv-btn sm" style="flex:1" onclick={onsyncBankDocs} disabled={syncDocsBusy || offline || !hasBank} title={t("sync.docsTip")}>
                     <Icon name="save" size={13} /> {syncDocsBusy ? "…" : t("sync.docsBtn")}
                   </button>
                   <button class="lv-btn sm" style="flex:1" onclick={onopenBankHub}>
-                    <Icon name="grid" size={13} /> 切换与管理题库
+                    <Icon name="grid" size={13} /> {t("e1.t0151", "切换与管理题库")}
                   </button>
                 </div>
                 <!-- 高级分享与归档折叠 -->
                 <details class="lv-home-tools-details" style="margin-top:4px">
                   <summary class="lv-btn sm lv-btn--ghost" style="font-size:12px;color:var(--lv-text-3);width:100%">
-                    <Icon name="export" size={12} /> 更多数据与分享工具…
+                    <Icon name="export" size={12} /> {t("e1.t0152", "更多数据与分享工具…")}
                   </summary>
                   <div class="lv-home-tools-pop" style="display:flex;flex-direction:column;gap:6px;padding:8px;margin-top:4px;background:var(--lv-surface-2);border-radius:var(--lv-r-2);border:1px solid var(--lv-border-subtle)">
                     <div class="lv-row" style="gap:6px;margin:0">
-                      <button class="lv-btn sm" style="flex:1" onclick={onexportWrong}><Icon name="export" size={12} /> 导出错题册</button>
-                      <button class="lv-btn sm" style="flex:1" disabled={offline} onclick={onexportBank}><Icon name="export" size={12} /> 导出题库</button>
-                      <button class="lv-btn sm" style="flex:1" disabled={offline} onclick={() => bankFileInput?.click()}><Icon name="import" size={12} /> 导入题库</button>
+                      <button class="lv-btn sm" style="flex:1" onclick={onexportWrong}><Icon name="export" size={12} /> {t("e1.t0153", "导出错题册")}</button>
+                      <button class="lv-btn sm" style="flex:1" disabled={offline} onclick={onexportBank}><Icon name="export" size={12} /> {t("e1.t0154", "导出题库")}</button>
+                      <button class="lv-btn sm" style="flex:1" disabled={offline} onclick={() => bankFileInput?.click()}><Icon name="import" size={12} /> {t("e1.t0155", "导入题库")}</button>
                       <input bind:this={bankFileInput} type="file" accept=".sy.zip,.zip" hidden onchange={onimportBank} disabled={offline} />
                     </div>
                     <div class="lv-row" style="gap:6px;margin:0">
-                      <button class="lv-btn sm lv-btn--ghost" style="flex:1" onclick={oncopyChallengeCode}><Icon name="target" size={12} /> 复制挑战码</button>
-                      <button class="lv-btn sm lv-btn--ghost" style="flex:1" onclick={onimportChallengeCode}><Icon name="import" size={12} /> 导入挑战码</button>
+                      <button class="lv-btn sm lv-btn--ghost" style="flex:1" onclick={oncopyChallengeCode}><Icon name="target" size={12} /> {t("e1.t0156", "复制挑战码")}</button>
+                      <button class="lv-btn sm lv-btn--ghost" style="flex:1" onclick={onimportChallengeCode}><Icon name="import" size={12} /> {t("e1.t0157", "导入挑战码")}</button>
                     </div>
                     {#if expKpRoots.length > 0}
                       <div class="lv-row" style="gap:4px;font-size:12px;margin:0">
-                        <span class="lv-muted">考点:</span>
+                        <span class="lv-muted">{t("e1.t0158", "考点:")}</span>
                         <select class="lv-select sm" bind:value={expKp} style="flex:1;font-size:12px">
-                          <option value="">全部考点</option>
+                          <option value="">{t("e1.t0159", "全部考点")}</option>
                           {#each expKpRoots as k, _i (_i)}<option value={k}>{k}</option>{/each}
                         </select>
                       </div>
                     {/if}
                     <div class="lv-row" style="gap:4px;font-size:12px;margin:0">
-                      <span class="lv-muted">错因:</span>
+                      <span class="lv-muted">{t("e1.t0160", "错因:")}</span>
                       <select class="lv-select sm" bind:value={expReason} style="flex:1;font-size:12px">
-                        <option value="">全部</option>
-                        <option value="careless">粗心</option>
-                        <option value="unknown">盲区</option>
-                        <option value="trap">陷阱</option>
+                        <option value="">{t("e1.t0161", "全部")}</option>
+                        <option value="careless">{t("e1.t0162", "粗心")}</option>
+                        <option value="unknown">{t("e1.t0163", "盲区")}</option>
+                        <option value="trap">{t("e1.t0164", "陷阱")}</option>
                       </select>
-                      <span class="lv-muted">范围:</span>
+                      <span class="lv-muted">{t("e1.t0165", "范围:")}</span>
                       <select class="lv-select sm" bind:value={expDays} style="flex:1;font-size:12px">
-                        <option value={0}>全部</option>
-                        <option value={7}>近7天</option>
-                        <option value={30}>近30天</option>
+                        <option value={0}>{t("e1.t0161", "全部")}</option>
+                        <option value={7}>{t("e1.t0166", "近7天")}</option>
+                        <option value={30}>{t("e1.t0167", "近30天")}</option>
                       </select>
                     </div>
                   </div>
@@ -698,26 +698,26 @@
       {#if lastSyncedDocs && onopenInSiYuan && (lastSyncedDocs.overviewDocId || lastSyncedDocs.bankDocId || lastSyncedDocs.wrongbookDocId || lastSyncedDocs.actionJournalDocId)}
         <div class="lv-row" style="margin:8px 0 0;padding:8px 12px;background:var(--lv-surface-2);border-radius:var(--lv-r-2, 10px);border:1px solid var(--lv-border-subtle);gap:8px;align-items:center;flex-wrap:wrap" role="status">
           <span style="font-size:var(--lv-font-size-sm);font-weight:600;display:inline-flex;align-items:center;gap:5px">
-            <Icon name="check" size={13} /> 已同步至思源笔记文档：
+            <Icon name="check" size={13} /> {t("e1.t0168", "已同步至思源笔记文档：")}
           </span>
           {#if lastSyncedDocs.overviewDocId}
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => onopenInSiYuan(lastSyncedDocs.overviewDocId!)}>
-              <Icon name="compass" size={12} /> 00 题库总览与考纲导航 ↗
+              <Icon name="compass" size={12} /> {t("e1.t0169", "00 题库总览与考纲导航 ↗")}
             </button>
           {/if}
           {#if lastSyncedDocs.bankDocId}
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => onopenInSiYuan(lastSyncedDocs.bankDocId!)}>
-              <Icon name="book" size={12} /> 完整题册 ↗
+              <Icon name="book" size={12} /> {t("e1.t0170", "完整题册 ↗")}
             </button>
           {/if}
           {#if lastSyncedDocs.wrongbookDocId}
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => onopenInSiYuan(lastSyncedDocs.wrongbookDocId!)}>
-              <Icon name="target" size={12} /> 错题复盘本 ↗
+              <Icon name="target" size={12} /> {t("e1.t0171", "错题复盘本 ↗")}
             </button>
           {/if}
           {#if lastSyncedDocs.actionJournalDocId}
             <button type="button" class="lv-btn sm lv-btn--ghost" onclick={() => onopenInSiYuan(lastSyncedDocs.actionJournalDocId!)}>
-              <Icon name="clipboard" size={12} /> 03 备考行动与复盘日志 ↗
+              <Icon name="clipboard" size={12} /> {t("e1.t0172", "03 备考行动与复盘日志 ↗")}
             </button>
           {/if}
         </div>
