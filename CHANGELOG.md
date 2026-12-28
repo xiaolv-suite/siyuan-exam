@@ -11,7 +11,9 @@
 - **C2 i18n 与裸中文**：模考/集市/导入/组卷四文件裸中文清零并完成 C2 审计返修，补齐中英文 i18n 键。
 - **共享 lv-kit 加固同步**：`lv-kernel-mcp.ts` / `lv-ui.ts` 与 `.lv-kit.lock.json` 同步根仓 PR #10 投影，保留只读内核 MCP `lv_exam` 的加密/关闭本/作用域守卫与 5 个只读 action。
 - **测试与验证**：`pnpm run lint`、`pnpm run guard`、`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:bundle`、`pnpm verify:package`、`pnpm release:check`（含 `tests/prereleaseAuditExam.test.ts`）与集市 `bazaar-check`（`BAZAAR_GATE_OK`）通过；预算 JSON 未改。
-- **发布校验**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；tag CI 实际 `package.zip` 大小与 SHA-256 待发版后回写。
+- **本地构建（2026-12-28）**：`dist/index.js` 975200 B、`dist/index.css` 207536 B、`dist/chunks/practice.js` 1133391 B、`package.zip` 3548351 B / SHA-256 `94d9d730a6d01dae277680a65aeacc3cd1657fb7f506d8e28238a229625b2b3c`（本地快照留档；发行校验以 Release 实际资产为准）。
+- **发布回执**：v2026.12.51 已发布 GitHub Release（release id 500173189，published 2026-12-28T00:36:56Z，tag CI Linux 实测 `package.zip` 3548351 B / SHA-256 `74b04422d33ca0e08f1504acc9afd94ac5e7d619f40dc38a52090cc24fbc4425`；本地 Windows 快照 3548351 B / SHA-256 `94d9d730a6d01dae277680a65aeacc3cd1657fb7f506d8e28238a229625b2b3c` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `ac70e501b4fe4ffc1a6c6cefd54e92d722af0e29d27e757cd54d03c540ecd0e6`）。
+- **发布校验**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`），已随 v2026.12.51 Release 发布（78 B，asset digest `ac70e501b4fe4ffc1a6c6cefd54e92d722af0e29d27e757cd54d03c540ecd0e6`）。
 
 ## 2026.12.49 - 2026-12-27
 
