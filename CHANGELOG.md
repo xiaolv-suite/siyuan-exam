@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.55 - 2026-12-29
+
+### 用户可读摘要 · 2026.12.55 · 分片读取失败可观测、错题行主操作收敛与设置页分区/恢复默认
+
+> 承接 `v2026.12.54`。本版为 2026.12.55 统一发版之考试仓：作答分片读取/对账失败新增可观测字段与非阻断练习页告警（fail-closed 保留损坏分片与冲突副本）；错题行收敛为「重练 + 掌握 + 更多」（桌面浮层 / ≤680px 底部 sheet）；设置弹窗新增 9 组分区标题/跳转胶囊与「恢复默认」共享入口。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **OBS-03 分片读取/对账失败可观测（PR #82）**：`AttemptMigrationReport` / `compactOwnAttemptShards` 新增 `failedShards` 与 `readErrors[{key,phase,message}]`，覆盖 list/load/conflict/readback/remove 静默点并汇总进 `summaryText` / manifest；损坏分片、冲突副本、回读/remove 失败严格 fail-closed 保留；不调用 `noteStorageReadError`（不触发全局只读锁），练习页非阻断折叠告警「有 N 个分片读取失败/需核对」可展开查看明细，成功且无失败时清除；新增 9 项回归测试。
+- **A-E-06① 错题行主操作收敛（PR #84）**：错题行主操作保留「重练 + 掌握」，其余操作（打开原题、反思、推闪卡、追踪母题、变式题机、根因溯源、延后、归档等）收敛进「更多」；桌面 fixed 浮层、≤680px 移动 bottom sheet；保留既有回调/禁用态/`wrongBusyId`，Esc/外点关闭并返回焦点，键盘方向键/Home/End 可用。
+- **A-E-06② 设置页 9 组分区/跳转/恢复默认（PR #85）**：原生设置弹窗外挂 9 组分区标题行 + 分组跳转胶囊（不搬移原生 `.b3-label`，与设置搜索 #80 的隐藏/CSS/跳转兼容）；顶部 host 内新增「恢复默认」按钮，复用共享 reset helper（确认框、跳过 `aiKey`、默认值回填/保存、失败提示），不改设置 key/默认值/schema；幂等插入，关闭/搜索切换清理正确。
+- **测试与验证**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test`（含 `tests/prereleaseAuditExam.test.ts` 与 OBS-03/A-E-06 新回归）与集市 `bazaar-release-preflight --tag v2026.12.55`（`BAZAAR_PREFLIGHT_OK`）通过；预算 JSON 未改。
+- **本地构建（2026-12-29）**：待构建回填。
+- **发布校验**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；实际 tag CI 包大小与 SHA-256 待发版后回写。
+
 ## 2026.12.54 - 2026-12-28
 
 ### 用户可读摘要 · 2026.12.54 · 设置搜索、跳原笔记暂停秒表、裸中文清零与状态修正
