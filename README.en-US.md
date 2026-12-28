@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.52** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.54** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.52-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.54-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,19 +26,21 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.52 (Transactional Data Restore, Bare-CJK Cleanup -277 & Dependency Upgrades)
+## 🚀 What's New in v2026.12.54 (Settings Search, Pause Timer When Viewing Source Note, Bare-CJK Zero & Status Correction)
 
-> Follows the previous release. This 2026.12.52 maintenance and debt-reduction release makes A-E-04 `restoreData` transactional (whole-payload pre-validation, rollback on failure, zero writes for `versionTooNew`); zeroes bare Chinese in 7 more modules — manual studio, import review, materials, occlusion editor, bank manager, report, and practice session (821 → 544, -277); and upgrades `siyuan` to 1.3.0 with dev/CI dependency updates. User Markdown, data model and budget JSON (`bundle-budget.json`) remain unchanged.
+> Follows `v2026.12.52` (`v2026.12.53` was not released for Lv Exam). This 2026.12.54 unified release for Lv Exam adds global search in the settings dialog (25 settings / 9 groups, keyboard navigation and a 1.8s highlight); automatically pauses the per-question timer while viewing the source note during practice (full mock exams keep timing); zeroes bare Chinese across E1–E4 (544 → 0); and corrects stale current-status pointers. User Markdown, data model and budget JSON (`bundle-budget.json`) remain unchanged.
 
-- **A-E-04 transactional data restore**: `restoreData` validates the whole payload shape and all six schema versions before writing; `versionTooNew` now rejects the whole payload with false (zero writes); old disk values and in-memory stores are snapshotted first, and any failed write rolls back in reverse order (attempts written last, reset to the old event snapshot on failure); 3 targeted tests added in `tests/a-e-04-restore-tx.test.ts`.
-- **i18n bare-CJK cleanup**: zeroes bare Chinese in 7 modules (manual studio, import review, materials, occlusion editor, bank manager, report, practice session), gate count 821 → 544 (-277); the three dictionaries are synced to a 2656-key union with zero CJK in `en`.
-- **Dependency upgrades**: Dependabot maintenance merged — `siyuan` 1.2.9 → 1.3.0, 21 npm minor/patch updates, and 3 GitHub Actions updates.
-- **Verification**: `pnpm check`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm test` and the Bazaar `bazaar-release-preflight --tag v2026.12.52` (`BAZAAR_PREFLIGHT_OK`) results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.52` tag CI Release assets.
+- **Settings search (Fast Win ④ / PR #80)**: adds a read-only search bar and results panel at the top of SiYuan's native settings dialog, covering all 25 settings / 9 groups; supports `/` and Ctrl/Cmd+K focus, Enter for the first hit, arrow/Home/End keys, Esc, clear button, result count and no-result empty state; opening a result scrolls to it, focuses its control and highlights it for 1.8s; while searching, the native settings body is hidden via CSS only and stays mounted with unsaved input preserved; mobile gets 44px touch targets and 16px input text.
+- **Pause per-question timer when viewing source note (Fast Win ① / PR #74)**: opening the source note during practice automatically pauses the per-question timer and resumes after returning; full mock exams keep timing without pausing.
+- **Bare-CJK cleanup (E1–E4 / PR #76–#79)**: zeroes bare Chinese in five workspace views, practice sessions and hint dialogs, marketplace/publish/bulk-bar/completion-card/slideshow/diagnostics layers, and bootstrap/chunks/services/shared notices, moving the gate count from 544 → 0; the three dictionaries are synced to a 3290-key union with zero CJK in `en`.
+- **Status correction (PR #75)**: corrects stale pointers in the current-status document (E-01/E-02/E-03 are released; A-E-04 shipped in 12.52).
+- **Verification**: `pnpm check`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm test` and the Bazaar `bazaar-release-preflight --tag v2026.12.54` (`BAZAAR_PREFLIGHT_OK`) results are in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.54` tag CI Release assets.
 - **Release checksum convention**: the release checksum asset remains `SHA256SUMS` (not `package.zip.sha256`); actual tag CI package size and SHA-256 will be written back after release.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.52 (2026-12-28)**: Transactional data restore, bare-CJK cleanup -277 and dependency upgrades — A-E-04 `restoreData` pre-validation/rollback/zero writes for `versionTooNew`; bare Chinese zeroed in 7 more modules (manual studio, import review, materials, occlusion editor, bank manager, report, practice session; 821→544); `siyuan` 1.3.0 and dev/CI dependency updates.
 - **v2026.12.51 (2026-12-28)**: Mobile polish, C2 bare-CJK cleanup and shared lv-kit hardening sync — practice views split into `bank-manager`/`recite`/`wrongbook` lazy chunks while keeping `practice.js ≤ 1,270,000 B`; mobile/coarse-pointer autofocus guards, session-header grid and bottom safe-area fixes; bare Chinese zeroed in mock/marketplace/import/paper-assembly files; shared lv-kit hardening projection synced.
 - **v2026.12.49 (2026-12-27)**: Read-only kernel MCP `lv_exam` formalized (5 read-only actions, `lsNotebooks` encrypted/closed-notebook and `banks.json` scope guards, isolated 3.9.1 `/mcp` E2E 29/29); E-06 cross-day ladder and stubborn-question hosting; bare-CJK gate `1,254→1,162`.
 - **v2026.12.48 (2026-12-27)**: Track 0 close-out release for Lv Exam — exam UI modernization pilot (two blues converged to `#2c5580`, unused `--lv-r54-*` fallbacks removed, Socratic/variant dialog fallbacks and redundant `!important` removed with unified semantic tokens and 0.18s motion); syncs lv-kit 2026.12.48 (`lv-notice-kit.ts` slimming, live `getDoc()`, `lv-kernel-mcp.ts` wrapper).
@@ -176,6 +178,8 @@ Create built-in sample bank        Full-keyboard fast practice / error tags     
 ## ⚙️ Settings Reference (24 Parameters)
 
 Configure in SiYuan **Settings → Plugin Settings → Lv Exam**; all options are reactive Svelte bindings and take effect immediately without restarting:
+
+The settings dialog includes a global search across all 25 settings / 9 groups, with `/` and Ctrl/Cmd+K shortcuts plus keyboard navigation.
 
 | Section | Option | Key | Type | Default | Impact & Guidance |
 | :--- | :--- | :--- | :---: | :---: | :--- |

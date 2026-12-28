@@ -1,6 +1,6 @@
 # 内核只读 MCP：小驴考试 `lv_exam`（正式化）
 
-> 当前分支：`release/2026.12.52-exam`（基于 `origin/main@43ee2a56`，v2026.12.52 发版态）。
+> 当前分支：`release/2026.12.54-exam`（基于 `origin/main@a9adaa9c`，v2026.12.54 发版态）。
 > 范围：只读能力；不注册任何写 action，不修改用户 Markdown，不碰真实工作区。
 
 ## 做了什么
