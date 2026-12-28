@@ -10,8 +10,9 @@
 - **A-E-06① 错题行主操作收敛（PR #84）**：错题行主操作保留「重练 + 掌握」，其余操作（打开原题、反思、推闪卡、追踪母题、变式题机、根因溯源、延后、归档等）收敛进「更多」；桌面 fixed 浮层、≤680px 移动 bottom sheet；保留既有回调/禁用态/`wrongBusyId`，Esc/外点关闭并返回焦点，键盘方向键/Home/End 可用。
 - **A-E-06② 设置页 9 组分区/跳转/恢复默认（PR #85）**：原生设置弹窗外挂 9 组分区标题行 + 分组跳转胶囊（不搬移原生 `.b3-label`，与设置搜索 #80 的隐藏/CSS/跳转兼容）；顶部 host 内新增「恢复默认」按钮，复用共享 reset helper（确认框、跳过 `aiKey`、默认值回填/保存、失败提示），不改设置 key/默认值/schema；幂等插入，关闭/搜索切换清理正确。
 - **测试与验证**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test`（含 `tests/prereleaseAuditExam.test.ts` 与 OBS-03/A-E-06 新回归）与集市 `bazaar-release-preflight --tag v2026.12.55`（`BAZAAR_PREFLIGHT_OK`）通过；预算 JSON 未改。
-- **本地构建（2026-12-29）**：`dist/index.js` 1001419 B（gzip 334837 B，棘轮 335,979 B 余 1,142 B，hard 336,000 B 余 1,163 B）、`dist/index.css` 217040 B、`dist/chunks/practice.js` 1,180,930 B（1,270,000 B 上限余 89,070 B）、`package.zip` 3682354 B / SHA-256 `ec7702c5e5b190e82f6cbed09fda724615656cb0e285fbf1b7a600bd3d10af40`（`package.zip.sha256` 已按本地构建回填；本地快照留档）；仅作本地记录，发行校验以 Release 实际资产为准。
-- **发布校验**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；实际 tag CI 包大小与 SHA-256 待发版后回写。
+- **本地构建（2026-12-29）**：`dist/index.js` 1001419 B（gzip 334837 B，棘轮 335,979 B 余 1,142 B，hard 336,000 B 余 1,163 B）、`dist/index.css` 217040 B、`dist/chunks/practice.js` 1,180,930 B（1,270,000 B 上限余 89,070 B）、`package.zip` 3682354 B / SHA-256 `ec7702c5e5b190e82f6cbed09fda724615656cb0e285fbf1b7a600bd3d10af40`（本地快照留档）；仅作本地记录，发行校验以 Release 实际资产为准。
+- **发布回执**：v2026.12.55 已发布 GitHub Release（release id 501296823，published 2026-12-28T18:30:23Z，tag CI Linux 实测 `package.zip` 3682354 B / SHA-256 `31ce6d9853df2f0c8b3a8ccc3147f7e18b24470153e25ac073f2fd63d363d2eb`；本地 Windows 快照 3682354 B / SHA-256 `ec7702c5e5b190e82f6cbed09fda724615656cb0e285fbf1b7a600bd3d10af40` 字节数相同、散列不同，以 Release 为准；`SHA256SUMS` 78 B asset digest `be1b55e000f21038aab0a744d3d7d914a9e6689fbf4f716cd2729f4e51353a34`）。
+- **发布校验**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`），已随 v2026.12.55 Release 发布（78 B，asset digest `be1b55e000f21038aab0a744d3d7d914a9e6689fbf4f716cd2729f4e51353a34`）。
 
 ## 2026.12.54 - 2026-12-28
 
