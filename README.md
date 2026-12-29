@@ -33,7 +33,7 @@
 - **F8/F9/F10 与 AXE-EXAM-01（PR #89）**：混合挖空按原文左→右输出答案与 `spec.blanks`；挖空掩码前缀按原文动态避让，`@@CLOZEMASK_*` 字面量不被吞改；Markdown 表格分列改无哨兵状态机（字面量 `@@ESCAPED_TABLE_*@@` 保留、奇数反斜杠邻 `|` 边界处理）；引导数字/激活项改用 `--lv-accent-deep` 达对比度门槛，三处 palette 按钮以可见文字提供可访问名称。
 - **analysis 懒分包瘦身（PR #88）**：新增独立 0-require 非 CSS 懒分包 `chunks/analysis.js`（370,278 B / gzip 131,709 B），迁出 readinessRadar / adaptiveMockAssembler / knowledgeGraphPath / siyuanDocImporter / itemAnalysis / paperSnapshot / milestones / formatExporter / examPresets / paperAudit / excerptCard / weakSpot / report / mathDiagram；PR #88 拆出后主包 gzip 334,837 → 275,225 B（−59,612 B），合入后续修复后最终 275,514 B（−59,323 B）；`publish.resources` 与 `verify-package` 白名单同步。
 - **验证口径**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test` 与集市 `bazaar-release-preflight --tag v2026.12.56`（`BAZAAR_PREFLIGHT_OK`）结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.56` tag CI Release 实际资产为准。
-- **发布校验口径**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；实际 tag CI 包大小与 SHA-256 待发版后回写。
+- **发布校验口径**：Release 校验和资产统一为 `package.zip.sha256`（两空格 sidecar `<hex>  package.zip`，与 `release.yml` 的 `checksum-mode: sidecar` 对齐；历史 Release 中的 `SHA256SUMS` 仅为当时资产记录）；实际 tag CI 包大小与 SHA-256 待发版后回写。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>

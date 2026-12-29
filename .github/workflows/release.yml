@@ -29,7 +29,7 @@ jobs:
       browser-mode: playwright-core
       build-command: pnpm build
       zip-from-dist: false
-      checksum-mode: sha256sums
+      checksum-mode: sidecar
       bundle-budget-command: pnpm run check:bundle
       verify-commands: pnpm guard
       post-verify-commands: |-

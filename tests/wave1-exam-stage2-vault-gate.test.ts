@@ -244,6 +244,8 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
     const { invalidateChunk, loadChunk } = await import("@/libs/chunk-loader");
     invalidateChunk("pdfjs");
     delete (window as any).__lvChunks;
+    // T-W1-08：本用例聚焦 pdfjs 注入链，共享 libs 底座视为已就位。
+    (window as any).__lvLibs = { lvAiRouter: {} };
 
     const injectedScripts: string[] = [];
     let failNextScriptRegistration = false;
@@ -299,6 +301,7 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
     } finally {
       appendSpy.mockRestore();
       invalidateChunk("pdfjs");
+      delete (window as any).__lvLibs;
     }
   });
 

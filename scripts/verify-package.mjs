@@ -69,6 +69,7 @@ if (hasCount !== 0) {
 const pluginManifest = JSON.parse(readFileSync("plugin.json", "utf8"));
 const declaredResources = Array.isArray(pluginManifest.publish?.resources) ? pluginManifest.publish.resources : [];
 const requiredChunks = [
+  "chunks/libs.js",
   "chunks/sheetjs.js",
   "chunks/pdfjs.js",
   "chunks/print-pro.js",

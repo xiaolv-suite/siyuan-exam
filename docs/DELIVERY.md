@@ -249,7 +249,7 @@ R54 原型的页面导航是“今日、题库、出题、模考、复盘、设�
 
 ### GitHub Release
 
-`plugin.json` 与 `package.json` 版本必须一致。提交版本变更和 CHANGELOG 后创建 `v<version>` tag 并推送；`.github/workflows/release.yml` 会安装 Node 24/pnpm、运行 `pnpm guard`、构建、包白名单、发版检查、生成 SHA256，再上传 `package.zip` 和 `SHA256SUMS`。集市 PR 还需要按思源 bazaar 的要求在真实目标版本和平台完成宿主走查；CI 全绿不能代替真机证据。
+`plugin.json` 与 `package.json` 版本必须一致。提交版本变更和 CHANGELOG 后创建 `v<version>` tag 并推送；`.github/workflows/release.yml` 会安装 Node 24/pnpm、运行 `pnpm guard`、构建、包白名单、发版检查、生成 SHA256，再上传 `package.zip` 和 `package.zip.sha256`（`checksum-mode: sidecar`；历史 Release 的 `SHA256SUMS` 保留为当时记录）。集市 PR 还需要按思源 bazaar 的要求在真实目标版本和平台完成宿主走查；CI 全绿不能代替真机证据。
 
 ## 8. 验收记录与未完成事项
 

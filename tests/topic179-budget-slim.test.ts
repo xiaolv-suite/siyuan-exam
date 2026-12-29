@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
 
 describe("12.41 预算瘦身：示例题库数据随 samples 分包懒加载", () => {
+  beforeEach(() => {
+    // T-W1-08：共享 libs 底座视为已就位，聚焦 samples 分包注入与重试。
+    (window as any).__lvLibs = { lvAiRouter: {} };
+  });
+
   it("samples 分包注册 sampleBankQuestions，六类示例题库都可产出非空题目", async () => {
     await import("../src/chunks/samples");
     const mod = (window as any).__lvChunks?.samples;
