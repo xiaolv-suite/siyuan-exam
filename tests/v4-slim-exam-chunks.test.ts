@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -32,6 +32,11 @@ afterEach(() => {
 });
 
 describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴考试）", () => {
+  beforeEach(() => {
+    // T-W1-08：这些用例聚焦目标分包注入/重试，共享 libs 底座视为已就位。
+    (window as any).__lvLibs = { lvAiRouter: {} };
+  });
+
   it("所有二级分包均禁用缓存回退并按候选路径依次尝试，全部缺失时显式报错且清理 DOM/注册表", async () => {
     const triedSrcs: string[] = [];
     const cssCalls: string[] = [];

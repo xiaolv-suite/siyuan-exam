@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
     import { setContext } from 'svelte';
+    import { sanitizeRichHtml } from '../../sanitize';
     import {
         FORM_FIELD_A11Y_CONTEXT,
         createFormFieldA11yContext
@@ -28,6 +29,7 @@
     }: Props = $props();
 
     const fieldA11y = createFormFieldA11yContext();
+    const safeDescription = $derived(sanitizeRichHtml(description ?? ''));
     setContext(FORM_FIELD_A11Y_CONTEXT, fieldA11y);
 </script>
 
@@ -35,7 +37,7 @@
     <div class="item-wrap b3-label">
         <div class="fn__block">
             <span class="title" id={fieldA11y.labelId}>{title}</span>
-            <div class="b3-label__text" id={fieldA11y.descriptionId}>{@html description}</div>
+            <div class="b3-label__text" id={fieldA11y.descriptionId}>{@html safeDescription}</div>
             <div class="fn__hr"></div>
             <div class="item-wrap__content">
                 {@render children?.()}
@@ -47,7 +49,7 @@
         <div class="fn__flex-1">
             <span class="title" id={fieldA11y.labelId}>{title}</span>
             <div class="b3-label__text" id={fieldA11y.descriptionId}>
-                {@html description}
+                {@html safeDescription}
             </div>
         </div>
         <span class="fn__space"></span>

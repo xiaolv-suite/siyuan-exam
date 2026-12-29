@@ -14,6 +14,7 @@ const env = process.env;
 const isSrcmap = env.VITE_SOURCEMAP === "inline";
 const isDev = env.NODE_ENV === "development";
 const ALLOWED_CHUNKS = [
+  "libs",
   "sheetjs",
   "pdfjs",
   "practice",
@@ -47,7 +48,17 @@ const isUiChunk = [
   "recite",
   "wrongbook",
 ].includes(chunkTarget);
-const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples" || chunkTarget === "analysis";
+const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples" || chunkTarget === "analysis" || chunkTarget === "libs";
+// 共享 kit 外置到 window.__lvLibs（chunks/libs.js 单份提供），避免每个分包各打一份 lv-ai-router。
+const SHARED_LIB_GLOBALS: Record<string, string> = {
+  "lv-ai-router": "__lvLibs.lvAiRouter",
+};
+function resolveSharedLibGlobal(id: string): string | undefined {
+  const normalized = String(id).replace(/\\/g, "/").replace(/\.ts$/, "");
+  if (!/(?:^|\/)(?:libs|ai)\//.test(normalized)) return undefined;
+  const base = normalized.split("/").pop() ?? "";
+  return SHARED_LIB_GLOBALS[base];
+}
 // 内核只读 MCP（lv_exam）：VITE_BUILD_TARGET=kernel 产出根目录 kernel.js；前端 app/chunks 构建路径不变。
 const buildTarget = env.VITE_BUILD_TARGET === "kernel" ? "kernel" : "app";
 
@@ -121,20 +132,27 @@ export default defineConfig(buildTarget === "kernel" ? {
             ...(isUiChunk ? { cssFileName: chunkTarget } : {}),
         },
         rollupOptions: {
-            external: isUiChunk ? [
-                "siyuan",
-                "process",
-                "xlsx",
-                "pdfjs-dist",
-                "pdfjs-dist/legacy/build/pdf.mjs",
-                "pdfjs-dist/legacy/build/pdf.worker.mjs",
-            ] : [],
+            external: (id: string) => {
+                if (chunkTarget !== "libs" && resolveSharedLibGlobal(id)) return true;
+                return isUiChunk && [
+                    "siyuan",
+                    "process",
+                    "xlsx",
+                    "pdfjs-dist",
+                    "pdfjs-dist/legacy/build/pdf.mjs",
+                    "pdfjs-dist/legacy/build/pdf.worker.mjs",
+                ].includes(id);
+            },
             output: {
                 entryFileNames: `chunks/${chunkTarget}.js`,
                 ...(isUiChunk ? {
                     assetFileNames: (assetInfo) => assetInfo.name?.endsWith(".css") ? `chunks/${chunkTarget}[extname]` : (assetInfo.name ?? "asset"),
-                    globals: { siyuan: "__lvSiyuan", process: "process" },
                 } : {}),
+                globals: (id: string) => id === "siyuan"
+                    ? "__lvSiyuan"
+                    : id === "process"
+                        ? "process"
+                        : (resolveSharedLibGlobal(id) ?? "__lvExternal"),
             },
         },
     },

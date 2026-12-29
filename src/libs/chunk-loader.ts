@@ -11,6 +11,7 @@ export { sanitizeArrayPrototypeForPdfJs };
 const PLUGIN_ID = "siyuan-exam";
 
 export type ChunkName =
+  | "libs"
   | "sheetjs"
   | "pdfjs"
   | "practice"
@@ -30,7 +31,7 @@ export type ChunkName =
   | "analysis";
 
 // 非 UI 分包（纯脚本/数据/打印）不注入 CSS；其余分包（含全部 UI 视图）按需注入同名样式
-export const NON_CSS_CHUNKS = new Set<ChunkName>(["sheetjs", "pdfjs", "print-pro", "samples", "analysis"]);
+export const NON_CSS_CHUNKS = new Set<ChunkName>(["libs", "sheetjs", "pdfjs", "print-pro", "samples", "analysis"]);
 
 export interface ExamChunkMount {
   mount(
@@ -53,6 +54,7 @@ export interface LoadChunkOptions {
 declare global {
   interface Window {
     __lvChunks?: Record<string, any>;
+    __lvLibs?: Record<string, any>;
     __lvSiyuan?: unknown;
   }
 }
@@ -96,6 +98,10 @@ export function invalidateChunk(name: ChunkName): void {
   }
   if (typeof window !== "undefined" && window.__lvChunks) {
     delete window.__lvChunks[name];
+  }
+  if (name === "libs") {
+    if (typeof window !== "undefined") delete window.__lvLibs;
+    if (typeof globalThis !== "undefined") delete (globalThis as { __lvLibs?: unknown }).__lvLibs;
   }
 }
 
@@ -267,6 +273,11 @@ export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOpti
     const bases = options.baseCandidates ? [...options.baseCandidates] : buildExamChunkBaseCandidates();
     const runScript = options.scriptInjector ?? injectScript;
     const runCss = options.cssInjector ?? injectCss;
+
+    // 分包把 lv-ai-router 外置到 __lvLibs：执行任何非 libs 分包前先确保共享底座就位。
+    if (name !== "libs" && !(typeof window !== "undefined" && window.__lvLibs)) {
+      await loadChunk("libs", options);
+    }
 
     let lastError: unknown;
     for (const baseUrl of bases) {
