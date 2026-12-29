@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.60** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.61** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.60-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.61-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,19 +25,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.60 · Wave 2 错误可读化、块菜单统一建库与共享底座）
+## 🚀 本次更新要点（v2026.12.61 · Wave 3 练习台拆分、现代 pdfjs、脱敏夹具与确定性打包）
 
-> 本版为 2026.12.60 统一发版之考试仓：63 个源文件 270 处用户可见裸错误统一走 `sanitizeLvUserError` 可读脱敏；块菜单统一 `resolveActionBank`（无题库自动创建默认题库，查询/转题/划词制卡/扫描高亮/生成题目全复用）并补齐高亮制卡/扫描动作及默认题库 i18n；同步 Wave 2 Stage B 共享 lv-kit（36 项 lock，含 6 个新 core 原语）；CI/元数据锁定 `upload-artifact` 40 位 SHA、启用 `run-provenance` 与附加发布资产、补齐 MCP/高频关键词并原样同步 `release-provenance.mjs`。不改用户 Markdown、数据模型与预算 JSON。
+> 本版为 2026.12.61 统一发版之考试仓：拆解练习台巨石（PracticeTab 脚本 6,067→2,712 行，抽出 5 个 `.svelte.ts` controller）并保持 Svelte 5 响应式；切换现代 pdfjs build（pdfjs 分包 −102.8 KB）并补 ES2025 TypedArray polyfill；新增自造脱敏 xlsx/pdf/sy.zip 夹具与 120 题分页/分片回归；同步 Wave 3 Stage B lv-kit（42 项 lock + redlines/重要度棘轮）并修正确定性 package.zip 条目 mtime 锚定 2026-12-30。不改用户 Markdown、数据模型与预算 JSON。
 
-- **用户可读错误翻译（T-W2-05）**：用户可见错误统一复用 `lv-notice-kit` 的 `sanitizeLvUserError`（脱敏凭据/PII、清理内核路由/code 与超长截断），覆盖 AI/导入/题库/练习/模考/报告/集市等 63 文件 270 处裸错误拼接；内部错误分类与接口约定抛错保持不变，并新增回归测试守住源码不回流。
-- **块菜单统一建库与高亮制卡**：`blockMenuHandler.ts` 统一 `resolveActionBank`：优先当前题库，无题库自动创建「默认题库」（创建失败统一提示先建库）；查询圈题、转题、划词一键制填空卡、扫描整篇笔记高亮批量制卡、用此内容生成题目共享同一建库规则；划词/扫描 label 与默认题库/当前块文案入中英词典（3305 键对齐、en 0 CJK）。
-- **Stage B 共享底座（generated=36）**：同步 lv-kit 投影与发布分包，新增 `lv-concurrency`、`lv-ime`、`lv-kernel-readonly`、`lv-lunar`、`lv-storage-layers`、`lv-sync-safe-persist` 6 个 core 原语，ABI 210、kit 1.0.0；原样同步新版 `check-redlines.mjs`（不抬基线；`eslint.config.js` 仍忽略原样脚本）。
-- **CI/元数据切片**：`upload-artifact` 锁定 40 位 SHA、`setup-node` 注释修正 v7.2.0；`release.yml` 启用 `run-provenance: true` 与 `extra-release-assets: dist/index.js,dist/index.css,plugin.json`；保持 `readme.default=README.md`、`disabledInPublish=true` 并补齐 MCP/AI 出题/FSRS 等关键词。
-- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs` exit 0、`pnpm test:ecosystem:reliability` 81/81 与 bazaar preflight/bazaar-check 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.60` tag CI Release 为准。
-
+- **PracticeTab 拆层（T-W3-04）**：练习台脚本从 6,067 行降至 2,712 行（总文件 7,367→4,012 行），抽出 Browse / AI / Session / Studio / Shell 5 个 `.svelte.ts` controller，状态经 host bridge 留在组件；现有交互与源码契约测试全部保留并适配新位置。
+- **现代 pdfjs 与测试夹具**：`chunks/pdfjs.ts`、chunk-loader、vite external 切到 `pdfjs-dist/build/*`，补 `Uint8Array.toHex/toBase64/fromBase64` 兼容垫片；`dist/chunks/pdfjs.js` 1,743,614→1,640,790 B（−102,824 B）。新增 `tests/fixtures/w3/` 自造脱敏 xlsx/pdf/sy.zip 夹具与分页/多端分片回归测试。
+- **Stage B 共享底座与确定性打包**：同步 lv-kit 42 项 lock、原样同步 `check-redlines.mjs` 与 `important-baseline.json`；修正确定性 zip 的 CalVer mtime 计算，2026.12.61 条目 mtime 固定为 2026-12-30。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`（358 files / 2,713 tests + ecosystem-reliability 81/81）、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs` exit 0、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.61` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.60**：Wave 2 错误可读化（63 文件 270 处裸错误统一 sanitizeLvUserError）、块菜单统一 resolveActionBank 建库规则与高亮制卡；Stage B 共享 lv-kit（36 项 lock，含 6 个新 core 原语）；CI/元数据锁 upload-artifact 40 位 SHA、run-provenance 与附加发布资产、MCP/高频关键词。
 - **v2026.12.57**：共享 `libs` 懒分包去重 `lv-ai-router` 等公共依赖；`Form.Wrap` 补齐 XSS 消毒并清理 preview/i18n 压缩资产边界；Release 校验和统一 `package.zip.sha256` sidecar；同步 Wave 1b 共享 lv-kit/`check-redlines.mjs`/CI 对齐。
 - **v2026.12.56**：数学题干泄漏精准豁免（B-EXAM-01）+ F8/F9/F10 混合挖空/表格哨兵修复 + AXE-EXAM-01 对比度/可访问名 + `analysis` 懒分包（主包 gzip 334,837→275,514 B）。
 - **v2026.12.55**：分片读取失败可观测、错题行主操作收敛与设置页分区/恢复默认——作答分片读取/对账失败新增 `failedShards` / `readErrors` 与练习页非阻断折叠告警（fail-closed 保留损坏分片与冲突副本）；错题行收敛为「重练 + 掌握 + 更多」（桌面浮层 / ≤680px 底部 sheet）；设置弹窗新增 9 组分区标题、跳转胶囊与「恢复默认」共享入口。

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.61 - 2026-12-30
+
+### 用户可读摘要 · 2026.12.61 · Wave 3 练习台拆分、现代 pdfjs、脱敏夹具与确定性打包
+
+> 本版为 v2026.12.61 统一发版之考试仓：拆解练习台巨石（PracticeTab 脚本 6,067→2,712 行，抽出 5 个 `.svelte.ts` controller）；切换现代 pdfjs build（pdfjs 分包 −102.8 KB）并补 ES2025 TypedArray polyfill；新增自造脱敏 xlsx/pdf/sy.zip 夹具与 120 题分页/分片回归；同步 Wave 3 Stage B lv-kit（42 项 lock + redlines/重要度棘轮）并修正确定性 package.zip 条目 mtime 为 2026-12-30。不改用户 Markdown、数据模型与预算 JSON。
+
+- **PracticeTab 拆层（T-W3-04）**：脚本 6,067→2,712 行（总 7,367→4,012 行），抽出 PracticeBrowse/Ai/Session/Studio/Shell 5 个 `.svelte.ts` controller，状态通过 host bridge 留在组件并保持 Svelte 5 响应式；现有测试断言适配新源位置（`tests/helpers/practiceSource.ts`）。
+- **现代 pdfjs 与夹具**：`src/chunks/pdfjs.ts`、`src/libs/chunk-loader.ts`、`vite.config.ts` 切到 `pdfjs-dist/build/*`，新增 `src/core/pdfjsPolyfills.ts` 补 ES2025 Uint8Array helper；`dist/chunks/pdfjs.js` 1,743,614→1,640,790 B（−102,824 B）。新增自造脱敏 `tests/fixtures/w3/redacted-{questions.xlsx,paper.pdf,bank.sy.zip}` 与 `tests/w3ExamFixtures.test.ts`（xlsx 导入、现代 pdfjs 文本提取、sy.zip 包装、120 题+材料组分页、attempts/log 双设备分片防覆）。
+- **Stage B 与确定性打包**：lv-kit lock 42 项、`scripts/check-redlines.mjs`/`scripts/important-baseline.json` 与根仓逐字节同步；修正 `vite.config.ts` 确定性 zip 的 CalVer mtime（第三段是序号非日期），2026.12.61 条目 mtime 为 2026-12-30 非 2027-01-29/30。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`（358 files / 2,713 tests + ecosystem-reliability 81/81）、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs` exit 0、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.61` tag CI Release 为准。
+
 ## 2026.12.60 - 2026-12-29
 
 ### 用户可读摘要 · 2026.12.60 · Wave 2 错误可读化、块菜单统一建库与共享底座

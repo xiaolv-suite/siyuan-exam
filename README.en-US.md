@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.60** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.61** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.60-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.61-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,19 +26,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.60 (Wave 2 Readable Errors, Unified Block-Menu Bank Rules & Shared Base)
+## 🚀 What's New in v2026.12.61 (Wave 3 PracticeTab Split, Modern pdfjs, Redacted Fixtures & Deterministic Packaging)
 
-> This 2026.12.60 unified release for Lv Exam routes 270 user-visible raw error concatenations across 63 files through `sanitizeLvUserError`, unifies block-menu bank resolution via `resolveActionBank` (auto-creating the default bank when none exists and reusing the rule for query, convert, selection cloze, highlight-scan and generate actions) with bilingual labels, syncs Wave 2 Stage B shared lv-kit (36 lock entries including 6 new core primitives), and adds CI/metadata hardening (40-char `upload-artifact` SHA, `run-provenance` + extra release assets, MCP/high-frequency keywords and verbatim `release-provenance.mjs`). User Markdown, data model and budget JSON are unchanged.
+> This 2026.12.61 unified release for Lv Exam splits the PracticeTab monolith (script 6,067→2,712 lines across 5 `.svelte.ts` controllers with Svelte 5 reactivity preserved), switches to the modern pdfjs build (pdfjs chunk −102.8 KB) with ES2025 TypedArray polyfills, adds synthetic redacted xlsx/pdf/sy.zip fixtures plus 120-question print-pagination and attempt-shard regressions, syncs Wave 3 Stage B lv-kit (42 lock entries + redlines/important ratchet), and fixes deterministic package.zip entry mtime to anchor at 2026-12-30. User Markdown, data model and budget JSON are unchanged.
 
-- **Readable error translation (T-W2-05)**: user-facing errors use `sanitizeLvUserError` from `lv-notice-kit` to redact credentials/PII and strip kernel routes/codes with length bounds across AI/import/question-bank/practice/mock/report/marketplace flows (63 files, 270 raw concatenations); internal error classification and contract throws are preserved, with a regression guard against reintroduction.
-- **Unified block-menu bank resolution & highlight cards**: `blockMenuHandler.ts` now uses `resolveActionBank`: prefers the current bank, auto-creates the default bank when none exists, and unifies query/convert/selection-cloze/highlight-scan/generate actions; highlight action labels plus default-bank/current-block copy live in the aligned zh/en dictionaries (3305 keys, zero CJK in English).
-- **Stage B shared base (generated=36)**: syncs lv-kit projections and publish chunks, adding the 6 new core primitives `lv-concurrency`, `lv-ime`, `lv-kernel-readonly`, `lv-lunar`, `lv-storage-layers` and `lv-sync-safe-persist` at ABI 210 / kit 1.0.0; verbatim updated `check-redlines.mjs` (baseline untouched; `eslint.config.js` still ignores root-verbatim scripts).
-- **CI/metadata slice**: locks `upload-artifact` to a 40-char SHA and fixes the `setup-node` comment to v7.2.0; `release.yml` enables `run-provenance: true` and `extra-release-assets: dist/index.js,dist/index.css,plugin.json`; keeps `readme.default=README.md`, `disabledInPublish=true` and adds MCP/AI question generation/FSRS bilingual keywords.
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs` exit 0, `pnpm test:ecosystem:reliability` 81/81 and bazaar preflight/bazaar-check results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.60` tag CI Release.
-
+- **PracticeTab split (T-W3-04)**: practice script 6,067→2,712 lines (file 7,367→4,012 lines) across Browse / AI / Session / Studio / Shell `.svelte.ts` controllers, with reactive state kept in the component through a host bridge; existing behavior and source-contract tests are preserved and adapted.
+- **Modern pdfjs & fixtures**: `chunks/pdfjs.ts`, chunk-loader and vite externals move to `pdfjs-dist/build/*` with `Uint8Array.toHex/toBase64/fromBase64` fallbacks; `dist/chunks/pdfjs.js` 1,743,614→1,640,790 B (−102,824 B). Adds synthetic redacted `tests/fixtures/w3/` xlsx/pdf/sy.zip fixtures and pagination/multi-device shard regressions.
+- **Stage B base & deterministic packaging**: syncs 42 lv-kit lock entries, verbatim `check-redlines.mjs` and `important-baseline.json`; fixes deterministic zip CalVer mtime so 2026.12.61 entries use 2026-12-30.
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test` (358 files / 2,713 tests + ecosystem-reliability 81/81), `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs` exit 0, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.61` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.60**: Wave 2 readable errors (270 raw error concatenations across 63 files via sanitizeLvUserError), unified resolveActionBank block-menu bank resolution and highlight cards; Wave 2 Stage B shared lv-kit (36 lock entries, 6 new core primitives); CI/metadata lock for upload-artifact SHA, run-provenance + extra release assets and MCP/keywords.
 - **v2026.12.57**: shared `libs` lazy chunk deduplicates common libraries such as `lv-ai-router`; `Form.Wrap` XSS sanitization and preview/i18n compressed-asset cleanup; release checksum unified on the `package.zip.sha256` sidecar; Wave 1b shared lv-kit/`check-redlines.mjs`/CI alignment.
 - **v2026.12.56**: Precise math stem-leak exemptions (B-EXAM-01), F8/F9/F10 mixed-cloze and table-sentinel fixes, AXE-EXAM-01 contrast/accessible names, and the `analysis` lazy chunk (main gzip 334,837→275,514 B).
 - **v2026.12.55**: Shard read failure observability, wrongbook row action consolidation and settings sections/reset defaults — `failedShards` / `readErrors` plus a non-blocking collapsible practice-page warning for attempt-shard read/reconcile failures (fail-closed retention of damaged shards and conflict copies); wrongbook primary actions keep "Retry + Mastered" with the rest under "More" (desktop popover / ≤680px mobile bottom sheet); the settings dialog adds 9 section headings, jump chips and a shared "Restore defaults" entry.
