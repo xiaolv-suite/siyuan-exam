@@ -1,3 +1,4 @@
+import { readPracticeSource } from "./helpers/practiceSource";
 import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -25,7 +26,7 @@ const ROOT = resolve(import.meta.dirname, "..");
 describe("八轮巡查 P1/P2 深度根治回归套件", () => {
   describe("P1-1: 思源出题直入库 importPreviewBankId 同步与底部错误可见性", () => {
     it("applyDocExtractionResult 与 doSegmentPaperText 均同步赋值 importPreviewBankId = activeBankId", () => {
-      const practiceSrc = readFileSync(resolve(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
+      const practiceSrc = readPracticeSource();
       const importHostSrc = readFileSync(resolve(ROOT, "src/chunks/StudioImportHost.svelte"), "utf8");
       const segBlock = importHostSrc.slice(
         importHostSrc.indexOf("async function doSegmentPaperText"),
@@ -156,11 +157,10 @@ describe("八轮巡查 P1/P2 深度根治回归套件", () => {
 
   describe("P1-3: 中途保存退出后保留 running 会话感知并递增 dataRev 刷新统计", () => {
     it("PracticeTab exitSession 中途退出保留 running session 并递增 dataRev", () => {
-      const practiceSrc = readFileSync(resolve(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
-      const exitBlock = practiceSrc.slice(
-        practiceSrc.indexOf("async function exitSession()"),
-        practiceSrc.indexOf("let mType = $state"),
-      );
+      const practiceSrc = readPracticeSource();
+      const exitStart = practiceSrc.indexOf("async function exitSession()");
+      const exitEnd = practiceSrc.indexOf("\nasync function", exitStart + 10);
+      const exitBlock = practiceSrc.slice(exitStart, exitEnd > exitStart ? exitEnd : undefined);
       expect(exitBlock).toContain("session.phase !== \"running\"");
       expect(exitBlock).toContain("dataRev++");
       expect(exitBlock).toContain("rebuildPlan()");
@@ -325,7 +325,7 @@ describe("八轮巡查 P1/P2 深度根治回归套件", () => {
     });
 
     it("PracticeTab 离线提示先写 explainQid 再置 explainError；全 9+ 处 AI 调用接入隐私确认", () => {
-      const pSrc = readFileSync(resolve(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
+      const pSrc = readPracticeSource();
       const explainStart = pSrc.indexOf("async function explainCurrent(");
       const offlineIdx = pSrc.indexOf("if (!app.kernelOnline)", explainStart);
       const setQidIdx = pSrc.indexOf("explainQid = q.id;", explainStart);
@@ -450,11 +450,10 @@ A. 1  B. 2  C. 3  D. 4  E. 5  F. 6  G. 7  H. 8  I. 9  J. 10
       // 报错禁存反思；第 5 级离线规则草稿（draft=true）同样禁存：非 AI 生成内容不得写成考点反思
       expect(socraticSrc).toContain("onsaveToNote && !error && !draft && text.trim()");
 
-      const practiceSrc = readFileSync(resolve(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
-      const saveExplainBlock = practiceSrc.slice(
-        practiceSrc.indexOf("async function saveExplain()"),
-        practiceSrc.indexOf("let cardResult"),
-      );
+      const practiceSrc = readPracticeSource();
+      const saveStart = practiceSrc.indexOf("async function saveExplain()");
+      const saveEnd = practiceSrc.indexOf("\nasync function", saveStart + 10);
+      const saveExplainBlock = practiceSrc.slice(saveStart, saveEnd > saveStart ? saveEnd : undefined);
       expect(saveExplainBlock).toContain("explainError");
 
       const siyuanViewSrc = readFileSync(resolve(ROOT, "src/ui/practice/SiyuanStudioView.svelte"), "utf8");

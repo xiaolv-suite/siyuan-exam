@@ -1,3 +1,4 @@
+import { readPracticeSource } from "./helpers/practiceSource";
 // @vitest-environment jsdom
 /* eslint-disable no-useless-assignment -- 本用例用局部变量模拟 UI 状态机（explainText/explainBusy/explainQid），
    赋值-覆盖-断言的交错由场景脚本严格编排；规则按普通数据流判"死写"会误伤竞态模拟。 */
@@ -386,10 +387,7 @@ describe("Practice Explain Request Coordinator & Deferred Promise Race", () => {
   });
 
   describe("PracticeTab & PracticeSessionView source code contract verification", () => {
-    const practiceTabSrc = readFileSync(
-      resolve(process.cwd(), "src/ui/practice/PracticeTab.svelte"),
-      "utf8",
-    );
+    const practiceTabSrc = readPracticeSource();
     const practiceSessionViewSrc = readFileSync(
       resolve(process.cwd(), "src/ui/practice/PracticeSessionView.svelte"),
       "utf8",

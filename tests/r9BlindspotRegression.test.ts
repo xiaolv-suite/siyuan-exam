@@ -2,6 +2,8 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import fs from "node:fs";
 import path from "node:path";
 
@@ -132,7 +134,7 @@ describe("R9 盲区补查全量回归验证 (P0×2 + P1×12 + P2×4)", () => {
     });
 
     it("PracticeTab.svelte 与 PracticeSessionView.svelte 保留 sessionDone 且具备兜底出口", () => {
-      const practiceTabSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
+      const practiceTabSrc = readPracticeSource();
       const sessionViewSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/PracticeSessionView.svelte"), "utf8");
 
       expect(practiceTabSrc).toContain("enterSessionView({ preserveSessionDone: true })");

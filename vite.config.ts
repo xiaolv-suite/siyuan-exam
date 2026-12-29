@@ -183,8 +183,8 @@ export default defineConfig(buildTarget === "kernel" ? {
                     "process",
                     "xlsx",
                     "pdfjs-dist",
-                    "pdfjs-dist/legacy/build/pdf.mjs",
-                    "pdfjs-dist/legacy/build/pdf.worker.mjs",
+                    "pdfjs-dist/build/pdf.mjs",
+                    "pdfjs-dist/build/pdf.worker.mjs",
                 ].includes(id);
             },
             output: {
@@ -271,8 +271,8 @@ export default defineConfig(buildTarget === "kernel" ? {
                 "process",
                 "xlsx",
                 "pdfjs-dist",
-                "pdfjs-dist/legacy/build/pdf.mjs",
-                "pdfjs-dist/legacy/build/pdf.worker.mjs",
+                "pdfjs-dist/build/pdf.mjs",
+                "pdfjs-dist/build/pdf.worker.mjs",
             ],
 
             output: {

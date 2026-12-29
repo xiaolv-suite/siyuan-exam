@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 describe("rich text link privacy gate wiring", () => {
-  const source = readFileSync(resolve(process.cwd(), "src/ui/practice/PracticeTab.svelte"), "utf8");
+  const source = readPracticeSource();
   const aiStudioSource = readFileSync(resolve(process.cwd(), "src/ai/consent.ts"), "utf8");
 
   it("delegates clicks from rich text and handles auxiliary activation", () => {

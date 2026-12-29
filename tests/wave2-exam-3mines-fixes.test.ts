@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { AppSyncExportService } from "@/domain/appSyncExportService";
@@ -16,13 +18,13 @@ describe("Wave 2 路2 · 小驴考试 3 项同类地雷全清回归", () => {
   });
 
   it("2. 移除来源筛选 .slice(0, 30) 静默截断", () => {
-    const practiceTab = read("src/ui/practice/PracticeTab.svelte");
+    const practiceTab = readPracticeSource();
     expect(practiceTab).toMatch(/const sourceOptions = \$derived\([\s\S]*?filter\(Boolean\)\)\]\.sort\(/);
     expect(practiceTab).not.toMatch(/sourceOptions[\s\S]{0,160}\.slice\(0,\s*30\)/);
   });
 
   it("3. 导入文档空查询不自动拉取 100 篇文档并隐藏「全选」，且显式限制最近列表", async () => {
-    const practiceTab = read("src/ui/practice/PracticeTab.svelte");
+    const practiceTab = readPracticeSource();
     const host = read("src/chunks/StudioImportHost.svelte");
     const importView = read("src/ui/practice/ImportStudioView.svelte");
     const siyuanView = read("src/ui/practice/SiyuanStudioView.svelte");

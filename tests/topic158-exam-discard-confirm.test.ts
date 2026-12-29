@@ -1,5 +1,7 @@
 // topic#158 WP3 交互信任：放弃练习 / 放弃背诵必须先二次确认，避免误触直接清空未完成进度。
 import { describe, expect, it } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import fs from "node:fs";
 import path from "node:path";
 
@@ -7,7 +9,7 @@ const ROOT = path.resolve(__dirname, "..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const readJson = (rel: string) => JSON.parse(read(rel)) as Record<string, string>;
 
-const practice = read("src/ui/practice/PracticeTab.svelte");
+const practice = readPracticeSource();
 const entry = read("src/ui/practice/EntryStudioView.svelte");
 
 function functionBody(source: string, name: string): string {

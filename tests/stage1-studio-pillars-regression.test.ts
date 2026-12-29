@@ -1,4 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
@@ -213,7 +215,7 @@ describe("Stage 1 · AI / 手工 / PDF / DOCX / 学习资料 / 思源工作台�
     expect(uploadRes.success).toBe(true);
     expect(uploadRes.markdown).toBe("![配图](assets/manual-fig-123.png)");
 
-    const practiceSrc = readFileSync(join(root, "src/ui/practice/PracticeTab.svelte"), "utf8");
+    const practiceSrc = readPracticeSource();
     expect(practiceSrc).toContain("handleDirectPasteManualImage");
     const manualSrc = readFileSync(join(root, "src/ui/practice/ManualStudioView.svelte"), "utf8");
     expect(manualSrc).toContain("识图转文字 (OCR)");
@@ -356,7 +358,7 @@ describe("Stage 1 · AI / 手工 / PDF / DOCX / 学习资料 / 思源工作台�
     expect(siyuanViewSrc).toContain("零破坏书写建议");
     expect(siyuanViewSrc).toContain("<ImportReviewPanel");
 
-    const practiceSrc = readFileSync(join(root, "src/ui/practice/PracticeTab.svelte"), "utf8");
+    const practiceSrc = readPracticeSource();
     expect(practiceSrc).toContain("siyuanImportReport = res.report");
     const importHostSrc = readFileSync(join(root, "src/chunks/StudioImportHost.svelte"), "utf8");
     expect(importHostSrc).toContain("importReport = res.report");

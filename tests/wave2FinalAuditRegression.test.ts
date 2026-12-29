@@ -2,6 +2,8 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as sass from "sass";
@@ -38,7 +40,7 @@ describe("二轮盲区与 ui-checker UI 专项整改回归护栏", { timeout: 25
     expect(viewSrc).toContain("onCommitImport(selectedImportQuestions)");
     expect(viewSrc).toContain("onTrialImport5(selectedImportQuestions)");
 
-    const practiceSrc = readSrc("ui", "practice", "PracticeTab.svelte");
+    const practiceSrc = readPracticeSource();
     expect(practiceSrc).toMatch(/async function commitImport\(selectedQuestions\?:[\s\S]{0,400}const sourceOk = Array\.isArray\(selectedQuestions\)/);
     expect(practiceSrc).toMatch(/async function trialImport5\(selectedQuestions\?:[\s\S]{0,400}const sourceOk = Array\.isArray\(selectedQuestions\)/);
   });
@@ -69,7 +71,7 @@ describe("二轮盲区与 ui-checker UI 专项整改回归护栏", { timeout: 25
     expect(sql).toHaveBeenCalledTimes(1);
     expect(appendBlock).toHaveBeenCalledWith("doc-root-123", md);
 
-    const practiceSrc = readSrc("ui", "practice", "PracticeTab.svelte");
+    const practiceSrc = readPracticeSource();
     expect(practiceSrc).toContain("appendQuestionMirrorToSourceNote");
     const manualSrc = readSrc("ui", "practice", "ManualStudioView.svelte");
     expect(manualSrc).toContain('onsaveManual("published", { syncAppendToNote })');

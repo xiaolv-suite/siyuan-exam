@@ -6,6 +6,7 @@
  * - 加载失败、超时或注册表缺失时清理脏节点并抛出明确错误，绝不静默假装为空，支持用户点击重试重新请求。
  */
 import { sanitizeArrayPrototypeForPdfJs } from "../core/pdfImport";
+import { installPdfJsTypedArrayPolyfills } from "../core/pdfjsPolyfills";
 export { sanitizeArrayPrototypeForPdfJs };
 
 const PLUGIN_ID = "siyuan-exam";
@@ -241,6 +242,7 @@ export async function loadPrintPro(options: LoadChunkOptions = {}): Promise<Prin
 export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOptions = {}): Promise<T> {
   if (name === "pdfjs") {
     sanitizeArrayPrototypeForPdfJs();
+    installPdfJsTypedArrayPolyfills();
   }
   if (typeof window !== "undefined" && window.__lvChunks?.[name]) {
     return window.__lvChunks[name] as T;
@@ -254,9 +256,9 @@ export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOpti
       return (mod.default || mod) as unknown as T;
     }
     if (name === "pdfjs") {
-      const worker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+      const worker = await import("pdfjs-dist/build/pdf.worker.mjs");
       (globalThis as Record<string, unknown>).pdfjsWorker = worker;
-      const mod = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      const mod = await import("pdfjs-dist/build/pdf.mjs");
       return mod as unknown as T;
     }
     if (name === "print-pro") {

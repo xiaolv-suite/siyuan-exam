@@ -2,8 +2,8 @@
 // #2 3.9 V2 背诵自评回写：卡片映射反查失败/为空时不得静默跳过；
 // #3 考前急救：UI 必须透传 examDate，daysLeft=-1 不得误判临考。
 import { describe, it, expect, vi, afterEach } from "vitest";
-import fs from "node:fs";
-import path from "node:path";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import { CardBridgeService } from "../src/domain/cardBridgeService";
 import type { AppHost } from "../src/domain/appContext";
 import { pickDrillQuestions } from "../src/ui/practice/services/drillLauncherService";
@@ -15,7 +15,6 @@ import type { Question, WrongItem } from "../src/core/types";
 import { PENDING_RATING_KEY } from "../src/constants";
 import { FlashcardStudySessionError } from "../src/core/flashcardSession";
 
-const ROOT = path.resolve(import.meta.dirname, "..");
 const NOW = new Date("2026-12-15T10:00:00+08:00").getTime();
 const BLOCK = "20260101120000-aaaaaaa";
 
@@ -183,7 +182,7 @@ describe("r6 P1#3：考前急救 examDate 透传与 daysLeft=-1 防误判", () =
   });
 
   it("PracticeTab.startDrill 调用 pickDrillQuestions 时显式传入设置里的 examDate（防复发）", () => {
-    const src = fs.readFileSync(path.join(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
+    const src = readPracticeSource();
     const start = src.indexOf("async function startDrill(");
     const end = src.indexOf("async function startWrongFor", start);
     expect(start).toBeGreaterThan(-1);

@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import path from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import {
@@ -143,7 +145,7 @@ describe("Round 2 UX regressions: ManualStudio & WrongbookStudio", () => {
 
   it("2. ManualStudioView & PracticeTab 源码回归：连录按钮严格 await onsaveManual 返回成功后再重置，异常设置 manualErrorMsg", () => {
     const manualSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/ManualStudioView.svelte"), "utf8");
-    const tabSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
+    const tabSrc = readPracticeSource();
 
     expect(manualSrc).toContain("executeSaveAndContinueManual");
     expect(manualSrc).toContain("handleSaveAndContinue");
