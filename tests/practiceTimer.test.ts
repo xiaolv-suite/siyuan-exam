@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { elapsedClockMs, idleClock, isClockPaused, pauseClock, resumeClock, startClock } from "@/core/practiceTimer";
@@ -54,7 +56,7 @@ describe("practiceTimer（跳原笔记暂停单题秒表）", () => {
 });
 
 describe("PracticeTab 接线与全真模考隔离（源码契约）", () => {
-  const tabSrc = fs.readFileSync(path.join(repoRoot, "src/ui/practice/PracticeTab.svelte"), "utf8");
+  const tabSrc = readPracticeSource();
   const sessionSrc = fs.readFileSync(path.join(repoRoot, "src/ui/practice/PracticeSessionView.svelte"), "utf8");
 
   it("练习/背诵计时改用可暂停时钟，不再遗留旧壁钟变量", () => {

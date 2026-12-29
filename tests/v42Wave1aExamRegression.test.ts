@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import fs from "node:fs";
 import path from "node:path";
 vi.mock("siyuan", async (importOriginal) => {
@@ -218,7 +220,7 @@ B. 0
   });
 
   it("9. [P1] 判断题快捷键、StudioImportHost 媒体清理与 PracticeTab boot() 深链防竞态", () => {
-    const practiceSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
+    const practiceSrc = readPracticeSource();
     expect(practiceSrc).toContain('if (action.key === "对" || action.key === "错")');
     expect(practiceSrc).toContain("deepLinkCommitted");
     expect(practiceSrc).toContain("manualInputApplied");

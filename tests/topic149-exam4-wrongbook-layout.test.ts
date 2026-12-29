@@ -6,6 +6,8 @@
 //   - 真实计算回归：1440/1280 两列无 >100px 右侧死白、queue 整行拉伸；900/390 单列顺序正常无溢出；
 //     顶栏为静态 flex 兄弟不覆盖 .lv-main，scrollIntoView 后统计条落在主视口 56px 安全线内。
 import { describe, expect, it } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import fs from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright-core";
@@ -14,7 +16,7 @@ import type { Browser } from "playwright-core";
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 const baseScss = read("src/scss/lv-base.scss");
-const practiceSource = read("src/ui/practice/PracticeTab.svelte");
+const practiceSource = readPracticeSource();
 const wrongbookSource = read("src/ui/practice/WrongbookStudioView.svelte");
 
 function styleOf(source: string): string {

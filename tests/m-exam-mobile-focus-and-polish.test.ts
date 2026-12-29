@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { shouldAutoFocusOnOpen, installMobilePromptFocusGuard } from "../src/libs/mobileFocusGuard";
@@ -50,7 +52,7 @@ describe("M-Exam 移动端自动聚焦守卫 + 作答栏安全区 + A2 实拍视
     expect(dialog).toMatch(/const container = target\.closest<HTMLElement>\("\.b3-dialog__container"\)/);
     const manual = read("src/ui/practice/ManualStudioView.svelte");
     expect(manual).toMatch(/focusStem: \(\) => \{\s*\n\s*if \(shouldAutoFocusOnOpen\(\)\) document\.getElementById\("lv-manual-stem"\)\?\.focus\(\);/);
-    const tab = read("src/ui/practice/PracticeTab.svelte");
+    const tab = readPracticeSource();
     expect(tab).toMatch(/await tick\(\);\s*\n\s*if \(shouldAutoFocusOnOpen\(\)\) document\.getElementById\("lv-manual-stem"\)\?\.focus\(\);/);
     // kit 托管文件 lv-ui.ts 不单仓改动，lvxPromptDialog 由运行时守卫拦截（挂在 setupEarlyEcosystem，不占 index.ts 行数预算）
     const bridge = read("src/bootstrap/ecosystemBridge.ts");

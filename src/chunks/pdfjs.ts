@@ -1,5 +1,8 @@
-import * as pdfjsWorker from "pdfjs-dist/legacy/build/pdf.worker.mjs";
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
+import * as pdfjsWorker from "pdfjs-dist/build/pdf.worker.mjs";
+import * as pdfjsLib from "pdfjs-dist/build/pdf.mjs";
+import { installPdfJsTypedArrayPolyfills } from "../core/pdfjsPolyfills";
+
+installPdfJsTypedArrayPolyfills();
 
 declare global {
   interface Window {

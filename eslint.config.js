@@ -86,5 +86,16 @@ export default tseslint.config(
     files: ["**/*.svelte.ts", "tests/**/*.ts", "tests/**/*.cjs", "scripts/**/*.mjs"],
     languageOptions: { globals: { ...globals.node } },
   },
+  {
+    // Svelte 5 `.svelte.ts` rune modules are TypeScript, not Svelte components.
+    files: ["**/*.svelte.ts"],
+    languageOptions: { parser: tseslint.parser, parserOptions: { ecmaVersion: "latest", sourceType: "module" } },
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "no-console": ["error", { allow: ["warn", "error", "info", "debug"] }],
+      // Controllers use short-lived local Map/Set instances (not reactive state).
+      "svelte/prefer-svelte-reactivity": "off",
+    },
+  },
   prettier,
 );

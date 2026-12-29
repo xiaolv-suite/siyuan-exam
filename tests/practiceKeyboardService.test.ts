@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -524,7 +526,7 @@ describe("doc#68 小驴考试快捷键与文档校准", () => {
   });
 
   it("PracticeTab.svelte tts_speak 分支同时支持 session?.current 与 recite", () => {
-    const practiceTab = read("src/ui/practice/PracticeTab.svelte");
+    const practiceTab = readPracticeSource();
     expect(practiceTab).toMatch(/case "tts_speak":[\s\S]*?view === "session" && session\?\.current[\s\S]*?handleTtsSpeak/);
   });
 

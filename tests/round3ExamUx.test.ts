@@ -1,4 +1,6 @@
 import fs from "node:fs";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
@@ -10,7 +12,7 @@ const ROOT = path.resolve(__dirname, "..");
 
 describe("Round 3 UX regressions: pinAttributes persistence & clearManualFormWithoutConfirm consistency", () => {
   it("1. PracticeTab.svelte 持久化锁定属性偏好 lv-exam/pin-attributes（含 try/catch 安全守卫）", () => {
-    const tabSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
+    const tabSrc = readPracticeSource();
     const manualSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/ManualStudioView.svelte"), "utf8");
 
     // 读取与双向绑定
@@ -57,7 +59,7 @@ describe("Round 3 UX regressions: pinAttributes persistence & clearManualFormWit
   });
 
   it("3. 未锁定状态下普通入库 clearManualFormWithoutConfirm 与连录下一题清空字段完全对齐", () => {
-    const tabSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/PracticeTab.svelte"), "utf8");
+    const tabSrc = readPracticeSource();
     const manualSrc = fs.readFileSync(path.join(ROOT, "src/ui/practice/ManualStudioView.svelte"), "utf8");
 
     const fnMatch = tabSrc.match(/function clearManualFormWithoutConfirm\(\)\s*\{[\s\S]*?\n {4}\}/);

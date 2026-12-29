@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readPracticeSource } from "./helpers/practiceSource";
+
 import { mount, tick, unmount } from "svelte";
 import type { Question } from "@/core/types";
 
@@ -269,7 +269,7 @@ describe("topic#170 小驴考试 EX-P0-1 / EX-UX-02 / EX-UX-05", () => {
     expect(fn(stem, " ")).toBe(false);
     expect(fn(hintBtn, "j")).toBe(false);
 
-    const practiceSrc = readFileSync(resolve(process.cwd(), "src/ui/practice/PracticeTab.svelte"), "utf8");
+    const practiceSrc = readPracticeSource();
     expect(practiceSrc).not.toContain("closest('.lv-opt, .lv-answer-actions')");
     expect(practiceSrc).toContain("shouldYieldEnterSpaceToTarget");
   });
