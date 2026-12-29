@@ -78,15 +78,23 @@ console.log("outputDir=>", outputDir);
 function resolveReleaseZipMtime(): Date {
     const envEpoch = Number.parseInt(process.env.SOURCE_DATE_EPOCH || "", 10);
     if (Number.isFinite(envEpoch) && envEpoch > 0) return new Date(envEpoch * 1000);
-    const calver = /^(\d{4})\.(\d{1,2})\.(\d{1,2})(?:$|[.-])/.exec(String(pluginManifest.version || ""));
+    const calver = /^(\d{4})\.(\d{1,2})\.(\d{1,3})(?:$|[.-])/.exec(String(pluginManifest.version || ""));
     if (calver) {
         // CalVer third segment is a release sequence, not a day-of-month.
-        // Anchor zip entry mtime to the release month's 30th (UTC noon) so
-        // 2026.12.61 -> 2026-12-30 instead of rolling into 2027-01-29/30.
+        // Anchor to the release month's last day 12:00 UTC and step monotonically
+        // at DOS 2-second precision when the sequence exceeds days in month.
+        // 2026.12.31 -> 2026-12-31T12:00:00Z; 2026.12.61 -> 2026-12-31T12:01:00Z.
         const year = Number(calver[1]);
         const month = Number(calver[2]);
-        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-        return new Date(Date.UTC(year, month - 1, Math.min(30, lastDay), 12, 0, 0));
+        const patch = Number(calver[3]);
+        if (year >= 2000 && month >= 1 && month <= 12 && patch >= 0) {
+            const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+            if (patch <= lastDay) {
+                return new Date(Date.UTC(year, month - 1, Math.max(1, patch), 12, 0, 0));
+            }
+            const extraSeconds = (patch - lastDay) * 2;
+            return new Date(Date.UTC(year, month - 1, lastDay, 12, 0, 0) + extraSeconds * 1000);
+        }
     }
     return new Date(Date.UTC(2026, 0, 1, 12, 0, 0));
 }
