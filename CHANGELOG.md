@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.57 - 2026-12-29
+
+### 用户可读摘要 · 2026.12.57 · 共享 libs 分包、表单/压缩资产安全与同步底座对齐
+
+> 本版为 v2026.12.57 统一发版之考试仓：拆出共享 `libs` 懒分包去重 `lv-ai-router` 等公共依赖；修复 `Form.Wrap` 潜在 XSS 并清理 preview/i18n 压缩资产边界；统一 Release sidecar 校验和资产；同步 Wave 1b 共享 lv-kit（vault 60min/内容哈希、compass 迁出 petal、encrypted-notebook fail-closed、`lv-ui` strict:false 修复）、`check-redlines.mjs` 与 CI Node 24/eco 对齐（workflow 保留 `check.yml`）。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **共享 libs 懒分包（T-W1-08）**：新增共享 `libs` IIFE 懒分包（0-require）并将 `lv-ai-router` 等跨视图公共模块去重；主包 gzip 275,581 B（棘轮 335,979 B，余 60,398 B）；`publish.resources`、`verify-package` 与 `chunks` 白名单同步。
+- **安全与资源边界**：`Form.Wrap` 补齐 XSS 消毒；preview/i18n 压缩资产边界消毒；Release 校验和资产沿用 `package.zip.sha256`（`checksum-mode: sidecar`，两空格 sidecar）。
+- **共享底座与 CI（Wave 1b）**：同步 lv-kit vault 60min/内容哈希、compass 迁内存/localStorage ≤50KB、encrypted-notebook fail-closed 投影、`lv-ui` strict:false 修复；原样同步 `scripts/check-redlines.mjs`（未改基线，eslint 忽略）；`check.yml` 显式执行 `pnpm test:ecosystem:reliability`、Node `"24"` 并实跑 redlines/bazaar preflight。
+- **本地构建（2026-12-29，Windows，v2026.12.57 发版准备）**：`package.zip` 3386756 B / SHA-256 `96600673faa7f580572c62d60065d867d09bd88ce2e97fea1f7b303819603fe6`；`dist/index.js` 833132 B（gzip 275581 B，棘轮 335979 B 余 60398 B）、`dist/index.css` 217040 B、`dist/chunks/libs.js` 83666 B、`dist/chunks/analysis.js` 370278 B、`dist/chunks/practice.js` 1098443 B、`dist/kernel.js` 37519 B；`check:bundle` PASS；`verify:package` PASS；全量 `pnpm test` 2703 passed；`node scripts/check-redlines.mjs` exit 0；`pnpm test:ecosystem:reliability` 81/81。
+- **测试与验证**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、全量 `pnpm test`（2,703 passed）、`pnpm test:ecosystem:reliability` 81/81、`node scripts/check-redlines.mjs` exit 0、`bazaar-release-preflight --tag v2026.12.57` 与 `release.py bazaar-check --version 2026.12.57` 结果见 `docs/CURRENT-STATUS.md`；本地构建/门禁实测在发版记录回填，发布资产以 `v2026.12.57` tag CI Release 为准。
+
+
 ## 2026.12.56 - 2026-12-29
 
 ### 用户可读摘要 · 2026.12.56 · 数学题干泄漏精准豁免、主包分析分包瘦身与核心解析修正
