@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { untrack } from "svelte";
   import { showMessage } from "@/libs/notice";
   import Icon from "../shared/Icon.svelte";
@@ -222,7 +223,7 @@
         createOpen = false;
       }
     } catch (e) {
-      createError = String(e instanceof Error ? e.message : e) || "创建题库失败，请重试";
+      createError = sanitizeLvUserError(e) || "创建题库失败，请重试";
     } finally {
       createBusy = false;
     }

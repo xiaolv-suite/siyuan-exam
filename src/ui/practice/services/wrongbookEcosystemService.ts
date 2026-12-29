@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question, WrongItem } from "@/core/types";
 import type { ExamApp } from "@/app";
 import { isStubbornWrong } from "@/core/stubborn";
@@ -61,7 +62,7 @@ export async function pushWrongsToCards(
     showMessage(
       tx(t, "wrongbook.cardsPushFailed", "[小驴考试] 推送闪卡失败：{message}").replace(
         "{message}",
-        String(e instanceof Error ? e.message : e),
+        sanitizeLvUserError(e),
       ),
       4000,
       "error",
@@ -111,7 +112,7 @@ export async function pushSingleWrongToCard(
     showMessage(
       tx(t, "wrongbook.cardsPushFailed", "[小驴考试] 推送闪卡失败：{message}").replace(
         "{message}",
-        String(e instanceof Error ? e.message : e),
+        sanitizeLvUserError(e),
       ),
       4000,
       "error",
@@ -194,7 +195,7 @@ export async function manageStubbornWrongsToCards(
     showMessage(
       tx(t, "wrongbook.cardsPushFailed", "[小驴考试] 推送闪卡失败：{message}").replace(
         "{message}",
-        String(e instanceof Error ? e.message : e),
+        sanitizeLvUserError(e),
       ),
       4000,
       "error",
@@ -251,7 +252,7 @@ export async function assembleAndLaunchWrongMock(
     );
     return result.totalCount;
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 3500, "error");
+    showMessage(sanitizeLvUserError(e), 3500, "error");
     return 0;
   }
 }

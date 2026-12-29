@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // 作答流水按设备写月分片存储与无损迁移引擎 (Wave 1B)
 // - 分片键：(deviceId, YYYY-MM)，YYYY-MM 严格取写入月 recordedAt
@@ -255,7 +256,7 @@ function isValidAttemptEvent(e: unknown): e is AttemptEvent {
 }
 
 function shardReadError(key: string, phase: AttemptShardReadPhase, error: unknown): AttemptShardReadError {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = error instanceof Error ? error.message : sanitizeLvUserError(error);
   return { key, phase, message: message || "unknown error" };
 }
 

@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 /**
  * 标准 Agent 题卡（QCard）编解码与互操作协议
  * 借鉴先进教研与智能题库规范，面向 AI Agent 与跨平台工具提供通用结构化题卡标准
@@ -96,7 +97,7 @@ export function parseQCardsJson(jsonText: string): {
       valid: false,
       questions: [],
       count: 0,
-      error: `JSON 格式解析失败: ${String(err instanceof Error ? err.message : err)}`,
+      error: `JSON 格式解析失败: ${sanitizeLvUserError(err)}`,
     };
   }
 

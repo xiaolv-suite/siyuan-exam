@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import { loadChunk } from "@/libs/chunk-loader";
 import {
   buildPdfScanGuidanceMessage,
@@ -202,7 +203,7 @@ export async function recognizeImageBlobWithFallback(
       if (isOcrUnavailableError(err)) {
         siyuanUnavailable = true;
       } else {
-        siyuanErrorWarning = String(err instanceof Error ? err.message : err);
+        siyuanErrorWarning = sanitizeLvUserError(err);
         if (!umiUrl) {
           return {
             text: "",
@@ -231,7 +232,7 @@ export async function recognizeImageBlobWithFallback(
         text: "",
         assetPath,
         ocrUnavailable: siyuanUnavailable,
-        warning: `Umi-OCR 调用失败：${String(err instanceof Error ? err.message : err)}`,
+        warning: `Umi-OCR 调用失败：${sanitizeLvUserError(err)}`,
       };
     }
   }

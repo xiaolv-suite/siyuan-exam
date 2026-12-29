@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { onMount } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
   import MaterialsView from "@/ui/practice/MaterialsView.svelte";
@@ -150,7 +151,7 @@
       materialsNote = res.message;
       currentProps.showMessage(tr("e4.materials.uploadedPrefix", "学习资料《") + file.name + tr("e4.materials.uploadedSuffix", "》已成功登记入库并选中，可立即带入出题！✓"), 3400, "info");
     } catch (err) {
-      const msg = String(err instanceof Error ? err.message : err);
+      const msg = sanitizeLvUserError(err);
       materialsNote = msg;
       currentProps.showMessage(tr("e4.materials.uploadFailedPrefix", "资料上传失败：") + msg, 4000, "error");
     } finally {
@@ -175,7 +176,7 @@
       matLinkTitle = "";
       materialsNote = res.message;
     } catch (err) {
-      materialsNote = String(err instanceof Error ? err.message : err);
+      materialsNote = sanitizeLvUserError(err);
     } finally {
       materialsBusy = false;
     }
@@ -260,7 +261,7 @@
         materialsNote = res.message;
       }
     } catch (err) {
-      materialsNote = String(err instanceof Error ? err.message : err);
+      materialsNote = sanitizeLvUserError(err);
     } finally {
       materialsBusy = false;
     }
@@ -356,7 +357,7 @@
       }
       materialsNote = res.message;
     } catch (err) {
-      noteFormError = String(err instanceof Error ? err.message : err);
+      noteFormError = sanitizeLvUserError(err);
     } finally {
       materialsBusy = false;
     }
@@ -373,7 +374,7 @@
         if (noteEditingId === n.id) noteEditingId = "";
       }
     } catch (err) {
-      materialsNote = String(err instanceof Error ? err.message : err);
+      materialsNote = sanitizeLvUserError(err);
     } finally {
       materialsBusy = false;
     }

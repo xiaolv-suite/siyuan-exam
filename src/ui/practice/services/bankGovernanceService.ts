@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
 import type { ExamApp } from "@/app";
 import { gapsToCsv, type SyllabusNode, type SyllabusMeta } from "@/core/syllabus";
@@ -151,7 +152,7 @@ export function previewSyllabusText(
     }
     return { roots, error: "" };
   } catch (e) {
-    return { roots: null, error: String(e instanceof Error ? e.message : e) };
+    return { roots: null, error: sanitizeLvUserError(e) };
   }
 }
 
@@ -174,7 +175,7 @@ export async function importSyllabusToApp(
   } catch (e) {
     return {
       note: "",
-      error: String(e instanceof Error ? e.message : e),
+      error: sanitizeLvUserError(e),
     };
   }
 }
@@ -193,7 +194,7 @@ export function planErrataFromText(
   } catch (err) {
     return {
       plan: null,
-      errors: [{ row: 0, reason: String(err instanceof Error ? err.message : err) }],
+      errors: [{ row: 0, reason: sanitizeLvUserError(err) }],
     };
   }
 }
@@ -446,7 +447,7 @@ export async function executeRollbackBatchWithConfirm(options: {
     );
     return true;
   } catch (e) {
-    showMessage(offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e), 4600, "error");
+    showMessage(offline ? t("state.offlineHint") : sanitizeLvUserError(e), 4600, "error");
     return false;
   }
 }

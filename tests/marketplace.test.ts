@@ -135,7 +135,8 @@ describe("题库与闪卡公共集市 (Marketplace)", () => {
       const httpFailRes = await fetchMarketplaceCatalog("https://offline.invalid/503.json");
       expect(httpFailRes.isCustom).toBe(false);
       expect(httpFailRes.catalog.items.length).toBeGreaterThanOrEqual(8);
-      expect(httpFailRes.error).toContain("HTTP 503 Service Unavailable");
+      expect(httpFailRes.error).toContain("拉取外部源失败");
+      expect(httpFailRes.error).not.toContain("HTTP 503 Service Unavailable");
       expect(httpFailRes.error).toContain("已自动切回官方公版源");
     } finally {
       vi.unstubAllGlobals();

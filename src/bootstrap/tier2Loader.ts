@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { PluginHost } from "./pluginContext";
 
 export function scheduleTier2Load(plugin: PluginHost): void {
@@ -12,7 +13,7 @@ export function scheduleTier2Load(plugin: PluginHost): void {
       return;
     }
     void ensureTier2Loaded(plugin).catch((err) => {
-      console.warn(`[LvExam] Background Tier 2 load failed: ${err instanceof Error ? err.message : String(err)}`);
+      console.warn(`[LvExam] Background Tier 2 load failed: ${err instanceof Error ? err.message : sanitizeLvUserError(err)}`);
     });
   };
 

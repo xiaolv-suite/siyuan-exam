@@ -3,7 +3,7 @@ import type { Question } from "../core/types";
 import { stripSiYuanInlineMarkup } from "../core/blockTemplate";
 import { replay } from "../core/replayer";
 import { localDateKeyOf } from "../core/checkinBridge";
-import { withDocLock, pushDiagError, lvNotify, sanitizeFileNameSegment, sanitizeHPath } from "../libs/lv-notice-kit";
+import {withDocLock, pushDiagError, lvNotify, sanitizeFileNameSegment, sanitizeHPath, sanitizeLvUserError} from "../libs/lv-notice-kit";
 import { resolveOrCreateTodayDailyNote, writeInsideXiaolvDiaryZone } from "./diaryZoneWriter";
 import { loadExamTools, loadPrintPro } from "../libs/chunk-loader";
 import { escapeSqlLike } from "../core/sqlEscape";
@@ -175,7 +175,7 @@ export class AppSyncExportService {
         if (options?.signal?.aborted || (err instanceof Error && err.name === "AbortError")) {
           throw err;
         }
-        const rawMsg = String(err instanceof Error ? err.message : err);
+        const rawMsg = sanitizeLvUserError(err);
         if (/ocr provider is unavailable|tesseract|fatal/i.test(rawMsg)) {
           throw Object.assign(new Error("思源内置 OCR 引擎不可用，请在「思源设置 → OCR」开启内置识图，或直接粘贴配图后使用文本/AI 识别。"), { cause: err });
         }
@@ -860,7 +860,7 @@ export class AppSyncExportService {
       }
     } catch (e) {
       console.warn("[LvExam] sync flashcards doc failed:", e);
-      pushDiagError({ source: "小驴考试", message: `活文档同步转卡失败：${e instanceof Error ? e.message : String(e)}` });
+      pushDiagError({ source: "小驴考试", message: `活文档同步转卡失败：${e instanceof Error ? e.message : sanitizeLvUserError(e)}` });
       lvNotify.capsule({ source: "小驴考试", message: "⚠️ 转入闪卡步骤失败，题库数据已同步", level: "warn", duration: 3200, archive: false });
     }
 

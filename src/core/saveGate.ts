@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // 对象级保存确认协调器（docs/19 Q2 / docs/21 U06 最小切片）
 // 语义：
@@ -150,7 +151,7 @@ export class SaveGate {
       this.mark(key, "confirmed");
       return out;
     } catch (e) {
-      this.mark(key, "failed", e instanceof Error ? e.message : String(e));
+      this.mark(key, "failed", e instanceof Error ? e.message : sanitizeLvUserError(e));
       throw e;
     } finally {
       clearTimeout(timer);
@@ -164,7 +165,7 @@ export class SaveGate {
       this.mark(key, ok ? "confirmed" : "failed", ok ? undefined : "读回内容与预期不符");
       return ok;
     } catch (e) {
-      this.mark(key, "failed", e instanceof Error ? e.message : String(e));
+      this.mark(key, "failed", e instanceof Error ? e.message : sanitizeLvUserError(e));
       return false;
     }
   }

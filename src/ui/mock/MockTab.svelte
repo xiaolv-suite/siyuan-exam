@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
     // 模考场（v0.3）：蓝图配置器 → 全真考试（计时/答题卡/标旗）→ 成绩单
     // 规格见 docs/11 S5/S6/S7；引擎见 src/core/mock.ts（53 项单测覆盖）
     import { onDestroy, onMount, tick } from "svelte";
@@ -295,7 +296,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       } catch (e) {
         if (request === historyRequest) {
           history = [];
-          historyError = t("mock.historyLoadFailed", "模考历史读取失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e));
+          historyError = t("mock.historyLoadFailed", "模考历史读取失败：{message}").replace("{message}", sanitizeLvUserError(e));
         }
       } finally {
         if (request === historyRequest) historyLoading = false;
@@ -546,7 +547,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       } catch (e) {
         if (finishedRunNotice !== "failed") {
           finishedRunNotice = "failed";
-          showMessage(t("mock.recoverFailed", "上次交卷成绩补存失败：{message}；运行快照已保留，重载后可重试。", { message: String(e instanceof Error ? e.message : e) }), 5200, "error");
+          showMessage(t("mock.recoverFailed", "上次交卷成绩补存失败：{message}；运行快照已保留，重载后可重试。", { message: sanitizeLvUserError(e) }), 5200, "error");
         }
         return "failed";
       }
@@ -612,7 +613,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       } catch (e) {
         if (currentSeq !== mockLoadSeq) return;
         questions = [];
-        errorMsg = String(e instanceof Error ? e.message : e);
+        errorMsg = sanitizeLvUserError(e);
       } finally {
         if (currentSeq === mockLoadSeq) {
           mockDataLoading = false;
@@ -899,7 +900,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         }))) return;
         bp.sections = bp.sections.filter((_, j) => j !== i);
       } catch (e) {
-        errorMsg = String(e instanceof Error ? e.message : e);
+        errorMsg = sanitizeLvUserError(e);
       } finally { sectionRemoveBusy = false; }
     }
     function updateSection(i: number, patch: Partial<BlueprintSection>) {
@@ -922,7 +923,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       if (blueprintBusy) return;
       blueprintBusy = true;
       try { await app.saveAux("mock/blueprint", JSON.parse(JSON.stringify(bp))); showMessage(t("mock.bpSaved"), 3000, "info"); }
-      catch (e) { showMessage(t("mock.bpSaveFailed").replace("{message}", String(e instanceof Error ? e.message : e)), 4200, "error"); }
+      catch (e) { showMessage(t("mock.bpSaveFailed").replace("{message}", sanitizeLvUserError(e)), 4200, "error"); }
       finally { blueprintBusy = false; }
     }
     async function restoreBlueprint() {
@@ -943,7 +944,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           showMessage(t("mock.bpRestored"), 3000, "info");
         }
         else showMessage(t("mock.bpRestoreEmpty"), 3000, "info");
-      } catch (e) { showMessage(String(e instanceof Error ? e.message : e), 4200, "error"); }
+      } catch (e) { showMessage(sanitizeLvUserError(e), 4200, "error"); }
       finally { blueprintBusy = false; }
     }
 
@@ -1035,7 +1036,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         downloadBlob(blob, `${bp.name || "试卷"}-难度与大纲体检报告.md`);
         showMessage(t("mock2.exportAuditDone", "试卷预估难度与大纲体检报告已导出 ✓"), 3000, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+        showMessage(sanitizeLvUserError(e), 4000, "error");
       }
     }
 
@@ -1061,7 +1062,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         if (res.docId) lastSavedMockDoc = { docId: res.docId, title: res.title };
         showMessage(t("mock.examPapersSavedSiyuanNoteDocument", "全套考卷已存为思源笔记文档：《{v0}》✓", { v0: (res.title) }), 3500, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+        showMessage(sanitizeLvUserError(e), 4000, "error");
       } finally {
         saveMockDocBusy = false;
       }
@@ -1080,7 +1081,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         bp = await app.applyBlueprintPreset(presetId, activeBankId);
         showMessage(t("mock.standardExamBlueprintApplied", "已成功套用标准化考试蓝图！"), 2500, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+        showMessage(sanitizeLvUserError(e), 3000, "error");
       } finally {
         if (selectEl) selectEl.value = "";
       }
@@ -1103,7 +1104,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
 
         showMessage(t("mock.downloadingBothBPapersNow", "{v0} 已开始下载 A/B 双卷！", { v0: (res.diffSummary) }), 3500, "info");
       } catch (e) {
-        showMessage(t("mock2.abGenerateFailed", "生成 A/B 卷失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
+        showMessage(t("mock2.abGenerateFailed", "生成 A/B 卷失败：{reason}", {reason: sanitizeLvUserError(e)}), 4000, "error");
       } finally {
         abBusy = false;
       }
@@ -1125,7 +1126,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           "info",
         );
       } catch (e) {
-        showMessage(t("mock2.sprintAssembleFailed", "冲刺密卷装配失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4200, "error");
+        showMessage(t("mock2.sprintAssembleFailed", "冲刺密卷装配失败：{reason}", {reason: sanitizeLvUserError(e)}), 4200, "error");
       } finally {
         sprintBusy = false;
       }
@@ -1173,7 +1174,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           showMessage(t("mock2.printGenerated", "已生成{kind}文件", {kind: suffix}), 3000, "info");
         }
       } catch (e) {
-        showMessage(t("mock2.printFailed", "生成打印卷失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4200, "error");
+        showMessage(t("mock2.printFailed", "生成打印卷失败：{reason}", {reason: sanitizeLvUserError(e)}), 4200, "error");
       } finally {
         printBusy = false;
       }
@@ -1203,7 +1204,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           showMessage(t("mock2.wrongDrillGenerated", "已生成错题精练试卷文件"), 3000, "info");
         }
       } catch (e) {
-        showMessage(t("mock2.wrongPrintFailed", "打印错题卷失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
+        showMessage(t("mock2.wrongPrintFailed", "打印错题卷失败：{reason}", {reason: sanitizeLvUserError(e)}), 4000, "error");
       } finally {
         printBusy = false;
       }
@@ -1234,7 +1235,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         }
         showMessage(t("mock2.wrongDocSaved", "已在思源中生成错题集文档：《{title}》✓", {title: res.title}), 3500, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+        showMessage(sanitizeLvUserError(e), 4000, "error");
       } finally {
         saveWrongsDocBusy = false;
       }
@@ -1309,7 +1310,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         armMockExamHistory();
         startTimer();
       } catch (e) {
-        errorMsg = String(e instanceof Error ? e.message : e);
+        errorMsg = sanitizeLvUserError(e);
       } finally {
         starting = false;
         refreshPendingBankData();
@@ -1423,7 +1424,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         armMockExamHistory();
         startTimer();
       } catch (e) {
-        errorMsg = t("mock.restoreEmpty") + " " + String(e instanceof Error ? e.message : e);
+        errorMsg = t("mock.restoreEmpty") + " " + sanitizeLvUserError(e);
       } finally {
         resumeBusy = false;
         refreshPendingBankData();
@@ -1450,7 +1451,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         scratchpadRunId = "";
         errorMsg = "";
       } catch (e) {
-        errorMsg = String(e instanceof Error ? e.message : e);
+        errorMsg = sanitizeLvUserError(e);
       } finally {
         discardBusy = false;
         refreshPendingBankData();
@@ -1617,7 +1618,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           });
         }
       } catch (e) {
-        submitError = t("mock.submitFailed").replace("{message}", String(e instanceof Error ? e.message : e));
+        submitError = t("mock.submitFailed").replace("{message}", sanitizeLvUserError(e));
         // 自动交卷或保存失败时保持成绩视图可见，用户才能看到“重试保存”入口。
         if (session) view = "exam";
       } finally {
@@ -1679,7 +1680,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           });
         }
       } catch (e) {
-        submitError = t("mock.submitFailed").replace("{message}", String(e instanceof Error ? e.message : e));
+        submitError = t("mock.submitFailed").replace("{message}", sanitizeLvUserError(e));
       } finally { submitting = false; }
     }
 
@@ -1726,7 +1727,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         downloadBlob(blob, t("mock2.scoreSheetFile", "模考成绩单 {name}.md", {name: bp.name}));
         showMessage(t("mock.exportReady", "已开始下载文件。"), 3000, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { scoreExportBusy = false; }
     }
 
@@ -1757,7 +1758,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         }
         showMessage(t("mock.scoreWritten", "成绩单已写入本题库的「导出」文档。"), 3200, "info");
       } catch (e) {
-        scoreWriteError = t("mock.scoreWriteFailed", "成绩单写入失败，成绩仍保留，可重试或下载：{message}").replace("{message}", String(e instanceof Error ? e.message : e));
+        scoreWriteError = t("mock.scoreWriteFailed", "成绩单写入失败，成绩仍保留，可重试或下载：{message}").replace("{message}", sanitizeLvUserError(e));
       } finally { scoreWriteBusy = false; }
     }
 
@@ -1785,7 +1786,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         });
         showMessage(t("mock2.dailySaved", "模考战绩已成功追加写入今日日记文档！✓"), 3200, "info");
       } catch (e) {
-        showMessage(t("mock2.dailyWriteFailed", "写入日记失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
+        showMessage(t("mock2.dailyWriteFailed", "写入日记失败：{reason}", {reason: sanitizeLvUserError(e)}), 4000, "error");
       } finally {
         insertDailyBusy = false;
       }
@@ -1807,7 +1808,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         }
         emitExamEvent("open-practice-questions", { qids: wrongs.map((q) => q.id), bank: activeBankId });
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
         return;
       } finally {
         rewrongBusy = false;
@@ -1842,7 +1843,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         emitExamEvent("open-practice-questions", { qids: wrongs.map((q) => q.id), bank: activeBankId });
         openPractice();
       } catch (e) {
-        showMessage(t("mock2.targetDrillFailed", "生成专属攻坚卷失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
+        showMessage(t("mock2.targetDrillFailed", "生成专属攻坚卷失败：{reason}", {reason: sanitizeLvUserError(e)}), 4000, "error");
       } finally {
         targetDrillBusy = false;
       }
@@ -1903,7 +1904,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           showMessage(t("mock2.subjectiveRescored", "主观大题得分已重新结算！当前卷面总分：{score} / {full}（{percent}%）", {score: score.total, full: score.full, percent: score.percent}), 2200, "info");
         }
       } catch (e) {
-        showMessage(t("mock2.subjectiveRescoreFailed", "主观大题重新结算失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
+        showMessage(t("mock2.subjectiveRescoreFailed", "主观大题重新结算失败：{reason}", {reason: sanitizeLvUserError(e)}), 4000, "error");
       } finally {
         subjectiveRatingBusy = false;
       }
@@ -1925,7 +1926,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         const n = await app.convertToCards(activeBankId, `${deckBase}·模考定向`, wrongQs);
         showMessage(t("mock.mockExamMistakesPushedTargetedFlashcard", "已将 {v0} 道模考错题推入闪卡定向卡组（零拷贝原块联动） ✓", { v0: (n) }), 3500, "info");
       } catch (e) {
-        showMessage(t("mock.failedPushFlashcards", "推入闪卡失败：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 4000, "error");
+        showMessage(t("mock.failedPushFlashcards", "推入闪卡失败：{v0}", { v0: (sanitizeLvUserError(e)) }), 4000, "error");
       } finally {
         pushMockCardsBusy = false;
       }
@@ -1943,7 +1944,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         })));
         mockActionNote = t("action.added").replace("{n}", String(r.added)).replace("{d}", String(r.skipped));
       } catch (e) {
-        mockActionNote = String(e instanceof Error ? e.message : e);
+        mockActionNote = sanitizeLvUserError(e);
       } finally { mockActionBusy = false; }
     }
 
@@ -2021,7 +2022,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       } catch (e) {
         if (request === estHistoryRequest) {
           estHistory = [];
-          estHistoryError = t("estimate.historyLoadFailed").replace("{message}", String(e instanceof Error ? e.message : e));
+          estHistoryError = t("estimate.historyLoadFailed").replace("{message}", sanitizeLvUserError(e));
         }
       } finally {
         if (request === estHistoryRequest) estHistoryLoading = false;
@@ -2068,7 +2069,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         pendingEstimateSave = null;
         await loadEstimateHistory();
       } catch (e) {
-        estimateSaveError = t("estimate.saveFailed").replace("{message}", String(e instanceof Error ? e.message : e));
+        estimateSaveError = t("estimate.saveFailed").replace("{message}", sanitizeLvUserError(e));
       }
     }
 
@@ -2209,7 +2210,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
         if (!el?.requestFullscreen) throw new Error(t("mock.fullscreenUnavailable", "当前环境不支持全屏。"));
         await el.requestFullscreen();
       } catch (e) {
-        showMessage(t("mock.fullscreenFailed", "无法切换全屏：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 4200, "error");
+        showMessage(t("mock.fullscreenFailed", "无法切换全屏：{message}").replace("{message}", sanitizeLvUserError(e)), 4200, "error");
       }
     }
 

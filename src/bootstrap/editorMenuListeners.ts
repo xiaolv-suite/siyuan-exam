@@ -2,7 +2,7 @@ import type { Menu } from "siyuan";
 import { showMessage } from "../libs/notice";
 import { openPracticeView } from "../core/pluginTab";
 import { emitExamEvent } from "../core/bus";
-import { withLvAiWait } from "../libs/lv-notice-kit";
+import {withLvAiWait, sanitizeLvUserError} from "../libs/lv-notice-kit";
 import type { PluginHost } from "./pluginContext";
 const tr = (plugin: PluginHost, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
 
@@ -80,7 +80,7 @@ export function handleImageMenu(
           showMessage(tr(plugin, "e4.menu.ocrCancelled", "已取消图片识题"), 2200, "info");
           return;
         }
-        showMessage(tr(plugin, "e4.menu.ocrFailedPrefix", "识题失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
+        showMessage(tr(plugin, "e4.menu.ocrFailedPrefix", "识题失败：") + sanitizeLvUserError(e), 4000, "error");
       }
     },
   });

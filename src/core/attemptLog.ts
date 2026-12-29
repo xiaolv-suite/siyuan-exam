@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // 作答流水：append-only 事件集合 + 批量落盘（docs/02 §3.1 修订版）
 // 存储经 StorageAdapter 抽象（renderer=plugin.loadData/saveData，测试=内存）
@@ -510,7 +511,7 @@ export class AttemptLog {
         } catch (e) {
           this.pendingShardOps.unshift(...batchOps);
           this.retryCount += 1;
-          const err = e instanceof Error ? e : new Error(String(e));
+          const err = e instanceof Error ? e : new Error(sanitizeLvUserError(e));
           this.lastFlushError = err.message;
           if (!this.disposed && this.retryCount <= 5 && !this.flushTimer) {
             const backoffMs = Math.min(30_000, Math.max(200, this.flushDelayMs) * Math.pow(2, this.retryCount - 1));
@@ -534,7 +535,7 @@ export class AttemptLog {
           this.onFlushSuccess?.();
         } catch (e) {
           this.retryCount += 1;
-          const err = e instanceof Error ? e : new Error(String(e));
+          const err = e instanceof Error ? e : new Error(sanitizeLvUserError(e));
           this.lastFlushError = err.message;
           if (!this.disposed && this.retryCount <= 5 && !this.flushTimer) {
             const backoffMs = Math.min(60_000, Math.max(200, this.flushDelayMs) * Math.pow(2, this.retryCount - 1));

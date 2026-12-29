@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import MarketplaceStudioView from "@/ui/practice/MarketplaceStudioView.svelte";
   import { cartItemsToQuestions, type MarketplaceCartItem } from "@/core/marketplaceCart";
   import { installCartQuestionsToBank } from "@/ui/practice/services/marketplaceService";
@@ -51,7 +52,7 @@
       }
       await currentProps.onstartCartDrillPrepared?.(targetBankId, qs, createdNewBank);
     } catch (err) {
-      currentProps.showMessage(tr("e4.market.basketLaunchFailedPrefix", "启动试题篮练习异常：") + String(err instanceof Error ? err.message : err), 3500, "error");
+      currentProps.showMessage(tr("e4.market.basketLaunchFailedPrefix", "启动试题篮练习异常：") + sanitizeLvUserError(err), 3500, "error");
     }
   }
 
@@ -65,7 +66,7 @@
       }
       await currentProps.oncloneCartToBankPrepared?.(bRes.bankId, bankName, qs);
     } catch (err) {
-      currentProps.showMessage(tr("e4.market.saveExceptionPrefix", "保存专属题库异常：") + String(err instanceof Error ? err.message : err), 3500, "error");
+      currentProps.showMessage(tr("e4.market.saveExceptionPrefix", "保存专属题库异常：") + sanitizeLvUserError(err), 3500, "error");
     }
   }
 </script>

@@ -9,7 +9,7 @@ import {
   dailySet,
   dsrDailyReviewQueue,
 } from "../core/memory";
-import { pushDiagError, withDocLock } from "../libs/lv-notice-kit";
+import {pushDiagError, withDocLock, sanitizeLvUserError} from "../libs/lv-notice-kit";
 import {
   ratingOutcome,
   classifyWriteError,
@@ -319,7 +319,7 @@ export class CardBridgeService {
           docId = await flight;
         } catch (e) {
           if (!sqlOk) throw e;
-          pushDiagError({ source: "小驴考试", message: `创建闪卡册文档失败，回退原块转卡：${e instanceof Error ? e.message : String(e)}` });
+          pushDiagError({ source: "小驴考试", message: `创建闪卡册文档失败，回退原块转卡：${e instanceof Error ? e.message : sanitizeLvUserError(e)}` });
         } finally {
           if (this.ensuringCardDocPromises.get(cacheKey) === flight) {
             this.ensuringCardDocPromises.delete(cacheKey);
@@ -347,7 +347,7 @@ export class CardBridgeService {
             return this.finishCardPush(pendingQuestions.length, reusedCount, unknownQids.size, questions.length);
           }
         } catch (e) {
-          pushDiagError({ source: "小驴考试", message: `追加闪卡块失败，回退原块转卡：${e instanceof Error ? e.message : String(e)}` });
+          pushDiagError({ source: "小驴考试", message: `追加闪卡块失败，回退原块转卡：${e instanceof Error ? e.message : sanitizeLvUserError(e)}` });
         }
       }
     }
@@ -475,7 +475,7 @@ export class CardBridgeService {
           writeResult = "fatal";
         }
         console.warn(
-          `[LvExam] 背诵自评${cardLookupUncertain ? "未能核对卡片映射" : "写回评级失败"}，本次不当作「未转卡」静默跳过：${e instanceof Error ? e.message : String(e)}`,
+          `[LvExam] 背诵自评${cardLookupUncertain ? "未能核对卡片映射" : "写回评级失败"}，本次不当作「未转卡」静默跳过：${e instanceof Error ? e.message : sanitizeLvUserError(e)}`,
         );
         if (cardId || deckId) {
           await this.rememberPendingRating({

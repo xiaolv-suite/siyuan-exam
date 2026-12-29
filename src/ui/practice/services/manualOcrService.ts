@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // 手工录题 OCR 文本与图片解析服务（manualOcrService.ts）
 // 承接 OCR 结构化文本解析、图片上传识别与剪贴板图片侦听
@@ -88,7 +89,7 @@ export async function processOcrImageUpload(
       isError: false,
     };
   } catch (e) {
-    const errText = String(e instanceof Error ? e.message : e);
+    const errText = sanitizeLvUserError(e);
     if (signal?.aborted || (e instanceof Error && e.name === "AbortError")) {
       return {
         success: false,
@@ -176,7 +177,7 @@ export async function uploadManualAssetImage(
   } catch (e) {
     return {
       success: false,
-      message: `配图上传失败：${String(e instanceof Error ? e.message : e)}`,
+      message: `配图上传失败：${sanitizeLvUserError(e)}`,
     };
   }
 }

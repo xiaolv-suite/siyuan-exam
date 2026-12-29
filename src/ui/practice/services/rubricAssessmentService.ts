@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // 主观题逐采分点自评与存档管理服务（rubricAssessmentService.ts）
 // 承接 55-05 采分点打分核算、自评快照持久化、AI自动对齐与CSV导出
@@ -126,7 +127,7 @@ export async function executeRecordRubricAssessment(options: {
     showMessage(msg, 2600, "info");
     return { nextArchive, saved: true };
   } catch (e) {
-    showMessage(t("rubric.recordFailed").replace("{message}", String(e instanceof Error ? e.message : e)), 3200, "error");
+    showMessage(t("rubric.recordFailed").replace("{message}", sanitizeLvUserError(e)), 3200, "error");
     return { nextArchive: rubricArchive, saved: false };
   }
 }

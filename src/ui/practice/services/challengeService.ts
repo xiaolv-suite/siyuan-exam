@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
 import type { ExamApp } from "@/app";
 import { makeQuestion } from "@/core/blockTemplate";
@@ -58,7 +59,7 @@ export async function copyChallengeCode(
       showMessage(t("mock.summaryCopyFailed"), 3600, "error");
     }
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(sanitizeLvUserError(e), 4200, "error");
   }
 }
 

@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // 题库创建与全场景示范题库生命周期服务（bankLifecycleService.ts）
 // 承接通用题库创建、多语种/资格证/K12示范题库元信息分发与失败容错
@@ -193,7 +194,7 @@ export async function executeRemoveBankWithConfirm(options: {
   try {
     await app.removeBank(activeBankId);
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4600, "error");
+    showMessage(sanitizeLvUserError(e), 4600, "error");
     return { removed: false };
   }
 

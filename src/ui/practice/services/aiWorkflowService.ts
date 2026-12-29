@@ -2,7 +2,7 @@ import type { KernelApiClient } from "@/kernel/client";
 import type { Question } from "@/core/types";
 import { questionFingerprint, type AiTaskContext, type ExplainTemplateId } from "@/ai/task";
 import { assertLvAiChannelAllowed, resolveLvAiDestinationLabel } from "@/libs/lv-ai-gate";
-import { lvAi } from "@/libs/lv-notice-kit";
+import {lvAi, sanitizeLvUserError} from "@/libs/lv-notice-kit";
 
 export interface AiChannelConfig {
   endpoint?: string;
@@ -363,7 +363,7 @@ export async function saveExplainToQuestionDoc(
     showMessage(t("explain.saved"), 2400, "info");
     return { success: true };
   } catch (e) {
-    const error = String(e instanceof Error ? e.message : e);
+    const error = sanitizeLvUserError(e);
     return { success: false, error };
   }
 }
@@ -388,7 +388,7 @@ export async function convertSingleQuestionToCard(
     };
   } catch (e) {
     return {
-      resultText: String(e instanceof Error ? e.message : e),
+      resultText: sanitizeLvUserError(e),
       isError: true,
     };
   }

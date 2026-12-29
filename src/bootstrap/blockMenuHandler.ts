@@ -1,12 +1,27 @@
 import type { Menu } from "siyuan";
 import { showMessage } from "../libs/notice";
-import { getCleanBlockText } from "@/libs/lv-notice-kit";
+import {getCleanBlockText, sanitizeLvUserError} from "@/libs/lv-notice-kit";
 import { loadExamTools } from "@/libs/chunk-loader";
 import { combineBlockSources } from "../core/blockSource";
 import { openPracticeView } from "../core/pluginTab";
 import { emitExamEvent } from "../core/bus";
 import type { PluginHost } from "./pluginContext";
 const tr = (plugin: PluginHost, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
+
+/** 统一块菜单建库规则：优先当前题库；无题库时自动创建「默认题库」，失败才提示先建库。 */
+async function resolveActionBank(
+  plugin: PluginHost,
+  exam: NonNullable<PluginHost["examApp"]>,
+): Promise<{ id: string; name?: string } | null> {
+  const existing = exam.resolvePreferredBank();
+  if (existing) return existing;
+  try {
+    return await exam.createBank(tr(plugin, "bank.defaultName", "默认题库"));
+  } catch {
+    showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
+    return null;
+  }
+}
 
 export function isBlockContextReadOnly(
   el?: HTMLElement | null,
@@ -94,9 +109,8 @@ async function collectBlockMenuItems(
       label: plugin.i18n["blockMenu.queryPractice"],
       click: async () => {
         try {
-          const bank = plugin.examApp!.resolvePreferredBank();
+          const bank = await resolveActionBank(plugin, plugin.examApp!);
           if (!bank) {
-            showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
             return;
           }
           if (!stmt) {
@@ -120,7 +134,7 @@ async function collectBlockMenuItems(
           emitExamEvent("open-practice-questions", { qids: qs.map((q) => q.id), bank: bank.id });
           plugin.openPractice();
         } catch (e) {
-          showMessage(String(e instanceof Error ? e.message : e), 4800, "error");
+          showMessage(sanitizeLvUserError(e), 4800, "error");
         }
       },
     });
@@ -133,20 +147,13 @@ async function collectBlockMenuItems(
       return;
     }
     const exam = plugin.examApp;
-    const blockTitle = (el?.getAttribute?.("aria-label") || el?.getAttribute?.("data-type") || "当前块").trim();
+    const blockTitle = (el?.getAttribute?.("aria-label") || el?.getAttribute?.("data-type") || tr(plugin, "blockMenu.currentBlock", "当前块")).trim();
     addItem({
       icon: "iconExam",
       label: plugin.i18n["blockMenu.convertToQuestion"],
       click: async () => {
-        let bank = exam.resolvePreferredBank();
-        if (!bank) {
-          try {
-            bank = await exam.createBank("默认题库");
-          } catch {
-            showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
-            return;
-          }
-        }
+        const bank = await resolveActionBank(plugin, exam);
+        if (!bank) return;
         try {
           const kramdown = await exam.bridge.getBlockKramdown(blockId);
           const source = combineBlockSources([kramdown]);
@@ -170,17 +177,14 @@ async function collectBlockMenuItems(
     });
     addItem({
       icon: "iconExam",
-      label: "小驴考试：划词一键制填空卡",
+      label: tr(plugin, "blockMenu.highlightCard", "小驴考试：划词一键制填空卡"),
       click: async () => {
         if (!exam.kernelOnline) {
           showMessage(plugin.i18n["state.offlineHint"], 3600, "error");
           return;
         }
-        const bank = exam.resolvePreferredBank();
-        if (!bank) {
-          showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
-          return;
-        }
+        const bank = await resolveActionBank(plugin, exam);
+        if (!bank) return;
         try {
           const kramdown = await exam.bridge.getBlockKramdown(blockId);
           const { extractCardsFromExcerpt } = await loadExamTools();
@@ -200,23 +204,20 @@ async function collectBlockMenuItems(
           await exam.writeManualQuestion(bank.id, targetQ);
           showMessage(tr(plugin, "e4.block.extractDonePrefix", "已成功提取填空题并存入题库：《") + targetQ.stem.slice(0, 20) + tr(plugin, "e4.block.extractDoneSuffix", "…》✓"), 3500, "info");
         } catch (e) {
-          showMessage(tr(plugin, "e4.block.extractFailedPrefix", "制卡失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
+          showMessage(tr(plugin, "e4.block.extractFailedPrefix", "制卡失败：") + sanitizeLvUserError(e), 4000, "error");
         }
       },
     });
     addItem({
       icon: "iconExam",
-      label: "小驴考试：扫描整篇笔记高亮批量制卡",
+      label: tr(plugin, "blockMenu.scanHighlightCards", "小驴考试：扫描整篇笔记高亮批量制卡"),
       click: async () => {
         if (!exam.kernelOnline) {
           showMessage(plugin.i18n["state.offlineHint"], 3600, "error");
           return;
         }
-        const bank = exam.resolvePreferredBank();
-        if (!bank) {
-          showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
-          return;
-        }
+        const bank = await resolveActionBank(plugin, exam);
+        if (!bank) return;
         try {
           const rows = await exam.bridge.sql(`SELECT root_id, content FROM blocks WHERE id='${blockId.replace(/'/g, "''")}' LIMIT 1`);
           const rootDocId = rows[0]?.root_id ? String(rows[0].root_id) : blockId;
@@ -245,7 +246,7 @@ async function collectBlockMenuItems(
           }
           showMessage(tr(plugin, "e4.block.scanDonePrefix", "已从《") + (doc.title || tr(plugin, "e4.block.currentDoc", "当前文档")) + tr(plugin, "e4.block.scanDoneMid", "》扫描并成功批量录入 ") + count + tr(plugin, "e4.block.scanDoneSuffix", " 道填空题！✓"), 4000, "info");
         } catch (e) {
-          showMessage(tr(plugin, "e4.block.scanFailedPrefix", "批量扫描制卡失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
+          showMessage(tr(plugin, "e4.block.scanFailedPrefix", "批量扫描制卡失败：") + sanitizeLvUserError(e), 4000, "error");
         }
       },
     });
@@ -257,11 +258,8 @@ async function collectBlockMenuItems(
           showMessage(plugin.i18n["state.offlineHint"], 3600, "error");
           return;
         }
-        const bank = exam.resolvePreferredBank();
-        if (!bank) {
-          showMessage(plugin.i18n["guard.needBankFirst"], 3600, "error");
-          return;
-        }
+        const bank = await resolveActionBank(plugin, exam);
+        if (!bank) return;
         try {
           const kramdown = await exam.bridge.getBlockKramdown(blockId);
           const source = combineBlockSources([kramdown]);
@@ -281,7 +279,7 @@ async function collectBlockMenuItems(
             showMessage(plugin.i18n["blockMenu.blockSourceTruncated"].replace("{n}", String(source.text.length)), 4200, "info");
           }
         } catch (e) {
-          const message = String(e instanceof Error ? e.message : e);
+          const message = sanitizeLvUserError(e);
           showMessage(plugin.i18n["blockMenu.blockSourceFailed"].replace("{message}", message), 4800, "error");
         }
       },
@@ -305,7 +303,7 @@ async function collectBlockMenuItems(
           emitExamEvent("open-practice-questions", { qids: [hit.q.id], bank: hit.bank.id });
           plugin.openPractice();
         } catch (e) {
-          showMessage(String(e instanceof Error ? e.message : e), 4800, "error");
+          showMessage(sanitizeLvUserError(e), 4800, "error");
         }
       },
     });
@@ -330,7 +328,7 @@ async function collectBlockMenuItems(
             n ? "info" : "error",
           );
         } catch (e) {
-          showMessage(String(e instanceof Error ? e.message : e), 4800, "error");
+          showMessage(sanitizeLvUserError(e), 4800, "error");
         }
       },
     });
@@ -365,7 +363,7 @@ async function collectBlockMenuItems(
             "info",
           );
         } catch (e) {
-          showMessage(String(e instanceof Error ? e.message : e), 4800, "error");
+          showMessage(sanitizeLvUserError(e), 4800, "error");
         }
       },
     });

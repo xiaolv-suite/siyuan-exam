@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
 import type { PracticeSession, PracticeSubmitResult } from "@/core/session";
 import type { ExamApp } from "@/app";
@@ -474,7 +475,7 @@ export async function executeNegotiateSessionStart(options: {
     const session = await app.startSession(questions, mode, bankId, { interleave, seed });
     return { session };
   } catch (e) {
-    const msg = String(e instanceof Error ? e.message : e);
+    const msg = sanitizeLvUserError(e);
     if (!msg.includes("已有进行中的会话")) {
       return { session: null, error: msg };
     }

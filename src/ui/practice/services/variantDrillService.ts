@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
 import type { ExamApp } from "@/app";
 
@@ -120,7 +121,7 @@ export async function executeDrillVariantWorkflow(options: {
     if (res.emptyNotice) { showMessage(res.emptyNotice, 2500, "info"); return; }
     await startPractice(res.questions, res.toastMessage);
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+    showMessage(sanitizeLvUserError(e), 3000, "error");
   }
 }
 
@@ -140,7 +141,7 @@ export async function executeMotherQuestionWorkflow(options: {
     if (res.emptyNotice) { showMessage(res.emptyNotice, 3000, "info"); return; }
     await startPractice([res.motherQuestion!], res.toastMessage);
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 3500, "error");
+    showMessage(sanitizeLvUserError(e), 3500, "error");
   }
 }
 

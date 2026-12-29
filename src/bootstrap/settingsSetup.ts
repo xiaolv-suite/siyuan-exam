@@ -2,7 +2,7 @@ import { showMessage, lvNotify, CATEGORY_DAILY_REVIEW } from "../libs/notice";
 import { SettingUtils } from "../libs/setting-utils";
 import { resolveAiKey, saveAiSecretToHost } from "../ai/secrets";
 import { emitExamEvent } from "../core/bus";
-import { lvSnapshotVault } from "../libs/lv-notice-kit";
+import {lvSnapshotVault, sanitizeLvUserError} from "../libs/lv-notice-kit";
 import { withPreMigrationSnapshot } from "../libs/lv-en-wire";
 import type { PluginHost } from "./pluginContext";
 const tr = (plugin: PluginHost, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
@@ -23,7 +23,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
       showMessage(plugin.i18n["settingSaved"], 2600, "info");
     },
     onSaveError: (error) => {
-      showMessage((plugin.i18n["setting.saveFailed"]) + " " + String(error instanceof Error ? error.message : error), 6000, "error");
+      showMessage((plugin.i18n["setting.saveFailed"]) + " " + sanitizeLvUserError(error), 6000, "error");
     },
   });
 
@@ -323,7 +323,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
             showMessage(res?.error || res?.reason || tr(plugin, "e4.settings.backupEmpty", "当前暂无可备份的数据记录或已跳过"), 3400, res?.error ? "error" : "info");
           }
         } catch (err) {
-          showMessage(tr(plugin, "e4.settings.backupFailedPrefix", "跨机容灾备份失败：") + String(err instanceof Error ? err.message : err), 4000, "error");
+          showMessage(tr(plugin, "e4.settings.backupFailedPrefix", "跨机容灾备份失败：") + sanitizeLvUserError(err), 4000, "error");
         } finally {
           backupBtn.disabled = false;
           backupBtn.textContent = origText;
@@ -336,7 +336,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
       restoreBtn.textContent = "全生态跨机恢复向导";
       restoreBtn.addEventListener("click", () => {
         void lvSnapshotVault.openRestoreWizardDialog().catch((err) => {
-          showMessage(tr(plugin, "e4.settings.restoreOpenFailedPrefix", "打开跨机恢复向导失败：") + String(err instanceof Error ? err.message : err), 4000, "error");
+          showMessage(tr(plugin, "e4.settings.restoreOpenFailedPrefix", "打开跨机恢复向导失败：") + sanitizeLvUserError(err), 4000, "error");
         });
       });
 
@@ -376,7 +376,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
           );
           showMessage(tr(plugin, "e4.settings.legacyMigrationDonePrefix", "旧反思迁移完成：") + report.migratedCount + "/" + report.originalCount + tr(plugin, "e4.settings.legacyMigrationDoneSuffix", " 条") + (report.conflictCount ? tr(plugin, "e4.settings.legacyMigrationConflictPrefix", "，冲突 ") + report.conflictCount : ""), 4200, "info");
         } catch (err) {
-          showMessage(tr(plugin, "e4.settings.legacyMigrationFailedPrefix", "旧反思迁移失败：") + String(err instanceof Error ? err.message : err), 5000, "error");
+          showMessage(tr(plugin, "e4.settings.legacyMigrationFailedPrefix", "旧反思迁移失败：") + sanitizeLvUserError(err), 5000, "error");
         } finally {
           btn.disabled = false;
           btn.textContent = origText;

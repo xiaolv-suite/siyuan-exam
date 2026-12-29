@@ -31,6 +31,8 @@ jobs:
       zip-from-dist: false
       checksum-mode: sidecar
       bundle-budget-command: pnpm run check:bundle
+      run-provenance: true
+      extra-release-assets: dist/index.js,dist/index.css,plugin.json
       verify-commands: pnpm guard
       post-verify-commands: |-
         pnpm verify:package

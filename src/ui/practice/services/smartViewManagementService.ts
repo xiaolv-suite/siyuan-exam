@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // 智能视图与浏览辅助服务（smartViewManagementService.ts）
 // 承接命名视图持久化、Excel 导入映射复用、母题克隆变式出题
@@ -40,7 +41,7 @@ export async function loadSmartViewsAux(
   } catch (e) {
     const error = t("view.loadFailed").replace(
       "{message}",
-      String(e instanceof Error ? e.message : e),
+      sanitizeLvUserError(e),
     );
     return { views: [], error, failed: true };
   }
@@ -58,7 +59,7 @@ export async function saveSmartViewsAux(
   } catch (e) {
     const error = t("view.saveFailed").replace(
       "{message}",
-      String(e instanceof Error ? e.message : e),
+      sanitizeLvUserError(e),
     );
     return { success: false, error };
   }
@@ -131,7 +132,7 @@ export async function saveExcelMappingAux(
   } catch (e) {
     const message = t("import.mappingSaveFailed").replace(
       "{message}",
-      String(e instanceof Error ? e.message : e),
+      sanitizeLvUserError(e),
     );
     return { next: currentMappings, success: false, message };
   }
