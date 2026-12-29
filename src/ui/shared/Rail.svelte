@@ -547,7 +547,7 @@
   }
   .lv-mobile-task.on {
     background: var(--lv-accent-soft);
-    color: var(--lv-accent);
+    color: var(--lv-accent-deep);
     font-weight: var(--lv-font-weight-semibold, 600);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lv-accent) 22%, transparent);
   }
@@ -597,7 +597,7 @@
     border: 1px solid color-mix(in srgb, var(--lv-accent) 24%, var(--lv-border));
     border-radius: var(--lv-radius-control-sm);
     background: var(--lv-accent-soft);
-    color: var(--lv-accent);
+    color: var(--lv-accent-deep);
     box-shadow: var(--lv-sh-1), var(--lv-inset-subtle, inset 0 1px 0 transparent);
     font: inherit;
     font-size: var(--lv-font-size-meta);
@@ -792,7 +792,7 @@
   }
   .lv-rail-btn.on {
     background: var(--lv-accent-soft);
-    color: var(--lv-accent);
+    color: var(--lv-accent-deep);
     border-color: color-mix(in srgb, var(--lv-accent) 22%, transparent);
     font-weight: 600;
   }

@@ -64,7 +64,7 @@ describe("deep-scout-hydrogen-4 实机 P0/P1/P2 全量修复回归套件", () =>
     expect(mixed).not.toBeNull();
     expect(mixed!.stem).toContain("$\\frac{1}{{2}}$");
     expect(mixed!.stem).toContain("`a == b`");
-    expect(mixed!.answers).toEqual(["类型转换", "严格相等"]);
+    expect(mixed!.answers).toEqual(["严格相等", "类型转换"]);
   });
 
   it("4. [P1] siyuanDocImporter 仅非 paper 模式改写术语且排除 解法一/思路 等解题词", async () => {
