@@ -29,5 +29,6 @@ jobs:
       bundle-budget-command: pnpm run check:bundle
       test-command: pnpm test
       post-test-commands: |-
+        pnpm test:ecosystem:reliability
         pnpm verify:package
         pnpm release:check

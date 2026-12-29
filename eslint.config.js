@@ -23,6 +23,7 @@ export default tseslint.config(
       "src/libs/core/",
       "src/libs/ui/",
       "tests/ecosystem-reliability.test.cjs",
+      "scripts/check-redlines.mjs",
       "design/prototype/prototype.js",
       "scripts/visual-harness/",
     ],
