@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.56 - 2026-12-29
+
+### 用户可读摘要 · 2026.12.56 · 数学题干泄漏精准豁免、主包分析分包瘦身与核心解析修正
+
+> 本版为 2026.12.56 统一发版之考试仓：修复 K12 数学题干泄漏启发式误杀（101 → 0），统一 importer 校验与 QuestionQualityGate 对纯数学/公式/数值符号表达式及比较题的精准豁免，同时严格保留中文正文答案泄题拦截；修复混合挖空答案错序、掩码占位符碰撞与 Markdown 表格转义哨兵碰撞；修正无障碍对比度与 palette 可访问名称；并将低频分析与导入导出纯函数拆入独立 `analysis` 懒分包，主包 gzip 从 334,837 B 降至 275,514 B（−59,323 B；PR #88 拆出后为 275,225 B）。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+
+- **B-EXAM-01 数学题干泄漏精准豁免（PR #89）**：新增 `src/core/stemLeak.ts` 的 `hasStemAnswerLeak`，`src/importer/validator.ts` 与 `src/core/questionQualityGate.ts` L2 共用；纯数学/公式/数值/符号表达式（`y=3x²`、`8.6×10⁵`、`3(x + y)`、`6.35`、坐标、带单位数值、不等式等）、命题条件/结论引用、题干含独立非答案子串干扰项的比较题、强数学记号题干中的短中文数学术语精准豁免；中文正文泄题（含带数字正文、几何题干长中文正文、干扰项仅为答案子串）一律保留拦截。真实 K12 数学 14,395 题隔离复跑：修前 `ok 14,274 / errors 121 / 题干泄漏 101` → 修后 `ok 14,375 / errors 20 / 题干泄漏 0`，剩余 20 个非泄漏错误逐项与修前一致（选项重复 2、解析矛盾 14、缺配图 3、禁用选项 1），零退化；新增 `tests/stemLeakMath.test.ts` 3 项。
+- **F8/F9/F10 与 AXE-EXAM-01（PR #89）**：混合挖空改用候选收集 + 按文本位置单次扫描，`answers` / `spec.blanks` 与原文左→右一致；挖空掩码前缀按原文动态避让，`` `code` ==ans== @@CLOZEMASK_0@@ `` 字面量不被吞改；Markdown 表格分列移除固定 `@@ESCAPED_TABLE_PIPE@@` / `@@ESCAPED_TABLE_SLASH@@` 哨兵改无哨兵状态机（字面量保留、奇数反斜杠邻 `|` 转义消费 1 个、偶数作分隔符、`@@DOCMASK_*` 同步避让）；`.lv-onboard-no` / `.lv-quick-create` / `.lv-rail-btn.on` 等改用 `--lv-accent-deep` 达对比度门槛，三处 palette 按钮移除错配 `aria-label` 由可见文字提供名称；新增 `tests/wave1256ExamFixes.test.ts` 10 项并更新两处旧挖空顺序断言。
+- **analysis 懒分包瘦身（PR #88）**：新增独立 0-require 非 CSS 懒分包 `chunks/analysis.js`（370,278 B / gzip 131,709 B），迁出 readinessRadar / adaptiveMockAssembler / knowledgeGraphPath / siyuanDocImporter / itemAnalysis / paperSnapshot / milestones / formatExporter / examPresets / paperAudit / excerptCard / weakSpot / report / mathDiagram；PR #88 拆出后主包 gzip 334,837 → 275,225 B（−59,612 B），合入后续修复后最终 275,514 B（−59,323 B）；`publish.resources` 与 `verify-package` 白名单同步。
+- **测试与验证**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test`（含 `tests/prereleaseAuditExam.test.ts`）、`pnpm test:ecosystem:reliability` 与集市 `bazaar-release-preflight --tag v2026.12.56`（`BAZAAR_PREFLIGHT_OK`）通过；预算 JSON 未改。
+- **本地构建（2026-12-29，Windows）**：`package.zip` 3757436 B / SHA-256 `b2efcc94e6194b6e826d3e4078a8b242750ab5eba74af300634f42c413310c9d`（`package.zip.sha256` 已按本地构建回填 `<hex>  package.zip`；Release 实际资产以 tag CI 为准并回写；Release 校验和资产沿用 `SHA256SUMS`）；`dist/index.js` 832842 B（gzip 275514 B，棘轮 335,979 B 余 60,465 B，hard 336,000 B 余 60,486 B）、`dist/index.css` 217040 B、`dist/chunks/analysis.js` 370278 B（gzip 131709 B）、`dist/chunks/practice.js` 1181800 B（1,270,000 B 上限余 88,200 B）、`dist/kernel.js` 37519 B、`dist/plugin.json` 3657 B（version 2026.12.56）；`check:bundle` PASS（275514 ≤ 335,979）。
+
 ## 2026.12.55 - 2026-12-29
 
 ### 用户可读摘要 · 2026.12.55 · 分片读取失败可观测、错题行主操作收敛与设置页分区/恢复默认

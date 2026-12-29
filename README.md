@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.55** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.56** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.55-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.56-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,19 +25,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.55 · 分片读取失败可观测、错题行主操作收敛与设置页分区/恢复默认）
+## 🚀 本次更新要点（v2026.12.56 · 数学题干泄漏精准豁免、主包分析分包瘦身与核心解析修正）
 
-> 承接 `v2026.12.54`。本版为 2026.12.55 统一发版之考试仓：作答分片读取/对账失败新增可观测与非阻断练习页告警（fail-closed 保留损坏分片/冲突副本）；错题行收敛为「重练 + 掌握 + 更多」（桌面浮层 / ≤680px 移动 bottom sheet）；设置弹窗新增 9 组分区标题/跳转胶囊与「恢复默认」共享入口。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
+> 本版为 2026.12.56 统一发版之考试仓：修复 K12 数学题干泄漏启发式误杀（101 → 0），统一 importer 校验与 QuestionQualityGate 对纯数学/公式/数值符号表达式及比较题的精准豁免，同时严格保留中文正文答案泄题拦截；修复混合挖空答案错序、掩码占位符碰撞与 Markdown 表格转义哨兵碰撞；修正无障碍对比度与 palette 可访问名称；并将低频分析与导入导出纯函数拆入独立 `analysis` 懒分包，主包 gzip 从 334,837 B 降至 275,514 B（−59,323 B）。不改用户 Markdown、数据模型与预算 JSON（`bundle-budget.json` 未改）。
 
-- **分片读取失败可观测（OBS-03 / PR #82）**：`AttemptMigrationReport` 与 `compactOwnAttemptShards` 新增 `failedShards` / `readErrors[{key,phase,message}]`，覆盖 list/load/conflict/readback/remove 静默点；损坏分片/冲突副本与回读/remove 失败严格 fail-closed 保留；不触发全局只读锁，练习页非阻断折叠告警「有 N 个分片读取失败/需核对」可展开看明细，成功且无失败时清除。
-- **错题行主操作收敛（A-E-06① / PR #84）**：错题行主操作保留「重练 + 掌握」，其余操作收敛进「更多」（桌面 fixed 浮层 / ≤680px 移动 bottom sheet）；既有回调/禁用态保留，Esc/外点关闭与焦点返回、键盘操作可用。
-- **设置页分区/跳转/恢复默认（A-E-06② / PR #85）**：原生设置弹窗新增 9 组分区标题、分组跳转胶囊与顶部「恢复默认」按钮（确认框、保留 `aiKey`、失败提示；不改设置 key/默认值/schema），与设置搜索 #80 隐藏/跳转兼容。
-- **验证口径**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test` 与集市 `bazaar-release-preflight --tag v2026.12.55`（`BAZAAR_PREFLIGHT_OK`）结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.55` tag CI Release 实际资产为准。
+- **B-EXAM-01 数学题干泄漏精准豁免（PR #89）**：`src/core/stemLeak.ts` 统一 `hasStemAnswerLeak`，importer 与质检门禁共用；纯数学/公式/数值/符号表达式、命题条件/结论引用、题干含独立干扰项的比较题及强数学记号题干中的短中文术语豁免，中文正文泄题（含带数字正文与重叠干扰项）仍拦截；真实 K12 数学 14,395 题复跑误杀 101 → 0，通过 14,274 → 14,375、剩余 20 个非泄漏错误逐项不变。
+- **F8/F9/F10 与 AXE-EXAM-01（PR #89）**：混合挖空按原文左→右输出答案与 `spec.blanks`；挖空掩码前缀按原文动态避让，`@@CLOZEMASK_*` 字面量不被吞改；Markdown 表格分列改无哨兵状态机（字面量 `@@ESCAPED_TABLE_*@@` 保留、奇数反斜杠邻 `|` 边界处理）；引导数字/激活项改用 `--lv-accent-deep` 达对比度门槛，三处 palette 按钮以可见文字提供可访问名称。
+- **analysis 懒分包瘦身（PR #88）**：新增独立 0-require 非 CSS 懒分包 `chunks/analysis.js`（370,278 B / gzip 131,709 B），迁出 readinessRadar / adaptiveMockAssembler / knowledgeGraphPath / siyuanDocImporter / itemAnalysis / paperSnapshot / milestones / formatExporter / examPresets / paperAudit / excerptCard / weakSpot / report / mathDiagram；PR #88 拆出后主包 gzip 334,837 → 275,225 B（−59,612 B），合入后续修复后最终 275,514 B（−59,323 B）；`publish.resources` 与 `verify-package` 白名单同步。
+- **验证口径**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm test` 与集市 `bazaar-release-preflight --tag v2026.12.56`（`BAZAAR_PREFLIGHT_OK`）结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.56` tag CI Release 实际资产为准。
 - **发布校验口径**：Release 校验和资产沿用 `SHA256SUMS`（不是 `package.zip.sha256`）；实际 tag CI 包大小与 SHA-256 待发版后回写。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.55**：分片读取失败可观测、错题行主操作收敛与设置页分区/恢复默认——作答分片读取/对账失败新增 `failedShards` / `readErrors` 与练习页非阻断折叠告警（fail-closed 保留损坏分片与冲突副本）；错题行收敛为「重练 + 掌握 + 更多」（桌面浮层 / ≤680px 底部 sheet）；设置弹窗新增 9 组分区标题、跳转胶囊与「恢复默认」共享入口。
 - **v2026.12.54（2026-12-28）**：设置搜索、跳原笔记暂停秒表、裸中文清零与状态修正——设置弹窗新增只读全局搜索（25 项 / 9 分组、`/` 与 Ctrl/Cmd+K、键盘跳转、1.8s 高亮）；练习中打开原笔记暂停单题秒表（全真模考不暂停）；E1–E4 裸中文清零 544→0；修正过期当前状态指针。
 - **v2026.12.52（2026-12-28）**：数据恢复事务化、i18n 裸中文再降 277 与依赖升级——A-E-04 `restoreData` 整包预校验/失败回滚/`versionTooNew` 零写入；录题、导入审核、资料、遮挡、题库管理、报告、刷题壳 7 个模块裸中文清零（821→544）；升级 `siyuan` 1.3.0 与开发/CI 依赖。
 - **v2026.12.51（2026-12-28）**：移动端体验修复、C2 裸中文清零与共享 lv-kit 加固同步——练习视图拆分 `bank-manager`/`recite`/`wrongbook` 懒加载分包并保持 `practice.js ≤ 1,270,000 B`；移动/粗指针自动聚焦守卫、会话头网格与底部安全区修复；模考/集市/导入/组卷文件裸中文清零；同步 lv-kit 加固投影。
