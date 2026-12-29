@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.57** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.60** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.57-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.60-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,18 +25,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.57 · 共享 libs 分包、表单/压缩资产安全与同步底座对齐）
+## 🚀 本次更新要点（v2026.12.60 · Wave 2 错误可读化、块菜单统一建库与共享底座）
 
-> 本版为 2026.12.57 统一发版之考试仓：拆出共享 `libs` 懒分包去重 `lv-ai-router` 等公共依赖，降低主包并保持分包只降不升；修复 `Form.Wrap` 潜在 XSS，并消毒预览/国际化压缩资产边界；Release 校验和资产统一为 `package.zip.sha256` sidecar；同步 Wave 1b 共享 lv-kit（vault 60min/内容哈希、compass 迁出 petal、encrypted-notebook fail-closed、`lv-ui` strict:false 修复）、`check-redlines.mjs` 与 CI Node 24/eco 对齐（考试 workflow 保留 `check.yml`）。不改用户 Markdown、数据模型与预算 JSON。
+> 本版为 2026.12.60 统一发版之考试仓：63 个源文件 270 处用户可见裸错误统一走 `sanitizeLvUserError` 可读脱敏；块菜单统一 `resolveActionBank`（无题库自动创建默认题库，查询/转题/划词制卡/扫描高亮/生成题目全复用）并补齐高亮制卡/扫描动作及默认题库 i18n；同步 Wave 2 Stage B 共享 lv-kit（36 项 lock，含 6 个新 core 原语）；CI/元数据锁定 `upload-artifact` 40 位 SHA、启用 `run-provenance` 与附加发布资产、补齐 MCP/高频关键词并原样同步 `release-provenance.mjs`。不改用户 Markdown、数据模型与预算 JSON。
 
-- **共享 libs 分包（T-W1-08）**：新增 `VITE_CHUNK=libs` 共享懒分包承载跨视图公共库（含 `lv-ai-router` 去重），主包 gzip 275,581 B（棘轮 335,979 B，余 60,398 B）；`publish.resources` 与 `verify-package` 白名单同步。
-- **安全与资源边界**：`Form.Wrap` 补齐 XSS 消毒；清理/消毒 preview 与 i18n 压缩资产边界；Release 校验和统一 `package.zip.sha256`（`checksum-mode: sidecar`）。
-- **共享底座与 CI（Wave 1b）**：lv-kit vault 60min/内容哈希、compass 迁内存+localStorage ≤50KB、encrypted-notebook fail-closed 投影、`lv-ui` strict:false 修复；原样同步 `check-redlines.mjs`（未抬基线；eslint 忽略该根仓原样脚本）；`check.yml` 显式执行 `test:ecosystem:reliability`，Node `"24"`，CI 实跑 redlines/bazaar preflight。
-- **验证口径**：`pnpm check`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、全量 `pnpm test`、`pnpm test:ecosystem:reliability` 81/81、`node scripts/check-redlines.mjs` exit 0、`bazaar-release-preflight` 与 `release.py bazaar-check` 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.57` tag CI Release 为准。
+- **用户可读错误翻译（T-W2-05）**：用户可见错误统一复用 `lv-notice-kit` 的 `sanitizeLvUserError`（脱敏凭据/PII、清理内核路由/code 与超长截断），覆盖 AI/导入/题库/练习/模考/报告/集市等 63 文件 270 处裸错误拼接；内部错误分类与接口约定抛错保持不变，并新增回归测试守住源码不回流。
+- **块菜单统一建库与高亮制卡**：`blockMenuHandler.ts` 统一 `resolveActionBank`：优先当前题库，无题库自动创建「默认题库」（创建失败统一提示先建库）；查询圈题、转题、划词一键制填空卡、扫描整篇笔记高亮批量制卡、用此内容生成题目共享同一建库规则；划词/扫描 label 与默认题库/当前块文案入中英词典（3305 键对齐、en 0 CJK）。
+- **Stage B 共享底座（generated=36）**：同步 lv-kit 投影与发布分包，新增 `lv-concurrency`、`lv-ime`、`lv-kernel-readonly`、`lv-lunar`、`lv-storage-layers`、`lv-sync-safe-persist` 6 个 core 原语，ABI 210、kit 1.0.0；原样同步新版 `check-redlines.mjs`（不抬基线；`eslint.config.js` 仍忽略原样脚本）。
+- **CI/元数据切片**：`upload-artifact` 锁定 40 位 SHA、`setup-node` 注释修正 v7.2.0；`release.yml` 启用 `run-provenance: true` 与 `extra-release-assets: dist/index.js,dist/index.css,plugin.json`；保持 `readme.default=README.md`、`disabledInPublish=true` 并补齐 MCP/AI 出题/FSRS 等关键词。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs` exit 0、`pnpm test:ecosystem:reliability` 81/81 与 bazaar preflight/bazaar-check 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.60` tag CI Release 为准。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.57**：共享 `libs` 懒分包去重 `lv-ai-router` 等公共依赖；`Form.Wrap` 补齐 XSS 消毒并清理 preview/i18n 压缩资产边界；Release 校验和统一 `package.zip.sha256` sidecar；同步 Wave 1b 共享 lv-kit/`check-redlines.mjs`/CI 对齐。
 - **v2026.12.56**：数学题干泄漏精准豁免（B-EXAM-01）+ F8/F9/F10 混合挖空/表格哨兵修复 + AXE-EXAM-01 对比度/可访问名 + `analysis` 懒分包（主包 gzip 334,837→275,514 B）。
 - **v2026.12.55**：分片读取失败可观测、错题行主操作收敛与设置页分区/恢复默认——作答分片读取/对账失败新增 `failedShards` / `readErrors` 与练习页非阻断折叠告警（fail-closed 保留损坏分片与冲突副本）；错题行收敛为「重练 + 掌握 + 更多」（桌面浮层 / ≤680px 底部 sheet）；设置弹窗新增 9 组分区标题、跳转胶囊与「恢复默认」共享入口。
 - **v2026.12.54（2026-12-28）**：设置搜索、跳原笔记暂停秒表、裸中文清零与状态修正——设置弹窗新增只读全局搜索（25 项 / 9 分组、`/` 与 Ctrl/Cmd+K、键盘跳转、1.8s 高亮）；练习中打开原笔记暂停单题秒表（全真模考不暂停）；E1–E4 裸中文清零 544→0；修正过期当前状态指针。

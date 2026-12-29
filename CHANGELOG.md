@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026.12.60 - 2026-12-29
+
+### 用户可读摘要 · 2026.12.60 · Wave 2 错误可读化、块菜单统一建库与共享底座
+
+> 本版为 v2026.12.60 统一发版之考试仓：63 个源文件 270 处用户可见裸错误统一走 `sanitizeLvUserError` 可读脱敏；块菜单统一 `resolveActionBank`（无题库自动创建默认题库，查询/转题/划词制卡/扫描高亮/生成题目全复用）并补齐高亮制卡/扫描动作及默认题库 i18n；同步 Wave 2 Stage B 共享 lv-kit（`.lv-kit.lock.json generated=36`，含 6 个新 core 原语）；CI/元数据锁定 `upload-artifact` 40 位 SHA、启用 `run-provenance` 与附加发布资产、补齐 MCP/高频关键词并原样同步 `release-provenance.mjs`。不改用户 Markdown、数据模型与预算 JSON。
+
+- **用户可读错误翻译（T-W2-05）**：全仓用户可见错误统一复用 `lv-notice-kit` 的 `sanitizeLvUserError`（脱敏凭据/PII、清理内核路由/code 与超长截断），覆盖 AI/导入/题库/练习/模考/报告/集市等 63 文件 270 处裸错误拼接；内部错误分类与接口约定抛错保持不变，新增回归测试守住源码不回流。
+- **块菜单统一建库与高亮制卡**：`blockMenuHandler.ts` 新增统一 `resolveActionBank`：优先当前题库，无题库自动创建「默认题库」（创建失败统一提示先建库）；查询圈题、转题、划词一键制填空卡、扫描整篇笔记高亮批量制卡、用此内容生成题目共享同一建库规则；划词/扫描高亮 label 与默认题库/当前块文案入中英词典（3305 键对齐、en 0 CJK）。
+- **Stage B 共享底座（generated=36）**：原样同步根仓 lv-kit 投影与发布分包，新增 `lv-concurrency`、`lv-ime`、`lv-kernel-readonly`、`lv-lunar`、`lv-storage-layers`、`lv-sync-safe-persist` 6 个 core 原语，ABI 210、kit 1.0.0；原样同步新版 `scripts/check-redlines.mjs`（不抬基线；`eslint.config.js` 仍忽略原样脚本）。
+- **CI/元数据切片**：`linux-zip-preflight.yml` `upload-artifact` 锁 40 位 SHA、`setup-node` 注释修正 v7.2.0；`release.yml` 增加 `run-provenance: true` 与 `extra-release-assets: dist/index.js,dist/index.css,plugin.json`；`plugin.json` 保持 `readme.default=README.md`、`disabledInPublish=true` 并补齐 MCP/AI 出题/FSRS 等中英文关键词。
+- **本地构建（2026-12-29，Windows，v2026.12.60 发版准备）**：`dist/index.js` 834386 B（gzip 276444 B，ratchet 335979 B 余 59535 B，hard 336000 B 余 59556 B）、`dist/index.css` 217040 B、`dist/kernel.js` 209874 B、`dist/plugin.json` 3914 B（version 2026.12.60）、`package.zip` 3568036 B / SHA-256 `6d18ca5b1d21b5572e96ca793085255c194278ae32ef27e563ad0194365e5e73`（本地 Windows 快照留档；tracked `package.zip.sha256` 未改）；`pnpm lint` PASS（0 errors，1 既有 warning）、`pnpm check` PASS（架构 60 项 + 样式审计）、全量 `pnpm test` 357 files / 2707 passed（含 ecosystem-reliability 81/81）、`pnpm build` PASS、`pnpm run check:bundle` PASS（276444 ≤ 335979）、`pnpm run verify:package` PASS（52 文件、18 分包）、`CI=true pnpm run release:check` 8/8 PASS、`node scripts/check-redlines.mjs` exit 0、`bazaar-release-preflight --tag v2026.12.60`（BAZAAR_PREFLIGHT_OK，listed=2026.12.39，zip=3568036B）与 devkit `release.py bazaar-check --repo siyuan-exam --version 2026.12.60`（BAZAAR_GATE_OK，issues=0，entries=54）通过。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`（含 ecosystem-reliability 81/81）、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs` exit 0、`bazaar-release-preflight --tag v2026.12.60` 与 devkit `bazaar-check --version 2026.12.60` 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.60` tag CI Release 为准。
+
 ## 2026.12.57 - 2026-12-29
 
 ### 用户可读摘要 · 2026.12.57 · 共享 libs 分包、表单/压缩资产安全与同步底座对齐
