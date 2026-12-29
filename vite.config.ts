@@ -79,7 +79,15 @@ function resolveReleaseZipMtime(): Date {
     const envEpoch = Number.parseInt(process.env.SOURCE_DATE_EPOCH || "", 10);
     if (Number.isFinite(envEpoch) && envEpoch > 0) return new Date(envEpoch * 1000);
     const calver = /^(\d{4})\.(\d{1,2})\.(\d{1,2})(?:$|[.-])/.exec(String(pluginManifest.version || ""));
-    if (calver) return new Date(Date.UTC(Number(calver[1]), Number(calver[2]) - 1, Number(calver[3]), 12, 0, 0));
+    if (calver) {
+        // CalVer third segment is a release sequence, not a day-of-month.
+        // Anchor zip entry mtime to the release month's 30th (UTC noon) so
+        // 2026.12.61 -> 2026-12-30 instead of rolling into 2027-01-29/30.
+        const year = Number(calver[1]);
+        const month = Number(calver[2]);
+        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        return new Date(Date.UTC(year, month - 1, Math.min(30, lastDay), 12, 0, 0));
+    }
     return new Date(Date.UTC(2026, 0, 1, 12, 0, 0));
 }
 const RELEASE_ZIP_MTIME = resolveReleaseZipMtime();
