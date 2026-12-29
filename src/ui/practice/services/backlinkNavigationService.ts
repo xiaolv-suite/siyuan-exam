@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // 反向链接与思源内核导航服务（backlinkNavigationService.ts）
 // 承接思源块级反向链接查询、文档原生跳转与回退
@@ -32,7 +33,7 @@ export async function fetchBlockBacklinks(
   } catch (e) {
     const error = t("browse.backlinksFailed").replace(
       "{message}",
-      String(e instanceof Error ? e.message : e),
+      sanitizeLvUserError(e),
     );
     return { error };
   }
@@ -105,7 +106,7 @@ export function openSiYuanTarget(
         }
       } catch (e) {
         if (showMessage) {
-          showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+          showMessage(sanitizeLvUserError(e), 4200, "error");
         }
       }
     })();
@@ -122,7 +123,7 @@ export function openSiYuanTarget(
       }
     }
     if (showMessage) {
-      showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+      showMessage(sanitizeLvUserError(e), 4200, "error");
     }
   };
 

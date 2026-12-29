@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { AppHost } from "./appContext";
 import type { AttemptEvent } from "../core/types";
 import type { BankInfo } from "./bankService";
@@ -101,7 +102,7 @@ export class DataTransferDomainService {
         rows.push({ key, bytes: v === undefined ? 0 : JSON.stringify(v).length, present: v !== undefined });
       } catch (error) {
         this.app.noteStorageReadError(key, error);
-        rows.push({ key, bytes: 0, present: false, error: error instanceof Error ? error.message : String(error) });
+        rows.push({ key, bytes: 0, present: false, error: error instanceof Error ? error.message : sanitizeLvUserError(error) });
       }
     }
     return rows;

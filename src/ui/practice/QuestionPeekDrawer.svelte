@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import AiThinkingCard from "../shared/AiThinkingCard.svelte";
@@ -237,7 +238,7 @@
       await app.appendQuestionNote(targetQ.id, targetQ.blockId, text, "ai-explain");
       writeBackSuccess = { ...writeBackSuccess, [rkey]: true };
     } catch (e) {
-      writeBackError = { ...writeBackError, [rkey]: String(e instanceof Error ? e.message : e) };
+      writeBackError = { ...writeBackError, [rkey]: sanitizeLvUserError(e) };
     } finally {
       writeBackBusy = "";
     }

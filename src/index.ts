@@ -16,7 +16,7 @@ import { openPracticeView, type ExamPluginLike, type PracticeViewRequest } from 
 import { TabAppRegistry } from "./core/tabAppRegistry";
 import { DisposerRegistry } from "./core/disposer";
 import type { Question } from "./core/types";
-import { lvLaunchpad, lvSnapshotVault, type LvSearchResultItem } from "./libs/lv-notice-kit";
+import {lvLaunchpad, lvSnapshotVault, type LvSearchResultItem, sanitizeLvUserError} from "./libs/lv-notice-kit";
 import { type ReviewReminderController } from "./core/reviewReminder";
 import { TIER1_STORE_KEYS, TIER2_STORE_KEYS, ALL_STORE_KEYS } from "./constants";
 import { safePerfMark, safePerfMeasure } from "./core/perf";
@@ -249,7 +249,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
       emitExamEvent("app-ready", { ready: true });
     } catch (e) {
       console.error("[LvExam] app init failed", e);
-      showMessage(String(e instanceof Error ? e.message : e), 5200, "error");
+      showMessage(sanitizeLvUserError(e), 5200, "error");
     }
     this.appInitializing = false;
     const queued = this.queuedTab;

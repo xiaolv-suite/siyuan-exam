@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import { loadChunk } from "@/libs/chunk-loader";
@@ -124,7 +125,7 @@
       await onBatchOcrToImport(payload);
       cropQueue = [];
     } catch (e) {
-      showMessage?.(tr("e2.pdfCrop.batchOcrFailedPrefix", "批量识别失败：") + String(e instanceof Error ? e.message : e), 3600, "error");
+      showMessage?.(tr("e2.pdfCrop.batchOcrFailedPrefix", "批量识别失败：") + sanitizeLvUserError(e), 3600, "error");
     } finally {
       actionBusy = false;
     }
@@ -187,7 +188,7 @@
       });
     } catch (e) {
       if (!(e instanceof Error && e.name === "AbortError")) {
-        errorMsg = `渲染第 ${pageNum} 页失败：${String(e instanceof Error ? e.message : e)}`;
+        errorMsg = `渲染第 ${pageNum} 页失败：${sanitizeLvUserError(e)}`;
       }
     } finally {
       renderingPage = false;
@@ -217,7 +218,7 @@
       await renderCurrentPage(1);
     } catch (e) {
       if (!(e instanceof Error && e.name === "AbortError")) {
-        errorMsg = String(e instanceof Error ? e.message : e);
+        errorMsg = sanitizeLvUserError(e);
       }
     } finally {
       loadingDoc = false;
@@ -369,7 +370,7 @@
         await onOcrCropToImport(croppedBlob, currentPage, attachCropImage);
       }
     } catch (e) {
-      showMessage?.(tr("e2.pdfCrop.cropFailedPrefix", "框选处理失败：") + String(e instanceof Error ? e.message : e), 3600, "error");
+      showMessage?.(tr("e2.pdfCrop.cropFailedPrefix", "框选处理失败：") + sanitizeLvUserError(e), 3600, "error");
     } finally {
       actionBusy = false;
     }

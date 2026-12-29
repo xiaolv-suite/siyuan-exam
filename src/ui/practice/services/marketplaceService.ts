@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 /**
  * 题库与闪卡集市服务 (Marketplace Service)
  * 适配小驴考试与小驴闪卡通用的集市拉取、解析与本地思源题库入库服务
@@ -97,7 +98,7 @@ export async function fetchMarketplaceCatalog(sourceUrl?: string): Promise<{
       catalog: DEFAULT_MARKETPLACE_CATALOG,
       sourceName: "官方精选公版源（网络回退）",
       isCustom: false,
-      error: `拉取外部源失败：${String(err instanceof Error ? err.message : err)}，已自动切回官方公版源`,
+      error: `拉取外部源失败：${sanitizeLvUserError(err)}，已自动切回官方公版源`,
     };
   }
 }
@@ -126,7 +127,7 @@ export async function installMarketplaceItem(
         resp = await fetch(item.downloadUrl, { signal: controller?.signal });
       } catch (e) {
         if (timer) clearTimeout(timer);
-        throw Object.assign(new Error(`下载失败：${e instanceof Error && e.name === "AbortError" ? "请求超时（30s）" : String(e instanceof Error ? e.message : e)}`), { cause: e });
+        throw Object.assign(new Error(`下载失败：${e instanceof Error && e.name === "AbortError" ? "请求超时（30s）" : sanitizeLvUserError(e)}`), { cause: e });
       }
       if (timer) clearTimeout(timer);
       if (!resp.ok) throw new Error(`下载失败 HTTP ${resp.status}`);
@@ -206,7 +207,7 @@ export async function installMarketplaceItem(
       success: false,
       bankId: "",
       count: 0,
-      error: String(err instanceof Error ? err.message : err),
+      error: sanitizeLvUserError(err),
     };
   }
 }
@@ -237,7 +238,7 @@ export async function installCartQuestionsToBank(
       success: false,
       bankId: "",
       count: 0,
-      error: String(err instanceof Error ? err.message : err),
+      error: sanitizeLvUserError(err),
     };
   }
 }

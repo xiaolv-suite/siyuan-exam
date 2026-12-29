@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { ExamApp } from "@/app";
 import type { Question } from "@/core/types";
 import { isStubbornWrong } from "@/core/stubborn";
@@ -18,7 +19,7 @@ export async function archiveWrongItem(
     await app.archiveWrong(qid);
     showMessage(t("wrongbook.archivedSuccess"), 2800, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(sanitizeLvUserError(e), 4200, "error");
   }
 }
 
@@ -36,7 +37,7 @@ export async function unarchiveWrongItem(
     await app.unarchiveWrong(qid);
     showMessage(t("wrongbook.unarchivedSuccess"), 2800, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(sanitizeLvUserError(e), 4200, "error");
   }
 }
 
@@ -55,7 +56,7 @@ export async function snoozeWrongItem(
     await app.snoozeWrong(qid, days);
     showMessage(t("wrongbook.snoozeDone"), 2800, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(sanitizeLvUserError(e), 4200, "error");
   }
 }
 
@@ -74,7 +75,7 @@ export async function restoreWrongItemToActive(
     await app.setWrongStatus(qid, "active");
     showMessage(tx("wrongbook.restoredActive", "已将该题重新收录入在册错题库"), 2800, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(sanitizeLvUserError(e), 4200, "error");
   }
 }
 
@@ -96,7 +97,7 @@ export async function markWrongMastered(
     showMessage(
       t("wrongbook.masterFailed").replace(
         "{message}",
-        offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e),
+        offline ? t("state.offlineHint") : sanitizeLvUserError(e),
       ),
       4600,
       "error",

@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
 import type { ExamApp } from "@/app";
 import { recentlySeen } from "@/core/exposure";
@@ -119,7 +120,7 @@ export async function toggleQuestionFavorite(
     showMessage(
       t("session.favFailed").replace(
         "{message}",
-        offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e),
+        offline ? t("state.offlineHint") : sanitizeLvUserError(e),
       ),
       4200,
       "error",
@@ -202,7 +203,7 @@ export async function executeMasterSingleWrongWithConfirm(options: {
     showMessage(
       t("wrongbook.masterFailed").replace(
         "{message}",
-        offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e),
+        offline ? t("state.offlineHint") : sanitizeLvUserError(e),
       ),
       4600,
       "error",

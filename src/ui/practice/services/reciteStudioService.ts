@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
 import type { ExamApp } from "@/app";
 import { ratingAttemptKey, type RatingOutcomeView, type RatingGuard } from "@/core/ratingOutcome";
@@ -150,7 +151,7 @@ export async function pushForgotReciteToCards(
     showMessage(n ? `${t("memory.toCardDone")} (${n})` : t("memory.toCardMissing"), 3200, n ? "info" : "error");
     return n;
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(sanitizeLvUserError(e), 4200, "error");
     return 0;
   }
 }
@@ -180,7 +181,7 @@ export async function pushForgotReciteToActions(
     return r;
   } catch (e) {
     if (showMessage) {
-      showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+      showMessage(sanitizeLvUserError(e), 4200, "error");
     }
     return { added: 0, skipped: 0 };
   }

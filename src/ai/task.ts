@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // AI 任务信封服务（docs/19 Q5 / docs/18 §2 最小切片）
 // 纯逻辑层，无 IO：通道由调用方注入，便于 headless 单测。
@@ -183,7 +184,7 @@ export class AiTaskRunner {
         ...base,
         status: "failed",
         summary: "任务执行失败",
-        error: e instanceof Error ? e.message : String(e),
+        error: e instanceof Error ? e.message : sanitizeLvUserError(e),
         tokens: used > 0 ? Math.round(used / 4) : Math.round(chars / 4),
         durationMs: (this.opts.now?.() ?? Date.now()) - started,
       };

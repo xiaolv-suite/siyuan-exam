@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // KS2 模考运行快照保存协调器
 // - 作答/标旗/导航与加时共用同一条串行保存队列，慢存储下不会由旧回包覆盖新选择
@@ -266,6 +267,6 @@ function readableError(error: unknown, depth = 0): string {
     return "未知错误";
   }
   if (error === undefined || error === null) return "未知错误";
-  const text = String(error);
+  const text = sanitizeLvUserError(error);
   return text === "[object Object]" ? "未知错误" : text;
 }

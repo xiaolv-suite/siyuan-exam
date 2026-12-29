@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { onMount, onDestroy } from "svelte";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import ImportStudioView from "@/ui/practice/ImportStudioView.svelte";
@@ -459,7 +460,7 @@
     try {
       await parseImportTextCore();
     } catch (e) {
-      importError = String(e);
+      importError = sanitizeLvUserError(e);
     } finally {
       importParsing = false;
     }
@@ -472,7 +473,7 @@
       currentProps.showMessage(res.message, 4600, "info");
       await currentProps.onQuestionsChanged({ refreshBanks: true });
     } catch (err) {
-      currentProps.showMessage(String(err instanceof Error ? err.message : err), 4200, "error");
+      currentProps.showMessage(sanitizeLvUserError(err), 4200, "error");
     }
   }
 
@@ -548,7 +549,7 @@
           currentProps.showMessage(tr("e4.import.imagePkgLoadedPrefix", "已载入图文包《") + file.name + tr("e4.import.imagePkgLoadedMid", "》，共匹配图片 ") + ((parsed.totalImages ?? 0) + bundle.images.length) + tr("e4.import.imagePkgLoadedSuffix", " 张（入库时才上传思源）"), 3600, "info");
         }
       } catch (err) {
-        importError = `ZIP 图文包解析失败：${String(err instanceof Error ? err.message : err)}`;
+        importError = `ZIP 图文包解析失败：${sanitizeLvUserError(err)}`;
       } finally {
         importParsing = false;
       }
@@ -565,7 +566,7 @@
         currentProps.showMessage(tr("e4.import.fileLoadedPrefix", "已成功载入文件《") + file.name + tr("e4.import.fileLoadedSuffix", "》，正在自动解析预览…"), 3000, "info");
         await parseImportTextCore();
       } catch (err) {
-        importError = `文本文件读取失败：${String(err instanceof Error ? err.message : err)}`;
+        importError = `文本文件读取失败：${sanitizeLvUserError(err)}`;
       } finally {
         importParsing = false;
       }
@@ -591,7 +592,7 @@
           await parseImportTextCore();
         }
       } catch (err) {
-        importError = `Word 文档提取失败：${String(err instanceof Error ? err.message : err)}`;
+        importError = `Word 文档提取失败：${sanitizeLvUserError(err)}`;
       } finally {
         importParsing = false;
       }
@@ -616,7 +617,7 @@
         currentProps.showMessage(tr("e4.import.sheetImagesPrefix", "已提取表格内嵌图片 ") + parsed.totalImages + tr("e4.import.sheetImagesSuffix", " 张（预览走内存，确认入库才上传思源）"), 3400, "info");
       }
     } catch (err) {
-      importError = String(err instanceof Error ? err.message : err);
+      importError = sanitizeLvUserError(err);
     } finally {
       importParsing = false;
       input.value = "";
@@ -671,7 +672,7 @@
       importSubTab = "standard";
       currentProps.showMessage(tr("e4.import.examSegmentedPrefix", "整卷切题完成！已切出 ") + ok.length + tr("e4.import.examSegmentedSuffix", " 道试题（含质检标记），请在下方审校台核对！"), 4000, "info");
     } catch (err) {
-      importError = `整卷切题失败：${String(err instanceof Error ? err.message : err)}`;
+      importError = `整卷切题失败：${sanitizeLvUserError(err)}`;
     } finally {
       importParsing = false;
     }
@@ -713,7 +714,7 @@
         currentProps.showMessage(tr("e4.import.pdfCancelled", "已取消 PDF 解析识别"), 2400, "info");
         return;
       }
-      const msg = `PDF 解析失败：${String(err instanceof Error ? err.message : err)}`;
+      const msg = `PDF 解析失败：${sanitizeLvUserError(err)}`;
       importError = msg;
       currentProps.showMessage(msg, 4200, "error");
     } finally {
@@ -755,7 +756,7 @@
         currentProps.showMessage(tr("e4.import.ocrCancelled", "已取消整卷 OCR 识别"), 2400, "info");
         return;
       }
-      const msg = `试卷 OCR 识别失败：${String(err instanceof Error ? err.message : err)}`;
+      const msg = `试卷 OCR 识别失败：${sanitizeLvUserError(err)}`;
       importError = msg;
       currentProps.showMessage(msg, 4200, "error");
     } finally {
@@ -891,7 +892,7 @@
     try {
       siyuanDocCandidates = await searchSiyuanDocCandidates(currentProps.app, query);
     } catch (e) {
-      currentProps.showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+      currentProps.showMessage(sanitizeLvUserError(e), 3000, "error");
     } finally {
       siyuanDocBusy = false;
     }
@@ -905,7 +906,7 @@
       siyuanDocCandidates = (await (currentProps.app as any).syncExport?.searchSiyuanDocs?.("", 10))
         ?? (await currentProps.app.searchSiyuanDocs("")).slice(0, 10);
     } catch (e) {
-      currentProps.showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+      currentProps.showMessage(sanitizeLvUserError(e), 3000, "error");
     } finally {
       siyuanDocBusy = false;
     }
@@ -937,7 +938,7 @@
       const res = await extractFn();
       applyDocExtractionResult(res, toastTime);
     } catch (e) {
-      currentProps.showMessage(`${failPrefix}：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+      currentProps.showMessage(`${failPrefix}：${sanitizeLvUserError(e)}`, 4000, "error");
     } finally {
       siyuanDocBusy = false;
     }
@@ -1088,7 +1089,7 @@
       await currentProps.onQuestionsChanged();
       return true;
     } catch (e) {
-      importError = currentProps.offline ? currentProps.t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+      importError = currentProps.offline ? currentProps.t("state.offlineHint") : sanitizeLvUserError(e);
       return false;
     } finally {
       committing = false;
@@ -1174,7 +1175,7 @@
       trialNote = res.note;
       await currentProps.onQuestionsChanged();
     } catch (e) {
-      importError = currentProps.offline ? currentProps.t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+      importError = currentProps.offline ? currentProps.t("state.offlineHint") : sanitizeLvUserError(e);
     } finally {
       trialBusy = false;
     }
@@ -1297,7 +1298,7 @@
         "info",
       );
     } catch (err) {
-      currentProps.showMessage(tr("e4.import.tagSearchFailedPrefix", "检索标签失败：") + String(err instanceof Error ? err.message : err), 3000, "error");
+      currentProps.showMessage(tr("e4.import.tagSearchFailedPrefix", "检索标签失败：") + sanitizeLvUserError(err), 3000, "error");
     } finally {
       tagSearchBusy = false;
     }
@@ -1313,7 +1314,7 @@
         message: `已从 ${tag} 成功提取 ${report.ok.length} 道试题！`,
       });
     } catch (err) {
-      currentProps.showMessage(tr("e4.import.tagExtractFailedPrefix", "从标签提取试题失败：") + String(err instanceof Error ? err.message : err), 3500, "error");
+      currentProps.showMessage(tr("e4.import.tagExtractFailedPrefix", "从标签提取试题失败：") + sanitizeLvUserError(err), 3500, "error");
     } finally {
       tagSearchBusy = false;
     }

@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { ExamApp } from "@/app";
 import type { ImportReport } from "@/importer/pipeline";
 import { errorsToCsv } from "@/core/importErrorsCsv";
@@ -57,7 +58,7 @@ export async function exportBankPackageZip(
     }
     showMessage(t("share.exportDone") + (filename || "bank.sy.zip"), 4000, "info");
   } catch (e) {
-    showMessage(offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(offline ? t("state.offlineHint") : sanitizeLvUserError(e), 4200, "error");
   }
 }
 

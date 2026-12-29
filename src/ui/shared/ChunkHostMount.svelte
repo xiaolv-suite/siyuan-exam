@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { onDestroy, onMount, tick } from "svelte";
   import { invalidateChunk, loadChunk, type ChunkName, type ExamChunkMount } from "@/libs/chunk-loader";
   import Icon from "./Icon.svelte";
@@ -52,7 +53,7 @@
       mountedHandle = mod.mount(mountTarget, chunkProps);
     } catch (err) {
       if (!alive || seq !== loadSeq) return;
-      errorMsg = `${title}分包加载失败：${String(err instanceof Error ? err.message : err)}。请确认 chunks/${chunkName}.js 完整后重试。`;
+      errorMsg = `${title}分包加载失败：${sanitizeLvUserError(err)}。请确认 chunks/${chunkName}.js 完整后重试。`;
       loading = false;
     }
   }

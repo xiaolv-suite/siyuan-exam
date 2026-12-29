@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
     // 报告中心（S8 lite）：KPI / 热力图 / 考点掌握度 / 薄弱 Top10 / 时段分布
     // 数据全部来自流水重算（可离线）；聚合逻辑见 src/core/report.ts
     import { onMount } from "svelte";
@@ -116,7 +117,7 @@
       try {
         clearancePlan = await app.planClearanceStudy(bankId || undefined);
       } catch (e) {
-        clearanceError = String(e instanceof Error ? e.message : e);
+        clearanceError = sanitizeLvUserError(e);
       } finally {
         clearanceLoading = false;
       }
@@ -151,7 +152,7 @@
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         showMessage(t("u1252.ReportTab.n01", "备考完备度体检报告已导出 ✓"), 3000, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally {
         readinessExportBusy = false;
       }
@@ -171,7 +172,7 @@
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         showMessage(t("u1252.ReportTab.n02", "考点通关导学案已导出 ✓"), 3000, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally {
         graphGuideBusy = false;
       }
@@ -191,7 +192,7 @@
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         showMessage(t("u1252.ReportTab.n03", "荣誉勋章墙已导出 ✓"), 3000, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally {
         badgeWallBusy = false;
       }
@@ -254,7 +255,7 @@
           showMessage(t("u1252.ReportTab.n05", "全景学情诊断报告已生成 ✓"), 3000, "info");
         }
       } catch (e) {
-        showMessage(t("report.fullReportFailed", "生成学情报告失败：{reason}", {reason: String(e instanceof Error ? e.message : e)}), 4000, "error");
+        showMessage(t("report.fullReportFailed", "生成学情报告失败：{reason}", {reason: sanitizeLvUserError(e)}), 4000, "error");
       } finally {
         fullHtmlExportBusy = false;
       }
@@ -342,7 +343,7 @@
         if (docId) lastDailyDocId = docId;
         showMessage(t("report.dailyDone"), 3600, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4800, "error");
+        showMessage(sanitizeLvUserError(e), 4800, "error");
       } finally { reportBusy = false; }
     }
 
@@ -362,7 +363,7 @@
         if (jr?.docId) lastJournalDocId = jr.docId;
         showMessage(t("u1252.ReportTab.n08", "已将《00 题库总览》与《03 备考行动与复盘日志》同步至思源文档 ✓"), 3600, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4800, "error");
+        showMessage(sanitizeLvUserError(e), 4800, "error");
       } finally {
         syncReportDocsBusy = false;
       }
@@ -381,7 +382,7 @@
           showMessage(t("u1252.ReportTab.n10", "思源文档任务状态已是最新，无新增完成项"), 2800, "info");
         }
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally {
         syncReportDocsBusy = false;
       }
@@ -556,7 +557,7 @@
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;
-        if (requestedVersion === reportContextVersion) explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        if (requestedVersion === reportContextVersion) explainError = appendAiFailureGuidance(sanitizeLvUserError(e));
       } finally {
         if (explainAbortCtrl === ctrl) explainAbortCtrl = null;
         explainBusy = false;
@@ -647,7 +648,7 @@
         }
       } catch (e) {
         if (ctrl.signal.aborted) return;
-        if (requestedVersion === reportContextVersion) nextActionError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        if (requestedVersion === reportContextVersion) nextActionError = appendAiFailureGuidance(sanitizeLvUserError(e));
       } finally {
         if (nextActionAbortCtrl === ctrl) nextActionAbortCtrl = null;
         nextActionBusy = false;
@@ -741,7 +742,7 @@
         }
         if (showFeedback) showMessage(t("report.refreshDone"), 2600, "info");
       } catch (e) {
-        errorMsg = String(e instanceof Error ? e.message : e);
+        errorMsg = sanitizeLvUserError(e);
       } finally {
         reportRefreshing = false;
         if (reportRefreshQueued) {
@@ -798,7 +799,7 @@
         questions = [];
         mastery = [];
         weak = [];
-        scopeError = String(e instanceof Error ? e.message : e);
+        scopeError = sanitizeLvUserError(e);
       } finally { if (requestedVersion === scopeReadVersion) scopeLoading = false; }
     }
     let scopeReadVersion = 0;
@@ -855,7 +856,7 @@
         });
         showMessage(t("u1252.ReportTab.n12", "已成功生成思源《{0}》专题手册文档！✓").replace("{0}", res.title), 3500, "info");
       } catch (e) {
-        showMessage(t("u1252.ReportTab.n13", "生成手册失败：{0}").replace("{0}", String(e instanceof Error ? e.message : e)), 4000, "error");
+        showMessage(t("u1252.ReportTab.n13", "生成手册失败：{0}").replace("{0}", sanitizeLvUserError(e)), 4000, "error");
       } finally {
         weakHandbookBusy = false;
       }
@@ -870,9 +871,9 @@
         openActionList = openActionList.filter((item) => item.id !== id);
         showMessage(t("action.completed", "行动已完成"), 2600, "info");
         try { openActionList = await app.listOpenActions(); }
-        catch (e) { showMessage(t("action.refreshFailed", "行动已更新，但列表刷新失败。请重新打开报告查看。") + ` ${String(e instanceof Error ? e.message : e)}`, 4800, "error"); }
+        catch (e) { showMessage(t("action.refreshFailed", "行动已更新，但列表刷新失败。请重新打开报告查看。") + ` ${sanitizeLvUserError(e)}`, 4800, "error"); }
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { actionBusyId = ""; }
     }
     async function dropAction(id: string) {
@@ -888,9 +889,9 @@
         openActionList = openActionList.filter((item) => item.id !== id);
         showMessage(t("action.dismissed", "行动已取消，记录仍保留"), 2600, "info");
         try { openActionList = await app.listOpenActions(); }
-        catch (e) { showMessage(t("action.refreshFailed", "行动已更新，但列表刷新失败。请重新打开报告查看。") + ` ${String(e instanceof Error ? e.message : e)}`, 4800, "error"); }
+        catch (e) { showMessage(t("action.refreshFailed", "行动已更新，但列表刷新失败。请重新打开报告查看。") + ` ${sanitizeLvUserError(e)}`, 4800, "error"); }
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { actionBusyId = ""; }
     }
 
@@ -921,7 +922,7 @@
         plugin.openPractice?.();
         showMessage(t("action.redoStarted", "已进入重练。完成作答后回到报告确认完成；仅打开题目不会结清行动。"), 3600, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally {
         actionBusyId = "";
       }
@@ -962,7 +963,7 @@
         await navigator.clipboard.writeText(JSON.stringify(bundle, null, 2));
         showMessage(t("diag.copied"), 3800, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { diagnosticsBusy = false; }
     }
 
@@ -979,7 +980,7 @@
       try {
         storageRows = await app.storageUsage();
       } catch (e) {
-        storageError = String(e instanceof Error ? e.message : e);
+        storageError = sanitizeLvUserError(e);
         showMessage(storageError, 4200, "error");
       } finally { storageBusy = false; }
     }
@@ -1011,7 +1012,7 @@
         }
         auditResult = app.auditData(known);
       } catch (e) {
-        auditError = String(e instanceof Error ? e.message : e);
+        auditError = sanitizeLvUserError(e);
         showMessage(auditError, 4200, "error");
       } finally { auditBusy = false; }
     }
@@ -1031,7 +1032,7 @@
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
         showMessage(t("data.exportDone"), 3200, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { exportBusy = false; }
     }
 
@@ -1049,7 +1050,7 @@
           showMessage(res?.error || res?.reason || t("u1252.ReportTab.n15", "当前暂无可备份的数据记录或已跳过"), 3400, res?.error ? "error" : "info");
         }
       } catch (e) {
-        showMessage(t("u1252.ReportTab.n16", "跨机容灾备份失败：{0}").replace("{0}", String(e instanceof Error ? e.message : e)), 4200, "error");
+        showMessage(t("u1252.ReportTab.n16", "跨机容灾备份失败：{0}").replace("{0}", sanitizeLvUserError(e)), 4200, "error");
       } finally {
         vaultBackupBusy = false;
       }
@@ -1057,7 +1058,7 @@
 
     function openVaultRestoreWizard() {
       void lvSnapshotVault.openRestoreWizardDialog().catch((e) => {
-        showMessage(t("u1252.ReportTab.n17", "打开跨机恢复向导失败：{0}").replace("{0}", String(e instanceof Error ? e.message : e)), 4200, "error");
+        showMessage(t("u1252.ReportTab.n17", "打开跨机恢复向导失败：{0}").replace("{0}", sanitizeLvUserError(e)), 4200, "error");
       });
     }
 
@@ -1079,7 +1080,7 @@
         showMessage(failed ? t("data.purgePartial").replace("{f}", String(failed)) : t("data.purgeDone"), 5600, failed ? "error" : "info");
         await refreshReport(false);
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { purgeBusy = false; }
     }
 

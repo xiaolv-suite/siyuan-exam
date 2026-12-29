@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 /**
  * 小驴考试与小驴闪卡双向通用协议桥接器 (LvCards Bridge)
  * 严格对齐 siyuan-lv-cards 官方规范格式 format: "lvcards.v1"
@@ -346,7 +347,7 @@ export function parseLvCardsPackage(rawJson: string): {
       },
     };
   } catch (e) {
-    return { valid: false, error: String(e instanceof Error ? e.message : e) };
+    return { valid: false, error: sanitizeLvUserError(e) };
   }
 }
 

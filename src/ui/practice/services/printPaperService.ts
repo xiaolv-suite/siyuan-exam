@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
 import type { PrintProOptions, ColumnLayout, PaperSize } from "@/core/printPro";
 import { loadPrintPro } from "@/libs/chunk-loader";
@@ -175,7 +176,7 @@ export async function printQuestionsByFormat(
     });
     openOrDownloadHtml(html, `${label}-标准测试卷.html`, "已生成标准测试卷文件", showMessage);
   } catch (e) {
-    showMessage(tr("e4.print.layoutFailedPrefix", "生成打印版式失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(tr("e4.print.layoutFailedPrefix", "生成打印版式失败：") + sanitizeLvUserError(e), 4000, "error");
   }
 }
 
@@ -234,7 +235,7 @@ export async function printSelectedQuestionsPaper(
     });
     openOrDownloadHtml(html, `${bankName || "题库"}-精选题卷.html`, "已生成勾选题排版试卷文件", showMessage);
   } catch (e) {
-    showMessage(tr("e4.print.selectedFailedPrefix", "打印勾选题失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(tr("e4.print.selectedFailedPrefix", "打印勾选题失败：") + sanitizeLvUserError(e), 4000, "error");
   }
 }
 

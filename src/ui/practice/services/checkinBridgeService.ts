@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { ExamApp } from "@/app";
 import {
   probeCheckinApi,
@@ -141,7 +142,7 @@ export async function postSessionCheckinSafely(
       console.warn("[Exam] checkin bridge not confirmed:", outcome.state, outcome.message || outcome.code || "checkin-not-recorded");
     }
   } catch (err) {
-    console.warn("[Exam] checkin bridge sync failed:", err instanceof Error ? err.message : String(err));
+    console.warn("[Exam] checkin bridge sync failed:", err instanceof Error ? err.message : sanitizeLvUserError(err));
   }
 }
 

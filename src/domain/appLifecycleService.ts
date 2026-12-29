@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { AppHost } from "./appContext";
 import { KernelError } from "../kernel/client";
 import { safePerfMark, safePerfMeasure } from "../core/perf";
@@ -113,7 +114,7 @@ export class AppLifecycleService {
     } catch (e) {
       this.kernelOnline = false;
       this.deferredProbePending = false;
-      this.lastKernelError = new KernelError("retryable", "probe", String(e));
+      this.lastKernelError = new KernelError("retryable", "probe", sanitizeLvUserError(e));
       this.probeMessage = "内核不可达：离线降级";
     }
     if (!this.kernelOnline) this.startOfflineReprobe();
@@ -137,7 +138,7 @@ export class AppLifecycleService {
         return;
       }
       void this.ensureTier2Loaded().catch((err) => {
-        console.warn(`[LvExam] Background Tier 2 load failed: ${err instanceof Error ? err.message : String(err)}`);
+        console.warn(`[LvExam] Background Tier 2 load failed: ${err instanceof Error ? err.message : sanitizeLvUserError(err)}`);
       });
     };
 

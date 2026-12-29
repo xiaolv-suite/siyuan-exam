@@ -109,7 +109,20 @@
     "错题本",
     "闪卡",
     "考试",
-    "AI"
+    "AI",
+    "MCP",
+    "AI 出题",
+    "智能出题",
+    "试卷排版",
+    "知识点",
+    "艾宾浩斯",
+    "FSRS",
+    "question bank",
+    "exam prep",
+    "practice test",
+    "mock exam",
+    "paper printing",
+    "server MCP"
   ],
   "kernels": [
     "windows",

@@ -6,7 +6,7 @@
 // ============================================================
 import type { KernelApiClient } from "../kernel/client";
 import { assertLvAiChannelAllowed } from "../libs/lv-ai-gate";
-import { lvAi } from "../libs/lv-notice-kit";
+import {lvAi, sanitizeLvUserError} from "../libs/lv-notice-kit";
 
 
 export interface OpenAiConfig {
@@ -77,7 +77,7 @@ export class SiyuanAiChannel implements AiChannel {
       } catch {
         /* 保持原有友好错误分类 */
       }
-      const rawMsg = err instanceof Error ? err.message : String(err);
+      const rawMsg = err instanceof Error ? err.message : sanitizeLvUserError(err);
       if (/\/api\/ai\/chatGPT|当前不可用|\(fatal\)/i.test(rawMsg)) {
         throw new Error("当前未配置可用 AI 模型，请在小驴罗盘或思源 AI 设置中配置后重试", { cause: err });
       }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
     // 练习台：入口(S1) / 会话(S2) / 浏览(S3) / 导入(S9) 四视图
     // 状态设计（docs/11）：loading/empty(守卫)/error/normal 四态可达
     import { onMount, onDestroy, tick } from "svelte";
@@ -615,7 +616,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         banks = res.banks;
         showMessage(t("e2.practice.categoryUpdatedPrefix", "题库分类已更新为：") + res.label + " ✓", 2500, "info");
       } catch (e) {
-        showMessage(t("e2.practice.categoryUpdateFailedPrefix", "更新分类失败：") + String(e instanceof Error ? e.message : e), 3500, "error");
+        showMessage(t("e2.practice.categoryUpdateFailedPrefix", "更新分类失败：") + sanitizeLvUserError(e), 3500, "error");
       }
     }
 
@@ -634,7 +635,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         lastSyncedDocs = { ...lastSyncedDocs, bankDocId: res.docId };
         showMessage(t("e2.practice.syncedDocPrefix", "已同步为思源笔记文档：《") + res.title + "》✓", 3500, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+        showMessage(sanitizeLvUserError(e), 4000, "error");
       }
     }
 
@@ -652,7 +653,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           showMessage(t("e2.practice.wrongBookDocPrefix", "已在思源中生成错题集文档：《") + res.title + "》✓", 3500, "info");
         }
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+        showMessage(sanitizeLvUserError(e), 4000, "error");
       }
     }
 
@@ -781,7 +782,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         if (request === revLoadSeq) revLoaded = { ...revLoaded, [qid]: revisions };
       } catch (e) {
         if (request === revLoadSeq) {
-          revLoadError = { ...revLoadError, [qid]: String(e instanceof Error ? e.message : e) };
+          revLoadError = { ...revLoadError, [qid]: sanitizeLvUserError(e) };
         }
       } finally {
         if (request === revLoadSeq) revLoadingFor = "";
@@ -803,7 +804,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           revLoadError = { ...revLoadError, [q.id]: "" };
         }
       } catch (e) {
-        revRestoreError = { ...revRestoreError, [q.id]: String(e instanceof Error ? e.message : e) };
+        revRestoreError = { ...revRestoreError, [q.id]: sanitizeLvUserError(e) };
         revRestoreFailedKey = key;
       } finally { revRestoreKey = ""; }
     }
@@ -1112,7 +1113,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           showMessage(t("health.mergeSuccess") + t("e2.practice.mergedAttemptsPrefix", "（迁移 ") + res.mergedAttemptsCount + t("e2.practice.mergedAttemptsSuffix", " 条作答记录）"), 3200, "info");
         }
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally {
         mergeBusy = false;
       }
@@ -1257,7 +1258,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         const n = await app?.convertToCards(activeBankId, bankName, targetQuestions);
         showMessage(`${t("memory.toCardDone")} (${n})`, 3200, "info");
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally {
         batchCardBusy = false;
       }
@@ -1299,7 +1300,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         await saveBatchUndo();
         await loadQuestions();
       } catch (e) {
-        batchNote = String(e instanceof Error ? e.message : e);
+        batchNote = sanitizeLvUserError(e);
       } finally { batchBusy = false; }
     }
 
@@ -1398,7 +1399,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         errataPlan = null;
         void loadQuestions();
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { errataBusy = false; }
     }
 
@@ -1443,7 +1444,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         kpMergePlan = null; kpFillPlan = null;
         await loadQuestions();
       } catch (e) {
-        kpNote = String(e instanceof Error ? e.message : e);
+        kpNote = sanitizeLvUserError(e);
       } finally { kpBusy = false; }
     }
 
@@ -1506,7 +1507,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         closeEditForm();
         showMessage(t("edit.saved"), 2800, "info");
       } catch (e) {
-        editError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        editError = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
       } finally { editBusy = false; }
     }
 
@@ -1523,7 +1524,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
       } catch (e) {
         peekLifecycleError = {
           ...peekLifecycleError,
-          [q.id]: offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e),
+          [q.id]: offline ? t("state.offlineHint") : sanitizeLvUserError(e),
         };
       } finally {
         peekLifecycleBusy = false;
@@ -1581,7 +1582,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           disputeFormOpenFor = "";
         }
       } catch (e) {
-        disputeError = String(e instanceof Error ? e.message : e);
+        disputeError = sanitizeLvUserError(e);
       } finally { disputeBusy = false; }
     }
 
@@ -1648,7 +1649,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           await loadSmartViews();
           await loadBatchUndo();
           await loadAiTaskLog();
-          void retryCheckinPending().catch((e: unknown) => showMessage(String(e instanceof Error ? e.message : e), 3600, "error")); // 48-03：上次未写入的打卡事件原引用补写
+          void retryCheckinPending().catch((e: unknown) => showMessage(sanitizeLvUserError(e), 3600, "error")); // 48-03：上次未写入的打卡事件原引用补写
           void loadCheckinStreak(); // 48-04 lite：桥开启时读连续天数（只读投影）
           void loadRubricArchive(); // 55-05：读回已记录的主观题自评存档
           // 45-06：恢复未提交的录题草稿（若已被外部深链/划词填充，则不覆盖用户或深链输入）
@@ -2082,7 +2083,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         if (requestId !== questionLoadSeq || bankId !== activeBankId) return [];
         // 不保留上一题库的快照，否则读取失败时模式按钮仍会显示为可用并启动旧题。
         questions = [];
-        questionsError = String(e instanceof Error ? e.message : e);
+        questionsError = sanitizeLvUserError(e);
         return [];
       } finally {
         if (requestId === questionLoadSeq && bankId === activeBankId) questionsLoaded = true;
@@ -2189,7 +2190,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         await saveQuestionMaterialReference(app, qid, qrefMatId, qrefPage, qrefTime, showMessage, t);
         qrefFormFor = ""; refreshQref(qid);
       } catch (e) {
-        qrefError = String(e instanceof Error ? e.message : e);
+        qrefError = sanitizeLvUserError(e);
       } finally { qrefBusyFor = ""; }
     }
     async function removeQref(qid: string) {
@@ -2202,7 +2203,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           refreshQref(qid);
         }
       } catch (e) {
-        qrefActionError = { ...qrefActionError, [qid]: String(e instanceof Error ? e.message : e) };
+        qrefActionError = { ...qrefActionError, [qid]: sanitizeLvUserError(e) };
       } finally { qrefBusyFor = ""; }
     }
     function openQref(qid: string) {
@@ -2266,7 +2267,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         }
       } catch (err) {
         if (ctrl.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
-        showMessage(String(err instanceof Error ? err.message : err), 3600, "error");
+        showMessage(sanitizeLvUserError(err), 3600, "error");
       } finally {
         if (receiptAbortCtrl === ctrl) receiptAbortCtrl = null;
         receiptBusy = "";
@@ -2315,7 +2316,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         }
       } catch (e) {
         if (ctrl.signal.aborted || (e instanceof Error && e.name === "AbortError")) return;
-        flashError = { ...flashError, [q.id]: String(e instanceof Error ? e.message : e) };
+        flashError = { ...flashError, [q.id]: sanitizeLvUserError(e) };
       } finally {
         if (flashAbortCtrl === ctrl) flashAbortCtrl = null;
         flashBusy = "";
@@ -2336,7 +2337,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           if (res.toast) showMessage(res.toast, 3200, "info");
         }
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { flashCommitBusy = ""; }
     }
 
@@ -2356,7 +2357,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         showMessage(t("e2.practice.bankCreatedPrefix", "已新建题库「") + bank.name + "」✓", 2400, "info");
         return true;
       } catch (e) {
-        const msg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        const msg = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
         bankCreateError = msg;
         showMessage(msg, 3500, "error");
         return false;
@@ -2381,7 +2382,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         emitExamEvent("bank-changed", { bank: res.bank.id });
         sampleNotice = formatSampleNoticeText(questions.length, res.targetCount, Boolean(questionsError), t);
       } catch (e) {
-        bankCreateError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        bankCreateError = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
         const { retainedBank, banks: nextBanks } = resolveRetainedSampleBank(app, currentTargetName);
         banks = nextBanks;
         if (retainedBank) {
@@ -2791,7 +2792,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         enterSessionView();
         restoreQuestionControls();
       } catch (e) {
-        errorMsg = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        errorMsg = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
         showMessage(errorMsg, 4200, "error");
       } finally {
         externalStartBusy = false;
@@ -3089,7 +3090,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
 
       void updateDailyPlanTrace(app, plan.queue.length)
         .then((trace) => { planTrace = trace; })
-        .catch((e: unknown) => { showMessage(String(e instanceof Error ? e.message : e), 3600, "error"); });
+        .catch((e: unknown) => { showMessage(sanitizeLvUserError(e), 3600, "error"); });
     }
 
     /** 每日任务直接使用计划队列（零决策入口） */
@@ -3199,7 +3200,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
             correct: adv.ratings.filter((x) => x >= 3).length,
             wrong: adv.ratings.filter((x) => x < 3).length,
           });
-          void runCheckinBridge({ id: reciteSessionId, total: adv.ratings.length, correct: adv.ratings.filter((x) => x >= 3).length }).catch((e: unknown) => showMessage(String(e instanceof Error ? e.message : e), 4200, "error"));
+          void runCheckinBridge({ id: reciteSessionId, total: adv.ratings.length, correct: adv.ratings.filter((x) => x >= 3).length }).catch((e: unknown) => showMessage(sanitizeLvUserError(e), 4200, "error"));
         } else {
           await persistReciteSnapshot();
           if (reciteAutoTts && adv.nextQuestion) {
@@ -3208,7 +3209,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           }
         }
       } catch (e) {
-        reciteError = String(e instanceof Error ? e.message : e);
+        reciteError = sanitizeLvUserError(e);
         reciteOutcome = null;
       } finally {
         reciteSaving = false;
@@ -3271,7 +3272,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         enterSessionView();
         restoreQuestionControls();
       } catch (e) {
-        errorMsg = String(e instanceof Error ? e.message : e);
+        errorMsg = sanitizeLvUserError(e);
         showMessage(t("e2.practice.challengeCodeImportFailedPrefix", "导入挑战码失败：") + errorMsg, 4000, "error");
       }
     }
@@ -3345,7 +3346,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         const mod = await loadChunk<{ downloadImportTemplate: () => Promise<void> }>("studio-import");
         await mod.downloadImportTemplate();
       } catch (err) {
-        showMessage(t("e2.practice.templateEngineLoadFailedPrefix", "模板生成引擎加载失败：") + String(err instanceof Error ? err.message : err), 4000, "error");
+        showMessage(t("e2.practice.templateEngineLoadFailedPrefix", "模板生成引擎加载失败：") + sanitizeLvUserError(err), 4000, "error");
       }
     }
 
@@ -3390,7 +3391,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         showMessage(res.message, 4600, "info");
         void loadQuestions();
       } catch (err) {
-        showMessage(String(err instanceof Error ? err.message : err), 4200, "error");
+        showMessage(sanitizeLvUserError(err), 4200, "error");
       } finally { input.value = ""; }
     }
 
@@ -3533,7 +3534,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           explainText = res.env.data.text;
           explainDraft = res.env.offlineDraft === true;
           explainHistory[q.id] = [...res.messages, { role: "assistant", content: res.env.data.text }];
-          void persistExplainHistory().catch((e: unknown) => { explainSaveError = String(e instanceof Error ? e.message : e); });
+          void persistExplainHistory().catch((e: unknown) => { explainSaveError = sanitizeLvUserError(e); });
           void app.recordAiUsage(res.ch.id, res.env.tokens, 1).catch(() => undefined);
           helpShown.set(q.id, mode === "dual-loop" || mode === "storm" ? "explain" : mode);
           lvLaunchpad.haptic(10);
@@ -3546,7 +3547,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
       } catch (e) {
         if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
-        const errMsg = String(e instanceof Error ? e.message : e);
+        const errMsg = sanitizeLvUserError(e);
         explainText = "";
         explainError = appendAiFailureGuidance(errMsg);
         explainDraft = false;
@@ -3626,7 +3627,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
       } catch (e) {
         if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
-        explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        explainError = appendAiFailureGuidance(sanitizeLvUserError(e));
         explainDraft = false;
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
@@ -3691,7 +3692,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         if (res.reply && res.updatedMessages && res.newExplainText) {
           explainError = "";
           explainHistory[q.id] = res.updatedMessages;
-          void persistExplainHistory().catch((e: unknown) => { explainSaveError = String(e instanceof Error ? e.message : e); });
+          void persistExplainHistory().catch((e: unknown) => { explainSaveError = sanitizeLvUserError(e); });
           explainText = res.newExplainText;
           explainDraft = res.env?.offlineDraft === true;
           explainFollowUp = "";
@@ -3706,7 +3707,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
       } catch (e) {
         if (ctrl.signal.aborted) return;
         if (!explainCoordinator.isCurrent(token, session?.current?.id, q.id)) return;
-        explainError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        explainError = appendAiFailureGuidance(sanitizeLvUserError(e));
         showMessage(t("e2.practice.aiFollowUpFailed", "AI 追问失败，请查看下方错误说明"), 3200, "error");
       } finally {
         if (explainCoordinator.isCurrent(token, session?.current?.id, q.id)) {
@@ -3873,7 +3874,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         reciteGuard.clear();
         reciteOutcome = null;
       } catch (e) {
-        resumeError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        resumeError = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
         showMessage(resumeError, 4200, "error");
       } finally {
         reciteDiscardBusy = false;
@@ -3899,7 +3900,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         session = null;
         resumeError = "";
       } catch (e) {
-        resumeError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        resumeError = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
         showMessage(resumeError, 4200, "error");
       } finally {
         exitBusy = false;
@@ -3932,7 +3933,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         }
         return false;
       } catch (e) {
-        resumeError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        resumeError = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
         showMessage(resumeError, 4200, "error");
         return false;
       } finally {
@@ -4051,7 +4052,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         }
       } catch (e) {
         if (ctrl.signal.aborted || (e instanceof Error && e.name === "AbortError")) return;
-        showMessage(String(e instanceof Error ? e.message : e), 3600, "error");
+        showMessage(sanitizeLvUserError(e), 3600, "error");
       } finally {
         if (misdiagnosisAbortCtrl === ctrl) misdiagnosisAbortCtrl = null;
         misdiagnosisBusy = "";
@@ -4124,7 +4125,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           sessionRev++;
         }
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+        showMessage(sanitizeLvUserError(e), 3000, "error");
       }
     }
 
@@ -4289,7 +4290,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
 
         // 同一会话只上报一次增量；队列持久化后才投递，重试复用原身份。
         if (session) void runCheckinBridge({ id: session.id, total: sessionDone.total, correct: sessionDone.correct })
-          .catch((e: unknown) => showMessage(String(e instanceof Error ? e.message : e), 4200, "error"));
+          .catch((e: unknown) => showMessage(sanitizeLvUserError(e), 4200, "error"));
 
         // Epoch 7：交卷与结算成绩单重点提醒卡片（支持得分查看与【查看错题本】直达）
         if (sessionDone) {
@@ -4387,7 +4388,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         const r = await pushSessionWrongsToActions(app, wrongQs, questionMap, session.id, t);
         actionNote = t("action.added").replace("{n}", String(r.added)).replace("{d}", String(r.skipped));
       } catch (e) {
-        actionNote = String(e instanceof Error ? e.message : e);
+        actionNote = sanitizeLvUserError(e);
       } finally { actionBusy = false; }
     }
 
@@ -4420,7 +4421,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           void loadQuestions().then(() => { dataRev++; rebuildPlan(); });
         }
       } catch (e) {
-        showMessage(offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e), 4200, "error");
+        showMessage(offline ? t("state.offlineHint") : sanitizeLvUserError(e), 4200, "error");
       } finally {
         exitBusy = false;
       }
@@ -4832,7 +4833,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         await refreshQuestionsAfterWrite(questions.length + 1);
         return true;
       } catch (e) {
-        const errText = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        const errText = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
         errorMsg = errText;
         manualErrorMsg = errText;
         showMessage(t("e2.practice.saveFailedDraftKeptPrefix", "保存失败，草稿已保留：") + errText, 4200, "error");
@@ -4864,7 +4865,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         await refreshQuestionsAfterWrite(questions.length);
         return true;
       } catch (e) {
-        showMessage(t("practice.nearDupeOverwriteFailed", "覆盖近似重复题失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 3600, "error");
+        showMessage(t("practice.nearDupeOverwriteFailed", "覆盖近似重复题失败：{message}").replace("{message}", sanitizeLvUserError(e)), 3600, "error");
         return false;
       }
     }
@@ -5433,7 +5434,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
                 showMessage(t("e2.practice.reasonRecordedPrefix", "已记录错因：") + t("reason." + r), 2000, "info");
               })
               .catch((err) => {
-                showMessage(t("e2.practice.reasonSaveFailedPrefix", "错因保存失败：") + String(err instanceof Error ? err.message : err), 3500, "error");
+                showMessage(t("e2.practice.reasonSaveFailedPrefix", "错因保存失败：") + sanitizeLvUserError(err), 3500, "error");
               });
           }
           break;
@@ -5547,7 +5548,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         siyuanTrialNote = res.note;
         await refreshQuestionsAfterWrite(0);
       } catch (e) {
-        siyuanImportError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        siyuanImportError = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
       } finally { trialBusy = false; }
     }
 
@@ -5658,7 +5659,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           : await app.searchBlocksByTag(tag);
         showMessage(taggedBlocks.length ? t("e2.practice.tagFoundPrefix", "成功检索到 ") + taggedBlocks.length + t("e2.practice.tagFoundSuffix", " 个相关考点块！") : t("e2.practice.tagNotFoundPrefix", "未检索到包含 ") + tag + t("e2.practice.tagNotFoundSuffix", " 的内容块"), 2500, "info");
       } catch (err) {
-        showMessage(t("e2.practice.tagSearchFailedPrefix", "检索标签失败：") + String(err instanceof Error ? err.message : err), 3000, "error");
+        showMessage(t("e2.practice.tagSearchFailedPrefix", "检索标签失败：") + sanitizeLvUserError(err), 3000, "error");
       } finally {
         tagSearchBusy = false;
       }
@@ -5674,7 +5675,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           message: `已从 ${tag} 成功提取 ${report.ok.length} 道试题！`,
         });
       } catch (err) {
-        showMessage(t("e2.practice.tagExtractFailedPrefix", "从标签提取试题失败：") + String(err instanceof Error ? err.message : err), 3500, "error");
+        showMessage(t("e2.practice.tagExtractFailedPrefix", "从标签提取试题失败：") + sanitizeLvUserError(err), 3500, "error");
       } finally {
         tagSearchBusy = false;
       }
@@ -5700,7 +5701,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
       try {
         siyuanDocCandidates = await searchSiyuanDocCandidates(app, query);
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+        showMessage(sanitizeLvUserError(e), 3000, "error");
       } finally {
         siyuanDocBusy = false;
       }
@@ -5714,7 +5715,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         siyuanDocCandidates = (await (app as any).syncExport?.searchSiyuanDocs?.("", 10))
           ?? (await app.searchSiyuanDocs("")).slice(0, 10);
       } catch (e) {
-        showMessage(String(e instanceof Error ? e.message : e), 3000, "error");
+        showMessage(sanitizeLvUserError(e), 3000, "error");
       } finally {
         siyuanDocBusy = false;
       }
@@ -5744,7 +5745,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         const res = await extractFn();
         applyDocExtractionResult(res, toastTime);
       } catch (e) {
-        showMessage(`${failPrefix}：${String(e instanceof Error ? e.message : e)}`, 4000, "error");
+        showMessage(`${failPrefix}：${sanitizeLvUserError(e)}`, 4000, "error");
       } finally {
         siyuanDocBusy = false;
       }
@@ -5783,7 +5784,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         switchView("ai");
         showMessage(t("e2.practice.noteLoadedToAiPrefix", "已将笔记《") + title + t("e2.practice.noteLoadedToAiSuffix", "》载入 AI 智能出题（原笔记未受任何修改）✓"), 3400, "info");
       } catch (err) {
-        showMessage(t("e2.practice.readNoteFailedPrefix", "读取笔记失败：") + String(err instanceof Error ? err.message : err), 4000, "error");
+        showMessage(t("e2.practice.readNoteFailedPrefix", "读取笔记失败：") + sanitizeLvUserError(err), 4000, "error");
       } finally {
         siyuanDocBusy = false;
       }
@@ -5873,7 +5874,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         await refreshQuestionsAfterWrite(0);
         return true;
       } catch (e) {
-        siyuanImportError = offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e);
+        siyuanImportError = offline ? t("state.offlineHint") : sanitizeLvUserError(e);
         return false;
       } finally {
         committing = false;
@@ -5935,7 +5936,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           siyuanFixNote = res.fixNote;
         }
       } catch (err) {
-        siyuanFixNote = `修复引擎加载失败：${String(err instanceof Error ? err.message : err)}`;
+        siyuanFixNote = `修复引擎加载失败：${sanitizeLvUserError(err)}`;
       }
     }
 
@@ -6282,7 +6283,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
             banks = app.listBanks();
             showMessage("题库名称已更新 ✓", 2500, "info");
           } catch (e) {
-            showMessage(String(e instanceof Error ? e.message : e), 3500, "error");
+            showMessage(sanitizeLvUserError(e), 3500, "error");
           }
         },
         onsetBankCategory: setBankCategory,
@@ -6453,7 +6454,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
             savedReason = r;
             showMessage(`已记录错因：${t("reason." + r)}`, 2000, "info");
           } catch (e) {
-            showMessage(`错因保存失败：${String(e instanceof Error ? e.message : e)}`, 3500, "error");
+            showMessage(`错因保存失败：${sanitizeLvUserError(e)}`, 3500, "error");
           }
         }
       }}
@@ -6956,7 +6957,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
           sylNote = `已成功载入国家新课标学科图谱大纲（${res.roots.length} 个领域，${res.relations.length} 条先修拓扑边）✓`;
           showMessage(sylNote, 3000, "info");
         } catch (e) {
-          sylError = String(e instanceof Error ? e.message : e);
+          sylError = sanitizeLvUserError(e);
           showMessage(sylError, 3500, "error");
         }
       }}

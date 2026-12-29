@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 /**
  * 纯函数 PDF 文本层坐标排序、双栏布局还原与扫描页探测引擎 (PDF Import Core)
  * 职责：
@@ -483,7 +484,7 @@ export async function extractPdfPagesFromBytes(
 }
 
 export function isOcrUnavailableError(err: unknown): boolean {
-  const msg = String(err instanceof Error ? err.message : err ?? "").toLowerCase();
+  const msg = String(sanitizeLvUserError(err) ?? "").toLowerCase();
   return (
     msg.includes("ocr provider is unavailable") ||
     msg.includes("tesseract") ||

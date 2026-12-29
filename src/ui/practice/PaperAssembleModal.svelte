@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import type { Question } from "@/core/types";
@@ -109,7 +110,7 @@
     try {
       printProMod = await loadPrintPro();
     } catch (err) {
-      printProError = `印卷引擎分包加载失败：${String(err instanceof Error ? err.message : err)}`;
+      printProError = `印卷引擎分包加载失败：${sanitizeLvUserError(err)}`;
     } finally {
       printProLoading = false;
     }
@@ -482,7 +483,7 @@
         "info",
       );
     } catch (e) {
-      showMessage(t("paperAssemble.snapshotSaveFailed", "保存试卷快照失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 3000, "error");
+      showMessage(t("paperAssemble.snapshotSaveFailed", "保存试卷快照失败：{message}").replace("{message}", sanitizeLvUserError(e)), 3000, "error");
     }
   }
 
@@ -624,7 +625,7 @@ ${extractedStyle}
       setTimeout(() => URL.revokeObjectURL(a.href), 0);
       showMessage(tr("paperAssemble.exportedWordCompatibleFileDocComplex", "已导出兼容 Word 版 (.doc)；含复杂公式时建议用「直接打印 → 另存为 PDF」保真度 100% ✓"), 4200, "info");
     } catch (e) {
-      showMessage(tr("paperAssemble.wordExportFailed", "导出 Word 失败：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3000, "error");
+      showMessage(tr("paperAssemble.wordExportFailed", "导出 Word 失败：{v0}", { v0: (sanitizeLvUserError(e)) }), 3000, "error");
     }
   }
 

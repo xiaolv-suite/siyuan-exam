@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // renderer 运行时胶水：petal fetchSyncPost / plugin loadData/saveData
 // → ExamApp 所需的 KernelTransport 与 StorageAdapter
@@ -122,7 +123,7 @@ function makeTransport(onConnectionChange?: (ok: boolean, error?: KernelError) =
       } catch (e) {
         last = e;
         const isSyncLockErr = e instanceof KernelError && e.code === -1 && SYNC_LOCK_MSG_RE.test(e.message);
-        const kind = e instanceof KernelError ? e.kind : /timeout|abort|network|fail/i.test(String(e)) ? "retryable" : "fatal";
+        const kind = e instanceof KernelError ? e.kind : /timeout|abort|network|fail/i.test(sanitizeLvUserError(e)) ? "retryable" : "fatal";
         if (isSyncLockErr && syncLockAttempts < 2 && !options.signal?.aborted) {
           syncLockAttempts += 1;
           await wait(syncLockAttempts === 1 ? 600 : 1400, options.signal);
@@ -130,7 +131,7 @@ function makeTransport(onConnectionChange?: (ok: boolean, error?: KernelError) =
           continue;
         }
         if (options.signal?.aborted || kind === "fatal" || attempt === retries) {
-          const error = e instanceof KernelError ? e : new KernelError(kind, endpoint, String(e), e);
+          const error = e instanceof KernelError ? e : new KernelError(kind, endpoint, sanitizeLvUserError(e), e);
           if (kind === "fatal") {
             // Kernel-level errors (auth, permission, validation, missing
             // endpoint) prove the host responded. Keep connection online but

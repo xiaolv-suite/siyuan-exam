@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { AppHost } from "./appContext";
 import type { Question } from "../core/types";
 import { normalizeAnswer, questionHash } from "../core/answer";
@@ -190,7 +191,7 @@ export class QuestionDomainService {
       } catch (rollbackError) {
         throw Object.assign(new Error(`题目编辑失败且回滚失败，请保留当前页面并重载思源后核对：${String(rollbackError)}`), { cause: error });
       }
-      throw Object.assign(new Error(`题目编辑失败，已恢复编辑前内容：${error instanceof Error ? error.message : String(error)}`), { cause: error });
+      throw Object.assign(new Error(`题目编辑失败，已恢复编辑前内容：${error instanceof Error ? error.message : sanitizeLvUserError(error)}`), { cause: error });
     }
     let specWasChanged = false;
     if (q.type === "fill" && draft.answerSpec !== undefined) {
@@ -203,7 +204,7 @@ export class QuestionDomainService {
       } catch (error) {
         try { await this.app.saves.run(`edit-q-rollback/${q.blockId}`, () => this.app.bridge.updateBlock(q.blockId, oldMarkdown)); }
         catch (rollbackError) { throw Object.assign(new Error(`答案规格写入失败且回滚失败：${String(rollbackError)}`), { cause: error }); }
-        throw Object.assign(new Error(`答案规格写入失败，已恢复编辑前内容：${error instanceof Error ? error.message : String(error)}`), { cause: error });
+        throw Object.assign(new Error(`答案规格写入失败，已恢复编辑前内容：${error instanceof Error ? error.message : sanitizeLvUserError(error)}`), { cause: error });
       }
     } else if (q.type === "fill" && answer !== q.answer) {
       const spec = inferAnswerSpec("fill", answer);
@@ -303,7 +304,7 @@ export class QuestionDomainService {
         } catch (rollbackError) {
           throw Object.assign(new Error(`修订记录保存失败且题目回滚失败：${String(rollbackError)}`), { cause: error });
         }
-        throw Object.assign(new Error(`修订记录保存失败，已恢复编辑前内容：${error instanceof Error ? error.message : String(error)}`), { cause: error });
+        throw Object.assign(new Error(`修订记录保存失败，已恢复编辑前内容：${error instanceof Error ? error.message : sanitizeLvUserError(error)}`), { cause: error });
       }
     }
     // 69-04：题干若有改动，使旧题干渲染缓存与题库查询缓存立即失效

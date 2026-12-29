@@ -6,7 +6,7 @@ import {
   LvAiPolicyBlockedError,
 } from "@/libs/lv-ai-gate";
 import { describeAiRoute, loadAiRouterConfig, type AiRoutePlan, type AiRouterConfig } from "@/libs/lv-ai-router";
-import { lvAi } from "@/libs/lv-notice-kit";
+import {lvAi, sanitizeLvUserError} from "@/libs/lv-notice-kit";
 
 export const AI_CONSENT_KEY = "lv-exam-ai-consent";
 
@@ -91,7 +91,7 @@ export async function ensureAiEndpointConsent(
     const msg =
       err instanceof LvAiPolicyBlockedError
         ? err.message
-        : String(err instanceof Error ? err.message : err);
+        : sanitizeLvUserError(err);
     options?.onBlocked?.(msg);
     return false;
   }

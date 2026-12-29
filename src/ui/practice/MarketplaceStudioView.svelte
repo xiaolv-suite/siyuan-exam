@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import type { Question } from "@/core/types";
@@ -129,7 +130,7 @@
       }
     } catch (e) {
       if (reqId !== catalogRequestSeq) return;
-      catalogError = String(e instanceof Error ? e.message : e);
+      catalogError = sanitizeLvUserError(e);
     } finally {
       if (reqId === catalogRequestSeq) {
         loadingCatalog = false;
@@ -162,7 +163,7 @@
         showMessage(tr("marketplace.fetchFailed", "获取失败：{v0}", { v0: (res.error || tr("marketplace.unknownError", "未知错误")) }), 3500, "error");
       }
     } catch (e) {
-      showMessage(tr("marketplace.fetchError", "获取异常：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
+      showMessage(tr("marketplace.fetchError", "获取异常：{v0}", { v0: (sanitizeLvUserError(e)) }), 3500, "error");
     } finally {
       installingId = null;
     }
@@ -181,7 +182,7 @@
       );
       showMessage(tr("marketplace.exportedXiaolvFlashcardDeckLvcards", "已导出《{v0}》小驴闪卡包 (.lvcards) ✓", { v0: (item.title) }), 3000, "info");
     } catch (e) {
-      showMessage(tr("marketplace.failedExportFlashcardDeck", "导出闪卡包失败：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
+      showMessage(tr("marketplace.failedExportFlashcardDeck", "导出闪卡包失败：{v0}", { v0: (sanitizeLvUserError(e)) }), 3500, "error");
     }
   }
 
@@ -207,7 +208,7 @@
         showMessage(tr("marketplace.upDateDifferences", "《{v0}》已是最新版本，无差异内容 ✓", { v0: (item.title) }), 2500, "info");
       }
     } catch (err) {
-      showMessage(tr("marketplace.updateCheckFailed", "检查更新失败：{v0}", { v0: (String(err instanceof Error ? err.message : err)) }), 3000, "error");
+      showMessage(tr("marketplace.updateCheckFailed", "检查更新失败：{v0}", { v0: (sanitizeLvUserError(err)) }), 3000, "error");
     } finally {
       checkingDeltaId = null;
     }
@@ -247,7 +248,7 @@
       showMessage(tr("marketplace.losslesslyMergedUpdatesIntoQuestionsAdded", "已为《{v0}》无损合入更新（新增 {v1} 题，原位修订 {v2} 题，答题历史完整保留）✓", { v0: (item.title), v1: (addedCount), v2: (updatedCount) }), 3500, "info");
       onbankCreated?.(localBank.id);
     } catch (err) {
-      showMessage(tr("marketplace.failedMergeUpdates", "合入更新异常：{v0}", { v0: (String(err instanceof Error ? err.message : err)) }), 3500, "error");
+      showMessage(tr("marketplace.failedMergeUpdates", "合入更新异常：{v0}", { v0: (sanitizeLvUserError(err)) }), 3500, "error");
     } finally {
       installingId = null;
     }
@@ -328,7 +329,7 @@
       downloadBlobFile(json, `小驴精选题卡集-${nowStr}.lvcards`, "application/json;charset=utf-8;");
       showMessage(tr("marketplace.exportedCrossSubjectXiaolvFlashcardDecks", "已成功导出 {v0} 张跨学科小驴闪卡包 (.lvcards) ✓", { v0: (cartItems.length) }), 3000, "info");
     } catch (e) {
-      showMessage(tr("marketplace.failedExportFlashcardDeck", "导出闪卡包失败：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
+      showMessage(tr("marketplace.failedExportFlashcardDeck", "导出闪卡包失败：{v0}", { v0: (sanitizeLvUserError(e)) }), 3500, "error");
     }
   }
 
@@ -363,7 +364,7 @@
       showMessage(tr("marketplace.createdCustomBankQuestions", "已成功创建专属题库《{v0}》（共 {v1} 题）✓", { v0: (bankTitle), v1: (questions.length) }), 3200, "info");
       onbankCreated?.(res.bankId);
     } catch (e) {
-      showMessage(tr("marketplace.failedSaveBank", "保存题库异常：{v0}", { v0: (String(e instanceof Error ? e.message : e)) }), 3500, "error");
+      showMessage(tr("marketplace.failedSaveBank", "保存题库异常：{v0}", { v0: (sanitizeLvUserError(e)) }), 3500, "error");
     }
   }
 

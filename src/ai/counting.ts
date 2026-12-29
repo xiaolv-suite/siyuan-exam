@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // 计数装饰通道：成本记录（28 组 P2）——tokens 按 chars/4 粗估
 // 41-05：失败与取消的调用同样已送出，必须计入用量（不能只在成功路径累加 charsOut 就丢掉失败账）
 import type { AiChannel, AiMessage } from "./client";
@@ -32,7 +33,7 @@ export class CountingChannel implements AiChannel {
       return out;
     } catch (e) {
       // 请求已送出但结果失败/中断：输入消耗如实入账，不因失败而漏记
-      const outcome: CallUsage["outcome"] = /timeout|abort|cancel/i.test(String(e instanceof Error ? e.message : e))
+      const outcome: CallUsage["outcome"] = /timeout|abort|cancel/i.test(sanitizeLvUserError(e))
         ? "cancelled"
         : "failed";
       this.ledger = recordCall(this.ledger, { index, charsIn, charsOut: 0, outcome });

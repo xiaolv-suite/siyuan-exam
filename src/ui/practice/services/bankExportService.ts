@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "@/core/types";
 import type { ExamApp } from "@/app";
 import { exportHealthReportCsv, type BankHealthReport, type OrphanDiagnosis } from "@/core/bankHealth";
@@ -41,7 +42,7 @@ export async function exportCheatSheet(
     );
     showMessage(tr("e4.export.cheatDone", "考前急救小抄已导出 ✓"), 3000, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(sanitizeLvUserError(e), 4000, "error");
   }
 }
 
@@ -66,7 +67,7 @@ export async function exportItemQualityReport(
     );
     showMessage(tr("e4.export.qualityDone", "试题质量 CTT 诊断报告已导出 ✓"), 3000, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(sanitizeLvUserError(e), 4000, "error");
   }
 }
 
@@ -88,7 +89,7 @@ export async function exportGiftFormat(
     downloadBlobFile(text, `${bankName || "题库"}.gift.txt`, "text/plain;charset=utf-8;");
     showMessage(tr("e4.export.giftDone", "已导出为 GIFT 格式 ✓"), 3000, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(sanitizeLvUserError(e), 4000, "error");
   }
 }
 
@@ -110,7 +111,7 @@ export async function exportAnkiFormat(
     downloadBlobFile(text, `${bankName || "题库"}.anki.tsv`, "text/tab-separated-values;charset=utf-8;");
     showMessage(tr("e4.export.ankiDone", "已导出为 Anki 卡包 TSV ✓"), 3000, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(sanitizeLvUserError(e), 4000, "error");
   }
 }
 
@@ -132,7 +133,7 @@ export async function exportMdDocFormat(
     downloadBlobFile(text, `${bankName || "题库"}-试题精选手册.md`, "text/markdown;charset=utf-8;");
     showMessage(tr("e4.export.mdDone", "已导出为 Markdown 题册 ✓"), 3000, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(sanitizeLvUserError(e), 4000, "error");
   }
 }
 
@@ -158,7 +159,7 @@ export async function exportQCardsJsonFile(
     );
     showMessage(tr("e4.export.qcardsDonePrefix", "已导出 ") + questions.length + tr("e4.export.qcardsDoneSuffix", " 道标准 Agent 题卡 ✓"), 3000, "info");
   } catch (err) {
-    showMessage(String(err instanceof Error ? err.message : err), 4000, "error");
+    showMessage(sanitizeLvUserError(err), 4000, "error");
   }
 }
 
@@ -197,7 +198,7 @@ export async function exportLvCardsPackageFile(
     );
     showMessage(tr("e4.export.lvcardsDonePrefix", "已成功导出 ") + questions.length + tr("e4.export.lvcardsDoneSuffix", " 张小驴闪卡包 (.lvcards) ✓"), 3000, "info");
   } catch (err) {
-    showMessage(String(err instanceof Error ? err.message : err), 4000, "error");
+    showMessage(sanitizeLvUserError(err), 4000, "error");
   }
 }
 
@@ -222,7 +223,7 @@ export async function exportSyllabusAudit(
     );
     showMessage(tr("e4.export.syllabusDone", "考纲出题缺口报告已导出 ✓"), 3000, "info");
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(sanitizeLvUserError(e), 4000, "error");
   }
 }
 
@@ -279,7 +280,7 @@ export async function printWrongSheet(options: {
       showMessage(tr("e4.export.twoColumnGenerated", "已生成双栏排版文件"), 3000, "info");
     }
   } catch (e) {
-    showMessage(tr("e4.export.printFailedPrefix", "打印生成失败：") + String(e instanceof Error ? e.message : e), 4000, "error");
+    showMessage(tr("e4.export.printFailedPrefix", "打印生成失败：") + sanitizeLvUserError(e), 4000, "error");
   }
 }
 

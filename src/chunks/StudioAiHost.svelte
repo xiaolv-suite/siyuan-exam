@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { onMount } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import AiStudioView from "@/ui/practice/AiStudioView.svelte";
@@ -270,7 +271,7 @@
       }
     } catch (e) {
       gleanErrorAction = "load";
-      gleanError = currentProps.t("ai.gleanLoadFailed").replace("{message}", String(e instanceof Error ? e.message : e));
+      gleanError = currentProps.t("ai.gleanLoadFailed").replace("{message}", sanitizeLvUserError(e));
     } finally {
       gleanBusy = false;
     }
@@ -291,7 +292,7 @@
       if (res.okCount === gleanPendingDone.length) gleanPendingDone = [];
     } catch (e) {
       gleanErrorAction = "mark";
-      gleanError = currentProps.t("ai.gleanMarkFailed").replace("{message}", String(e instanceof Error ? e.message : e));
+      gleanError = currentProps.t("ai.gleanMarkFailed").replace("{message}", sanitizeLvUserError(e));
     } finally {
       gleanDoneBusy = false;
     }
@@ -391,7 +392,7 @@
         if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
           currentProps.showMessage(currentProps.t("ai.cancelled"), 3000, "info");
         } else {
-          aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+          aiError = appendAiFailureGuidance(sanitizeLvUserError(e));
         }
       } finally {
         aiCancel.aborted = false;
@@ -445,7 +446,7 @@
       if (!aiKp.trim() && res.suggestedKp) aiKp = res.suggestedKp;
       currentProps.showMessage(res.toast, 2600, "info");
     } catch (e) {
-      currentProps.showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+      currentProps.showMessage(sanitizeLvUserError(e), 4200, "error");
     }
   }
 
@@ -500,7 +501,7 @@
       if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
         currentProps.showMessage(currentProps.t("ai.cancelled"), 3000, "info");
       } else {
-        aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        aiError = appendAiFailureGuidance(sanitizeLvUserError(e));
       }
     } finally {
       aiCancel.aborted = false;
@@ -543,7 +544,7 @@
         void persistAiQueue();
         if (!silent) currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteSingle", "已按「覆盖」策略更新近似重复的已有题"), 2800, "info");
       } catch (e) {
-        if (!silent) currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteFail", "覆盖失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 4000, "error");
+        if (!silent) currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteFail", "覆盖失败：{message}").replace("{message}", sanitizeLvUserError(e)), 4000, "error");
       } finally {
         approving.delete(q.id);
       }
@@ -558,7 +559,7 @@
       void persistAiQueue();
     } catch (e) {
       aiQueue = [...aiQueue, q];
-      if (!silent) currentProps.showMessage(currentProps.offline ? currentProps.t("state.offlineHint") : String(e instanceof Error ? e.message : e), 4200, "error");
+      if (!silent) currentProps.showMessage(currentProps.offline ? currentProps.t("state.offlineHint") : sanitizeLvUserError(e), 4200, "error");
     } finally {
       approving.delete(q.id);
     }
@@ -594,7 +595,7 @@
           overwriteIds.add(it.q.id);
           overwritten++;
         } catch (e) {
-          currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteBatchFail", "覆盖近似重复题失败：{message}").replace("{message}", String(e instanceof Error ? e.message : e)), 4000, "error");
+          currentProps.showMessage(currentProps.t("ai.nearDupeOverwriteBatchFail", "覆盖近似重复题失败：{message}").replace("{message}", sanitizeLvUserError(e)), 4000, "error");
         }
       }
       if (overwriteIds.size > 0) {
@@ -704,7 +705,7 @@
       if (aiCancel.aborted || (e instanceof Error && e.name === "AbortError")) {
         currentProps.showMessage(currentProps.t("ai.cancelled"), 3000, "info");
       } else {
-        aiError = appendAiFailureGuidance(String(e instanceof Error ? e.message : e));
+        aiError = appendAiFailureGuidance(sanitizeLvUserError(e));
       }
     } finally {
       aiCancel.aborted = false;

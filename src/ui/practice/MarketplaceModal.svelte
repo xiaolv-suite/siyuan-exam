@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
   import Icon from "../shared/Icon.svelte";
@@ -86,7 +87,7 @@
       }
     } catch (e) {
       if (reqId !== catalogRequestSeq) return;
-      catalogError = String(e instanceof Error ? e.message : e);
+      catalogError = sanitizeLvUserError(e);
     } finally {
       if (reqId === catalogRequestSeq) {
         loadingCatalog = false;
@@ -111,7 +112,7 @@
         showMessage(tr("e3.market.fetchFailedPrefix", "获取失败：") + (res.error || tr("e3.market.unknownError", "未知错误")), 3500, "error");
       }
     } catch (e) {
-      showMessage(tr("e3.market.fetchExceptionPrefix", "获取异常：") + String(e instanceof Error ? e.message : e), 3500, "error");
+      showMessage(tr("e3.market.fetchExceptionPrefix", "获取异常：") + sanitizeLvUserError(e), 3500, "error");
     } finally {
       installingId = null;
     }
@@ -130,7 +131,7 @@
       );
       showMessage(tr("e3.market.exportLvPrefix", "已导出《") + item.title + tr("e3.market.exportLvSuffix", "》小驴闪卡包 (.lvcards) ✓"), 3000, "info");
     } catch (e) {
-      showMessage(tr("e3.market.exportLvFailedPrefix", "导出闪卡包失败：") + String(e instanceof Error ? e.message : e), 3500, "error");
+      showMessage(tr("e3.market.exportLvFailedPrefix", "导出闪卡包失败：") + sanitizeLvUserError(e), 3500, "error");
     }
   }
 

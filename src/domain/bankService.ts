@@ -36,7 +36,7 @@ import { HIGHER_SAMPLE_BANK_NAME, HIGHER_SAMPLE_BANK_INTRO } from "../core/highe
 import { loadChunk } from "../libs/chunk-loader";
 import type { IHostBridge } from "../bridge/hostBridge";
 import type { StorageGateway } from "../storage/storageGateway";
-import { pushDiagError, safeDocTitleFromHPath, sanitizeFileNameSegment, sanitizeHPath } from "../libs/lv-notice-kit";
+import {pushDiagError, safeDocTitleFromHPath, sanitizeFileNameSegment, sanitizeHPath, sanitizeLvUserError} from "../libs/lv-notice-kit";
 
 export type SampleBankKind = "general" | "cantonese" | "english" | "qualification" | "k12" | "higher";
 
@@ -256,7 +256,7 @@ export class BankDomainService {
           }
         } catch (e) {
           lastErr = e;
-          const msg = String(e instanceof Error ? e.message : e);
+          const msg = sanitizeLvUserError(e);
           if (/metadata is not ready|not ready|busy|locked/i.test(msg) && attempt < 2) {
             await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
             const checked = await findExisting().catch(() => "");
@@ -395,7 +395,7 @@ export class BankDomainService {
         `# 题库：${clean}\n\n> 本题库由小驴考试管理。章节文档存放题目与试卷。\n> 可在练习台导入题目，或删除「示例题」文档后自建章节。\n`,
       );
     } catch (e) {
-      pushDiagError({ source: "小驴考试", message: `题库首页初始化失败：${e instanceof Error ? e.message : String(e)}` });
+      pushDiagError({ source: "小驴考试", message: `题库首页初始化失败：${e instanceof Error ? e.message : sanitizeLvUserError(e)}` });
     }
     try {
       const docId = await this.deps.bridge.createDocWithMd(
@@ -411,7 +411,7 @@ export class BankDomainService {
       ];
       if (docId) await this.deps.bridge.appendQuestions(docId, samples);
     } catch (e) {
-      pushDiagError({ source: "小驴考试", message: `示例题初始化未完成：${e instanceof Error ? e.message : String(e)}` });
+      pushDiagError({ source: "小驴考试", message: `示例题初始化未完成：${e instanceof Error ? e.message : sanitizeLvUserError(e)}` });
     }
     const previous = this.banks;
     this.banks = [...previous, info];
@@ -547,7 +547,7 @@ export class BankDomainService {
       }
       return info;
     } catch (e) {
-      throw Object.assign(new Error(`示例题库已保留，题目写入尚未完成。请点击「示例题库」重试：${e instanceof Error ? e.message : String(e)}`), { cause: e });
+      throw Object.assign(new Error(`示例题库已保留，题目写入尚未完成。请点击「示例题库」重试：${e instanceof Error ? e.message : sanitizeLvUserError(e)}`), { cause: e });
     }
   }
 

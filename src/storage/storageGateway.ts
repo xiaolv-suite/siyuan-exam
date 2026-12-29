@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 // StorageGateway: 存储网关与锁收敛治理中枢（S2 切片架构收敛）
 // - 接管 storageWriteTails / storageReadErrors / SaveGate
@@ -52,11 +53,11 @@ export class StorageGateway {
   }
 
   noteStorageReadError(key: string, error: unknown): void {
-    this.storageReadErrors.set(key, error instanceof Error ? error.message : String(error));
+    this.storageReadErrors.set(key, error instanceof Error ? error.message : sanitizeLvUserError(error));
   }
 
   noteStorageWriteError(key: string, error: unknown): void {
-    this.storageWriteErrors.set(key, error instanceof Error ? error.message : String(error));
+    this.storageWriteErrors.set(key, error instanceof Error ? error.message : sanitizeLvUserError(error));
   }
 
   clearStorageWriteError(key: string): void {

@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import * as siyuanNamespace from "siyuan";
 const { openTab } = siyuanNamespace;
 import { showMessage } from "../libs/notice";
@@ -128,7 +129,7 @@ export function registerTabs(plugin: PluginHost): void {
           console.error(`[LvExam] failed to init tab ${type}:`, err);
           showMessage(
             (plugin.i18n?.["state.openTabFailed"]) +
-              ` ${err instanceof Error ? err.message : String(err)}`,
+              ` ${err instanceof Error ? err.message : sanitizeLvUserError(err)}`,
             5000,
             "error",
           );
@@ -146,7 +147,7 @@ export function registerTabs(plugin: PluginHost): void {
           console.error(`[LvExam] failed to update tab ${type}:`, err);
           showMessage(
             (plugin.i18n?.["state.openTabFailed"]) +
-              ` ${err instanceof Error ? err.message : String(err)}`,
+              ` ${err instanceof Error ? err.message : sanitizeLvUserError(err)}`,
             5000,
             "error",
           );
@@ -203,7 +204,7 @@ export function openTabByType(plugin: PluginHost, type: string, icon: string, ti
     (error) => {
       console.error(`[LvExam] failed to open tab: ${type}`, error);
       plugin.openingTabs.delete(type);
-      const reason = String(error instanceof Error ? error.message : error);
+      const reason = sanitizeLvUserError(error);
       showMessage(
         (plugin.i18n["state.openTabFailed"]) + ` ${reason}`,
         6000,

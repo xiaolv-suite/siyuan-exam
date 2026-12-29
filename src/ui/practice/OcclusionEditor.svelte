@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   // ============================================================
   // 图片遮挡题可视化绘制编辑器 (Image Occlusion Authoring)
   // 交互设计（ui-ux-pro-max 规范）：
@@ -179,7 +180,7 @@
       imageUrl = "";
       imgLoadError = false;
     } catch (e) {
-      localError = String(e instanceof Error ? e.message : e);
+      localError = sanitizeLvUserError(e);
     } finally {
       creating = false;
     }

@@ -1,3 +1,4 @@
+import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { ExamApp } from "@/app";
 import type { MessageReporter } from "./printPaperService";
 
@@ -25,7 +26,7 @@ export async function exportWrongbookToDoc(
     showMessage(t("export.done"), 3600, "info");
     return docId;
   } catch (e) {
-    showMessage(offline ? t("state.offlineHint") : String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(offline ? t("state.offlineHint") : sanitizeLvUserError(e), 4200, "error");
     return null;
   }
 }
@@ -51,7 +52,7 @@ export async function syncBankQuestionsToDoc(
     showMessage(t("sync.docsDone"), 3600, "info");
     return res ?? null;
   } catch (e) {
-    showMessage(String(e instanceof Error ? e.message : e), 4200, "error");
+    showMessage(sanitizeLvUserError(e), 4200, "error");
     return null;
   }
 }
