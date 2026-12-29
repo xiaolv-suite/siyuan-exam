@@ -1,6 +1,7 @@
 import type { Question } from "../core/types";
 import { foldText, OPTION_LETTERS } from "../core/answer";
 import { evaluateQuestionQuality } from "../core/questionQualityGate";
+import { hasStemAnswerLeak } from "../core/stemLeak";
 
 export { OPTION_LETTERS };
 
@@ -37,8 +38,7 @@ export function validate(q: Question): string | null {
     if (dup) return `选项内容重复：${dup.slice(0, 20)}`;
     if (q.type === "single" && !allowMissingDraftAnswer) {
       const ansIdx = (q.answer ?? "").charCodeAt(0) - 65;
-      const ansText = folded[ansIdx] ?? "";
-      if (ansText.length >= 4 && foldText(q.stem ?? "").includes(ansText)) return "题干泄漏答案（正确选项文本在题干中出现）";
+      if (hasStemAnswerLeak(q.stem ?? "", opts, ansIdx)) return "题干泄漏答案（正确选项文本在题干中出现）";
     }
   }
   if (q.type === "judge" && !allowMissingDraftAnswer && q.answer !== "对" && q.answer !== "错") return "判断题答案必须为 对/错";

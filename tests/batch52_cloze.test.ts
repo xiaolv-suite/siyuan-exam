@@ -59,13 +59,13 @@ describe("52-09 思源正文挖空出题引擎（五二批挖空出题）", () =
       expect(item?.spec?.blanks[2].answers).toEqual(["长江中下游平原"]);
     });
 
-    it("支持混合使用高亮和花括号挖空", () => {
+    it("支持混合使用高亮和花括号挖空，并按原文从左到右保序", () => {
       const input = "力学的两大约束是 ==能量守恒== 与 {{动量守恒}}。";
       const item = parseSingleClozeSentence(input);
 
       expect(item?.blankCount).toBe(2);
-      expect(item?.answers).toEqual(["动量守恒", "能量守恒"].sort()); // 均提取
-      expect(item?.combinedAnswer).toContain(";;");
+      expect(item?.answers).toEqual(["能量守恒", "动量守恒"]);
+      expect(item?.combinedAnswer).toBe("能量守恒;;动量守恒");
     });
 
     it("无任何挖空语法时返回 null", () => {

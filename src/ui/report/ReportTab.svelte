@@ -1253,7 +1253,7 @@
       </button>
     </div>
     <span class="fn__flex-1 lv-topbar-spacer"></span>
-    <button class="lv-btn lv-btn--ghost sm lv-palette-btn" onclick={() => paletteOpen = true} title="Ctrl / ⌘ K" aria-label="打开全局命令面板">
+    <button class="lv-btn lv-btn--ghost sm lv-palette-btn" onclick={() => paletteOpen = true} title="Ctrl / ⌘ K">
       <Icon name="search" size={13} /> <span class="lv-palette-label">{t("palette.open")}</span> <span class="lv-kbd">⌘K</span>
     </button>
     <div class="lv-row lv-report-desktop-actions" style="margin:0;gap:6px;align-items:center;flex-wrap:nowrap">

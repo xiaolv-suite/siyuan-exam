@@ -11,6 +11,7 @@
 
 import type { Question } from "./types";
 import { foldText, normalizeAnswer, OPTION_LETTERS, questionHash } from "./answer";
+import { hasStemAnswerLeak } from "./stemLeak";
 import { autoFixQuestion, hasBlankPlaceholder } from "./questionLinter";
 import { normalizeLatexFormula } from "./math";
 
@@ -310,9 +311,8 @@ export function evaluateQuestionQuality(
               message: `答案 ${normalizedAns} 超出当前选项范围（A-${OPTION_LETTERS[Math.max(0, options.length - 1)] ?? "A"}）`,
             });
           } else {
-            // L2: 题干泄漏答案
-            const ansFolded = foldedOpts[idx] ?? "";
-            if (ansFolded.length >= 4 && foldText(stem).includes(ansFolded)) {
+            // L2: 题干泄漏答案（与 importer/validator 共用同一套数学/比较题豁免）
+            if (hasStemAnswerLeak(stem, options, idx)) {
               push({
                 level: "L2",
                 severity: "warn",

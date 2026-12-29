@@ -49,11 +49,18 @@ export function parentKpOfDoc(docMeta: Pick<SiyuanDocMeta, "title" | "hpath">): 
 }
 
 function maskDocProtectedSpans(text: string): { masked: string; restore: (s: string) => string } {
+  // 掩码前缀对原文无碰撞：原文可能自带 @@DOCMASK_0@@ 之类的字面量
+  let maskPrefix = "@@DOCMASK_";
+  let salt = 0;
+  while (text.includes(maskPrefix)) {
+    salt += 1;
+    maskPrefix = `@@DOCMASK_${salt}_`;
+  }
   const spans: string[] = [];
   const tokenOf = (raw: string) => {
     const idx = spans.length;
     spans.push(raw);
-    return `@@DOCMASK_${idx}@@`;
+    return `${maskPrefix}${idx}@@`;
   };
   let masked = text;
   masked = masked.replace(/```[\s\S]*?```/g, tokenOf);
@@ -63,8 +70,13 @@ function maskDocProtectedSpans(text: string): { masked: string; restore: (s: str
   masked = masked.replace(/!\[[^\]]*\]\([^)]*\)/g, tokenOf);
   masked = masked.replace(/(?<!\\)\$[^$\n\r]+?\$/g, tokenOf);
   masked = masked.replace(/\\\([^\n\r]+?\\\)/g, tokenOf);
-  const restore = (s: string): string =>
-    s.replace(/@@DOCMASK_(\d+)@@/g, (_m, i: string) => spans[Number(i)] ?? _m);
+  const restore = (s: string): string => {
+    let out = s;
+    for (let i = spans.length - 1; i >= 0; i -= 1) {
+      out = out.split(`${maskPrefix}${i}@@`).join(spans[i]!);
+    }
+    return out;
+  };
   return { masked, restore };
 }
 
@@ -255,15 +267,27 @@ export function splitMarkdownTableRow(line: string): string[] {
   const trimmed = line.trim();
   const inner = trimmed.replace(/^\|/, "").replace(/((?:^|[^\\])(?:\\\\)*)\|$/, "$1");
   const { masked, restore } = maskDocProtectedSpans(inner);
-  const escapedSlashToken = "@@ESCAPED_TABLE_SLASH@@";
-  const escapedPipeToken = "@@ESCAPED_TABLE_PIPE@@";
-  const safeMasked = masked
-    .replace(/\\\\/g, escapedSlashToken)
-    .replace(/\\\|/g, escapedPipeToken);
-  return safeMasked.split("|").map((cell) => {
-    const withPipes = cell.split(escapedPipeToken).join("|").split(escapedSlashToken).join("\\\\");
-    return stripInlineKramdownIal(restore(withPipes)).trim();
-  });
+  // 无固定 sentinel 的状态机分列：原生支持字面量 @@ESCAPED_TABLE_PIPE@@ / @@ESCAPED_TABLE_SLASH@@；
+  // 奇数个反斜杠紧邻的 | 视为转义字面量（消费一个转义反斜杠），偶数个则作为列分隔符。
+  const cells: string[] = [];
+  let current = "";
+  for (let i = 0; i < masked.length; i += 1) {
+    const ch = masked[i]!;
+    if (ch !== "|") {
+      current += ch;
+      continue;
+    }
+    let backslashes = 0;
+    for (let j = current.length - 1; j >= 0 && current[j] === "\\"; j -= 1) backslashes += 1;
+    if (backslashes % 2 === 1) {
+      current = current.slice(0, -1) + "|";
+    } else {
+      cells.push(current);
+      current = "";
+    }
+  }
+  cells.push(current);
+  return cells.map((cell) => stripInlineKramdownIal(restore(cell)).trim());
 }
 
 /**
