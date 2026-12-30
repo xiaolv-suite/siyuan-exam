@@ -1,9 +1,11 @@
+import { getFrontend } from "siyuan";
 import { showMessage, lvNotify, CATEGORY_DAILY_REVIEW } from "../libs/notice";
 import { SettingUtils } from "../libs/setting-utils";
 import { resolveAiKey, saveAiSecretToHost } from "../ai/secrets";
 import { emitExamEvent } from "../core/bus";
 import {lvSnapshotVault, sanitizeLvUserError} from "../libs/lv-notice-kit";
 import { withPreMigrationSnapshot } from "../libs/lv-en-wire";
+import { collectExamDoctorBundle, copyDoctorText, openApprovedExamIssueUrl } from "../libs/doctorIssue";
 import type { PluginHost } from "./pluginContext";
 const tr = (plugin: PluginHost, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
 
@@ -383,6 +385,114 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
         }
       });
       return btn;
+    },
+    getEleVal: () => undefined,
+    setEleVal: () => {},
+  });
+
+  plugin.settingUtils.addItem({
+    title: `[诊断与反馈] ${tr(plugin, "setting.doctor.title", "全生态只读体检（Doctor）")}`,
+    description: tr(plugin, "setting.doctor.desc", "只读汇总版本、题库计数与已注册探针；导出前自动脱敏，仅白名单字段，0 Key / 0 正文。"),
+    type: "custom",
+    key: "doctorDiagnostics",
+    value: undefined,
+    direction: "row",
+    createElement: () => {
+      const wrap = document.createElement("div");
+      wrap.className = "lv-exam-doctor-actions";
+      wrap.style.cssText = "display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%";
+      const actions = document.createElement("div");
+      actions.className = "lv-exam-doctor-action-row";
+      actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center";
+      actions.setAttribute("role", "toolbar");
+      actions.setAttribute("aria-label", tr(plugin, "setting.doctor.title", "全生态只读体检（Doctor）"));
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "b3-button b3-button--outline";
+      copyBtn.textContent = tr(plugin, "setting.doctor.copy", "复制脱敏诊断摘要");
+      copyBtn.style.cssText = "min-height:44px;min-width:44px;flex:1 1 160px;padding-inline:12px";
+      const issueBtn = document.createElement("button");
+      issueBtn.type = "button";
+      issueBtn.className = "b3-button b3-button--outline";
+      issueBtn.textContent = tr(plugin, "setting.doctor.issue", "打开 Bug 反馈模板");
+      issueBtn.style.cssText = "min-height:44px;min-width:44px;flex:1 1 160px;padding-inline:12px";
+      const status = document.createElement("div");
+      status.className = "b3-label__text lv-exam-doctor-status";
+      status.setAttribute("role", "status");
+      status.setAttribute("aria-live", "polite");
+      status.style.cssText = "min-height:1.4em;overflow-wrap:anywhere";
+      actions.append(copyBtn, issueBtn);
+      wrap.append(actions, status);
+      let busy = false;
+      const setBusy = (value: boolean) => {
+        busy = value;
+        copyBtn.disabled = value;
+        issueBtn.disabled = value;
+      };
+      const collect = async () => {
+        let frontend = plugin.isMobile ? "mobile" : "desktop";
+        try { frontend = typeof getFrontend === "function" ? getFrontend() : frontend; } catch { /* fallback */ }
+        return await collectExamDoctorBundle(plugin, { frontend });
+      };
+      const reportBlocked = () => {
+        const message = tr(plugin, "setting.doctor.blocked", "诊断摘要未通过脱敏自检，已拦截导出");
+        status.textContent = message;
+        showMessage(message, 4600, "error");
+      };
+      copyBtn.addEventListener("click", async () => {
+        if (busy) return;
+        setBusy(true);
+        status.textContent = tr(plugin, "setting.doctor.collecting", "正在执行只读体检…");
+        try {
+          const bundle = await collect();
+          if (!bundle.audit.ok) { reportBlocked(); return; }
+          const copied = await copyDoctorText(bundle.exportJson);
+          if (!copied) {
+            const message = tr(plugin, "setting.doctor.copyFailed", "复制失败，请检查剪贴板权限后重试");
+            status.textContent = message;
+            showMessage(message, 4200, "error");
+            return;
+          }
+          const message = tr(plugin, "setting.doctor.copied", "已复制脱敏诊断摘要（0 Key / 0 正文）");
+          status.textContent = `${message} · ${bundle.summaryLine}`;
+          showMessage(status.textContent, 3600, "info");
+        } catch (err) {
+          const message = `${tr(plugin, "setting.doctor.failed", "只读体检失败：")} ${sanitizeLvUserError(err)}`;
+          status.textContent = message;
+          showMessage(message, 4600, "error");
+        } finally {
+          setBusy(false);
+        }
+      });
+      issueBtn.addEventListener("click", async () => {
+        if (busy) return;
+        setBusy(true);
+        status.textContent = tr(plugin, "setting.doctor.collecting", "正在执行只读体检…");
+        try {
+          const bundle = await collect();
+          if (!bundle.audit.ok) { reportBlocked(); return; }
+          const copied = await copyDoctorText(bundle.exportJson);
+          const opened = openApprovedExamIssueUrl(bundle.issueUrl);
+          if (!opened) {
+            const message = tr(plugin, "setting.doctor.issueFailed", "无法打开浏览器，请检查系统默认浏览器设置");
+            status.textContent = message;
+            showMessage(message, 4200, "error");
+            return;
+          }
+          const message = copied
+            ? tr(plugin, "setting.doctor.issueOpened", "已复制脱敏摘要并打开 Bug 反馈模板")
+            : tr(plugin, "setting.doctor.issueOpenedNoCopy", "已打开预填 Bug 反馈模板（剪贴板不可用时模板内仍含摘要）");
+          status.textContent = message;
+          showMessage(message, 4600, "info");
+        } catch (err) {
+          const message = `${tr(plugin, "setting.doctor.failed", "只读体检失败：")} ${sanitizeLvUserError(err)}`;
+          status.textContent = message;
+          showMessage(message, 4600, "error");
+        } finally {
+          setBusy(false);
+        }
+      });
+      return wrap;
     },
     getEleVal: () => undefined,
     setEleVal: () => {},

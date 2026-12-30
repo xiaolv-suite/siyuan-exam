@@ -92,6 +92,7 @@ const entries: SettingsSearchEntry[] = [
   { id: "desiredRetention", title: "期望保留率", description: "间隔记忆调度参数。", group: "算法调度", keywords: SETTING_SEARCH_KEYWORDS.desiredRetention },
   { id: "ttsLang", title: "默认朗读语言", description: "伴学语音默认语种。", group: "语音音效", extra: "普通话 粤语 英语 日语", keywords: SETTING_SEARCH_KEYWORDS.ttsLang },
   { id: "snapshotVaultActions", title: "跨机容灾快照中心", description: "压缩备份至共享快照中心。", group: "数据与容灾", keywords: SETTING_SEARCH_KEYWORDS.snapshotVaultActions },
+  { id: "doctorDiagnostics", title: "全生态只读体检（Doctor）", description: "复制脱敏诊断摘要并打开 Bug 反馈模板。", group: "诊断与反馈", keywords: SETTING_SEARCH_KEYWORDS.doctorDiagnostics },
 ];
 
 function buildDialog(): HTMLElement {
@@ -160,6 +161,8 @@ describe("exam 设置搜索 · 纯检索", () => {
   });
 
   it("多 token AND、英文别名、ASCII 词边界与无结果", () => {
+    expect(searchSettingsEntries(entries, "doctor")[0].id).toBe("doctorDiagnostics");
+    expect(searchSettingsEntries(entries, "bug feedback")[0].id).toBe("doctorDiagnostics");
     expect(searchSettingsEntries(entries, "ai model")[0].id).toBe("aiModel");
     expect(searchSettingsEntries(entries, "ai").map((hit) => hit.id)).not.toContain("dailyGoal");
     expect(searchSettingsEntries(entries, "冲刺 阈值")[0].id).toBe("sprintDays");
@@ -171,7 +174,7 @@ describe("exam 设置搜索 · 纯检索", () => {
   it("关键词表覆盖 settingsSetup 的全部设置项且仅 ASCII", () => {
     const source = read("src/bootstrap/settingsSetup.ts");
     const keys = [...source.matchAll(/key:\s*"([^"]+)"/g)].map((match) => match[1]);
-    expect(keys.length).toBe(25);
+    expect(keys.length).toBe(26);
     for (const key of keys) expect(SETTING_SEARCH_KEYWORDS[key], `missing keywords for ${key}`).toBeTruthy();
     for (const values of Object.values(SETTING_SEARCH_KEYWORDS)) {
       expect(values.length).toBeGreaterThan(0);
