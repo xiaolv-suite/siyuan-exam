@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.61** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.62** ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.61-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.62-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,17 +26,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.61 (Wave 3 PracticeTab Split, Modern pdfjs, Redacted Fixtures & Deterministic Packaging)
+## 🚀 What's New in v2026.12.62 (Wave 4: lv-doctor Diagnostics, Stage B Base & Dependency Convergence)
 
-> This 2026.12.61 unified release for Lv Exam splits the PracticeTab monolith (script 6,067→2,712 lines across 5 `.svelte.ts` controllers with Svelte 5 reactivity preserved), switches to the modern pdfjs build (pdfjs chunk −102.8 KB) with ES2025 TypedArray polyfills, adds synthetic redacted xlsx/pdf/sy.zip fixtures plus 120-question print-pagination and attempt-shard regressions, syncs Wave 3 Stage B lv-kit (42 lock entries + redlines/important ratchet), and fixes deterministic package.zip entry mtime to anchor at 2026-12-30. User Markdown, data model and budget JSON are unchanged.
+> This 2026.12.62 unified release for Lv Exam connects the T-W4-08 read-only Doctor in Settings with one-click copy of a sanitized diagnostics summary and a pre-filled Bug report template (0 keys / 0 body text); syncs the Wave 4 Stage B lv-kit base (42 lock entries including the compass main-area display-mode setting); upgrades svelte to ^5.63.0, standardizes the CalVer lastDay monotonic deterministic zip mtime formula and aligns the A0 projection. User Markdown, data model and budget JSON are unchanged.
 
-- **PracticeTab split (T-W3-04)**: practice script 6,067→2,712 lines (file 7,367→4,012 lines) across Browse / AI / Session / Studio / Shell `.svelte.ts` controllers, with reactive state kept in the component through a host bridge; existing behavior and source-contract tests are preserved and adapted.
-- **Modern pdfjs & fixtures**: `chunks/pdfjs.ts`, chunk-loader and vite externals move to `pdfjs-dist/build/*` with `Uint8Array.toHex/toBase64/fromBase64` fallbacks; `dist/chunks/pdfjs.js` 1,743,614→1,640,790 B (−102,824 B). Adds synthetic redacted `tests/fixtures/w3/` xlsx/pdf/sy.zip fixtures and pagination/multi-device shard regressions.
-- **Stage B base & deterministic packaging**: syncs 42 lv-kit lock entries, verbatim `check-redlines.mjs` and `important-baseline.json`; fixes deterministic zip CalVer mtime so 2026.12.61 entries use 2026-12-30.
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test` (358 files / 2,713 tests + ecosystem-reliability 81/81), `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs` exit 0, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.61` tag CI Release.
+- **T-W4-08 Read-only Doctor**: adds `src/core/doctorDiagnostics.ts` and `src/libs/doctorIssue.ts`, plus two Settings → Diagnostics & Feedback → Ecosystem Read-only Doctor buttons (Copy sanitized summary / Open Bug report template; 44px, light/dark theme aware). Whitelisted fields only, private notebook names anonymized, redaction self-check fail-closed, `bug.yml` title/env/diagnostics prefill; 5 leak/collector/URL/UI contract tests and updated `bug.yml` guidance.
+- **Wave 4 Stage B base**: runs `sync-kit --emit-lock` from root `440b5494` for 42 lock entries; `public/lv-kit-compass.js` 300,102 B, `public/lv-kit-compass-settings.js` 121,535 B (includes the compass main-area Both/Tabs display mode setting), `lv-kit-capture.js` 57,473 B; A0 projection aligned.
+- **Dependency & toolchain convergence**: single-variable `svelte ^5.62.0 → ^5.63.0`; deterministic zip now uses the standard CalVer `lastDay` monotonic mtime formula (12:00Z anchor + 2-second step); A0 projection and lock aligned.
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.62` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.61**: Wave 3 PracticeTab split, modern pdfjs, redacted fixtures and deterministic packaging.
 - **v2026.12.60**: Wave 2 readable errors (270 raw error concatenations across 63 files via sanitizeLvUserError), unified resolveActionBank block-menu bank resolution and highlight cards; Wave 2 Stage B shared lv-kit (36 lock entries, 6 new core primitives); CI/metadata lock for upload-artifact SHA, run-provenance + extra release assets and MCP/keywords.
 - **v2026.12.57**: shared `libs` lazy chunk deduplicates common libraries such as `lv-ai-router`; `Form.Wrap` XSS sanitization and preview/i18n compressed-asset cleanup; release checksum unified on the `package.zip.sha256` sidecar; Wave 1b shared lv-kit/`check-redlines.mjs`/CI alignment.
 - **v2026.12.56**: Precise math stem-leak exemptions (B-EXAM-01), F8/F9/F10 mixed-cloze and table-sentinel fixes, AXE-EXAM-01 contrast/accessible names, and the `analysis` lazy chunk (main gzip 334,837→275,514 B).

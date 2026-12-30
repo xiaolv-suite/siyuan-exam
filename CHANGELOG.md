@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.62 - 2026-12-30
+
+### 用户可读摘要 · 2026.12.62 · Wave 4 lv-doctor 脱敏诊断闭环、Stage B 新底座与依赖收敛
+
+> 本版为 v2026.12.62 统一发版之考试仓：接通 T-W4-08 全生态只读体检（Doctor）设置闭环（一键复制脱敏诊断摘要 + 预填 Bug 反馈模板，0 Key / 0 正文）；同步 Wave 4 Stage B lv-kit 新底座（42 项 lock，含罗盘主区显示方式设置）；完成 svelte 5.63.0 单变量升级、CalVer lastDay 单调确定性 mtime 统一与 A0 投影对齐。不改用户 Markdown、数据模型与预算 JSON。
+
+- **T-W4-08 全生态只读体检（Doctor）**：新增 `src/core/doctorDiagnostics.ts` 与 `src/libs/doctorIssue.ts`；`settingsSetup.ts` 新增「[诊断与反馈] 全生态只读体检（Doctor）」custom 项与「复制脱敏诊断摘要」「打开 Bug 反馈模板」44px 双按钮；只白名单字段、私有笔记本名匿名化、脱敏自检 fail-closed、`bug.yml` 预填 title/env/diagnostics；新增 `tests/wave4-exam-doctor.test.ts` 5 组 0-泄漏/采集/fail-closed/UI 契约测试，同步 `bug.yml` 引导文案与设置搜索关键词。
+- **Wave 4 Stage B 与工具链收敛**：根仓 `440b5494` 执行 `sync-kit --emit-lock` 刷新 42 项 lock；`public/lv-kit-compass.js` 300,102 B、`public/lv-kit-compass-settings.js` 121,535 B（含罗盘主区「都显示/分标签」显示方式设置）、`public/lv-kit-capture.js` 57,473 B；`svelte ^5.62.0 → ^5.63.0` 单变量升级；`vite.config.ts` 采用标准 CalVer `lastDay` 单调 mtime 公式（12:00Z 锚定 + 2 秒步进）；A0 投影与 lock 对齐。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.62` tag CI Release 为准。
+
 ## 2026.12.61 - 2026-12-30
 
 ### 用户可读摘要 · 2026.12.61 · Wave 3 练习台拆分、现代 pdfjs、脱敏夹具与确定性打包
