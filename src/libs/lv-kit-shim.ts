@@ -95,6 +95,8 @@ export const LV_KIT_SHIM_MAX_RAW_BYTES = 25 * 1024;
 export const LV_RUNTIME_SYMBOL_KEY = "xiaolv.runtime.v2";
 export const LV_RUNTIME_ABI_MAJOR = 2;
 export const LV_LEGACY_GLOBAL_KEY_RE = /^__LV_[A-Z0-9_]+__$/;
+/** 非 __LV_*__ 全局键：通过 Symbol.for 共享真实插件/kit 版本，供旧 runtime / 轻壳降级时 Doctor 与关于页读取。 */
+export const LV_KIT_VERSION_SYMBOL_KEY = "xiaolv.kit.version";
 
 type Host = Record<string | symbol, unknown>;
 
@@ -163,6 +165,50 @@ function resolveHost(options: LvKitShimOptions): Host {
     return options.host || (globalThis as unknown as Host);
 }
 
+interface PublishedKitVersion {
+    pluginVersion: string;
+    kitVersion: string;
+}
+
+function parseVersionTuple(raw: string): [number, number, number] {
+    const m = String(raw ?? "").trim().match(/^v?(\d+)\.(\d+)\.(\d+)/i);
+    return m ? [Number(m[1]) || 0, Number(m[2]) || 0, Number(m[3]) || 0] : [0, 0, 0];
+}
+
+function compareVersionTuple(a: string, b: string): number {
+    const left = parseVersionTuple(a);
+    const right = parseVersionTuple(b);
+    for (let i = 0; i < 3; i += 1) {
+        const l = left[i] ?? 0;
+        const r = right[i] ?? 0;
+        if (l !== r) return l > r ? 1 : -1;
+    }
+    return 0;
+}
+
+/** 发布当前会话的真实版本到共享 Symbol 状态（多插件时保留最高版本；绝不写 __LV_*__ 全局）。 */
+function publishKitVersion(host: Host, options: LvKitShimOptions): void {
+    const pluginVersion = String(options.pluginVersion ?? "").trim();
+    const kitVersion = String(options.kitVersion ?? "").trim();
+    if (!pluginVersion && !kitVersion) return;
+    try {
+        const key = Symbol.for(LV_KIT_VERSION_SYMBOL_KEY);
+        const prev = host[key] as PublishedKitVersion | undefined;
+        const next: PublishedKitVersion = {
+            pluginVersion: pluginVersion || prev?.pluginVersion || "",
+            kitVersion: kitVersion || prev?.kitVersion || "",
+        };
+        const nextDisplay = next.pluginVersion && next.pluginVersion !== "0.0.0" ? next.pluginVersion : next.kitVersion;
+        const prevDisplay = prev
+            ? (prev.pluginVersion && prev.pluginVersion !== "0.0.0" ? prev.pluginVersion : prev.kitVersion)
+            : "";
+        if (!prev || compareVersionTuple(nextDisplay, prevDisplay) >= 0) {
+            host[key] = next;
+        }
+    } catch {
+        /* ignore */
+    }
+}
 /** 读取旧全局的只读穿透桥：动态读 host 当前值，忽略写入/删除，不新增任何 __LV_*__ 键。 */
 export function createLegacyReadonlyBridge(host: Host): LvLegacyReadonlyBridge {
     const isLegacyKey = (name: string): boolean => LV_LEGACY_GLOBAL_KEY_RE.test(name);
@@ -413,6 +459,7 @@ export function createLvKitShim(options: LvKitShimOptions): LvKitShimSession {
     }
     const host = resolveHost(options);
     const legacy = createLegacyReadonlyBridge(host);
+    publishKitVersion(host, options);
     const facade = getRuntimeFacade(host);
     if (!facade) {
         return createFallbackSession(options, legacy);
