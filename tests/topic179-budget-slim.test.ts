@@ -13,7 +13,7 @@ describe("12.41 预算瘦身：示例题库数据随 samples 分包懒加载", (
 
   it("samples 分包注册 sampleBankQuestions，六类示例题库都可产出非空题目", async () => {
     await import("../src/chunks/samples");
-    const mod = (window as any).__lvChunks?.samples;
+    const mod = (window as any).__lvChunks?.["siyuan-exam:samples"];
     expect(mod).toBeTruthy();
     expect(typeof mod.sampleBankQuestions).toBe("function");
     for (const kind of ["general", "cantonese", "english", "qualification", "k12", "higher"] as const) {
@@ -44,7 +44,7 @@ describe("12.41 预算瘦身：示例题库数据随 samples 分包懒加载", (
 
   it("loadChunk('samples') 生产注入失败清 pending/占位节点，二次重试成功且不注入多余 CSS", async () => {
     const { loadChunk, invalidateChunk } = await import("../src/libs/chunk-loader");
-    delete (window as any).__lvChunks?.samples;
+    delete (window as any).__lvChunks?.["siyuan-exam:samples"];
     invalidateChunk("samples");
     const tried: string[] = [];
     await expect(loadChunk("samples", {
@@ -53,15 +53,15 @@ describe("12.41 预算瘦身：示例题库数据随 samples 分包懒加载", (
       scriptInjector: async (name, baseUrl) => {
         tried.push(`${baseUrl}chunks/${name}.js`);
         const s = document.createElement("script");
-        s.id = `lv-chunk-js-${name}`;
+        s.id = `siyuan-exam-chunk-js-${name}`;
         document.head.appendChild(s);
         throw new Error("network down");
       },
     })).rejects.toThrow("network down");
     expect(tried).toEqual(["/plugins/siyuan-exam/chunks/samples.js"]);
-    expect(document.getElementById("lv-chunk-js-samples")).toBeNull();
-    expect(document.getElementById("lv-chunk-css-samples")).toBeNull();
-    expect((window as any).__lvChunks?.samples).toBeUndefined();
+    expect(document.getElementById("siyuan-exam-chunk-js-samples")).toBeNull();
+    expect(document.getElementById("siyuan-exam-chunk-css-samples")).toBeNull();
+    expect((window as any).__lvChunks?.["siyuan-exam:samples"]).toBeUndefined();
 
     const fakeSamples = { sampleBankQuestions: () => [] };
     let retryCalls = 0;
@@ -70,12 +70,12 @@ describe("12.41 预算瘦身：示例题库数据随 samples 分包懒加载", (
       baseCandidates: ["/plugins/siyuan-exam/"],
       scriptInjector: async (name) => {
         retryCalls += 1;
-        (window as any).__lvChunks = { ...(window as any).__lvChunks, [name]: fakeSamples };
+        (window as any).__lvChunks = { ...(window as any).__lvChunks, ["siyuan-exam:" + name]: fakeSamples };
       },
     });
     expect(retryCalls).toBe(1);
     expect(mod).toBe(fakeSamples);
-    expect((window as any).__lvChunks.samples).toBe(fakeSamples);
-    expect(document.getElementById("lv-chunk-css-samples"), "samples 不是 UI chunk，不注入 CSS").toBeNull();
+    expect((window as any).__lvChunks["siyuan-exam:samples"]).toBe(fakeSamples);
+    expect(document.getElementById("siyuan-exam-chunk-css-samples"), "samples 不是 UI chunk，不注入 CSS").toBeNull();
   });
 });

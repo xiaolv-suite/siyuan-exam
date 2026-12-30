@@ -20,6 +20,6 @@ const bankManagerModule: ExamChunkMount = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["bank-manager"] = bankManagerModule;
+(w.__lvChunks ??= {})["siyuan-exam:bank-manager"] = bankManagerModule;
 
 export default bankManagerModule;

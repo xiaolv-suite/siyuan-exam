@@ -252,11 +252,11 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
     const origAppendChild = document.head.appendChild.bind(document.head);
     const appendSpy = vi.spyOn(document.head, "appendChild").mockImplementation(((node: Node) => {
       const res = origAppendChild(node);
-      if (node instanceof HTMLScriptElement && node.id === "lv-chunk-js-pdfjs") {
+      if (node instanceof HTMLScriptElement && node.id === "siyuan-exam-chunk-js-pdfjs") {
         injectedScripts.push(node.src || node.getAttribute("src") || "");
         queueMicrotask(() => {
           if (!failNextScriptRegistration) {
-            (window as any).__lvChunks = { ...(window as any).__lvChunks, pdfjs: mockPdfjs };
+            (window as any).__lvChunks = { ...(window as any).__lvChunks, "siyuan-exam:pdfjs": mockPdfjs };
           }
           node.onload?.(new Event("load"));
         });
@@ -268,7 +268,7 @@ describe("Wave 1 · 小驴考试阶段 2 体验加强 + 跨机容灾 + AI 隐私
       // 负向门禁：脚本加载后未注册 window.__lvChunks.pdfjs 必须 fail-closed 抛错并清理脏 script 节点
       failNextScriptRegistration = true;
       await expect(loadChunk("pdfjs", { baseCandidates: ["/plugins/siyuan-exam/"] })).rejects.toThrow(/分包缺少有效注册导出/);
-      expect(document.getElementById("lv-chunk-js-pdfjs")).toBeNull();
+      expect(document.getElementById("siyuan-exam-chunk-js-pdfjs")).toBeNull();
 
       // 正向：经真实 loadChunk("pdfjs") <script> 注入链按需注册，不得直接预赋值 window.__lvChunks
       failNextScriptRegistration = false;

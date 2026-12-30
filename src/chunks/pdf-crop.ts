@@ -20,6 +20,6 @@ const pdfCropModule: ExamChunkMount = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["pdf-crop"] = pdfCropModule;
+(w.__lvChunks ??= {})["siyuan-exam:pdf-crop"] = pdfCropModule;
 
 export default pdfCropModule;

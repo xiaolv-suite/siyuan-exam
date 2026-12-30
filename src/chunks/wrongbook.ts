@@ -20,6 +20,6 @@ const wrongbookModule: ExamChunkMount = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["wrongbook"] = wrongbookModule;
+(w.__lvChunks ??= {})["siyuan-exam:wrongbook"] = wrongbookModule;
 
 export default wrongbookModule;

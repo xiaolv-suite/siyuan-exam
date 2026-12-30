@@ -542,7 +542,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
           await sleep(500);
         }
         sheetJsLoaded = await page.evaluate(async () => {
-          if (window.__lvChunks && window.__lvChunks["sheetjs"] && typeof window.__lvChunks["sheetjs"].read === "function") {
+          if (window.__lvChunks && window.__lvChunks["siyuan-exam:sheetjs"] && typeof window.__lvChunks["siyuan-exam:sheetjs"].read === "function") {
             return true;
           }
           try {
@@ -550,7 +550,7 @@ const sandboxSummary = await runInVerifiedHermeticSandbox(
             const mod = await loadChunk("sheetjs");
             return Boolean(mod?.read);
           } catch {
-            return Boolean(window.__lvChunks?.["sheetjs"]?.read);
+            return Boolean(window.__lvChunks?.["siyuan-exam:sheetjs"]?.read);
           }
         });
       } catch (err) {

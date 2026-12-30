@@ -11,6 +11,27 @@ export { sanitizeArrayPrototypeForPdfJs };
 
 const PLUGIN_ID = "siyuan-exam";
 
+/** 共享 window.__lvChunks 中的考试专属键前缀：避免与闪卡/人脉/拾遗的 libs/hub/settings 裸键互覆盖。 */
+export const EXAM_CHUNK_REGISTRY_PREFIX = "siyuan-exam:";
+export function examChunkRegistryKey(name: ChunkName | "sheetjsMedia"): string {
+  return `${EXAM_CHUNK_REGISTRY_PREFIX}${name}`;
+}
+
+/** 共享 DOM 的脚本/样式节点 id 专属前缀，防止跨插件 existing.remove() 互删节点。 */
+export const EXAM_CHUNK_DOM_ID_PREFIX = "siyuan-exam-chunk";
+export function examChunkDomId(kind: "js" | "css", name: ChunkName): string {
+  return `${EXAM_CHUNK_DOM_ID_PREFIX}-${kind}-${name}`;
+}
+
+/** 考试共享 libs 是否含 lvAiRouter 底座；其它插件写入的空表/半成品不能误判为已就绪。 */
+export function hasCompleteExamLibs(): boolean {
+  const scope = (typeof window !== "undefined" ? window : globalThis) as unknown as {
+    __lvLibs?: Record<string, unknown>;
+  };
+  const libs = scope.__lvLibs;
+  return Boolean(libs && typeof libs === "object" && libs.lvAiRouter !== undefined && libs.lvAiRouter !== null);
+}
+
 export type ChunkName =
   | "libs"
   | "sheetjs"
@@ -94,12 +115,16 @@ export function buildExamChunkBaseCandidates(): string[] {
 export function invalidateChunk(name: ChunkName): void {
   delete pending[name];
   if (typeof document !== "undefined" && typeof document.getElementById === "function") {
-    document.getElementById(`lv-chunk-js-${name}`)?.remove();
-    document.getElementById(`lv-chunk-css-${name}`)?.remove();
+    document.getElementById(examChunkDomId("js", name))?.remove();
+    document.getElementById(examChunkDomId("css", name))?.remove();
   }
-  if (typeof window !== "undefined" && window.__lvChunks) {
-    delete window.__lvChunks[name];
-  }
+  const registryKey = examChunkRegistryKey(name);
+  const windowRegistry = typeof window !== "undefined"
+    ? (window as unknown as { __lvChunks?: Record<string, unknown> }).__lvChunks
+    : undefined;
+  if (windowRegistry) delete windowRegistry[registryKey];
+  const globalRegistry = (globalThis as { __lvChunks?: Record<string, unknown> }).__lvChunks;
+  if (globalRegistry) delete globalRegistry[registryKey];
   if (name === "libs") {
     if (typeof window !== "undefined") delete window.__lvLibs;
     if (typeof globalThis !== "undefined") delete (globalThis as { __lvLibs?: unknown }).__lvLibs;
@@ -111,7 +136,7 @@ function injectCss(name: ChunkName, baseUrl: string, version: string): void {
   if (typeof document === "undefined" || typeof document.getElementById !== "function" || !document.head) {
     return;
   }
-  const id = `lv-chunk-css-${name}`;
+  const id = examChunkDomId("css", name);
   const href = `${baseUrl}chunks/${name}.css?v=${encodeURIComponent(version)}`;
   const existing = document.getElementById(id) as HTMLLinkElement | null;
   if (existing) {
@@ -143,7 +168,9 @@ function injectScript(
       reject(new Error(`当前运行环境无 DOM，无法加载分包：${name}`));
       return;
     }
-    const id = `lv-chunk-js-${name}`;
+    const id = examChunkDomId("js", name);
+    const registryKey = examChunkRegistryKey(name);
+    const windowRegistry = (window as unknown as { __lvChunks?: Record<string, unknown> }).__lvChunks;
     const src = `${baseUrl}chunks/${name}.js?v=${encodeURIComponent(version)}`;
     const existing = document.getElementById(id) as HTMLScriptElement | null;
     if (existing) {
@@ -156,13 +183,13 @@ function injectScript(
           /* baseURI/URL 解析失败时按不同源处理，走重建 */
         }
       }
-      if (sameSrc && window.__lvChunks?.[name]) {
+      if (sameSrc && windowRegistry?.[registryKey]) {
         resolve();
         return;
       }
       existing.remove();
-      if (typeof window !== "undefined" && window.__lvChunks) {
-        delete window.__lvChunks[name];
+      if (windowRegistry) {
+        delete windowRegistry[registryKey];
       }
     }
     const s = document.createElement("script");
@@ -189,8 +216,8 @@ function injectScript(
 export type SheetJsMediaHelper = typeof import("../chunks/sheetjs")["mediaHelpers"];
 
 export async function loadSheetJsMedia(): Promise<SheetJsMediaHelper> {
-  if (typeof window !== "undefined" && window.__lvChunks?.["sheetjsMedia"]) {
-    return window.__lvChunks["sheetjsMedia"] as SheetJsMediaHelper;
+  if (typeof window !== "undefined" && window.__lvChunks?.[examChunkRegistryKey("sheetjsMedia")]) {
+    return window.__lvChunks[examChunkRegistryKey("sheetjsMedia")] as SheetJsMediaHelper;
   }
   if (process.env.NODE_ENV === "test") {
     const mod = await import("../chunks/zipMediaHelper");
@@ -198,10 +225,10 @@ export async function loadSheetJsMedia(): Promise<SheetJsMediaHelper> {
   }
   await loadChunk("sheetjs");
   const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;
-  if (!reg?.["sheetjsMedia"]) {
+  if (!reg?.[examChunkRegistryKey("sheetjsMedia")]) {
     throw new Error("lv chunk missing export: sheetjsMedia");
   }
-  return reg["sheetjsMedia"] as SheetJsMediaHelper;
+  return reg[examChunkRegistryKey("sheetjsMedia")] as SheetJsMediaHelper;
 }
 
 export type ExamToolsModule = import("../chunks/analysis").ExamToolsModule;
@@ -211,8 +238,8 @@ export type ExamToolsModule = import("../chunks/analysis").ExamToolsModule;
  * 首次点击相关导出/体检/导入操作时才注入脚本；测试环境缺 DOM 时回源加载同一模块。
  */
 export async function loadExamTools(options: LoadChunkOptions = {}): Promise<ExamToolsModule> {
-  if (typeof window !== "undefined" && window.__lvChunks?.["analysis"]) {
-    return window.__lvChunks["analysis"] as ExamToolsModule;
+  if (typeof window !== "undefined" && window.__lvChunks?.[examChunkRegistryKey("analysis")]) {
+    return window.__lvChunks[examChunkRegistryKey("analysis")] as ExamToolsModule;
   }
   if (process.env.NODE_ENV === "test" && !options.scriptInjector && !options.baseCandidates) {
     const modPath = "../chunks/" + "analysis";
@@ -225,8 +252,8 @@ export async function loadExamTools(options: LoadChunkOptions = {}): Promise<Exa
 export type PrintProModule = typeof import("../core/printPro");
 
 export async function loadPrintPro(options: LoadChunkOptions = {}): Promise<PrintProModule> {
-  if (typeof window !== "undefined" && window.__lvChunks?.["print-pro"]) {
-    return window.__lvChunks["print-pro"] as PrintProModule;
+  if (typeof window !== "undefined" && window.__lvChunks?.[examChunkRegistryKey("print-pro")]) {
+    return window.__lvChunks[examChunkRegistryKey("print-pro")] as PrintProModule;
   }
   if (process.env.NODE_ENV === "test" && !options.scriptInjector && !options.baseCandidates) {
     const modPath = "../core/" + "printPro";
@@ -244,8 +271,12 @@ export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOpti
     sanitizeArrayPrototypeForPdfJs();
     installPdfJsTypedArrayPolyfills();
   }
-  if (typeof window !== "undefined" && window.__lvChunks?.[name]) {
-    return window.__lvChunks[name] as T;
+  const registryKey = examChunkRegistryKey(name);
+  const initialRegistry = ((typeof window !== "undefined"
+    ? (window as unknown as { __lvChunks?: Record<string, unknown> }).__lvChunks
+    : undefined) ?? (globalThis as { __lvChunks?: Record<string, unknown> }).__lvChunks);
+  if (initialRegistry?.[registryKey]) {
+    return initialRegistry[registryKey] as T;
   }
   if (
     !options.scriptInjector &&
@@ -277,7 +308,7 @@ export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOpti
     const runCss = options.cssInjector ?? injectCss;
 
     // 分包把 lv-ai-router 外置到 __lvLibs：执行任何非 libs 分包前先确保共享底座就位。
-    if (name !== "libs" && !(typeof window !== "undefined" && window.__lvLibs)) {
+    if (name !== "libs" && !hasCompleteExamLibs()) {
       await loadChunk("libs", options);
     }
 
@@ -285,8 +316,10 @@ export async function loadChunk<T = any>(name: ChunkName, options: LoadChunkOpti
     for (const baseUrl of bases) {
       try {
         await runScript(name, baseUrl, version, timeoutMs);
-        const reg = typeof window !== "undefined" ? window.__lvChunks : undefined;
-        const mod = reg?.[name];
+        const reg = ((typeof window !== "undefined"
+          ? (window as unknown as { __lvChunks?: Record<string, unknown> }).__lvChunks
+          : undefined) ?? (globalThis as { __lvChunks?: Record<string, unknown> }).__lvChunks);
+        const mod = reg?.[registryKey];
         if (!mod || (typeof mod !== "object" && typeof mod !== "function")) {
           lastError = new Error(`分包缺少有效注册导出：${name}（${baseUrl}）`);
           continue;

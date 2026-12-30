@@ -42,6 +42,6 @@ export type ExamToolsModule = typeof analysisModule;
 const w = (typeof window !== "undefined" ? window : globalThis) as unknown as {
   __lvChunks?: Record<string, unknown>;
 };
-(w.__lvChunks ??= {})["analysis"] = analysisModule;
+(w.__lvChunks ??= {})["siyuan-exam:analysis"] = analysisModule;
 
 export default analysisModule;

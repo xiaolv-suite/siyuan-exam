@@ -47,7 +47,7 @@ describe("exam main-chunk slim: analysis lazy chunk", () => {
     ]) {
       expect(typeof (tools as any)[fn], fn).toBe("function");
     }
-    expect(typeof (window as any).__lvChunks?.analysis).toBe("object");
+    expect(typeof (window as any).__lvChunks?.["siyuan-exam:analysis"]).toBe("object");
   });
 
   it("loadChunk('analysis') failed injection fails explicitly; retry succeeds from registry", async () => {
@@ -60,14 +60,14 @@ describe("exam main-chunk slim: analysis lazy chunk", () => {
         },
       }),
     ).rejects.toThrow("network down");
-    expect((window as any).__lvChunks?.analysis).toBeUndefined();
+    expect((window as any).__lvChunks?.["siyuan-exam:analysis"]).toBeUndefined();
 
     const fake = { generateReadinessReport: () => ({ ok: true }) };
     const mod = await loadChunk("analysis", {
       version: "2026.12.56",
       baseCandidates: ["/plugins/siyuan-exam/"],
       scriptInjector: async (name) => {
-        (window as any).__lvChunks = { ...(window as any).__lvChunks, [name]: fake };
+        (window as any).__lvChunks = { ...(window as any).__lvChunks, ["siyuan-exam:" + name]: fake };
       },
     });
     expect(mod).toBe(fake);

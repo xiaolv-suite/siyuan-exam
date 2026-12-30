@@ -27,6 +27,6 @@ export function sampleBankQuestions(kind: SampleBankKind): Question[] {
 const samplesModule = { sampleBankQuestions };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["samples"] = samplesModule;
+(w.__lvChunks ??= {})["siyuan-exam:samples"] = samplesModule;
 
 export default samplesModule;
