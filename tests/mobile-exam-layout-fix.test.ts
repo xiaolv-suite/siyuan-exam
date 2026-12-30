@@ -39,10 +39,12 @@ describe("手机端走查 B 修复 · 考试 P1×3 + P2（EX-01/02/03/04/05/06�
   });
 
   describe("EX-02 答题页工具条不再挤成纯图标", () => {
-    it("展开面板按组竖排，按钮不收缩、≥44×44 且保留可读标签", () => {
+    it("展开面板按组竖排，次级胶囊视觉紧凑（32px）且借透明伪元素保留 44px 纵向热区并保留可读标签（孙堃 msg#23143）", () => {
       expect(practice).toMatch(/\.lv-session-tools-collapse\.open\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*stretch;/s);
-      expect(practice).toMatch(/\.lv-session-tools-collapse\.open \.lv-session-dock \.lv-chip\s*\{[^}]*flex:\s*0 0 auto;[^}]*min-width:\s*44px;[^}]*min-height:\s*44px;[^}]*overflow:\s*visible;[^}]*text-overflow:\s*clip;/s);
-      expect(practice).toMatch(/\.lv-session-tools-collapse\.open \.lv-session-tag-group \.lv-session-tag-btn\s*\{[^}]*min-width:\s*64px;[^}]*min-height:\s*44px\s*!important;/s);
+      expect(practice).toMatch(/\.lv-session-tools-collapse\.open \.lv-session-dock \.lv-chip\s*\{[^}]*flex:\s*0 0 auto;[^}]*min-width:\s*40px;[^}]*min-height:\s*32px;[^}]*overflow:\s*visible;[^}]*text-overflow:\s*clip;/s);
+      expect(practice).toMatch(/\.lv-session-tools-collapse\.open \.lv-session-dock \.lv-chip::after\s*\{[^}]*height:\s*44px;/s);
+      expect(practice).toMatch(/\.lv-session-tools-collapse\.open \.lv-session-tag-group \.lv-session-tag-btn\s*\{[^}]*min-width:\s*64px;[^}]*min-height:\s*32px\s*!important;/s);
+      expect(practice).toMatch(/\.lv-session-tools-collapse\.open \.lv-session-tag-group \.lv-session-tag-btn::after\s*\{[^}]*height:\s*44px;/s);
     });
 
     it("所有原纯图标工具提供移动端可见标签（aria/title 之外可见文字）", () => {
@@ -100,23 +102,28 @@ describe("手机端走查 B 修复 · 考试 P1×3 + P2（EX-01/02/03/04/05/06�
     it("移动端 token 标签/说明不再 11/11.5px", () => {
       expect(indexScss).toMatch(/--lv-font-size-xs:\s*12px;\s*\n\s*--lv-font-size-label:\s*12px;\s*\n\s*--lv-font-size-caption:\s*12px;/);
     });
-    it("首页、工坊、答题页头部/考点提示/置信度关键触控均为 44px 档", () => {
+    it("首页、工坊、答题页主动作维持 44px；考点提示/置信度次级胶囊视觉收紧并借伪元素保 44px 热区（孙堃 msg#23143）", () => {
       expect(entry).toMatch(/\.lv-home-btn-group \.lv-btn \{[^}]*min-height:\s*44px;/);
       expect(assemble).toMatch(/\.lv-assemble-actions \.lv-btn \{[^}]*min-height:\s*44px;/);
       expect(practice).toMatch(/\.lv-session-exit-btn\s*\{[^}]*min-height:\s*44px\s*!important;/s);
       expect(practice).toMatch(/\.lv-session-tools-toggle\s*\{[^}]*min-height:\s*44px\s*!important;/s);
-      expect(practice).toMatch(/\.lv-stage-hint-box \.lv-btn\.sm\s*\{[^}]*min-height:\s*44px\s*!important;/s);
-      expect(practice).toMatch(/\.lv-confidence-timer-row \.lv-session-dock \.lv-chip\s*\{[^}]*min-height:\s*44px;/s);
+      expect(practice).toMatch(/\.lv-stage-hint-box \.lv-btn\.sm\s*\{[^}]*min-height:\s*32px\s*!important;/s);
+      expect(practice).toMatch(/\.lv-stage-hint-box \.lv-btn\.sm::after\s*\{[^}]*height:\s*44px;/s);
+      expect(practice).toMatch(/\.lv-confidence-timer-row \.lv-session-dock \.lv-chip\s*\{[^}]*min-height:\s*30px;/s);
+      expect(practice).toMatch(/\.lv-confidence-timer-row \.lv-session-dock \.lv-chip::after\s*\{[^}]*height:\s*44px;/s);
       expect(practice).toContain("键盘弹起/低视口（≤620px）时让出竖向空间");
       expect(practice).toMatch(/@media \(max-width: 759px\) and \(max-height: 620px\)\s*\{[^}]*\.lv-stage-hint-box\s*\{\s*display:\s*none\s*!important;/s);
     });
-    it("模考房间头部按钮、答题卡 chips/表头 ≥44px，且顶栏 39/44px 触控", () => {
+    it("模考房间头部主按钮/答题卡题号/分卷表头保 44px；筛选与折叠次级胶囊视觉 30–32px + 44px 伪元素热区（孙堃 msg#23143）", () => {
       expect(mock).toMatch(/\.lv-mock-exam-head \.lv-btn\.sm\s*\{[^}]*min-height:\s*44px;[^}]*min-width:\s*44px;/s);
       expect(mock).toMatch(/\.lv-sheet-sec-header\s*\{[^}]*min-height:\s*44px;/s);
-      expect(mock).toMatch(/\.lv-sheet-nav-head \.lv-chip\s*\{[^}]*min-height:\s*44px;/s);
+      expect(mock).toMatch(/\.lv-sheet-nav-head \.lv-chip\s*\{[^}]*min-height:\s*30px;/s);
+      expect(mock).toMatch(/\.lv-sheet-nav-head \.lv-chip::after\s*\{[^}]*height:\s*44px;/s);
       expect(mock).toContain('class="lv-row lv-sheet-nav-head"');
       expect(mock).toMatch(/\.lv-sheet\s*\{[^}]*minmax\(44px, 1fr\)\);/s);
-      expect(mock).toMatch(/\.lv-exam-tab > \.block__icons > button\.lv-chip,\s*\n\s*\.lv-exam-tab > \.block__icons > \.lv-btn\s*\{\s*min-height:\s*44px;/);
+      expect(mock).toMatch(/\.lv-exam-tab > \.block__icons > \.lv-btn\s*\{\s*min-height:\s*44px;/);
+      expect(mock).toMatch(/\.lv-exam-tab > \.block__icons > button\.lv-chip\s*\{[^}]*min-height:\s*32px;/s);
+      expect(mock).toMatch(/\.lv-exam-tab > \.block__icons > button\.lv-chip::after\s*\{[^}]*height:\s*44px;/s);
       expect(indexScss).toMatch(/\.lv-exam-tab > \.block__icons \.lv-palette-btn\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;/s);
     });
   });

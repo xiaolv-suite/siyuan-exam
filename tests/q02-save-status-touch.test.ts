@@ -65,14 +65,15 @@ async function launchHeadlessShell() {
     }
 }
 
-describe("考试保存状态条 · 粗指针 44px 触控热区", () => {
-    it("源码存在 @media (pointer: coarse) 且把 .lv-save-status 抬到 min-height: 44px 并垂直居中", () => {
+describe("考试保存状态条 · 粗指针紧凑视觉 + 44px 隐形触控热区（孙堃 msg#23143）", () => {
+    it("源码存在 @media (pointer: coarse) 将 .lv-save-status 保持 28px 紧凑视觉并借 ::after 保留 44px 触控热区", () => {
         const coarse = coarseBlock(componentCss);
         expect(coarse, "缺少 @media (pointer: coarse) 块").toBeTruthy();
-        expect(coarse!).toMatch(/\.lv-save-status\s*\{[^}]*min-height:\s*44px;/s);
+        expect(coarse!).toMatch(/\.lv-save-status\s*\{[^}]*min-height:\s*28px;/s);
         expect(coarse!).toMatch(/\.lv-save-status\s*\{[^}]*display:\s*(?:inline-flex|flex);/s);
         expect(coarse!).toMatch(/\.lv-save-status\s*\{[^}]*align-items:\s*center;/s);
         expect(coarse!).toMatch(/\.lv-save-status\s*\{[^}]*justify-content:\s*center;/s);
+        expect(coarse!).toMatch(/\.lv-save-status::after\s*\{[^}]*height:\s*44px;[^}]*\}/s);
     });
 
     it("桌面/基础样式未加 44px 高度，保持紧凑状态条", () => {
@@ -89,8 +90,8 @@ describe("考试保存状态条 · 粗指针 44px 触控热区", () => {
 
 const browserTest = it;
 
-describe("考试保存状态条 · Chrome 真实计算高度", () => {
-    browserTest("390×844 粗指针 rect.height=44；桌面 rect.height=26 不变", { timeout: 60_000 }, async () => {
+describe("考试保存状态条 · Chrome 真实计算高度（孙堃 msg#23143）", () => {
+    browserTest("390×844 粗指针视觉紧凑（28px）且 ::after 隐形热区高度 = 44px；桌面 rect.height=26 不变", { timeout: 60_000 }, async () => {
         const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{
@@ -122,20 +123,25 @@ ${componentCss}
             const mobile = await mobilePage.evaluate(() => {
                 const el = document.querySelector(".lv-save-status") as HTMLElement;
                 const cs = getComputedStyle(el);
+                const afterCs = getComputedStyle(el, "::after");
                 return {
                     coarse: matchMedia("(pointer: coarse)").matches,
                     height: el.getBoundingClientRect().height,
                     minHeight: cs.minHeight,
                     alignItems: cs.alignItems,
                     justifyContent: cs.justifyContent,
+                    afterContent: afterCs.content,
+                    afterHeight: parseFloat(afterCs.height),
                 };
             });
             expect(mobile.coarse).toBe(true);
-            expect(Math.round(mobile.height)).toBeGreaterThanOrEqual(44);
-            expect(Math.round(mobile.height)).toBe(44);
-            expect(mobile.minHeight).toBe("44px");
+            expect(Math.round(mobile.height)).toBeGreaterThanOrEqual(26);
+            expect(Math.round(mobile.height)).toBeLessThanOrEqual(32);
+            expect(mobile.minHeight).toBe("28px");
             expect(mobile.alignItems).toBe("center");
             expect(mobile.justifyContent).toBe("center");
+            expect(mobile.afterContent).not.toBe("none");
+            expect(Math.round(mobile.afterHeight)).toBe(44);
             await mobileCtx.close();
 
             // 桌面：1440×900 细指针，状态条仍保持 26px 紧凑高度

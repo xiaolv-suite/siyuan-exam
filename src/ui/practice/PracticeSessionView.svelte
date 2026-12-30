@@ -1606,23 +1606,34 @@
       flex: 0 0 auto;
       width: 100%;
       max-width: 100%;
-      gap: 6px;
-      padding: 6px;
+      gap: 10px 6px;
+      padding: 8px 6px;
       background: var(--lv-surface-2);
       border-radius: var(--lv-r-2);
     }
+    /* topic#203（孙堃 msg#23143）：工具坞次级胶囊视觉收至 32px，借透明伪元素保留 44px 纵向触控热区不叠邻居 */
     .lv-session-tools-collapse.open .lv-session-dock .lv-chip {
+      position: relative;
       flex: 0 0 auto;
-      min-width: 44px;
-      min-height: 44px;
+      min-width: 40px;
+      min-height: 32px;
       height: auto;
-      padding: 0 12px;
+      padding: 4px 10px;
       font-size: 12.5px;
       line-height: 1.2;
       overflow: visible;
       text-overflow: clip;
       white-space: nowrap;
       justify-content: center;
+    }
+    .lv-session-tools-collapse.open .lv-session-dock .lv-chip::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
     .lv-session-tools-collapse.open .lv-session-dock .lv-chip .lv-dock-label--mobile {
       display: inline;
@@ -1633,16 +1644,17 @@
       flex: 0 0 auto;
       width: 100%;
       height: auto;
-      gap: 6px;
-      padding: 6px;
+      gap: 10px 6px;
+      padding: 8px 6px;
       background: var(--lv-surface-2);
       border-radius: var(--lv-r-2);
     }
     .lv-session-tools-collapse.open .lv-session-tag-group .lv-session-tag-btn {
+      position: relative;
       flex: 1 1 calc(25% - 6px);
       min-width: 64px;
-      min-height: 44px !important;
-      height: 44px !important;
+      min-height: 32px !important;
+      height: 32px !important;
       padding: 0 8px !important;
       font-size: 12px !important;
       display: inline-flex;
@@ -1651,6 +1663,15 @@
       gap: 4px;
       overflow: visible;
       white-space: nowrap;
+    }
+    .lv-session-tools-collapse.open .lv-session-tag-group .lv-session-tag-btn::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
     .lv-session-tools-collapse.open .lv-session-tag-group .lv-dock-label--mobile {
       display: inline;
@@ -1661,15 +1682,26 @@
       margin-bottom: 6px !important;
     }
     .lv-stage-hint-box .lv-btn.sm {
-      min-height: 44px !important;
-      height: 44px !important;
-      padding: 0 12px !important;
+      position: relative;
+      min-height: 32px !important;
+      height: 32px !important;
+      padding: 0 10px !important;
       font-size: 12.5px;
+    }
+    .lv-stage-hint-box .lv-btn.sm::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
     .lv-confidence-timer-row {
       flex-wrap: nowrap !important;
       gap: 4px !important;
       margin: 6px 0 8px !important;
+      padding-block: 4px;
     }
     .lv-confidence-timer-row .lv-conf-label {
       display: none;
@@ -1678,10 +1710,20 @@
       flex-wrap: nowrap;
     }
     .lv-confidence-timer-row .lv-session-dock .lv-chip {
-      padding: 0 8px;
-      min-height: 44px;
-      height: 44px;
+      position: relative;
+      padding: 0 9px;
+      min-height: 30px;
+      height: 30px;
       font-size: 12px;
+    }
+    .lv-confidence-timer-row .lv-session-dock .lv-chip::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
     .lv-answer-actions {
       align-items: center;
@@ -1994,13 +2036,23 @@
       width: 100% !important;
     }
   }
-  /* 手机端关键触控 ≥44：覆盖紧凑块内的 28px 快捷按钮（考点提示） */
+  /* topic#203（孙堃 msg#23143）：考点提示次级小按钮视觉 32px + 44px 纵向透明热区，不撑高题前提示条 */
   @media (max-width: 759px) {
     .lv-stage-hint-box .lv-btn.sm {
-      min-height: 44px !important;
-      height: 44px !important;
-      padding: 0 12px !important;
+      position: relative;
+      min-height: 32px !important;
+      height: 32px !important;
+      padding: 0 10px !important;
       font-size: 12.5px !important;
+    }
+    .lv-stage-hint-box .lv-btn.sm::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
   }
   /* 键盘弹起/低视口（≤620px）时让出竖向空间，保证填空输入框与确认作答条完整可见（EX-09 不回归） */

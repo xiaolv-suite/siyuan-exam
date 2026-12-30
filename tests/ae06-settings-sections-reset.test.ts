@@ -369,7 +369,9 @@ describe("A-E-06② 文案与源码门禁", () => {
     expect(scss).toContain(".lv-exam-setting-section-nav__chip");
     expect(scss).toContain(".lv-exam-setting-tools__reset");
     expect(scss).toMatch(/data-exam-setting-searching="true"[\s\S]*?\.lv-exam-setting-section-nav\s*\{[\s\S]*?display:\s*none\s*!important;/);
-    expect(scss).toMatch(/@media \(max-width: 759px\), \(pointer: coarse\)[\s\S]*?\.lv-exam-setting-section-nav__chip,[\s\S]*?min-height:\s*44px/);
+    // topic#203（孙堃 msg#23143）：分组跳转胶囊视觉收至 30px + 44px 纵向隐形热区，恢复默认主动作按钮仍保 44px
+    expect(scss).toMatch(/@media \(max-width: 759px\), \(pointer: coarse\)[\s\S]*?\.lv-exam-setting-section-nav__chip\s*\{[\s\S]*?min-height:\s*30px[\s\S]*?&::after[\s\S]*?height:\s*44px/);
+    expect(scss).toMatch(/@media \(max-width: 759px\), \(pointer: coarse\)[\s\S]*?\.lv-exam-setting-tools__reset\s*\{[\s\S]*?min-height:\s*44px/);
     expect(read("src/ui/practice/PracticeTab.svelte")).toContain("resetExamSettings(");
     expect(read("src/bootstrap/commandRegistrars.ts")).toContain("resetExamSettings(");
   });

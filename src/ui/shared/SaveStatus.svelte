@@ -97,13 +97,24 @@
         0%, 100% { opacity: 1; }
         50% { opacity: 0.65; }
     }
-    /* 粗指针（手机/平板）可点热区抬到 ≥44px；桌面保持 26px 紧凑状态条不变。 */
+    /* topic#203（孙堃 msg#23143）：粗指针状态胶囊保持 28px 紧凑视觉，借透明 ::after 保留 44px 触控热区；桌面保持 26px 不变。 */
     @media (pointer: coarse) {
         .lv-save-status {
-            min-height: 44px;
+            position: relative;
+            min-height: 28px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
+        }
+        .lv-save-status::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            min-width: 44px;
+            width: 100%;
+            height: 44px;
         }
     }
     @media (prefers-reduced-motion: reduce) {

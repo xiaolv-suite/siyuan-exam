@@ -2545,12 +2545,15 @@
   @container lv-exam (max-width: 759px) {
     .lv-report-more-trigger { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
     .lv-report-tab { min-height: 44px; padding: 8px 14px; }
-    .lv-session-dock .lv-chip, button.lv-chip { min-height: 44px; height: auto; padding: 6px 12px; }
+    /* topic#203（孙堃 msg#23143）：趋势周期/视图切换等次级胶囊视觉 30px，借透明伪元素保 44px 纵向热区 */
+    .lv-session-dock .lv-chip, button.lv-chip { position: relative; min-height: 30px; height: auto; padding: 4px 10px; }
+    .lv-session-dock .lv-chip::after, button.lv-chip::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 44px; transform: translateY(-50%); }
   }
   @media (max-width: 768px), (pointer: coarse) {
     .lv-report-more-trigger { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
     .lv-report-tab { min-height: 44px; padding: 8px 14px; }
-    .lv-session-dock .lv-chip, button.lv-chip { min-height: 44px; height: auto; padding: 6px 12px; }
+    .lv-session-dock .lv-chip, button.lv-chip { position: relative; min-height: 30px; height: auto; padding: 4px 10px; }
+    .lv-session-dock .lv-chip::after, button.lv-chip::after { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 44px; transform: translateY(-50%); }
   }
   @container lv-exam (max-width: 600px) { .lv-report-tabs { width: 100%; } .lv-report-tab { flex: 1 0 auto; } .lv-report-next { align-items: flex-start; flex-direction: column; } .lv-report-next .lv-btn { width: 100%; justify-content: center; min-height: 44px; } }
   @media (max-width: 600px) { .lv-report-tabs { width: 100%; } .lv-report-tab { flex: 1 0 auto; } .lv-report-next { align-items: flex-start; flex-direction: column; } .lv-report-next .lv-btn { width: 100%; justify-content: center; min-height: 44px; } }

@@ -58,7 +58,10 @@ describe("考试-25 · 静态契约", () => {
     expect(assembleSource).toContain('class="lv-zoom-readout num" aria-live="polite"');
     const style = styleOf(assembleSource);
     expect(style).toMatch(/\.lv-zoom-readout\s*\{[^}]*height:\s*32px;[^}]*min-height:\s*32px;[^}]*padding:\s*3px 8px;[^}]*border-radius:\s*var\(--lv-r-1\);/s);
-    expect(style).toMatch(/@media \(max-width: 840px\)[\s\S]*?\.lv-chip\.sm,\s*\.lv-zoom-readout\s*\{[^}]*min-height:\s*44px;/s);
+    // topic#203（孙堃 msg#23143）：纯展示缩放读数 28px、静态小徽标 26px，可点小胶囊视觉 28px 与读数同高并借 ::after 保 44px 纵向热区
+    expect(style).toMatch(/@media \(max-width: 840px\)[\s\S]*?span\.lv-chip\.sm\s*\{[^}]*min-height:\s*26px;/s);
+    expect(style).toMatch(/@media \(max-width: 840px\)[\s\S]*?\.lv-zoom-readout\s*\{[^}]*min-height:\s*28px;/s);
+    expect(style).toMatch(/@media \(max-width: 840px\)[\s\S]*?button\.lv-chip\.sm\s*\{[^}]*min-height:\s*28px;[\s\S]*?button\.lv-chip\.sm::after\s*\{[^}]*height:\s*44px;/s);
   });
 });
 
@@ -240,15 +243,19 @@ describe("考试-25 · 真实计算（headless shell）", () => {
         const dock = document.querySelector(".lv-session-dock") as HTMLElement;
         const readout = document.querySelector(".lv-zoom-readout") as HTMLElement;
         const btn = document.querySelectorAll(".lv-chip")[1] as HTMLElement;
+        const btnAfter = getComputedStyle(btn, "::after");
         return {
           readoutH: readout.getBoundingClientRect().height,
           btnH: btn.getBoundingClientRect().height,
+          btnAfterH: parseFloat(btnAfter.height),
           dockScrollW: dock.scrollWidth,
           dockClientW: dock.clientWidth,
         };
       });
-      expect(Math.round(m.readoutH), "390 移动端读数与 .lv-chip.sm 同为 44px").toBe(44);
+      // topic#203（孙堃 msg#23143）：读数与小胶囊视觉同收至 28px 紧凑对齐，可点胶囊借 ::after 保 44px 纵向热区
+      expect(Math.round(m.readoutH), "390 移动端读数与 button.lv-chip.sm 视觉同为 28px").toBe(28);
       expect(Math.round(m.readoutH)).toBe(Math.round(m.btnH));
+      expect(Math.round(m.btnAfterH)).toBe(44);
       expect(m.dockScrollW).toBeLessThanOrEqual(m.dockClientW + 1);
       await mobileCtx.close();
     } finally {
