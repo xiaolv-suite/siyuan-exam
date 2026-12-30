@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.62** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.64** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.62-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.64-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -26,17 +26,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.62 (Wave 4: lv-doctor Diagnostics, Stage B Base & Dependency Convergence)
+## 🚀 What's New in v2026.12.64 (Mobile 44px Audit Tuning, Wave 4 Chunk Namespace & Stage B Base Sync)
 
-> This 2026.12.62 unified release for Lv Exam connects the T-W4-08 read-only Doctor in Settings with one-click copy of a sanitized diagnostics summary and a pre-filled Bug report template (0 keys / 0 body text); syncs the Wave 4 Stage B lv-kit base (42 lock entries including the compass main-area display-mode setting); upgrades svelte to ^5.63.0, standardizes the CalVer lastDay monotonic deterministic zip mtime formula and aligns the A0 projection. User Markdown, data model and budget JSON are unchanged.
+> This 2026.12.64 unified release for Lv Exam completes the mobile 44px audit tuning for secondary capsules (30px visual + transparent 44px hit area), completes Wave 4 P1 chunk `__lvChunks` namespace and DOM id prefix isolation, and syncs the root 30d1624d Stage B lv-kit base (including 44px polish). User Markdown, data model and budget JSON are unchanged.
 
-- **T-W4-08 Read-only Doctor**: adds `src/core/doctorDiagnostics.ts` and `src/libs/doctorIssue.ts`, plus two Settings → Diagnostics & Feedback → Ecosystem Read-only Doctor buttons (Copy sanitized summary / Open Bug report template; 44px, light/dark theme aware). Whitelisted fields only, private notebook names anonymized, redaction self-check fail-closed, `bug.yml` title/env/diagnostics prefill; 5 leak/collector/URL/UI contract tests and updated `bug.yml` guidance.
-- **Wave 4 Stage B base**: runs `sync-kit --emit-lock` from root `440b5494` for 42 lock entries; `public/lv-kit-compass.js` 300,102 B, `public/lv-kit-compass-settings.js` 121,535 B (includes the compass main-area Both/Tabs display mode setting), `lv-kit-capture.js` 57,473 B; A0 projection aligned.
-- **Dependency & toolchain convergence**: single-variable `svelte ^5.62.0 → ^5.63.0`; deterministic zip now uses the standard CalVer `lastDay` monotonic mtime formula (12:00Z anchor + 2-second step); A0 projection and lock aligned.
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.62` tag CI Release.
+- **Mobile 44px audit tuning (topic#203 / Sun Kun msg#23143)**: compact audited over-expanded secondary capsules/tags to 30px visual height with transparent `::after` 44px touch target while keeping primary buttons/inputs/close at 44px and desktop behavior unchanged.
+- **Wave 4 P1 chunk namespace isolation**: prefixes all 18 chunk registry keys as `siyuan-exam:<name>` and DOM node ids as `siyuan-exam-chunk-js/css-<name>`, adds `hasCompleteExamLibs()` guard, preventing collisions/deletions with cards/contacts/glean bare keys and nodes; adds cross-plugin regression tests.
+- **Wave 4 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@30d1624d` (lv-kit 44px PR #40), syncing `public/lv-kit-compass*.js`, `src/libs/ui/lv-ui.css/ts` and 42 lock/preflight entries.
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.64` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.62**: Wave 4 lv-doctor diagnostics, Stage B base and dependency convergence.
 - **v2026.12.61**: Wave 3 PracticeTab split, modern pdfjs, redacted fixtures and deterministic packaging.
 - **v2026.12.60**: Wave 2 readable errors (270 raw error concatenations across 63 files via sanitizeLvUserError), unified resolveActionBank block-menu bank resolution and highlight cards; Wave 2 Stage B shared lv-kit (36 lock entries, 6 new core primitives); CI/metadata lock for upload-artifact SHA, run-provenance + extra release assets and MCP/keywords.
 - **v2026.12.57**: shared `libs` lazy chunk deduplicates common libraries such as `lv-ai-router`; `Form.Wrap` XSS sanitization and preview/i18n compressed-asset cleanup; release checksum unified on the `package.zip.sha256` sidecar; Wave 1b shared lv-kit/`check-redlines.mjs`/CI alignment.
