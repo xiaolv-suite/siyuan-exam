@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.61** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.62** ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.61-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.62-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -25,17 +25,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.61 · Wave 3 练习台拆分、现代 pdfjs、脱敏夹具与确定性打包）
+## 🚀 本次更新要点（v2026.12.62 · Wave 4：lv-doctor 脱敏诊断闭环、Stage B 新底座与依赖收敛）
 
-> 本版为 2026.12.61 统一发版之考试仓：拆解练习台巨石（PracticeTab 脚本 6,067→2,712 行，抽出 5 个 `.svelte.ts` controller）并保持 Svelte 5 响应式；切换现代 pdfjs build（pdfjs 分包 −102.8 KB）并补 ES2025 TypedArray polyfill；新增自造脱敏 xlsx/pdf/sy.zip 夹具与 120 题分页/分片回归；同步 Wave 3 Stage B lv-kit（42 项 lock + redlines/重要度棘轮）并修正确定性 package.zip 条目 mtime 锚定 2026-12-30。不改用户 Markdown、数据模型与预算 JSON。
+> 本版为 2026.12.62 统一发版之考试仓：接通 T-W4-08 全生态只读体检（Doctor）设置闭环，支持一键复制脱敏诊断摘要与预填 Bug 反馈模板（0 Key / 0 正文）；同步 Wave 4 Stage B lv-kit 新底座（42 项 lock，含罗盘主区显示方式设置）；完成 svelte 5.63.0 单变量升级、CalVer lastDay 单调确定性 mtime 统一与 A0 投影对齐。不改用户 Markdown、数据模型与预算 JSON。
 
-- **PracticeTab 拆层（T-W3-04）**：练习台脚本从 6,067 行降至 2,712 行（总文件 7,367→4,012 行），抽出 Browse / AI / Session / Studio / Shell 5 个 `.svelte.ts` controller，状态经 host bridge 留在组件；现有交互与源码契约测试全部保留并适配新位置。
-- **现代 pdfjs 与测试夹具**：`chunks/pdfjs.ts`、chunk-loader、vite external 切到 `pdfjs-dist/build/*`，补 `Uint8Array.toHex/toBase64/fromBase64` 兼容垫片；`dist/chunks/pdfjs.js` 1,743,614→1,640,790 B（−102,824 B）。新增 `tests/fixtures/w3/` 自造脱敏 xlsx/pdf/sy.zip 夹具与分页/多端分片回归测试。
-- **Stage B 共享底座与确定性打包**：同步 lv-kit 42 项 lock、原样同步 `check-redlines.mjs` 与 `important-baseline.json`；修正确定性 zip 的 CalVer mtime 计算，2026.12.61 条目 mtime 固定为 2026-12-30。
-- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`（358 files / 2,713 tests + ecosystem-reliability 81/81）、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs` exit 0、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.61` tag CI Release 为准。
+- **T-W4-08 全生态只读体检（Doctor）**：新增 `src/core/doctorDiagnostics.ts` 与 `src/libs/doctorIssue.ts`，设置 → 诊断与反馈 → 全生态只读体检（Doctor）提供「复制脱敏诊断摘要」「打开 Bug 反馈模板」双按钮（44px、深浅主题自适应）；仅白名单字段、私有笔记本名匿名化、脱敏自检 fail-closed，预填 `bug.yml` 的 title/env/diagnostics；新增 `tests/wave4-exam-doctor.test.ts` 5 组 0-泄漏/采集/URL/UI 契约测试，`bug.yml` 引导文案同步。
+- **Wave 4 Stage B 新底座**：基于根仓 `440b5494` 执行 `sync-kit --emit-lock` 刷新 42 项 lock；`public/lv-kit-compass.js` 300,102 B、`public/lv-kit-compass-settings.js` 121,535 B（含罗盘主区「都显示/分标签」显示方式设置）、`lv-kit-capture.js` 57,473 B；A0 投影与 lock 对齐。
+- **依赖与工具链收敛**：`svelte ^5.62.0 → ^5.63.0` 单变量升级；`vite.config.ts` 确定性 zip 采用标准 CalVer `lastDay` 单调 mtime 公式（12:00Z 锚定 + 2 秒步进）；同步 A0 投影与 lock。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.62` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.61**：Wave 3 练习台拆分、现代 pdfjs、脱敏夹具与确定性打包。
 - **v2026.12.60**：Wave 2 错误可读化（63 文件 270 处裸错误统一 sanitizeLvUserError）、块菜单统一 resolveActionBank 建库规则与高亮制卡；Stage B 共享 lv-kit（36 项 lock，含 6 个新 core 原语）；CI/元数据锁 upload-artifact 40 位 SHA、run-provenance 与附加发布资产、MCP/高频关键词。
 - **v2026.12.57**：共享 `libs` 懒分包去重 `lv-ai-router` 等公共依赖；`Form.Wrap` 补齐 XSS 消毒并清理 preview/i18n 压缩资产边界；Release 校验和统一 `package.zip.sha256` sidecar；同步 Wave 1b 共享 lv-kit/`check-redlines.mjs`/CI 对齐。
 - **v2026.12.56**：数学题干泄漏精准豁免（B-EXAM-01）+ F8/F9/F10 混合挖空/表格哨兵修复 + AXE-EXAM-01 对比度/可访问名 + `analysis` 懒分包（主包 gzip 334,837→275,514 B）。
