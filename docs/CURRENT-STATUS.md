@@ -1,5 +1,8 @@
 # 小驴考试当前状态
 
+> **2026-12-31 发版准备口径（v2026.12.67，未发布）**：12.67-B 罗盘设置台与 Doctor 区无障碍修复（root #48）；12.67-A Doctor/关于页真实版本注入 + 微核 runtime 注入去重（root #50）；基于根仓 `794fb398` 同步 Stage B lv-kit 与 12.67-A 微核产物/测试基线；不改用户 Markdown、数据模型与预算 JSON。
+- 本地验证（2026-12-31，v2026.12.67 发版准备）：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 > **2026-12-30 发布口径（v2026.12.66，已发布 GitHub Release id `504167131`）**：Wave 5——接入真实 axe-core 无障碍门禁（W5-A2，test:axe 12 场景 critical/serious=0）；接入微核 `lv-kit-runtime.js` 与 shim 金丝雀（W5-B1）；基于根仓 `88387c20` 同步 lv-kit 托管文件与 lock（罗盘设置 Doctor 8 仓 SLA 反馈闭环与移动端适配）；不改用户 Markdown、数据模型与预算 JSON。
 - Release 实际构建（2026-12-30，v2026.12.66 tag CI Linux，release id 504167131，published 2026-12-30T15:59:16Z）：`package.zip` 3578825 B / SHA-256 `8763ebf58ad5995eabb13099daf972afa46f9bb0bd0dd8d8ef4535bc2a04d545`；`package.zip.sha256` 已按 Release 实际资产回写（Release 另附 sidecar 78 B / asset digest `4a97d15c6a612b6b68cccd4d786d3aa8030b17e3be3fb104bfe12cb748981704`），发行校验以 GitHub Release 实际资产为准（Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 869258 B / digest `f7f3f10f6c97e01aabe1356bec9800be710ddcd156497de18e56ec257fe5808a`、`plugin.json` 3941 B / digest `2d9640f72f6767c1d7e34a620c01a1951d4420191c26fdc6328c34b908b704ec`）；`release-provenance.json` 14148 B / SHA-256 `e5dba00d8eb203582392624d442baa2b7bbe6c1113bf5312b069ec7c406a492`。
 - 本地验证（2026-12-30，v2026.12.66 发版准备）：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 以实际执行日志为准。
