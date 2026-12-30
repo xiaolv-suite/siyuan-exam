@@ -10,7 +10,7 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 **Current Version: v2026.12.66** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.66-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.67-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -28,17 +28,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.66 (Wave 5 Accessibility Gate, Microkernel Canary & Stage B Base Sync)
+## 🚀 What's New in v2026.12.67 (Compass Settings Accessibility, Real Version Injection & Runtime Injection Dedupe)
 
-> This 2026.12.66 unified release for Lv Exam adds the real axe-core accessibility gate (critical/serious=0), integrates the root microkernel `lv-kit-runtime.js` and shim canary, and syncs the root 88387c20 Stage B lv-kit base (compass settings Doctor 8-repo SLA feedback loop and mobile adaptation). User Markdown, data model and budget JSON are unchanged.
+> This 2026.12.67 unified release for Lv Exam fixes accessibility in the Compass settings/Doctor dialog, shows the real plugin CalVer in Doctor/About, and deduplicates microkernel runtime script injection (DOM script + shared Promise singleton). It syncs the root 794fb398 Stage B lv-kit and 12.67-A microkernel artifacts. User Markdown, data model and budget JSON are unchanged.
 
-- **W5-A2 axe-core accessibility gate**: adds a vitest axe suite on the real full-app harness (desktop 1440×900 / mobile 390×844 × light/dark, 12 scenarios, critical/serious must be 0); fixes real ARIA accessible-name and range-label issues in Rail/MockTab/ReportTab; only adds devDependency `axe-core@^4.14.1`.
-- **W5-B1 microkernel shim canary**: integrates the external `lv-kit-runtime.js` asset with fenced shared writes and a read-only legacy bridge while keeping light-shell fallback; behavior semantics unchanged.
-- **Wave 5 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@88387c20`, syncing `public/lv-kit-compass-settings.js` and `.lv-kit.lock.json` (T-W4-08 compass settings Doctor loop).
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.66` tag CI Release.
+- **12.67-B settings a11y (root #48)**: accessible names for settings dialog and form controls; light/dark accent/success/warn/danger/primary tokens adjusted to WCAG AA; real-browser axe 36 setting-tab scenarios critical/serious=0.
+- **12.67-A real version & runtime dedupe (root #50)**: Doctor/About resolve real CalVer from runtime Leader rank / shim Symbol; wave4-canary-shim uses one DOM `script#lv-kit-runtime-script` plus a shared Promise singleton (1 script under 8 concurrent plugins); runtime 11,839 B.
+- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@794fb398`, syncing `public/lv-kit-compass.js`, `public/lv-kit-compass-settings.js`, `tests/ecosystem-reliability.test.cjs`, `.lv-kit.lock.json` and 12.67-A runtime/shim/canary artifacts and test baselines.
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.67` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.66**: Wave 5 accessibility gate, microkernel canary and Stage B base sync.
 - **v2026.12.65**: README MCP guide interlink and Stage B base sync.
 - **v2026.12.64**: Mobile 44px audit tuning, Wave 4 chunk namespace and Stage B base sync.
 - **v2026.12.62**: Wave 4 lv-doctor diagnostics, Stage B base and dependency convergence.
