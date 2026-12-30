@@ -26,7 +26,9 @@ if (existsSync(publicDir)) {
     w.__LV_KIT_CHUNKS__ = w.__LV_KIT_CHUNKS__ || {};
   }
   for (const file of readdirSync(publicDir)) {
-    if (/^lv-kit-.*\.js$/.test(file)) {
+    // T-W4-01：lv-kit-runtime.js 是浏览器按需注入的外置 runtime IIFE，不是 __LV_KIT_CHUNKS__ 分包；
+    // 排除在预注册循环外，避免在 vitest 全局安装 runtime 协议状态。
+    if (/^lv-kit-(?!runtime).*\.js$/.test(file)) {
       const chunkName = file.replace(/\.js$/, "");
       const mod = req(resolve(publicDir, file));
       const modEntry = mod && mod.default ? mod.default : mod;
