@@ -20,6 +20,6 @@ const studioAiModule: ExamChunkMount = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["studio-ai"] = studioAiModule;
+(w.__lvChunks ??= {})["siyuan-exam:studio-ai"] = studioAiModule;
 
 export default studioAiModule;

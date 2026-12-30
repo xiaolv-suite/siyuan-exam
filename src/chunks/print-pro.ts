@@ -5,6 +5,6 @@
 import * as printProMod from "@/core/printPro";
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["print-pro"] = printProMod;
+(w.__lvChunks ??= {})["siyuan-exam:print-pro"] = printProMod;
 
 export default printProMod;

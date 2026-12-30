@@ -16,7 +16,7 @@ if (typeof globalThis !== "undefined") {
 
 if (typeof window !== "undefined") {
   window.__lvChunks = window.__lvChunks || {};
-  window.__lvChunks["pdfjs"] = pdfjsLib;
+  window.__lvChunks["siyuan-exam:pdfjs"] = pdfjsLib;
 }
 
 export default pdfjsLib;

@@ -13,6 +13,6 @@ const mockModule = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {}).mock = mockModule;
+(w.__lvChunks ??= {})["siyuan-exam:mock"] = mockModule;
 
 export default mockModule;

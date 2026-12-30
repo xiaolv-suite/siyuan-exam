@@ -42,9 +42,9 @@ describe("T-W1-08 exam Wave 1", () => {
         names.push(name);
         if (name === "libs") {
           (window as any).__lvLibs = { lvAiRouter: {} };
-          (window as any).__lvChunks = { ...(window as any).__lvChunks, libs: fakeLibs };
+          (window as any).__lvChunks = { ...(window as any).__lvChunks, "siyuan-exam:libs": fakeLibs };
         } else {
-          (window as any).__lvChunks = { ...(window as any).__lvChunks, [name]: fakePractice };
+          (window as any).__lvChunks = { ...(window as any).__lvChunks, ["siyuan-exam:" + name]: fakePractice };
         }
       },
       cssInjector: () => {},

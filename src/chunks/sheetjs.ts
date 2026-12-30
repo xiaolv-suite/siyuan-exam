@@ -23,8 +23,8 @@ declare global {
 
 if (typeof window !== "undefined") {
   window.__lvChunks = window.__lvChunks || {};
-  window.__lvChunks["sheetjs"] = XLSX;
-  window.__lvChunks["sheetjsMedia"] = mediaHelpers;
+  window.__lvChunks["siyuan-exam:sheetjs"] = XLSX;
+  window.__lvChunks["siyuan-exam:sheetjsMedia"] = mediaHelpers;
 }
 
 export { mediaHelpers };

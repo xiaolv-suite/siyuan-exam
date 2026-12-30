@@ -20,6 +20,6 @@ const studioMarketModule: ExamChunkMount = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["studio-market"] = studioMarketModule;
+(w.__lvChunks ??= {})["siyuan-exam:studio-market"] = studioMarketModule;
 
 export default studioMarketModule;

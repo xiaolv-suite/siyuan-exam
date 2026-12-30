@@ -13,6 +13,6 @@ const practiceModule = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {}).practice = practiceModule;
+(w.__lvChunks ??= {})["siyuan-exam:practice"] = practiceModule;
 
 export default practiceModule;

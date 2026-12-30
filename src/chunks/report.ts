@@ -13,6 +13,6 @@ const reportModule = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {}).report = reportModule;
+(w.__lvChunks ??= {})["siyuan-exam:report"] = reportModule;
 
 export default reportModule;

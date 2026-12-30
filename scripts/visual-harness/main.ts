@@ -468,8 +468,8 @@ await import("@/chunks/bank-manager");
 await import("@/chunks/wrongbook");
 await import("@/chunks/recite");
 window.__lvChunks = window.__lvChunks ?? {};
-window.__lvChunks["print-pro"] = printProModule;
-window.__lvChunks["paper-assemble"] = {
+window.__lvChunks["siyuan-exam:print-pro"] = printProModule;
+window.__lvChunks["siyuan-exam:paper-assemble"] = {
   mount(target, props) {
     const component = mount(PaperAssembleModal, { target, props });
     return { destroy: () => unmount(component) };

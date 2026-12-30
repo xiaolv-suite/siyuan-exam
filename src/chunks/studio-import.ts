@@ -32,6 +32,6 @@ const studioImportModule: StudioImportChunkApi = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["studio-import"] = studioImportModule;
+(w.__lvChunks ??= {})["siyuan-exam:studio-import"] = studioImportModule;
 
 export default studioImportModule;

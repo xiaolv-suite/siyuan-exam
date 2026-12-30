@@ -20,6 +20,6 @@ const paperAssembleModule: ExamChunkMount = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["paper-assemble"] = paperAssembleModule;
+(w.__lvChunks ??= {})["siyuan-exam:paper-assemble"] = paperAssembleModule;
 
 export default paperAssembleModule;

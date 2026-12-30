@@ -20,6 +20,6 @@ const reciteModule: ExamChunkMount = {
 };
 
 const w = window as unknown as { __lvChunks?: Record<string, unknown> };
-(w.__lvChunks ??= {})["recite"] = reciteModule;
+(w.__lvChunks ??= {})["siyuan-exam:recite"] = reciteModule;
 
 export default reciteModule;

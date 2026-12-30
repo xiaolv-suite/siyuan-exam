@@ -60,7 +60,7 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
       "./chunks/studio-import.js",
     ]);
     expect(cssCalls).toEqual([]);
-    expect((window as any).__lvChunks?.["studio-import"]).toBeUndefined();
+    expect((window as any).__lvChunks?.["siyuan-exam:studio-import"]).toBeUndefined();
   });
 
   it("分包脚本加载成功但未注册 window.__lvChunks[name] 导出时显式失败且不注入样式", async () => {
@@ -103,7 +103,7 @@ describe("v4 确定性二级 IIFE 分包加载、缺失报错与重试（小驴�
         if (baseUrl.startsWith("/")) {
           throw new Error("root path blocked");
         }
-        (window as any).__lvChunks = { ...(window as any).__lvChunks, [name]: mockMount };
+        (window as any).__lvChunks = { ...(window as any).__lvChunks, ["siyuan-exam:" + name]: mockMount };
       },
       cssInjector: () => {},
     });
