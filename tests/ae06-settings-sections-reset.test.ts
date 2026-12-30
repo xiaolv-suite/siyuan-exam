@@ -153,9 +153,10 @@ describe("A-E-06② 设置分区与跳转胶囊", () => {
     ["OCR识图", 1],
     ["语音音效", 4],
     ["数据与容灾", 2],
+    ["诊断与反馈", 1],
   ];
 
-  it("插入 9 组标题行与跳转胶囊/恢复默认，不搬移原生行，重复调用幂等", () => {
+  it("插入 10 组标题行与跳转胶囊/恢复默认，不搬移原生行，重复调用幂等", () => {
     const { dialog, host, rows } = makeFixture(groups);
     const scroll = vi.fn();
     (Element.prototype as any).scrollIntoView = scroll;
@@ -164,7 +165,7 @@ describe("A-E-06② 设置分区与跳转胶囊", () => {
     expect(first.map((s) => s.group)).toEqual(groups.map(([g]) => g));
     expect(first.map((s) => s.count)).toEqual(groups.map(([, c]) => c));
     const headings = Array.from(dialog.querySelectorAll<HTMLElement>("[data-exam-setting-section]"));
-    expect(headings).toHaveLength(9);
+    expect(headings).toHaveLength(10);
     expect(headings.map((h) => h.dataset.examSettingSection)).toEqual(groups.map(([g]) => g));
     const counts = headings.map((h) => h.querySelector(".lv-exam-setting-section__count")?.textContent?.trim());
     expect(counts).toEqual(groups.map(([, c]) => zh["setting.sectionItemCount"].replace("{n}", String(c))));
@@ -180,9 +181,9 @@ describe("A-E-06② 设置分区与跳转胶囊", () => {
     // 幂等：重复调用不产生重复标题/工具条
     ensureSettingSections({ dialog, i18n: zh, onResetDefaults: reset });
     ensureSettingSections({ dialog, i18n: zh, onResetDefaults: reset });
-    expect(dialog.querySelectorAll("[data-exam-setting-section]")).toHaveLength(9);
+    expect(dialog.querySelectorAll("[data-exam-setting-section]")).toHaveLength(10);
     expect(dialog.querySelectorAll("[data-exam-setting-tools]")).toHaveLength(1);
-    expect(host.querySelectorAll(".lv-exam-setting-section-nav__chip")).toHaveLength(9);
+    expect(host.querySelectorAll(".lv-exam-setting-section-nav__chip")).toHaveLength(10);
     expect(host.querySelectorAll(".lv-exam-setting-tools__reset")).toHaveLength(1);
     // 跳转胶囊滚动到对应标题
     const chip = host.querySelector<HTMLButtonElement>('[data-exam-setting-jump-chip="语音音效"]')!;
@@ -222,10 +223,10 @@ describe("A-E-06② 设置分区与跳转胶囊", () => {
     expect(readSettingRowGroup(badgeRow)).toBe("语音音效");
   });
 
-  it("settingsSetup 的 25 项按 9 组连续排列（不再交错）", () => {
+  it("settingsSetup 的 26 项按 10 组连续排列（不再交错）", () => {
     const src = read("src/bootstrap/settingsSetup.ts");
     const seq = Array.from(src.matchAll(/title:\s*[`"']\[([^\]]+)\]/g), (m) => m[1]);
-    expect(seq).toHaveLength(25);
+    expect(seq).toHaveLength(26);
     expect(seq).toEqual(groups.flatMap(([g, count]) => Array.from({ length: count }, () => g)));
     expect(src).not.toContain("settingDefaults.set");
   });

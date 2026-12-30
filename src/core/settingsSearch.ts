@@ -28,7 +28,7 @@ export interface SettingsSearchHit {
   score: number;
 }
 
-/** 25 个设置项的技术别名表；未知/未来新增项缺省也能按标题、描述检索。 */
+/** 26 个设置项的技术别名表；未知/未来新增项缺省也能按标题、描述检索。 */
 export const SETTING_SEARCH_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   examDate: ["exam", "date", "deadline", "countdown"],
   sprintDays: ["sprint", "days", "threshold"],
@@ -55,6 +55,7 @@ export const SETTING_SEARCH_KEYWORDS: Readonly<Record<string, readonly string[]>
   speechEvalEnabled: ["speech", "pronunciation", "eval", "microphone", "speaking"],
   snapshotVaultActions: ["backup", "vault", "snapshot", "restore", "disaster", "recovery"],
   legacyReflectionMigration: ["legacy", "reflection", "migration", "wrongbook", "diagnosis"],
+  doctorDiagnostics: ["doctor", "diagnostic", "redact", "issue", "bug", "feedback", "copy"],
 };
 
 export function normalizeSettingsSearchText(value: string): string {
