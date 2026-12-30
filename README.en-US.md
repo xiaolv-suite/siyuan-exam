@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.65** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.66** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.65-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.66-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -28,16 +28,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.65 (README MCP Guide Interlink & Stage B Base Sync)
+## 🚀 What's New in v2026.12.66 (Wave 5 Accessibility Gate, Microkernel Canary & Stage B Base Sync)
 
-> This 2026.12.65 unified release for Lv Exam adds the root MCP unified guide link to both READMEs and syncs the root 11d555b8 Stage B lv-kit base (compass quick-action dock restored above plugin tiles). User Markdown, data model and budget JSON are unchanged.
+> This 2026.12.66 unified release for Lv Exam adds the real axe-core accessibility gate (critical/serious=0), integrates the root microkernel `lv-kit-runtime.js` and shim canary, and syncs the root 88387c20 Stage B lv-kit base (compass settings Doctor 8-repo SLA feedback loop and mobile adaptation). User Markdown, data model and budget JSON are unchanged.
 
-- **README MCP guide interlink (T-W4-04)**: adds the Xiaolv ecosystem MCP integration and unified spec guide link to the Chinese and English READMEs.
-- **Wave 4 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@11d555b8`, syncing `public/lv-kit-compass.js` and `.lv-kit.lock.json` (compass quick-action dock restored above plugin tiles).
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.65` tag CI Release.
+- **W5-A2 axe-core accessibility gate**: adds a vitest axe suite on the real full-app harness (desktop 1440×900 / mobile 390×844 × light/dark, 12 scenarios, critical/serious must be 0); fixes real ARIA accessible-name and range-label issues in Rail/MockTab/ReportTab; only adds devDependency `axe-core@^4.14.1`.
+- **W5-B1 microkernel shim canary**: integrates the external `lv-kit-runtime.js` asset with fenced shared writes and a read-only legacy bridge while keeping light-shell fallback; behavior semantics unchanged.
+- **Wave 5 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@88387c20`, syncing `public/lv-kit-compass-settings.js` and `.lv-kit.lock.json` (T-W4-08 compass settings Doctor loop).
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.66` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.65**: README MCP guide interlink and Stage B base sync.
 - **v2026.12.64**: Mobile 44px audit tuning, Wave 4 chunk namespace and Stage B base sync.
 - **v2026.12.62**: Wave 4 lv-doctor diagnostics, Stage B base and dependency convergence.
 - **v2026.12.61**: Wave 3 PracticeTab split, modern pdfjs, redacted fixtures and deterministic packaging.

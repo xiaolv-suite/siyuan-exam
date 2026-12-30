@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.66 - 2026-12-30
+
+### 用户可读摘要 · 2026.12.66 · Wave 5 无障碍门禁、微核接入与 Stage B 底座同步
+
+> 本版为 v2026.12.66 统一发版之考试仓：接入真实 axe-core 无障碍门禁（critical/serious=0）；接入根仓微核 `lv-kit-runtime.js` 与 shim 金丝雀；同步根仓 88387c20 Stage B lv-kit（罗盘设置 Doctor 8 仓 SLA 反馈闭环与移动端适配）；不改用户 Markdown、数据模型与预算 JSON。
+
+- **W5-A2 axe-core 无障碍门禁**：新增真实全应用 harness 的 vitest axe 用例（桌面 1440×900 / 移动 390×844 × 浅/深共 12 场景，critical/serious 必须为 0）；修复 Rail/MockTab/ReportTab 真实 ARIA 可访问名称与范围标签问题；仅新增 devDependency `axe-core@^4.14.1`。
+- **W5-B1 微核 shim 金丝雀**：接入 `lv-kit-runtime.js` 外置静态资产与共享写/只读旧全局桥，保留轻壳降级；不改行为语义。
+- **Wave 5 Stage B 同步底座**：基于根仓 `origin/master@88387c20` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass-settings.js` 与 `.lv-kit.lock.json`（T-W4-08 罗盘设置 Doctor 闭环）。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.66` tag CI Release 为准。
+
 ## 2026.12.65 - 2026-12-30
 
 ### 用户可读摘要 · 2026.12.65 · README MCP 指南互链与 Stage B 底座同步
