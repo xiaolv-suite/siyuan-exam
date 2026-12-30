@@ -151,10 +151,10 @@ export function loadWave4RuntimeScript(host: Host, pluginId: string): Promise<vo
     const shared = getLoadingPromise(host);
     if (shared) return shared;
 
-    let script: (HTMLScriptElement & { addEventListener?: Function }) | null = null;
+    let script: (HTMLScriptElement) | null = null;
     try {
         const found = typeof doc.getElementById === "function" ? doc.getElementById(RUNTIME_SCRIPT_ID) : null;
-        script = (found as unknown as HTMLScriptElement & { addEventListener?: Function }) || null;
+        script = (found as unknown as HTMLScriptElement) || null;
     } catch {
         script = null;
     }
@@ -213,7 +213,7 @@ export function loadWave4RuntimeScript(host: Host, pluginId: string): Promise<vo
     }
 
     if (!script) {
-        script = doc.createElement("script") as HTMLScriptElement & { addEventListener?: Function };
+        script = doc.createElement("script") as HTMLScriptElement;
         script.id = RUNTIME_SCRIPT_ID;
         script.src = `${resolveWave4PluginAssetBase(pluginId, host)}lv-kit-runtime.js`;
         script.async = true;
