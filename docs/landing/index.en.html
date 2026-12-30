@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Lv Exam — A Local-First Exam Desk Inside SiYuan Note</title>
+  <meta name="description" content="Turn your SiYuan notes into a local-first question bank with active-recall practice, targeted wrongbook review, timed mock exams, A4 dual-column printing, and honest learning evidence." />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f6f7f9;
+      --sheet: #ffffff;
+      --sheet-soft: #eef2f6;
+      --ink: #182230;
+      --ink-2: #465468;
+      --ink-3: #64748b;
+      --line: rgba(24, 34, 48, 0.11);
+      --line-strong: rgba(24, 34, 48, 0.2);
+      --accent: #2c5580;
+      --accent-hover: #214366;
+      --accent-soft: rgba(44, 85, 128, 0.09);
+      --data: #0369a1;
+      --data-soft: rgba(3, 105, 161, 0.09);
+      --ok: #166534;
+      --ok-soft: rgba(22, 101, 52, 0.09);
+      --warn: #a15c07;
+      --seal: #b91c1c;
+      --stage-frame: #e8edf3;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 14px 36px -18px rgba(15, 23, 42, 0.22), 0 2px 6px rgba(15, 23, 42, 0.05);
+      --radius: 10px;
+      --radius-lg: 14px;
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --font-serif: Georgia, "Times New Roman", serif;
+      --max-w: 1160px;
+    }
+
+    html[data-theme="dark"] {
+      --paper: #111822;
+      --sheet: #18212f;
+      --sheet-soft: #202c3e;
+      --ink: #ecf1f7;
+      --ink-2: #b8c4d4;
+      --ink-3: #8c9cb2;
+      --line: rgba(236, 241, 247, 0.12);
+      --line-strong: rgba(236, 241, 247, 0.24);
+      --accent: #7db0e3;
+      --accent-hover: #9bc3ea;
+      --accent-soft: rgba(125, 176, 227, 0.14);
+      --data: #60b5e8;
+      --data-soft: rgba(96, 181, 232, 0.14);
+      --ok: #6ee7a0;
+      --ok-soft: rgba(110, 231, 160, 0.14);
+      --warn: #f4be67;
+      --seal: #f87171;
+      --stage-frame: #0c121a;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 18px 42px -18px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img { max-width: 100%; height: auto; display: block; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 6px;
+      z-index: 200;
+    }
+    .skip-link:focus { left: 16px; }
+
+    .wrap {
+      width: min(var(--max-w), calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--paper) 90%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .brand-mark { color: #0e1724; }
+    .brand-sub {
+      font-weight: 500;
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .nav-links a { color: var(--ink-2); font-weight: 500; }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+
+    .nav-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--sheet);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .tool-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .hero {
+      padding: 52px 0 64px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 44px;
+      align-items: start;
+    }
+    .hero-title {
+      margin: 0 0 18px;
+      font-size: clamp(32px, 4vw, 44px);
+      line-height: 1.14;
+      letter-spacing: -0.028em;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .hero-lead {
+      margin: 0 0 26px;
+      font-size: 17px;
+      line-height: 1.68;
+      color: var(--ink-2);
+      max-width: 48ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 15px;
+      border: 1px solid transparent;
+    }
+    html[data-theme="dark"] .btn-primary { color: #0e1724; }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      text-decoration: none;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 8px;
+      background: var(--sheet);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 15px;
+      border: 1px solid var(--line-strong);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .hero-facts {
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .hero-fact-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+    .hero-fact-desc {
+      display: block;
+      font-size: 13px;
+      color: var(--ink-3);
+      line-height: 1.45;
+    }
+
+    .stage {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--sheet-soft);
+      border-bottom: 1px solid var(--line);
+    }
+    .stage-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .stage-tab {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stage-tab:hover {
+      color: var(--ink);
+      background: color-mix(in srgb, var(--sheet) 70%, transparent);
+    }
+    .stage-tab[aria-selected="true"] {
+      background: var(--sheet);
+      color: var(--accent);
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .stage-badge {
+      font-size: 12px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+    .stage-viewport {
+      background: var(--stage-frame);
+      position: relative;
+      cursor: zoom-in;
+    }
+    .stage-viewport img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top left;
+    }
+    .stage-caption {
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .stage-zoom-hint {
+      font-size: 12px;
+      color: var(--ink-3);
+      flex-shrink: 0;
+    }
+
+    .section {
+      padding: 68px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-head {
+      max-width: 66ch;
+      margin-bottom: 36px;
+    }
+    .section-title {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+    .section-desc {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 16px;
+    }
+
+    .ledger {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .ledger-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.8fr);
+      gap: 24px;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--line);
+      align-items: baseline;
+    }
+    .ledger-row:last-child { border-bottom: 0; }
+    .ledger-head {
+      background: var(--sheet-soft);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+      padding-top: 13px;
+      padding-bottom: 13px;
+    }
+    .ledger-topic {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 15px;
+    }
+    .ledger-old {
+      color: var(--ink-3);
+      font-size: 14.5px;
+    }
+    .ledger-new {
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    .workflow-list {
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+    }
+    .workflow {
+      display: grid;
+      grid-template-columns: minmax(0, 6.2fr) minmax(0, 5.8fr);
+      gap: 40px;
+      align-items: center;
+    }
+    .workflow--reverse .workflow-media { order: 2; }
+    .workflow--reverse .workflow-body { order: 1; }
+    .workflow-media {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      cursor: zoom-in;
+    }
+    .workflow-media img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top left;
+    }
+    .workflow-media figcaption {
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--sheet-soft);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .workflow-body h3 {
+      margin: 0 0 12px;
+      font-size: 23px;
+      line-height: 1.26;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+    .workflow-body p {
+      margin: 0 0 16px;
+      color: var(--ink-2);
+    }
+    .workflow-points {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+    .workflow-points li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 14.5px;
+      color: var(--ink);
+    }
+    .workflow-points li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.65em;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .devices-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: 32px;
+      align-items: start;
+    }
+    .device-card {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      cursor: zoom-in;
+    }
+    .device-card img { width: 100%; }
+    .device-card--phone {
+      max-width: 310px;
+      margin: 0 auto;
+      border-radius: 26px;
+      padding: 10px;
+      background: #1b2432;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+    }
+    .device-card--phone img { border-radius: 18px; }
+    .device-meta {
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .device-meta strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .stills-grid {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .still-card {
+      margin: 0;
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      cursor: zoom-in;
+    }
+    .still-card img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top left;
+    }
+    .still-card figcaption {
+      padding: 9px 12px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .step {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .step h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .step p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-2);
+    }
+
+    .trust-strip {
+      margin-top: 32px;
+      padding: 20px 24px;
+      background: var(--sheet-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      font-size: 14px;
+    }
+    .trust-strip strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .trust-strip span { color: var(--ink-2); }
+
+    .footer {
+      padding: 36px 0 48px;
+      font-size: 14px;
+      color: var(--ink-3);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .footer-links a { color: var(--ink-2); }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(11, 16, 24, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-panel {
+      max-width: min(1180px, 100%);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lightbox-panel img {
+      max-height: 82vh;
+      width: auto;
+      margin: 0 auto;
+      border-radius: 10px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .lightbox-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: #ecf1f7;
+      font-size: 14px;
+    }
+    .lightbox-close {
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid,
+      .workflow,
+      .devices-grid {
+        grid-template-columns: 1fr;
+      }
+      .workflow--reverse .workflow-media,
+      .workflow--reverse .workflow-body {
+        order: initial;
+      }
+      .nav-links { display: none; }
+      .steps,
+      .trust-strip,
+      .stills-grid {
+        grid-template-columns: 1fr;
+      }
+      .ledger-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .ledger-head { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { width: min(var(--max-w), calc(100% - 28px)); }
+      .hero { padding: 32px 0 44px; }
+      .section { padding: 44px 0; }
+      .hero-facts { grid-template-columns: 1fr; gap: 10px; }
+      .tool-btn,
+      .stage-tab,
+      .btn-primary,
+      .btn-secondary { min-height: 44px; }
+      .stage-badge { display: none; }
+      .stage-caption { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            <path d="M9 10l2 2 4-4" />
+          </svg>
+        </span>
+        <span>Lv Exam</span>
+        <span class="brand-sub">小驴考试</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#why">Why Lv Exam</a>
+        <a href="#workflows">Workflows</a>
+        <a href="#devices">Desktop &amp; Mobile</a>
+        <a href="#start">Quick Start</a>
+      </nav>
+
+      <div class="nav-tools">
+        <a class="tool-btn" href="index.html" hreflang="zh-CN">中文</a>
+        <button type="button" class="tool-btn" id="themeToggle" aria-pressed="false">Dark theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <h1 class="hero-title">A calm exam desk inside SiYuan Note</h1>
+          <p class="hero-lead">
+            Turn your personal SiYuan notebooks into a local-first question bank. Practice with active recall, clear stubborn mistakes, run timed mock exams, print A4 dual-column papers, and inspect honest learning evidence without leaving your workspace.
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#start">Install from SiYuan Bazaar</a>
+            <a class="btn-secondary" href="#workflows">Explore live workflows</a>
+          </div>
+          <div class="hero-facts">
+            <div>
+              <span class="hero-fact-label">Notes as banks</span>
+              <span class="hero-fact-desc">Stored as native SiYuan blocks with full search and backlinks</span>
+            </div>
+            <div>
+              <span class="hero-fact-label">Honest evidence</span>
+              <span class="hero-fact-desc">Independent recall and assisted answers are always counted separately</span>
+            </div>
+            <div>
+              <span class="hero-fact-label">Built to scale</span>
+              <span class="hero-fact-desc">Paginated &amp; virtualized bank browsing across desktop and mobile</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage" aria-label="Interactive Lv Exam workflow showcase">
+          <div class="stage-bar">
+            <div class="stage-tabs" role="tablist" aria-label="Choose workflow preview">
+              <button type="button" class="stage-tab" role="tab" aria-selected="true" data-scene="practice">Active-recall practice</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scene="mock">Timed mock exam</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scene="report">Banks &amp; evidence</button>
+            </div>
+            <span class="stage-badge">Captured from live UI</span>
+          </div>
+          <div class="stage-viewport" id="stageViewport" role="button" tabindex="0" aria-label="Zoom current workflow animation">
+            <img id="stageImg" src="assets/scene-practice-flow.gif" alt="Animated walkthrough of Lv Exam active-recall practice: starting a drill from Today, answering, instant grading, and moving to the next question" width="960" height="600" />
+          </div>
+          <div class="stage-caption">
+            <span id="stageCaption">Start a zero-decision daily drill, answer independently, inspect grading feedback, and advance smoothly.</span>
+            <span class="stage-zoom-hint">Click to zoom</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="why">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">Why practice inside your knowledge base instead of a separate quiz app?</h2>
+          <p class="section-desc">
+            Every missed question points back to something you wrote or read. Keeping questions inside SiYuan turns passive review into direct recall anchored to your own notes.
+          </p>
+        </div>
+
+        <div class="ledger" role="table" aria-label="Comparison between external quiz apps and Lv Exam">
+          <div class="ledger-row ledger-head" role="row">
+            <div role="columnheader">Study step</div>
+            <div role="columnheader">Typical external quiz app</div>
+            <div role="columnheader">How Lv Exam handles it</div>
+          </div>
+          <div class="ledger-row" role="row">
+            <div class="ledger-topic" role="cell">Questions &amp; notes</div>
+            <div class="ledger-old" role="cell">Questions live in a siloed app with no backlinks to your study notes.</div>
+            <div class="ledger-new" role="cell">Every question bank is a SiYuan notebook. Jump straight from a missed question back to the source note and its backlinks.</div>
+          </div>
+          <div class="ledger-row" role="row">
+            <div class="ledger-topic" role="cell">Recognition vs. real mastery</div>
+            <div class="ledger-old" role="cell">Scanning answer options feels familiar, masking gaps until exam day.</div>
+            <div class="ledger-new" role="cell">Optional recall-first mode hides choices until you think first. Hints and AI explanations are logged separately so assisted wins never inflate mastery.</div>
+          </div>
+          <div class="ledger-row" role="row">
+            <div class="ledger-topic" role="cell">Wrongbook backlog</div>
+            <div class="ledger-old" role="cell">Hundreds of old mistakes pile up without clear triage before an exam.</div>
+            <div class="ledger-new" role="cell">Tag causes (careless, gap, trap), surface stubborn questions automatically, assemble wrongbook timed papers, or send them to FSRS flashcards.</div>
+          </div>
+          <div class="ledger-row" role="row">
+            <div class="ledger-topic" role="cell">Exam pacing &amp; paper copies</div>
+            <div class="ledger-old" role="cell">Casual single-question drills do not train exam pacing or produce clean printed sheets.</div>
+            <div class="ledger-new" role="cell">Build section blueprints with strict timers, CBT answer-sheet navigation, unanswered warnings, A/B variants, and A4 dual-column print layouts.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="workflows">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">One continuous study loop</h2>
+          <p class="section-desc">
+            Author or import questions, drill daily, sit timed mocks, and review evidence in one calm interface designed for long sessions.
+          </p>
+        </div>
+
+        <div class="workflow-list">
+          <article class="workflow">
+            <figure class="workflow-media zoomable" tabindex="0" role="button" aria-label="Zoom active-recall practice animation">
+              <img src="assets/scene-practice-flow.gif" alt="Active-recall practice and instant grading animation" width="960" height="600" loading="lazy" />
+              <figcaption>Workflow capture: Today cockpit → Quick drill → Answer selection → Instant feedback → Next question</figcaption>
+            </figure>
+            <div class="workflow-body">
+              <h3>Active-recall practice and targeted wrongbook</h3>
+              <p>
+                Open the Today cockpit to see due reviews and high-priority mistakes queued automatically. Supports single choice, multiple choice, true/false, fill-in (including numeric units and multi-blank), and short answers with LaTeX math and diagrams.
+              </p>
+              <ul class="workflow-points">
+                <li>Keyboard-first flow: select options, submit with Enter, bookmark, and open the scratchpad without reaching for the mouse.</li>
+                <li>Missed questions move into the wrongbook with cause tags and clear automatically after your chosen consecutive correct streak.</li>
+                <li>Switch to paper-style Recite mode before exams to reveal answers on Space and rate recall on a four-step scale.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="workflow workflow--reverse">
+            <figure class="workflow-media zoomable" tabindex="0" role="button" aria-label="Zoom timed mock exam animation">
+              <img src="assets/scene-mock-exam.gif" alt="Timed mock exam blueprint and CBT answer sheet animation" width="960" height="600" loading="lazy" />
+              <figcaption>Workflow capture: Blueprint section builder → Timed exam room → Flagging &amp; CBT sheet jump</figcaption>
+            </figure>
+            <div class="workflow-body">
+              <h3>Exam-room rules: timed mocks and A4 printing</h3>
+              <p>
+                Compose blueprints by section, topic quota, difficulty, and grading policy. During a strict mock, answer explanations and per-question AI stay locked, dwell time is tracked honestly, and a local recovery snapshot guards against interruptions.
+              </p>
+              <ul class="workflow-points">
+                <li>Supports standard all-or-nothing scoring, partial credit for multi-select, and negative marking policies.</li>
+                <li>Built-in paper workshop lets you swap individual questions, adjust points, generate A/B papers, and print A4 dual-column sheets.</li>
+                <li>Post-exam answer-key scoring lets you record offline paper sessions into the same local study history.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="workflow">
+            <figure class="workflow-media zoomable" tabindex="0" role="button" aria-label="Zoom bank manager and report animation">
+              <img src="assets/scene-bank-report.gif" alt="Bank manager, wrongbook, and light/dark evidence report animation" width="960" height="600" loading="lazy" />
+              <figcaption>Workflow capture: Bank grid &amp; compact list → Wrongbook → Light &amp; dark learning evidence report</figcaption>
+            </figure>
+            <div class="workflow-body">
+              <h3>Multi-bank governance, imports, and evidence reports</h3>
+              <p>
+                Organize dozens of subject banks and thousands of questions smoothly with grid or compact list views, pagination, and virtual scrolling. Reports combine accuracy, confidence calibration, forgetting alerts, and a 53-week heatmap in one view.
+              </p>
+              <ul class="workflow-points">
+                <li>Import from Excel, CSV, Word, Aiken, GIFT, SiYuan note highlights, or nine built-in public subject decks in the Marketplace.</li>
+                <li>The Confidence × Result quadrant separates confident mistakes and lucky guesses from true mastery, labeling small samples honestly.</li>
+                <li>Write daily study summaries to your SiYuan daily note or export a standalone HTML diagnostic report.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="devices">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">Calm in dark mode, comfortable on mobile</h2>
+          <p class="section-desc">
+            Adapts automatically to SiYuan's light and dark themes. Manage banks and analyze reports on a desktop monitor, then finish your daily 10-question set on a phone during a commute.
+          </p>
+        </div>
+
+        <div class="devices-grid">
+          <div>
+            <div class="device-card zoomable" tabindex="0" role="button" aria-label="Zoom dark-mode learning report screenshot">
+              <img src="assets/shot-report-dark.png" alt="Lv Exam learning evidence report in dark mode" width="1280" height="800" loading="lazy" />
+            </div>
+            <div class="device-meta">
+              <strong>Desktop · Dark-mode evidence report</strong>
+              Restrained slate surfaces with legible sky-blue metrics make late-night review of forgetting alerts and weekly progress easy on the eyes.
+            </div>
+          </div>
+
+          <div>
+            <div class="device-card device-card--phone zoomable" tabindex="0" role="button" aria-label="Zoom 390×844 mobile screenshot">
+              <img src="assets/shot-mobile-practice.png" alt="Lv Exam responsive mobile interface at 390×844" width="780" height="1688" loading="lazy" />
+            </div>
+            <div class="device-meta">
+              <strong>Mobile · 390×844 responsive layout</strong>
+              Five-tab bottom navigation (Practice, Wrongbook, Banks, Mock, Review) with 44px touch targets built for one-handed sessions.
+            </div>
+          </div>
+        </div>
+
+        <div class="stills-grid" aria-label="High-resolution static screenshots">
+          <figure class="still-card zoomable" tabindex="0" role="button" aria-label="Zoom Today cockpit high-resolution screenshot">
+            <img src="assets/shot-today-light.png" alt="Lv Exam Today cockpit in light mode" width="1280" height="800" loading="lazy" />
+            <figcaption>Today cockpit · Daily queue &amp; 7-day cadence</figcaption>
+          </figure>
+          <figure class="still-card zoomable" tabindex="0" role="button" aria-label="Zoom Bank Manager high-resolution screenshot">
+            <img src="assets/shot-bank-manager.png" alt="Lv Exam multi-bank manager in light mode" width="1280" height="800" loading="lazy" />
+            <figcaption>Bank manager · Grid, categories &amp; list view</figcaption>
+          </figure>
+          <figure class="still-card zoomable" tabindex="0" role="button" aria-label="Zoom Mock Exam blueprint high-resolution screenshot">
+            <img src="assets/shot-mock-light.png" alt="Lv Exam mock exam blueprint builder in light mode" width="1280" height="800" loading="lazy" />
+            <figcaption>Mock exam room · Blueprints &amp; A/B printing</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">Get started in three steps</h2>
+          <p class="section-desc">Works with SiYuan Note 3.8.4 or later on desktop and mobile. No external account required.</p>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">1</span>
+            <h3>Install Lv Exam</h3>
+            <p>Open SiYuan Note → Settings → Bazaar → Plugins, search for Lv Exam, and install it — or download a release package directly from GitHub.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">2</span>
+            <h3>Create a bank or try the sample</h3>
+            <p>Open Practice to create your first notebook bank, or spin up the built-in sample bank to test practice, wrongbook, and reports with zero AI setup.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">3</span>
+            <h3>Bring in your questions</h3>
+            <p>Extract cloze questions from SiYuan notes, import Excel/CSV/Aiken sheets, or browse the built-in subject marketplace, then let Today queue your reviews.</p>
+          </div>
+        </div>
+
+        <div class="trust-strip" aria-label="Local-first and privacy commitments">
+          <div>
+            <strong>100% local-first data</strong>
+            <span>Banks live as native SiYuan blocks and attempt histories stay inside your workspace. Everything works offline.</span>
+          </div>
+          <div>
+            <strong>Zero silent note edits</strong>
+            <span>Extracting questions from existing notes is strictly read-only, and removing a bank from the list never deletes your SiYuan notebook.</span>
+          </div>
+          <div>
+            <strong>Explicit AI consent</strong>
+            <span>AI generation and explanations send only the material you select when you trigger them, and generated drafts always go through a review queue first.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div>Lv Exam · 小驴考试 · MIT License · Community QQ Group 871707735</div>
+      <div class="footer-links">
+        <a href="https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇" target="_blank" rel="noopener noreferrer">Official Docs</a>
+        <a href="https://github.com/xiaolv-suite/siyuan-exam" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/xiaolv-suite/siyuan-exam/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="../../README.en-US.md">README</a>
+        <a href="index.html" hreflang="zh-CN">中文页面</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Expanded media preview">
+    <div class="lightbox-panel">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-bar">
+        <span id="lightboxCap"></span>
+        <button type="button" class="lightbox-close" id="lightboxClose">Close (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SCENES = {
+        practice: {
+          src: "assets/scene-practice-flow.gif",
+          alt: "Animated walkthrough of Lv Exam active-recall practice: starting a drill from Today, answering, instant grading, and moving to the next question",
+          caption: "Start a zero-decision daily drill, answer independently, inspect grading feedback, and advance smoothly."
+        },
+        mock: {
+          src: "assets/scene-mock-exam.gif",
+          alt: "Animated walkthrough of Lv Exam timed mock exam: configuring a blueprint, starting the exam room, flagging questions, and jumping via CBT answer sheet",
+          caption: "Train under exam-room rules with section weights, live countdown, question flags, and CBT sheet navigation."
+        },
+        report: {
+          src: "assets/scene-bank-report.gif",
+          alt: "Animated walkthrough of Lv Exam bank manager, wrongbook, and light/dark evidence reports",
+          caption: "Switch between card and compact bank lists, clear wrongbook items, and inspect light/dark evidence reports."
+        }
+      };
+
+      var stageImg = document.getElementById("stageImg");
+      var stageCaption = document.getElementById("stageCaption");
+      var tabs = document.querySelectorAll(".stage-tab");
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var key = tab.getAttribute("data-scene");
+          var item = SCENES[key];
+          if (!item) return;
+          tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
+          stageImg.src = item.src;
+          stageImg.alt = item.alt;
+          stageCaption.textContent = item.caption;
+        });
+      });
+
+      var root = document.documentElement;
+      var themeBtn = document.getElementById("themeToggle");
+      var savedTheme = null;
+      try { savedTheme = localStorage.getItem("lv-exam-landing-theme"); } catch (_) {}
+      var initialDark = savedTheme ? savedTheme === "dark" : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      function applyTheme(dark) {
+        root.setAttribute("data-theme", dark ? "dark" : "light");
+        themeBtn.setAttribute("aria-pressed", String(dark));
+        themeBtn.textContent = dark ? "Light theme" : "Dark theme";
+      }
+      applyTheme(initialDark);
+      themeBtn.addEventListener("click", function () {
+        var nextDark = root.getAttribute("data-theme") !== "dark";
+        applyTheme(nextDark);
+        try { localStorage.setItem("lv-exam-landing-theme", nextDark ? "dark" : "light"); } catch (_) {}
+      });
+
+      var lightbox = document.getElementById("lightbox");
+      var lbImg = document.getElementById("lightboxImg");
+      var lbCap = document.getElementById("lightboxCap");
+      var lbClose = document.getElementById("lightboxClose");
+      var returnFocusEl = null;
+
+      function openLightbox(src, alt, cap, trigger) {
+        returnFocusEl = trigger || document.activeElement;
+        lbImg.src = src;
+        lbImg.alt = alt || "";
+        lbCap.textContent = cap || alt || "";
+        lightbox.classList.add("open");
+        lbClose.focus();
+      }
+      function closeLightbox() {
+        if (!lightbox.classList.contains("open")) return;
+        lightbox.classList.remove("open");
+        if (returnFocusEl && typeof returnFocusEl.focus === "function") returnFocusEl.focus();
+      }
+
+      var stageViewport = document.getElementById("stageViewport");
+      stageViewport.addEventListener("click", function () {
+        openLightbox(stageImg.src, stageImg.alt, stageCaption.textContent, stageViewport);
+      });
+      stageViewport.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openLightbox(stageImg.src, stageImg.alt, stageCaption.textContent, stageViewport);
+        }
+      });
+
+      document.querySelectorAll(".zoomable").forEach(function (el) {
+        var openFromEl = function () {
+          var img = el.querySelector("img");
+          var cap = el.querySelector("figcaption");
+          if (img) openLightbox(img.src, img.alt, cap ? cap.textContent : img.alt, el);
+        };
+        el.addEventListener("click", openFromEl);
+        el.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openFromEl();
+          }
+        });
+      });
+
+      lbClose.addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeLightbox();
+      });
+    })();
+  </script>
+</body>
+</html>
