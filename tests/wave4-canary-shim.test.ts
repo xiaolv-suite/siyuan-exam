@@ -107,7 +107,12 @@ describe("T-W4-01 canary (siyuan-exam)", () => {
     test("脚本加载路径成功（/plugins/siyuan-exam/lv-kit-runtime.js 原样加载）", async () => {
         const calls: string[] = [];
         const runtimeCode = readRuntimeAsset();
-        let sandbox: Record<string, unknown>;
+        const sandbox: Record<string, unknown> = {
+            AbortController,
+            performance,
+            console,
+            location: { protocol: "http:", pathname: "/stage/build/app/index.html" },
+        };
         const documentStub = {
             createElement(tag: string) {
                 return { tag, id: "", src: "", async: false, onload: null as null | (() => void), onerror: null as null | (() => void) };
@@ -121,13 +126,7 @@ describe("T-W4-01 canary (siyuan-exam)", () => {
             },
             body: {},
         };
-        sandbox = {
-            AbortController,
-            performance,
-            console,
-            document: documentStub,
-            location: { protocol: "http:", pathname: "/stage/build/app/index.html" },
-        };
+        sandbox.document = documentStub;
         vm.createContext(sandbox);
         const host = vm.runInContext("globalThis", sandbox) as Record<string | symbol, unknown>;
         const session = await initWave4CanaryShim({
