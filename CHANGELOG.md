@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.65 - 2026-12-30
+
+### 用户可读摘要 · 2026.12.65 · README MCP 指南互链与 Stage B 底座同步
+
+> 本版为 v2026.12.65 统一发版之考试仓：中英文 README 增加根仓 MCP 统一指南互链；同步根仓 11d555b8 Stage B lv-kit（罗盘动作坞恢复到插件磁贴上方）；不改用户 Markdown、数据模型与预算 JSON。
+
+- **README 文档互链（T-W4-04）**：中英文 README 增加小驴生态 MCP 接入与统一规范指南链接。
+- **Wave 4 Stage B 同步底座**：基于根仓 `origin/master@11d555b8` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass.js` 与 `.lv-kit.lock.json`（罗盘快捷动作坞恢复到插件磁贴上方）。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.65` tag CI Release 为准。
+
 ## 2026.12.64 - 2026-12-30
 
 ### 用户可读摘要 · 2026.12.64 · topic#203 移动端 44px 精调、Wave 4 分包命名空间与 Stage B 同步
