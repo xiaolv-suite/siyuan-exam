@@ -125,8 +125,8 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     this.tier2Ready = false;
     this.tier2LoadGeneration++;
     this.disposer = new DisposerRegistry();
-    // KIT-10/11：共享 kit 运行时显式 owner 安装（随 disposer 统一 LIFO 释放）
-    installSharedKitRuntimes("siyuan-exam", this.disposer); void initWave4CanaryShim({ pluginId: this.name || "siyuan-exam", pluginVersion: PLUGIN_VERSION, kitVersion: PLUGIN_VERSION }).catch(() => undefined); this.disposer.add(() => disposeWave4CanaryShim());
+    // KIT-10/11：共享 kit 运行时显式 owner 安装（随 disposer 统一 LIFO 释放）；router 经 chunks/libs.js 懒加载
+    await installSharedKitRuntimes("siyuan-exam", this.disposer); void initWave4CanaryShim({ pluginId: this.name || "siyuan-exam", pluginVersion: PLUGIN_VERSION, kitVersion: PLUGIN_VERSION }).catch(() => undefined); this.disposer.add(() => disposeWave4CanaryShim());
     this.isMobile = getFrontend() === "mobile" || getFrontend() === "browser-mobile" || lvLaunchpad.isMobileFrontend();
 
     if (this.isMobile) {
