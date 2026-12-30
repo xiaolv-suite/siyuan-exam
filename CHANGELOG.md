@@ -10,6 +10,7 @@
 - **W5-B1 微核 shim 金丝雀**：接入 `lv-kit-runtime.js` 外置静态资产与共享写/只读旧全局桥，保留轻壳降级；不改行为语义。
 - **Wave 5 Stage B 同步底座**：基于根仓 `origin/master@88387c20` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass-settings.js` 与 `.lv-kit.lock.json`（T-W4-08 罗盘设置 Doctor 闭环）。
 - **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.66` tag CI Release 为准。
+- **发布回执**：v2026.12.66 已发布 GitHub Release（release id 504167131，published 2026-12-30T15:59:16Z；tag CI Linux 实测 `package.zip` 3578825 B / SHA-256 `8763ebf58ad5995eabb13099daf972afa46f9bb0bd0dd8d8ef4535bc2a04d545`；`package.zip.sha256` 78 B / asset digest `4a97d15c6a612b6b68cccd4d786d3aa8030b17e3be3fb104bfe12cb748981704`，已按 Release 实际资产回写并作为统一校验和资产；Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 869258 B / digest `f7f3f10f6c97e01aabe1356bec9800be710ddcd156497de18e56ec257fe5808a`、`plugin.json` 3941 B / digest `2d9640f72f6767c1d7e34a620c01a1951d4420191c26fdc6328c34b908b704ec`、`release-provenance.json` 14148 B / SHA-256 `e5dba00d8eb203582392624d442baa2b7bbe6c1113bf5312b069ec7c406a492`）。
 
 ## 2026.12.65 - 2026-12-30
 
