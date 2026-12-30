@@ -6,18 +6,23 @@
   import type { BankInfo } from "../../app";
   import type { BankCategory } from "@/core/bankCategory";
   import { handleTablistKeydown } from "./services/practiceKeyboardService";
+  import { computePageSlice, computeVirtualWindow } from "@/core/listWindow";
   import {
+    BANK_PAGE_SIZE_OPTIONS,
+    DEFAULT_BANK_PAGE_SIZE,
     type BankCategoryFilter,
     type BankMetrics,
     type BankSortMode,
     type BankViewMode,
     filterAndSortBanks,
     formatBankCategoryTagLabel,
+    loadBankPageSize,
     loadBankRecentMap,
     loadBankSortMode,
     loadBankViewMode,
     loadPinnedBankIds,
     recordBankRecentUse,
+    saveBankPageSize,
     saveBankSortMode,
     saveBankViewMode,
     summarizeBankMetrics,
@@ -71,13 +76,23 @@
 
   let filterCategory = $state<BankCategoryFilter>("all");
   let filterKeyword = $state("");
+  let debouncedKeyword = $state("");
   let sortMode = $state<BankSortMode>("recent");
   let viewMode = $state<BankViewMode>("grid");
+  let currentPage = $state(1);
+  let pageSize = $state<number>(DEFAULT_BANK_PAGE_SIZE);
+  let virtualListMode = $state(false);
+  let virtualScrollTop = $state(0);
+  let virtualViewportHeight = $state(520);
+  let virtualScrollEl = $state<HTMLDivElement | null>(null);
   let pinnedIds = $state<string[]>([]);
   let recentMap = $state<Record<string, number>>({});
   let prefsLoaded = false;
   let lastRecordedActiveId = "";
   let sampleDetailsOpen = $state(false);
+
+  const BANK_VIRTUAL_ROW_HEIGHT = 64;
+  const BANK_VIRTUAL_OVERSCAN = 6;
 
   // 就地新建空题库状态
   let createOpen = $state(false);
@@ -103,6 +118,7 @@
         recentMap = loadBankRecentMap(readLocal);
         viewMode = loadBankViewMode(readLocal);
         sortMode = loadBankSortMode(readLocal);
+        pageSize = loadBankPageSize(readLocal);
       });
     }
   });
@@ -144,18 +160,66 @@
     };
   });
 
+  $effect(() => {
+    const kw = filterKeyword;
+    if (banks.length <= 48) {
+      debouncedKeyword = kw;
+      return;
+    }
+    const timer = setTimeout(() => {
+      debouncedKeyword = kw;
+    }, 150);
+    return () => clearTimeout(timer);
+  });
+
   const pinnedSet = $derived(new Set(pinnedIds));
 
   const filteredBanks = $derived(
     filterAndSortBanks(banks, bankMetrics, {
       category: filterCategory,
-      keyword: filterKeyword,
+      keyword: debouncedKeyword,
       sortBy: sortMode,
       pinnedIds,
       recentMap,
       activeBankId,
     }),
   );
+
+  const pagedBanks = $derived(computePageSlice(filteredBanks, currentPage, pageSize));
+  const useVirtualList = $derived(viewMode === "list" && virtualListMode && filteredBanks.length > pageSize);
+  const virtualWindow = $derived(
+    useVirtualList
+      ? computeVirtualWindow({
+          totalItems: filteredBanks.length,
+          scrollTop: virtualScrollTop,
+          viewportHeight: virtualViewportHeight,
+          itemHeight: BANK_VIRTUAL_ROW_HEIGHT,
+          overscan: BANK_VIRTUAL_OVERSCAN,
+        })
+      : null,
+  );
+  const visibleBanks = $derived(
+    useVirtualList && virtualWindow
+      ? filteredBanks.slice(virtualWindow.startIndex, virtualWindow.endIndex)
+      : pagedBanks.items,
+  );
+
+  $effect(() => {
+    // 筛选或排序变更时自动回第一页并重置虚拟滚动位置
+    void filterCategory;
+    void debouncedKeyword;
+    void sortMode;
+    void pageSize;
+    currentPage = 1;
+    virtualScrollTop = 0;
+    if (virtualScrollEl) virtualScrollEl.scrollTop = 0;
+  });
+
+  $effect(() => {
+    if (currentPage > pagedBanks.totalPages) {
+      currentPage = pagedBanks.totalPages;
+    }
+  });
 
   const summary = $derived(summarizeBankMetrics(banks, bankMetrics));
 
@@ -181,12 +245,41 @@
   function handleSetViewMode(mode: BankViewMode) {
     viewMode = mode;
     saveBankViewMode(writeLocal, mode);
+    if (mode !== "list") virtualListMode = false;
     openMoreId = "";
   }
 
   function handleSortChange(mode: BankSortMode) {
     sortMode = mode;
     saveBankSortMode(writeLocal, mode);
+  }
+
+  function handlePageSizeChange(nextSize: number) {
+    pageSize = nextSize;
+    saveBankPageSize(writeLocal, nextSize);
+    currentPage = 1;
+    openMoreId = "";
+  }
+
+  function goToBankPage(nextPage: number) {
+    currentPage = Math.max(1, Math.min(pagedBanks.totalPages, Math.floor(nextPage) || 1));
+    openMoreId = "";
+  }
+
+  function handleVirtualListScroll(e: Event) {
+    const el = e.currentTarget as HTMLDivElement;
+    virtualScrollTop = el.scrollTop;
+    if (el.clientHeight > 0 && el.clientHeight !== virtualViewportHeight) {
+      virtualViewportHeight = el.clientHeight;
+    }
+    if (openMoreId) openMoreId = "";
+  }
+
+  function toggleBankVirtualMode() {
+    virtualListMode = !virtualListMode;
+    virtualScrollTop = 0;
+    if (virtualScrollEl) virtualScrollEl.scrollTop = 0;
+    openMoreId = "";
   }
 
   function handleTogglePin(id: string) {
@@ -567,7 +660,7 @@
     </section>
   {:else if viewMode === "grid"}
     <div class="lv-bm-grid" role="region" aria-label="题库卡片网格">
-      {#each filteredBanks as b (b.id)}
+      {#each visibleBanks as b (b.id)}
         {@const metrics = bankMetrics[b.id]}
         {@const isCurrent = b.id === activeBankId}
         {@const isPinned = pinnedSet.has(b.id)}
@@ -764,10 +857,17 @@
       {/each}
     </div>
   {:else}
-    <!-- 紧凑清单视图（20~50+ 个题库） -->
-    <div class="lv-bm-list-scroll" role="region" aria-label={t("bankManager.listAria", "题库紧凑清单")}>
+    <!-- 紧凑清单视图（支持千级题库分页与虚拟列表） -->
+    <div
+      class="lv-bm-list-scroll"
+      class:lv-bm-list-scroll--virtual={useVirtualList}
+      bind:this={virtualScrollEl}
+      onscroll={useVirtualList ? handleVirtualListScroll : undefined}
+      role="region"
+      aria-label={t("bankManager.listAria", "题库紧凑清单")}
+    >
       <div class="lv-bm-list-wrap">
-        <div class="lv-bm-list-head">
+        <div class="lv-bm-list-head" class:lv-bm-list-head--sticky={useVirtualList}>
           <span>{t("bankManager.colPin", "置顶")}</span>
           <span>{t("bankManager.colName", "题库名称与状态")}</span>
           <span>{t("bankManager.colCat", "分类")}</span>
@@ -777,7 +877,11 @@
           <span>{t("bankManager.colActions", "操作")}</span>
         </div>
 
-        {#each filteredBanks as b (b.id)}
+        {#if useVirtualList && virtualWindow && virtualWindow.offsetTop > 0}
+          <div class="lv-bm-virtual-spacer" aria-hidden="true" style={`height:${virtualWindow.offsetTop}px`}></div>
+        {/if}
+
+        {#each visibleBanks as b (b.id)}
           {@const metrics = bankMetrics[b.id]}
           {@const isCurrent = b.id === activeBankId}
           {@const isPinned = pinnedSet.has(b.id)}
@@ -939,8 +1043,75 @@
             </div>
           </div>
         {/each}
+
+        {#if useVirtualList && virtualWindow && virtualWindow.offsetBottom > 0}
+          <div class="lv-bm-virtual-spacer" aria-hidden="true" style={`height:${virtualWindow.offsetBottom}px`}></div>
+        {/if}
       </div>
     </div>
+  {/if}
+
+  {#if filteredBanks.length > pageSize || useVirtualList}
+    <nav class="lv-bm-pager" aria-label={t("bankManager.pagerAria", "题库分页导航")}>
+      <span class="lv-bm-pager-info num">
+        {#if useVirtualList && virtualWindow}
+          {t("bankManager.virtualRange", "虚拟列表 · 当前渲染 {0}/{1} 个题库")
+            .replace("{0}", String(visibleBanks.length))
+            .replace("{1}", String(filteredBanks.length))}
+        {:else}
+          {t("bankManager.pageRange", "第 {0}–{1} 项，共 {2} 个题库")
+            .replace("{0}", String(pagedBanks.startIndex))
+            .replace("{1}", String(pagedBanks.endIndex))
+            .replace("{2}", String(pagedBanks.totalItems))}
+        {/if}
+      </span>
+      <div class="lv-bm-pager-controls">
+        {#if viewMode === "list"}
+          <button
+            type="button"
+            class="lv-btn sm"
+            class:lv-bm-btn-soft={useVirtualList}
+            aria-pressed={useVirtualList}
+            onclick={toggleBankVirtualMode}
+          >
+            {useVirtualList ? t("bankManager.pageModeSwitch", "切回分页") : t("bankManager.virtualModeSwitch", "虚拟滚动")}
+          </button>
+        {/if}
+        {#if !useVirtualList}
+          <select
+            class="lv-select sm lv-bm-page-size"
+            aria-label={t("bankManager.pageSizeAria", "每页显示题库数")}
+            value={String(pageSize)}
+            onchange={(e) => handlePageSizeChange(Number((e.target as HTMLSelectElement).value))}
+          >
+            {#each BANK_PAGE_SIZE_OPTIONS as opt (opt)}
+              <option value={String(opt)}>{t("bankManager.pageSizeOption", "{0} 个/页").replace("{0}", String(opt))}</option>
+            {/each}
+          </select>
+          <button
+            type="button"
+            class="lv-btn sm lv-btn--ghost"
+            disabled={!pagedBanks.hasPrev}
+            onclick={() => goToBankPage(pagedBanks.page - 1)}
+          >
+            {t("bankManager.pagePrev", "上一页")}
+          </button>
+          <span class="lv-bm-pager-page num">
+            {t("bankManager.pageOf", "{0} / {1} 页")
+              .replace("{0}", String(pagedBanks.page))
+              .replace("{1}", String(pagedBanks.totalPages))}
+          </span>
+          <button
+            type="button"
+            class="lv-btn sm lv-btn--ghost"
+            disabled={!pagedBanks.hasNext}
+            onclick={() => goToBankPage(pagedBanks.page + 1)}
+          >
+            {t("bankManager.pageNext", "下一页")}
+          </button>
+        {/if}
+      </div>
+    </nav>
   {/if}
 
   <!-- 底部默认折叠的内置示例题库 -->
@@ -1797,6 +1968,58 @@
     }
   }
 
+  /* 虚拟列表与分页条（位于 topic#151 移动端覆盖块之前） */
+  .lv-bm-list-scroll--virtual {
+    max-height: min(62vh, 560px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .lv-bm-list-head--sticky {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .lv-bm-virtual-spacer {
+    width: 100%;
+    pointer-events: none;
+  }
+
+  .lv-bm-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    background: var(--lv-surface);
+    border: 1px solid var(--lv-border);
+    border-radius: var(--lv-r-3, 10px);
+  }
+
+  .lv-bm-pager-info,
+  .lv-bm-pager-page {
+    font-size: 12px;
+    color: var(--lv-text-2);
+    white-space: nowrap;
+  }
+
+  .lv-bm-pager-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .lv-bm-page-size {
+    width: auto;
+    min-width: 88px;
+    height: 30px;
+    min-height: 30px;
+    font-size: 12px;
+  }
+
   /* ===== topic#151 移动端空间与密度 v1（考试 · 题库管理）===== */
   @media (max-width: 640px) {
     .lv-bm-page {
@@ -2267,6 +2490,24 @@
       height: var(--lv-m-control);
       min-height: var(--lv-m-control);
       padding: 0 6px;
+      font-size: var(--lv-m-fs-ctrl);
+    }
+
+    .lv-bm-page .lv-bm-pager {
+      padding: 8px 10px;
+      gap: 8px;
+      border-radius: var(--lv-m-r-ctl);
+    }
+
+    .lv-bm-page .lv-bm-pager-controls {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .lv-bm-page .lv-bm-pager-controls .lv-btn,
+    .lv-bm-page .lv-bm-pager-controls .lv-bm-page-size {
+      min-height: var(--lv-m-control);
+      height: var(--lv-m-control);
       font-size: var(--lv-m-fs-ctrl);
     }
   }

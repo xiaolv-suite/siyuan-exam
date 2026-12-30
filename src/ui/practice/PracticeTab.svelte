@@ -528,6 +528,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
     import { summarizeLoad } from "@/ai/flashCandidates";
 
     import { SAMPLE_QUESTION_COUNT } from "@/core/sampleBank";
+    import { computePageSlice } from "@/core/listWindow";
     import { resolveInitialActiveBankId } from "./services/bankLifecycleService";
     import { type BankMetrics } from "./services/bankStatsService";
     import { answerChoices, isChoiceQuestion, removeChoiceOption } from "@/core/answerChoices";
@@ -2408,8 +2409,10 @@ import { resetExamSettings } from "@/libs/setting-reset";
 
 
 
-    /** 题库浏览渲染上限（doc#21 v4：题库 30 / 错题 20 分页） */
-    let browseLimit = $state(30);
+    /** 题库浏览真分页 + 虚拟列表（T-W4-05：默认每页 30 题，支持 30/50/100 切页与千题虚拟滚动） */
+    let browsePage = $state(1);
+    let browsePageSize = $state(30);
+    let browseVirtualMode = $state(false);
     let searchText = $state("");
     /** 搜索防抖（体验/perf）：大题库逐键全量过滤掉帧；180ms 尾随，编程赋值走 setSearch 即时生效 */
     let searchDebounced = $state("");
@@ -2454,8 +2457,36 @@ import { resetExamSettings } from "@/libs/setting-reset";
         wrongbookMap: filterWrong ? app.derived().wrongbook : null,
       });
     });
-    const shownQuestions = $derived(filteredQuestions.slice(0, browseLimit));
-    const hasMore = $derived(filteredQuestions.length > browseLimit);
+    const browseSlice = $derived(computePageSlice(filteredQuestions, browsePage, browsePageSize));
+    const shownQuestions = $derived(browseVirtualMode ? filteredQuestions : browseSlice.items);
+    const hasMore = $derived(!browseVirtualMode && browseSlice.hasNext);
+
+    $effect(() => {
+      void activeBankId;
+      void searchDebounced;
+      void filterType;
+      void filterStatus;
+      void filterSource;
+      void filterDays;
+      void filterWrong;
+      void filterDispute;
+      void filterHelp;
+      void favOnly;
+      void filterUserTag;
+      void filterOrphanKind;
+      void sectionSel;
+      void browsePageSize;
+      browsePage = 1;
+    });
+
+    $effect(() => {
+      if (browsePage > browseSlice.totalPages) {
+        browsePage = browseSlice.totalPages;
+      }
+      if (browseVirtualMode && filteredQuestions.length <= browsePageSize) {
+        browseVirtualMode = false;
+      }
+    });
 
     // ---------- 命名智能视图（43-05 lite）：浏览过滤保存/复用/删除 ----------
     let smartViews = $state<import("@/core/smartViews").SmartView[]>([]);
@@ -3557,7 +3588,16 @@ import { resetExamSettings } from "@/libs/setting-reset";
       {summarizeLoad}
       {getQuestionLifecycle}
       {hasMore}
-      onbrowseLimit200={() => (browseLimit = 30)}
+      browsePage={browseSlice.page}
+      {browsePageSize}
+      browseTotalPages={browseSlice.totalPages}
+      browseStartIndex={browseSlice.startIndex}
+      browseEndIndex={browseSlice.endIndex}
+      {browseVirtualMode}
+      onbrowsePageChange={(p) => { browsePage = Math.max(1, Math.min(browseSlice.totalPages, Math.floor(p) || 1)); }}
+      onbrowsePageSizeChange={(sz) => { browsePageSize = sz; browsePage = 1; }}
+      onbrowseVirtualModeChange={(v) => { browseVirtualMode = v; }}
+      onbrowseLimit200={() => (browsePage = 1)}
       onapplyNamedView={(v) => void applyNamedView(v)}
       ondeleteNamedView={() => void deleteNamedView()}
       onsaveCurrentView={() => void saveCurrentView()}
@@ -3664,7 +3704,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
       onsubmitResolveDispute={(q) => void submitResolveDispute(q)}
       onsubmitClearDispute={(q) => void submitClearDispute(q)}
       onsubmitFlagDispute={(q) => void submitFlagDispute(q)}
-      onloadMore={() => (browseLimit += 30)}
+      onloadMore={() => (browsePage = Math.min(browseSlice.totalPages, browsePage + 1))}
     />
   {:else if view === "siyuan"}
     <SiyuanStudioView
