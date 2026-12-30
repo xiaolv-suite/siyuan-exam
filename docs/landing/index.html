@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>小驴考试 · Lv Exam — 思源笔记里的本地优先备考工作台</title>
+  <meta name="description" content="把思源笔记直接变成题库，在本地完成主动回忆刷题、错题攻坚、全真限时模考、A4 双栏印卷与学习证据复盘。" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --paper: #f6f7f9;
+      --sheet: #ffffff;
+      --sheet-soft: #eef2f6;
+      --ink: #182230;
+      --ink-2: #465468;
+      --ink-3: #64748b;
+      --line: rgba(24, 34, 48, 0.11);
+      --line-strong: rgba(24, 34, 48, 0.2);
+      --accent: #2c5580;
+      --accent-hover: #214366;
+      --accent-soft: rgba(44, 85, 128, 0.09);
+      --data: #0369a1;
+      --data-soft: rgba(3, 105, 161, 0.09);
+      --ok: #166534;
+      --ok-soft: rgba(22, 101, 52, 0.09);
+      --warn: #a15c07;
+      --seal: #b91c1c;
+      --stage-frame: #e8edf3;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 14px 36px -18px rgba(15, 23, 42, 0.22), 0 2px 6px rgba(15, 23, 42, 0.05);
+      --radius: 10px;
+      --radius-lg: 14px;
+      --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-serif: "Songti SC", "Noto Serif CJK SC", "STSong", Georgia, serif;
+      --max-w: 1160px;
+    }
+
+    html[data-theme="dark"] {
+      --paper: #111822;
+      --sheet: #18212f;
+      --sheet-soft: #202c3e;
+      --ink: #ecf1f7;
+      --ink-2: #b8c4d4;
+      --ink-3: #8c9cb2;
+      --line: rgba(236, 241, 247, 0.12);
+      --line-strong: rgba(236, 241, 247, 0.24);
+      --accent: #7db0e3;
+      --accent-hover: #9bc3ea;
+      --accent-soft: rgba(125, 176, 227, 0.14);
+      --data: #60b5e8;
+      --data-soft: rgba(96, 181, 232, 0.14);
+      --ok: #6ee7a0;
+      --ok-soft: rgba(110, 231, 160, 0.14);
+      --warn: #f4be67;
+      --seal: #f87171;
+      --stage-frame: #0c121a;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 18px 42px -18px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    img { max-width: 100%; height: auto; display: block; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 12px;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 6px;
+      z-index: 200;
+    }
+    .skip-link:focus { left: 16px; }
+
+    .wrap {
+      width: min(var(--max-w), calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    /* 顶部导航 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--paper) 90%, transparent);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .brand-mark {
+      color: #0e1724;
+    }
+    .brand-sub {
+      font-weight: 500;
+      color: var(--ink-3);
+      font-size: 13px;
+      margin-left: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .nav-links a { color: var(--ink-2); font-weight: 500; }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+
+    .nav-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--sheet);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .tool-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    /* 首屏：左侧说明 + 右侧真实场景动图舞台 */
+    .hero {
+      padding: 52px 0 64px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 44px;
+      align-items: start;
+    }
+    .hero-title {
+      margin: 0 0 18px;
+      font-size: clamp(32px, 4.1vw, 46px);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .hero-lead {
+      margin: 0 0 26px;
+      font-size: 17px;
+      line-height: 1.72;
+      color: var(--ink-2);
+      max-width: 46ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 15px;
+      border: 1px solid transparent;
+    }
+    html[data-theme="dark"] .btn-primary { color: #0e1724; }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      text-decoration: none;
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 8px;
+      background: var(--sheet);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 15px;
+      border: 1px solid var(--line-strong);
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .hero-facts {
+      border-top: 1px solid var(--line);
+      padding-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .hero-fact-label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+    .hero-fact-desc {
+      display: block;
+      font-size: 13px;
+      color: var(--ink-3);
+      line-height: 1.45;
+    }
+
+    /* 交互场景舞台 */
+    .stage {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--sheet-soft);
+      border-bottom: 1px solid var(--line);
+    }
+    .stage-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .stage-tab {
+      min-height: 34px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .stage-tab:hover {
+      color: var(--ink);
+      background: color-mix(in srgb, var(--sheet) 70%, transparent);
+    }
+    .stage-tab[aria-selected="true"] {
+      background: var(--sheet);
+      color: var(--accent);
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .stage-badge {
+      font-size: 12px;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+    .stage-viewport {
+      background: var(--stage-frame);
+      position: relative;
+      cursor: zoom-in;
+    }
+    .stage-viewport img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top left;
+    }
+    .stage-caption {
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 13.5px;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .stage-zoom-hint {
+      font-size: 12px;
+      color: var(--ink-3);
+      flex-shrink: 0;
+    }
+
+    /* 通用章节 */
+    .section {
+      padding: 68px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-head {
+      max-width: 64ch;
+      margin-bottom: 36px;
+    }
+    .section-title {
+      margin: 0 0 10px;
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+    .section-desc {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 16px;
+    }
+
+    /* 对比账本（非套模板卡片堆砌） */
+    .ledger {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .ledger-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) minmax(0, 1.8fr);
+      gap: 24px;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--line);
+      align-items: baseline;
+    }
+    .ledger-row:last-child { border-bottom: 0; }
+    .ledger-head {
+      background: var(--sheet-soft);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-3);
+      padding-top: 13px;
+      padding-bottom: 13px;
+    }
+    .ledger-topic {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 15px;
+    }
+    .ledger-old {
+      color: var(--ink-3);
+      font-size: 14.5px;
+    }
+    .ledger-new {
+      color: var(--ink);
+      font-size: 15px;
+    }
+
+    /* 三个真实工作流章节 */
+    .workflow-list {
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+    }
+    .workflow {
+      display: grid;
+      grid-template-columns: minmax(0, 6.2fr) minmax(0, 5.8fr);
+      gap: 40px;
+      align-items: center;
+    }
+    .workflow--reverse .workflow-media { order: 2; }
+    .workflow--reverse .workflow-body { order: 1; }
+    .workflow-media {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      cursor: zoom-in;
+    }
+    .workflow-media img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top left;
+    }
+    .workflow-media figcaption {
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--sheet-soft);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .workflow-body h3 {
+      margin: 0 0 12px;
+      font-size: 23px;
+      line-height: 1.3;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+    .workflow-body p {
+      margin: 0 0 16px;
+      color: var(--ink-2);
+    }
+    .workflow-points {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+    .workflow-points li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 14.5px;
+      color: var(--ink);
+    }
+    .workflow-points li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.65em;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* 桌面暗色 + 移动端实拍并列 */
+    .devices-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: 32px;
+      align-items: start;
+    }
+    .device-card {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      cursor: zoom-in;
+    }
+    .device-card img { width: 100%; }
+    .device-card--phone {
+      max-width: 310px;
+      margin: 0 auto;
+      border-radius: 26px;
+      padding: 10px;
+      background: #1b2432;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+    }
+    .device-card--phone img {
+      border-radius: 18px;
+    }
+    .device-meta {
+      margin-top: 12px;
+      font-size: 14px;
+      color: var(--ink-2);
+      text-align: left;
+    }
+    .device-meta strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .stills-grid {
+      margin-top: 32px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .still-card {
+      margin: 0;
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      cursor: zoom-in;
+    }
+    .still-card img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      object-position: top left;
+    }
+    .still-card figcaption {
+      padding: 9px 12px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    /* 三步上手（真正顺序流程） */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+      counter-reset: step;
+    }
+    .step {
+      background: var(--sheet);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .step h3 {
+      margin: 0 0 8px;
+      font-size: 17px;
+      font-weight: 700;
+    }
+    .step p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-2);
+    }
+
+    /* 边界承诺与页脚 */
+    .trust-strip {
+      margin-top: 32px;
+      padding: 20px 24px;
+      background: var(--sheet-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      font-size: 14px;
+    }
+    .trust-strip strong {
+      display: block;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .trust-strip span { color: var(--ink-2); }
+
+    .footer {
+      padding: 36px 0 48px;
+      font-size: 14px;
+      color: var(--ink-3);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    .footer-links a { color: var(--ink-2); }
+
+    /* 灯箱放大预览 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(11, 16, 24, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-panel {
+      max-width: min(1180px, 100%);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lightbox-panel img {
+      max-height: 82vh;
+      width: auto;
+      margin: 0 auto;
+      border-radius: 10px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .lightbox-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      color: #ecf1f7;
+      font-size: 14px;
+    }
+    .lightbox-close {
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid,
+      .workflow,
+      .devices-grid {
+        grid-template-columns: 1fr;
+      }
+      .workflow--reverse .workflow-media,
+      .workflow--reverse .workflow-body {
+        order: initial;
+      }
+      .nav-links { display: none; }
+      .steps,
+      .trust-strip,
+      .stills-grid {
+        grid-template-columns: 1fr;
+      }
+      .ledger-row {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+      .ledger-head { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { width: min(var(--max-w), calc(100% - 28px)); }
+      .hero { padding: 32px 0 44px; }
+      .section { padding: 44px 0; }
+      .hero-facts { grid-template-columns: 1fr; gap: 10px; }
+      .tool-btn,
+      .stage-tab,
+      .btn-primary,
+      .btn-secondary { min-height: 44px; }
+      .stage-badge { display: none; }
+      .stage-caption { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            <path d="M9 10l2 2 4-4" />
+          </svg>
+        </span>
+        <span>小驴考试</span>
+        <span class="brand-sub">Lv Exam</span>
+      </a>
+
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#why">为何选用</a>
+        <a href="#workflows">核心流程</a>
+        <a href="#devices">多端与暗色</a>
+        <a href="#start">快速上手</a>
+      </nav>
+
+      <div class="nav-tools">
+        <a class="tool-btn" href="index.en.html" hreflang="en">English</a>
+        <button type="button" class="tool-btn" id="themeToggle" aria-pressed="false">切换暗色</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div>
+          <h1 class="hero-title">思源笔记里的备考书桌</h1>
+          <p class="hero-lead">
+            把你的思源笔记直接变成题库，在本地完成主动回忆刷题、错题攻坚、全真限时模考、A4 双栏印卷与学习证据复盘。原笔记不改写，所有题库与作答记录留在你的思源工作空间。
+          </p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#start">从思源集市安装</a>
+            <a class="btn-secondary" href="#workflows">查看完整场景</a>
+          </div>
+          <div class="hero-facts">
+            <div>
+              <span class="hero-fact-label">笔记即题库</span>
+              <span class="hero-fact-desc">原生思源块存储，可搜索、可双链溯源</span>
+            </div>
+            <div>
+              <span class="hero-fact-label">诚实学习证据</span>
+              <span class="hero-fact-desc">独立作答与受助提示分开统计，不虚报掌握</span>
+            </div>
+            <div>
+              <span class="hero-fact-label">千题流畅管理</span>
+              <span class="hero-fact-desc">支持多题库分页与虚拟列表，桌面与手机自适应</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage" aria-label="小驴考试实机场景动图切换">
+          <div class="stage-bar">
+            <div class="stage-tabs" role="tablist" aria-label="选择演示场景">
+              <button type="button" class="stage-tab" role="tab" aria-selected="true" data-scene="practice">主动回忆刷题</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scene="mock">全真限时模考</button>
+              <button type="button" class="stage-tab" role="tab" aria-selected="false" data-scene="report">题库与证据报告</button>
+            </div>
+            <span class="stage-badge">实机界面录制</span>
+          </div>
+          <div class="stage-viewport" id="stageViewport" role="button" tabindex="0" aria-label="放大查看当前场景动图">
+            <img id="stageImg" src="assets/scene-practice-flow.gif" alt="小驴考试主动回忆刷题实机场景动图：从今日驾驶舱进入快速自测、作答并查看实时判分与解析" width="960" height="600" />
+          </div>
+          <div class="stage-caption">
+            <span id="stageCaption">今日任务零决策起步：进入快速自测，完成选答、即时判分解析与顺滑切题。</span>
+            <span class="stage-zoom-hint">点击画面放大</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="why">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">为什么在思源里直接刷题，而不是再装一个外部 App？</h2>
+          <p class="section-desc">
+            做题不是孤立的消耗动作。每一道错题背后，都应该能直接翻回你自己的笔记与例题，把“做过”变成真正能复现的掌握。
+          </p>
+        </div>
+
+        <div class="ledger" role="table" aria-label="小驴考试与传统刷题方式对照">
+          <div class="ledger-row ledger-head" role="row">
+            <div role="columnheader">学习环节</div>
+            <div role="columnheader">常见外部刷题方式</div>
+            <div role="columnheader">小驴考试的做法</div>
+          </div>
+          <div class="ledger-row" role="row">
+            <div class="ledger-topic" role="cell">题库与笔记关系</div>
+            <div class="ledger-old" role="cell">题目锁在外部平台，复习时要在笔记软件与刷题软件之间反复切换。</div>
+            <div class="ledger-new" role="cell">题库即思源笔记本，题目以原生块保存；刷题遇到卡壳，一键跳回原笔记段落与反链。</div>
+          </div>
+          <div class="ledger-row" role="row">
+            <div class="ledger-topic" role="cell">“看懂了”还是“真会了”</div>
+            <div class="ledger-old" role="cell">直接扫选项容易靠眼熟选对，合上书在考场上依然想不起来。</div>
+            <div class="ledger-new" role="cell">支持先回忆隐藏选项、随机洗牌与作答前信心自评；借过提示或 AI 讲解的题单独记账，不冒充独立掌握。</div>
+          </div>
+          <div class="ledger-row" role="row">
+            <div class="ledger-topic" role="cell">错题积压与考前冲刺</div>
+            <div class="ledger-old" role="cell">错题本越攒越厚，考前几百道题不知道先抓哪一组。</div>
+            <div class="ledger-new" role="cell">按粗心、知识盲区、审题陷阱归因，标记反复做错的顽固错题；一键组错题限时卷，或转入 FSRS 闪卡长期调度。</div>
+          </div>
+          <div class="ledger-row" role="row">
+            <div class="ledger-topic" role="cell">考场适应与纸面排版</div>
+            <div class="ledger-old" role="cell">平时只练碎片单题，进考场容易配时失控，想打印纸质卷还得手工排版。</div>
+            <div class="ledger-new" role="cell">按蓝图配模块与分值，严控驻留计时、漏答提醒与 CBT 答题卡，并可直接导出 A/B 卷与 A4 双栏试卷。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="workflows">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">一条连贯的备考工作流</h2>
+          <p class="section-desc">
+            从多渠道录题建库，到每日主动回忆、限时模考与学情复盘，所有界面均保持安静克制的阅读密度。
+          </p>
+        </div>
+
+        <div class="workflow-list">
+          <article class="workflow">
+            <figure class="workflow-media zoomable" tabindex="0" role="button" aria-label="放大查看主动回忆刷题动图">
+              <img src="assets/scene-practice-flow.gif" alt="主动回忆刷题与即时判分场景动图" width="960" height="600" loading="lazy" />
+              <figcaption>场景动图：今日驾驶舱发起练习 → 独立选答 → 实时判分与解析 → 下一题</figcaption>
+            </figure>
+            <div class="workflow-body">
+              <h3>主动回忆刷题与错题攻坚</h3>
+              <p>
+                打开今日驾驶舱，系统按到期复习与高频错题自动排好今日队列，无需纠结今天刷什么。覆盖单选、多选、判断、填空（含数值与多空）与简答五大题型，原生呈现数学公式与图文材料。
+              </p>
+              <ul class="workflow-points">
+                <li>全键盘优先：数字/字母选答、回车提交、快捷键呼出演算草稿纸与收藏。</li>
+                <li>答错即标错因，连对达标自动移出错题本，顽固错题可定向溯源母题或一键转为闪卡。</li>
+                <li>考前支持仿宋纸面背诵模式：先默想、按空格翻面，四级自评驱动间隔复习。</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="workflow workflow--reverse">
+            <figure class="workflow-media zoomable" tabindex="0" role="button" aria-label="放大查看全真限时模考动图">
+              <img src="assets/scene-mock-exam.gif" alt="全真限时模考与 CBT 答题卡场景动图" width="960" height="600" loading="lazy" />
+              <figcaption>场景动图：蓝图按考点配卷 → 进入限时考场 → 作答标旗与 CBT 答题卡跳题</figcaption>
+            </figure>
+            <div class="workflow-body">
+              <h3>按考场规则练：全真模考与 A4 双栏印卷</h3>
+              <p>
+                用蓝图按模块、考点配额、难度梯度与评分政策组卷。开考后关闭解析与题目级 AI，完整还原真实考场节奏，交卷前自动核对未答题号并保留断点快照。
+              </p>
+              <ul class="workflow-points">
+                <li>支持标准计分、多选部分分与倒扣分制，交卷后自动对比历史均分与分模块得分。</li>
+                <li>内置组卷排版工坊，可就地换题、改分，一键生成 A/B 卷与 A4 双栏试卷和答案册。</li>
+                <li>支持纸笔作答后回录对答案估分，把线下刷卷也纳入同一套学习记录。</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="workflow">
+            <figure class="workflow-media zoomable" tabindex="0" role="button" aria-label="放大查看题库管理与学情报告动图">
+              <img src="assets/scene-bank-report.gif" alt="题库管理中心、错题本与学习证据报告场景动图" width="960" height="600" loading="lazy" />
+              <figcaption>场景动图：多题库卡片与紧凑清单切换 → 错题本 → 亮/暗双主题学情证据报告</figcaption>
+            </figure>
+            <div class="workflow-body">
+              <h3>多题库治理、多源导入与真实证据报告</h3>
+              <p>
+                无论只有 1 个专业库还是上千道真题，都能通过卡片网格、紧凑清单、分类筛选与分页/虚拟列表流畅检索。报告中心把正确率、信心校准、艾宾浩斯遗忘预警与 53 周热力图放在同一屏里。
+              </p>
+              <ul class="workflow-points">
+                <li>支持 Excel / CSV / Word / Aiken / GIFT 批量导入、思源正文划重点挖空出题，以及 9 大公版学科题库集市。</li>
+                <li>「信心 × 结果」四象限如实拆出“确定却答错”和“蒙对”的题目，低样本明确提醒。</li>
+                <li>支持将今日战报写入思源日记，或导出全景 HTML 诊断报告留档。</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="devices">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">深浅主题与桌面 / 手机端一致顺手</h2>
+          <p class="section-desc">
+            跟随思源宿主自动切换浅色与深色主题。无论在桌面宽屏整理题库与看报告，还是通勤路上在手机端刷完今日 10 题，触控热区与阅读层级都经过专门打磨。
+          </p>
+        </div>
+
+        <div class="devices-grid">
+          <div>
+            <div class="device-card zoomable" tabindex="0" role="button" aria-label="放大查看暗色学情报告截图">
+              <img src="assets/shot-report-dark.png" alt="小驴考试暗色主题下的学习证据报告界面" width="1280" height="800" loading="lazy" />
+            </div>
+            <div class="device-meta">
+              <strong>桌面端 · 暗色学情证据报告</strong>
+              沉稳深石板色底配合高对比数据蓝，夜间复盘遗忘预警、薄弱考点与周对比不刺眼。
+            </div>
+          </div>
+
+          <div>
+            <div class="device-card device-card--phone zoomable" tabindex="0" role="button" aria-label="放大查看 390×844 移动端界面截图">
+              <img src="assets/shot-mobile-practice.png" alt="小驴考试在 390×844 手机端的今日任务与底部导航界面" width="780" height="1688" loading="lazy" />
+            </div>
+            <div class="device-meta">
+              <strong>手机端 · 390×844 响应式界面</strong>
+              底部五项直达导航（刷题 / 错题 / 题库 / 模考 / 复盘），大触控按钮适配单手碎片复习。
+            </div>
+          </div>
+        </div>
+
+        <div class="stills-grid" aria-label="高清静态界面直览">
+          <figure class="still-card zoomable" tabindex="0" role="button" aria-label="放大查看今日备考驾驶舱高清截图">
+            <img src="assets/shot-today-light.png" alt="小驴考试今日备考驾驶舱亮色界面" width="1280" height="800" loading="lazy" />
+            <figcaption>今日驾驶舱 · 零决策队列与近七日节奏</figcaption>
+          </figure>
+          <figure class="still-card zoomable" tabindex="0" role="button" aria-label="放大查看题库管理中心高清截图">
+            <img src="assets/shot-bank-manager.png" alt="小驴考试多题库管理中心亮色界面" width="1280" height="800" loading="lazy" />
+            <figcaption>题库管理中心 · 多库卡片、分类与清单</figcaption>
+          </figure>
+          <figure class="still-card zoomable" tabindex="0" role="button" aria-label="放大查看全真模考蓝图高清截图">
+            <img src="assets/shot-mock-light.png" alt="小驴考试模拟考试蓝图配卷亮色界面" width="1280" height="800" loading="lazy" />
+            <figcaption>全真模考场 · 蓝图配分与 A/B 卷排版</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 class="section-title">三步开始使用小驴考试</h2>
+          <p class="section-desc">需要思源笔记 3.8.4 及以上版本（桌面端与移动端均可用）。无需注册外部账号。</p>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">1</span>
+            <h3>安装插件</h3>
+            <p>打开思源笔记 → 设置 → 集市 → 插件，搜索「小驴考试」一键安装并启用；也可从 GitHub Release 获取离线包。</p>
+          </div>
+          <div class="step">
+            <span class="step-num">2</span>
+            <h3>建库或试用示例题</h3>
+            <p>打开练习台，新建你的第一个题库笔记本，或一键创建内置示例题库，无需配置 AI 即可先体验刷题、错题本与报告。</p>
+          </div>
+          <div class="step">
+            <span class="step-num">3</span>
+            <h3>导入题目并开启每日闭环</h3>
+            <p>从思源笔记划重点提炼、导入 Excel/CSV/Aiken 题卷或逛逛内置题库集市，随后按今日队列开始稳定复习。</p>
+          </div>
+        </div>
+
+        <div class="trust-strip" aria-label="本地优先与数据安全承诺">
+          <div>
+            <strong>数据 100% 留在本地</strong>
+            <span>题库以思源原生块存放，作答流水与备份全部保存在你的思源工作空间中，断网同样可用。</span>
+          </div>
+          <div>
+            <strong>绝不私改你的原笔记</strong>
+            <span>从文档提炼题目仅只读提取文本，绝不覆盖或破坏原有笔记内容；从列表移出题库也不删除思源原笔记本。</span>
+          </div>
+          <div>
+            <strong>AI 外发显式确认</strong>
+            <span>仅在你主动发起 AI 出题或讲解时发送所选材料，生成结果先进入待审核队列，由你决定保留或丢弃。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <div>小驴考试 · Lv Exam · MIT 开源协议 · 官方交流 QQ 群 871707735</div>
+      <div class="footer-links">
+        <a href="https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇" target="_blank" rel="noopener noreferrer">官网文档</a>
+        <a href="https://github.com/xiaolv-suite/siyuan-exam" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <a href="https://github.com/xiaolv-suite/siyuan-exam/releases" target="_blank" rel="noopener noreferrer">版本发布</a>
+        <a href="../../README.md">README</a>
+        <a href="index.en.html" hreflang="en">English Page</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="放大预览画面">
+    <div class="lightbox-panel">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-bar">
+        <span id="lightboxCap"></span>
+        <button type="button" class="lightbox-close" id="lightboxClose">关闭 (Esc)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SCENES = {
+        practice: {
+          src: "assets/scene-practice-flow.gif",
+          alt: "小驴考试主动回忆刷题实机场景动图：从今日驾驶舱进入快速自测、作答并查看实时判分与解析",
+          caption: "今日任务零决策起步：进入快速自测，完成选答、即时判分解析与顺滑切题。"
+        },
+        mock: {
+          src: "assets/scene-mock-exam.gif",
+          alt: "小驴考试全真限时模考实机场景动图：按蓝图配卷开考、答题标旗与 CBT 答题卡跳转",
+          caption: "按考场规则练：模块配分、限时倒计时、标记疑难题与 CBT 答题卡快速跳题。"
+        },
+        report: {
+          src: "assets/scene-bank-report.gif",
+          alt: "小驴考试题库管理、错题本与学习证据报告实机场景动图",
+          caption: "多题库卡片/清单管理、错题攻坚与亮/暗双主题学情证据报告一次看全。"
+        }
+      };
+
+      var stageImg = document.getElementById("stageImg");
+      var stageCaption = document.getElementById("stageCaption");
+      var tabs = document.querySelectorAll(".stage-tab");
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var key = tab.getAttribute("data-scene");
+          var item = SCENES[key];
+          if (!item) return;
+          tabs.forEach(function (t) { t.setAttribute("aria-selected", String(t === tab)); });
+          stageImg.src = item.src;
+          stageImg.alt = item.alt;
+          stageCaption.textContent = item.caption;
+        });
+      });
+
+      // 主题切换（遵循系统偏好并本地记住）
+      var root = document.documentElement;
+      var themeBtn = document.getElementById("themeToggle");
+      var savedTheme = null;
+      try { savedTheme = localStorage.getItem("lv-exam-landing-theme"); } catch (_) {}
+      var initialDark = savedTheme ? savedTheme === "dark" : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      function applyTheme(dark) {
+        root.setAttribute("data-theme", dark ? "dark" : "light");
+        themeBtn.setAttribute("aria-pressed", String(dark));
+        themeBtn.textContent = dark ? "切换浅色" : "切换暗色";
+      }
+      applyTheme(initialDark);
+      themeBtn.addEventListener("click", function () {
+        var nextDark = root.getAttribute("data-theme") !== "dark";
+        applyTheme(nextDark);
+        try { localStorage.setItem("lv-exam-landing-theme", nextDark ? "dark" : "light"); } catch (_) {}
+      });
+
+      // 灯箱放大（支持键盘与焦点返回）
+      var lightbox = document.getElementById("lightbox");
+      var lbImg = document.getElementById("lightboxImg");
+      var lbCap = document.getElementById("lightboxCap");
+      var lbClose = document.getElementById("lightboxClose");
+      var returnFocusEl = null;
+
+      function openLightbox(src, alt, cap, trigger) {
+        returnFocusEl = trigger || document.activeElement;
+        lbImg.src = src;
+        lbImg.alt = alt || "";
+        lbCap.textContent = cap || alt || "";
+        lightbox.classList.add("open");
+        lbClose.focus();
+      }
+      function closeLightbox() {
+        if (!lightbox.classList.contains("open")) return;
+        lightbox.classList.remove("open");
+        if (returnFocusEl && typeof returnFocusEl.focus === "function") returnFocusEl.focus();
+      }
+
+      var stageViewport = document.getElementById("stageViewport");
+      stageViewport.addEventListener("click", function () {
+        openLightbox(stageImg.src, stageImg.alt, stageCaption.textContent, stageViewport);
+      });
+      stageViewport.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openLightbox(stageImg.src, stageImg.alt, stageCaption.textContent, stageViewport);
+        }
+      });
+
+      document.querySelectorAll(".zoomable").forEach(function (el) {
+        var openFromEl = function () {
+          var img = el.querySelector("img");
+          var cap = el.querySelector("figcaption");
+          if (img) openLightbox(img.src, img.alt, cap ? cap.textContent : img.alt, el);
+        };
+        el.addEventListener("click", openFromEl);
+        el.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openFromEl();
+          }
+        });
+      });
+
+      lbClose.addEventListener("click", closeLightbox);
+      lightbox.addEventListener("click", function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeLightbox();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -15,7 +15,15 @@ import { emitExamEvent } from "@/core/bus";
 // ---------- 种子数据 ----------
 const BANK_ID = "20260101000000-hhseedbk";
 const DEMO_BANK_ID = "20261011000000-demobank";
-const emptyScenario = new URLSearchParams(location.search).get("scenario") === "empty";
+const urlParams = new URLSearchParams(location.search);
+const emptyScenario = urlParams.get("scenario") === "empty";
+const landingScenario = urlParams.get("landing") === "1";
+const LANDING_EXTRA_BANKS = [
+  { id: "20260102000000-cs408bk", name: "408 计算机核心考点", category: "higher", createdAt: Date.now() - 22 * 86_400_000 },
+  { id: "20260103000000-ieltsbk", name: "学术英语阅读与词汇", category: "language", createdAt: Date.now() - 16 * 86_400_000 },
+  { id: "20260104000000-lawbk01", name: "民法典高频实务精练", category: "exam", createdAt: Date.now() - 11 * 86_400_000 },
+  { id: "20260105000000-teach01", name: "教学设计与评估案例", category: "teaching", createdAt: Date.now() - 6 * 86_400_000 },
+];
 const demoQuestions = [];
 const demoDocs = new Map();
 const now = Date.now();
@@ -97,29 +105,54 @@ const SEED_QUESTIONS = [
   }),
 ];
 
-function sqlRowsFor(box) {
+function blockRecordsFor(box) {
   if (box === DEMO_BANK_ID) {
-    return demoQuestions.flatMap((question) => Object.entries(question.attrs).map(([attrName, attrValue]) => ({
-      blockId: question.blockId, rootId: question.rootId, hpath: "/示例题", markdown: question.markdown,
-      content: "压平摘要", attrName, attrValue,
-    })));
+    return demoQuestions.map((question) => ({
+      blockId: question.blockId,
+      rootId: question.rootId,
+      hpath: "/示例题",
+      markdown: question.markdown,
+      content: "压平摘要",
+      attrs: question.attrs,
+    }));
   }
-  if (box !== BANK_ID) return [];
-  const rows = [];
-  SEED_QUESTIONS.forEach((question, i) => {
-    const blockId = `20260101000000-q${String(i + 1).padStart(2, "0")}`;
-    for (const [name, value] of Object.entries(question.attrs)) {
-      rows.push({
-        blockId,
-        rootId: blockId,
-        content: question.content,
-        hpath: `/示例章节/第 ${(i % 3) + 1} 节`,
-        attrName: name,
-        attrValue: value,
-      });
-    }
+  const extraIdx = landingScenario ? LANDING_EXTRA_BANKS.findIndex((b) => b.id === box) : -1;
+  if (box !== BANK_ID && extraIdx < 0) return [];
+  const sourceList = extraIdx >= 0 ? SEED_QUESTIONS.slice(0, 6 + (extraIdx * 2) % 6) : SEED_QUESTIONS;
+  const prefix = extraIdx >= 0 ? `e${extraIdx}` : "q";
+  return sourceList.map((question, i) => {
+    const blockId = `20260101000000-${prefix}${String(i + 1).padStart(2, "0")}`;
+    const attrs = extraIdx >= 0
+      ? { ...question.attrs, "custom-exam-id": `${prefix}-${question.attrs["custom-exam-id"]}` }
+      : question.attrs;
+    return {
+      blockId,
+      rootId: blockId,
+      content: question.content,
+      markdown: question.content,
+      hpath: `/示例章节/第 ${(i % 3) + 1} 节`,
+      attrs,
+    };
   });
-  return rows;
+}
+
+function sqlRowsFor(box) {
+  return blockRecordsFor(box).flatMap((rec) =>
+    Object.entries(rec.attrs).map(([attrName, attrValue]) => ({
+      blockId: rec.blockId,
+      rootId: rec.rootId,
+      content: rec.content,
+      markdown: rec.markdown,
+      hpath: rec.hpath,
+      attrName,
+      attrValue,
+    })),
+  );
+}
+
+function allBlockRecords() {
+  const boxes = [BANK_ID, DEMO_BANK_ID, ...(landingScenario ? LANDING_EXTRA_BANKS.map((b) => b.id) : [])];
+  return boxes.flatMap((b) => blockRecordsFor(b));
 }
 
 // ---------- 离线内核桩：按端点形状回seeded数据 ----------
@@ -144,6 +177,32 @@ const transport = {
       if (stmt.includes("FROM attributes a JOIN blocks b")) {
         const box = stmt.match(/box='([^']+)'/)?.[1] ?? "";
         return { code: 0, msg: "", data: sqlRowsFor(box) };
+      }
+      if (stmt.includes("FROM blocks b") && stmt.includes("custom-exam-%")) {
+        const box = stmt.match(/box='([^']+)'/)?.[1] ?? "";
+        return {
+          code: 0,
+          msg: "",
+          data: blockRecordsFor(box).map(({ blockId, rootId, content, markdown, hpath }) => ({
+            blockId,
+            rootId,
+            content,
+            markdown,
+            hpath,
+          })),
+        };
+      }
+      if (stmt.includes("FROM attributes a") && stmt.includes("a.block_id IN")) {
+        const idMatches = [...stmt.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+        const idSet = new Set(idMatches);
+        const rows = [];
+        for (const rec of allBlockRecords()) {
+          if (!idSet.has(rec.blockId)) continue;
+          for (const [attrName, attrValue] of Object.entries(rec.attrs)) {
+            rows.push({ blockId: rec.blockId, attrName, attrValue });
+          }
+        }
+        return { code: 0, msg: "", data: rows };
       }
       const path = stmt.match(/hpath='([^']+)'/)?.[1];
       if (path && demoDocs.has(path)) return { code: 0, msg: "", data: [{ id: demoDocs.get(path) }] };
@@ -230,7 +289,12 @@ const mkEvent = (daysAgo, qid, kind, mode, verdict, extra = {}) => ({
 ].forEach(([d, qid, kind, mode, verdict, extra]) => seedEvents.push(mkEvent(d, qid, kind, mode, verdict, extra)));
 
 const memStorage = new Map([
-  ["banks", [{ id: BANK_ID, name: "示例题库", createdAt: now - 30 * DAY }]],
+  [
+    "banks",
+    landingScenario
+      ? [{ id: BANK_ID, name: "记忆与备考示例库", category: "exam", createdAt: now - 30 * DAY }, ...LANDING_EXTRA_BANKS]
+      : [{ id: BANK_ID, name: "示例题库", createdAt: now - 30 * DAY }],
+  ],
   ["attempts/log", { v: 2, events: seedEvents }],
   // 错因标注种子（wrongbook/reasons）：驱动错题本错因分布与报告复习信号
   [
@@ -400,6 +464,9 @@ window.__settings = () => (plugin as any).setting.open("settings");
 // 让「更多工具 → 组卷排版工坊」在 390×844 下走真实组件与真实预览。
 const PaperAssembleModal = (await import("@/ui/practice/PaperAssembleModal.svelte")).default;
 const printProModule = await import("@/core/printPro");
+await import("@/chunks/bank-manager");
+await import("@/chunks/wrongbook");
+await import("@/chunks/recite");
 window.__lvChunks = window.__lvChunks ?? {};
 window.__lvChunks["print-pro"] = printProModule;
 window.__lvChunks["paper-assemble"] = {
