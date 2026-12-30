@@ -9,6 +9,7 @@
 - **README 文档互链（T-W4-04）**：中英文 README 增加小驴生态 MCP 接入与统一规范指南链接。
 - **Wave 4 Stage B 同步底座**：基于根仓 `origin/master@11d555b8` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass.js` 与 `.lv-kit.lock.json`（罗盘快捷动作坞恢复到插件磁贴上方）。
 - **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.65` tag CI Release 为准。
+- **发布回执**：v2026.12.65 已发布 GitHub Release（release id 503820619，published 2026-12-30T11:19:51Z；tag CI Linux 实测 `package.zip` 3569185 B / SHA-256 `993e3b2fc29f567c88f07f07d64a97a4c82d568d4a5225dca3fc812105663a42`；`package.zip.sha256` 78 B / asset digest `5dd84f1a0785ac0aaf10dbf4f344e766f550eb177b814456c0713e15c50a5891`，已按 Release 实际资产回写并作为统一校验和资产；Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 862104 B / digest `b1f25f10893d0eb4b68c17fe8bc997c8adaa5a472836c207b31d626d7362279f`、`plugin.json` 3914 B / digest `fc4658df8b65b4b2b74be652e904554c2567b2f8e7f39e6d3fbd5e839a4a457c`、`release-provenance.json` 13889 B / SHA-256 `6095cb32d8dbd4308577c2053b274396c96fca44519ac696cfad2e636b678f2e`）。
 
 ## 2026.12.64 - 2026-12-30
 
