@@ -2820,7 +2820,8 @@ button.lv-chip {
 }
 
 /* —— 移动端与触控屏最小触控目标保护（WCAG 2.5.5/2.5.8，Target Size ≥ 44px） —— */
-@media (pointer: coarse) {
+/* topic#203（孙堃 msg#23143）：次级胶囊保持 30px 紧凑视觉，借透明伪元素保留 ≥44px 触控热区且不与水平相邻胶囊重叠 */
+@media (max-width: 680px), (pointer: coarse) {
   :where(
     .lv-exam-tab,
     .lv-exam-root,
@@ -2832,6 +2833,24 @@ button.lv-chip {
   ) {
     button.lv-chip,
     .lv-chip[role="button"],
+    .lv-chip--tap {
+      position: relative;
+      min-height: 30px;
+      min-width: 32px;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        transform: translateY(-50%);
+        min-height: 44px;
+        height: 44px;
+        pointer-events: auto;
+      }
+    }
+
     .lv-btn--icon,
     .lv-icon-btn,
     .lv-tab,
@@ -2854,7 +2873,7 @@ button.lv-chip {
   }
 }
 
-/* —— OPT-11a：390 宽/触屏主触控目标 ≥44×44（主按钮 + 底部操作条），桌面鼠标环境不放大 —— */
+/* —— OPT-11a：390 宽/触屏主触控目标 ≥44×44（主按钮/输入/下拉 + 底部操作条），桌面鼠标环境不放大 —— */
 @media (max-width: 680px), (pointer: coarse) {
   :where(
     .lv-exam-tab,
@@ -2866,18 +2885,12 @@ button.lv-chip {
     .lv-exam-dialog-host
   ) {
     .lv-btn,
-    button.lv-chip,
-    .lv-chip[role="button"],
-    .lv-chip--tap,
     .lv-select,
     .lv-input,
     .lv-textarea {
       min-height: 44px !important;
     }
-    .lv-btn,
-    button.lv-chip,
-    .lv-chip[role="button"],
-    .lv-chip--tap {
+    .lv-btn {
       min-width: 44px !important;
     }
     .lv-touch-h-28,

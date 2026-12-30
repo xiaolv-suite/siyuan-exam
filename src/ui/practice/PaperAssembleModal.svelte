@@ -1185,11 +1185,31 @@ ${extractedStyle}
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .lv-chip.sm,
+    /* topic#203（孙堃 msg#23143）：纯展示缩放读数与静态徽标恢复紧凑高度（26–28px），可点小胶囊视觉 28px（与读数同高对齐）+ 44px 纵向隐形热区 */
+    span.lv-chip.sm {
+      min-height: 26px;
+      height: 26px;
+      padding: 2px 9px;
+    }
     .lv-zoom-readout {
-      min-height: 44px;
-      height: auto;
-      padding: 6px 12px;
+      min-height: 28px;
+      height: 28px;
+      padding: 2px 8px;
+    }
+    button.lv-chip.sm {
+      position: relative;
+      min-height: 28px;
+      height: 28px;
+      padding: 2px 10px;
+    }
+    button.lv-chip.sm::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
   }
 </style>

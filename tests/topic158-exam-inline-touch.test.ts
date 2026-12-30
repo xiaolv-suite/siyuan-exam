@@ -63,10 +63,11 @@ describe("topic#158 考试：WP2 inline 触控热区收敛", () => {
     ]) {
       expect(base, `缺少桌面工具类 .${cls}`).toMatch(new RegExp(`\\.${cls}\\s*\\{[^}]*`));
     }
-    const coarse = base.slice(base.lastIndexOf("@media (max-width: 680px), (pointer: coarse)"));
-    // 44px 只命中真实交互 chip：button.lv-chip / .lv-chip[role="button"] / 显式可点 label（.lv-chip--tap）。
-    expect(coarse).toMatch(/\.lv-btn,\s*\n\s*button\.lv-chip,\s*\n\s*\.lv-chip\[role="button"\],\s*\n\s*\.lv-chip--tap,\s*\n\s*\.lv-select,\s*\n\s*\.lv-input,\s*\n\s*\.lv-textarea\s*\{[^}]*min-height:\s*44px\s*!important;/s);
-    expect(coarse).toMatch(/\.lv-btn,\s*\n\s*button\.lv-chip,\s*\n\s*\.lv-chip\[role="button"\],\s*\n\s*\.lv-chip--tap\s*\{[^}]*min-width:\s*44px\s*!important;/s);
+    const coarse = base.slice(base.indexOf("/* —— 移动端与触控屏最小触控目标保护"));
+    // topic#203（孙堃 msg#23143）：主按钮/输入/下拉保持 44px !important；真实交互 chip（button.lv-chip / [role="button"] / .lv-chip--tap）视觉收至 30px + 44px 纵向隐形热区，不再撑大视觉高度。
+    expect(coarse).toMatch(/\.lv-btn,\s*\n\s*\.lv-select,\s*\n\s*\.lv-input,\s*\n\s*\.lv-textarea\s*\{[^}]*min-height:\s*44px\s*!important;/s);
+    expect(coarse).toMatch(/\.lv-btn\s*\{[^}]*min-width:\s*44px\s*!important;/s);
+    expect(coarse).toMatch(/button\.lv-chip,\s*\n\s*\.lv-chip\[role="button"\],\s*\n\s*\.lv-chip--tap\s*\{[^}]*min-height:\s*30px;[\s\S]*?&::before\s*\{[^}]*height:\s*44px;/s);
     // 不能再有裸 .lv-chip（通配会误伤 424 个静态 span + 9 div + 1 p 静态展示标签）。
     expect(coarse, "裸 .lv-chip 不得出现在 44px 规则里").not.toMatch(/(^|[\s,{])\.lv-chip\s*[,{]/m);
     expect(coarse).toMatch(/\.lv-touch-h-28,\s*\n\s*\.lv-touch-h-30,\s*\n\s*\.lv-touch-h-36\s*\{[^}]*height:\s*44px\s*!important;/s);

@@ -1316,6 +1316,7 @@
       flex-wrap: nowrap;
       overflow-x: auto;
       overscroll-behavior-x: contain;
+      padding-block: 7px;
       scrollbar-width: none;
 
       &::-webkit-scrollbar {
@@ -1323,7 +1324,24 @@
       }
     }
 
-    .lv-exam-setting-section-nav__chip,
+    /* topic#203（孙堃 msg#23143）：分组跳转胶囊收为 30px 紧凑视觉并保留 44px 纵向透明热区；恢复默认主动作按钮维持 44px */
+    .lv-exam-setting-section-nav__chip {
+      position: relative;
+      min-height: 30px;
+      padding: 4px 12px;
+      font-size: 12.5px;
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 44px;
+        transform: translateY(-50%);
+      }
+    }
+
     .lv-exam-setting-tools__reset {
       min-height: 44px;
       padding-inline: 12px;

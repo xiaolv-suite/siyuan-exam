@@ -4027,9 +4027,23 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       grid-column: 1 / -1;
       min-width: 0;
     }
-    .lv-exam-tab > .block__icons > button.lv-chip,
     .lv-exam-tab > .block__icons > .lv-btn {
       min-height: 44px;
+    }
+    /* topic#203（孙堃 msg#23143）：顶栏次级辅助胶囊（如 +5分钟）视觉收至 32px 与计时胶囊齐平，保留 44px 纵向热区 */
+    .lv-exam-tab > .block__icons > button.lv-chip {
+      position: relative;
+      min-height: 32px;
+      padding: 4px 10px;
+    }
+    .lv-exam-tab > .block__icons > button.lv-chip::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
     .lv-mock-exam-head {
       flex-wrap: wrap;
@@ -4073,12 +4087,32 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     :global(.lv-exam-tab.lv-keyboard-open) .lv-mock-floating-pills {
       display: none !important;
     }
-    .lv-sheet-bar .lv-chip,
     .lv-sheet-bar .lv-btn {
       min-height: 44px;
       height: auto;
       padding: 6px 12px;
       font-size: 12.5px;
+    }
+    /* topic#203（孙堃 msg#23143）：答题卡筛选与分卷折叠胶囊视觉 30px + 44px 纵向透明热区，行距 10px 防叠 */
+    .lv-sheet-bar,
+    .lv-sheet-tabs {
+      row-gap: 10px;
+    }
+    .lv-sheet-bar .lv-chip {
+      position: relative;
+      min-height: 30px;
+      height: auto;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .lv-sheet-bar .lv-chip::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
     .lv-sheet-sec-header {
       min-height: 44px;
@@ -4087,14 +4121,24 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     }
     .lv-sheet-nav-head {
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 10px 6px;
       font-size: 12px !important;
     }
     .lv-sheet-nav-head .lv-chip {
-      min-height: 44px;
+      position: relative;
+      min-height: 30px;
       height: auto;
-      padding: 6px 12px;
-      font-size: 12.5px;
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .lv-sheet-nav-head .lv-chip::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 44px;
+      transform: translateY(-50%);
     }
     .lv-sheet {
       grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
