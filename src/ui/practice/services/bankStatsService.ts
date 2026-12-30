@@ -9,6 +9,9 @@ import type { BankInfo } from "@/domain/bankService";
 import type { AttemptEvent, Question } from "@/core/types";
 import { deckNameForBank } from "@/core/memory";
 import { calculateRetrievability } from "@/core/forgettingRisk";
+import { normalizePageSize } from "@/core/listWindow";
+
+const zhCollator = new Intl.Collator("zh-CN");
 
 export type BankMetricsStatus = "loading" | "ready" | "error";
 
@@ -28,6 +31,9 @@ export const PINNED_BANKS_KEY = "lv-exam/pinned-banks";
 export const RECENT_BANKS_KEY = "lv-exam/bank-recent-at";
 export const BANK_VIEW_MODE_KEY = "lv-exam/bank-view-mode";
 export const BANK_SORT_MODE_KEY = "lv-exam/bank-sort-mode";
+export const BANK_PAGE_SIZE_KEY = "lv-exam/bank-page-size";
+export const BANK_PAGE_SIZE_OPTIONS = [24, 48, 100] as const;
+export const DEFAULT_BANK_PAGE_SIZE = 24;
 
 export function loadPinnedBankIds(readLocal: (k: string) => string | null): string[] {
   try {
@@ -120,6 +126,20 @@ export function saveBankSortMode(writeLocal: (k: string, v: string) => void, mod
   }
 }
 
+export function loadBankPageSize(readLocal: (k: string) => string | null): number {
+  return normalizePageSize(readLocal(BANK_PAGE_SIZE_KEY), BANK_PAGE_SIZE_OPTIONS, DEFAULT_BANK_PAGE_SIZE);
+}
+
+export function saveBankPageSize(writeLocal: (k: string, v: string) => void, pageSize: number): boolean {
+  const safe = normalizePageSize(pageSize, BANK_PAGE_SIZE_OPTIONS, DEFAULT_BANK_PAGE_SIZE);
+  try {
+    writeLocal(BANK_PAGE_SIZE_KEY, String(safe));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function matchesBankCategoryFilter(bank: Pick<BankInfo, "category">, filter: BankCategoryFilter): boolean {
   const cat = bank.category || "general";
   switch (filter) {
@@ -176,7 +196,7 @@ export function filterAndSortBanks(
       const bTotal = metricsMap[b.id]?.total ?? -1;
       if (bTotal !== aTotal) return bTotal - aTotal;
     } else if (sortBy === "name") {
-      return a.name.localeCompare(b.name, "zh-CN");
+      return zhCollator.compare(a.name, b.name);
     }
 
     const aHasRecent = typeof recentMap[a.id] === "number";
@@ -189,7 +209,7 @@ export function filterAndSortBanks(
 
     const rDiff = recentScore(b) - recentScore(a);
     if (rDiff !== 0) return rDiff;
-    return a.name.localeCompare(b.name, "zh-CN");
+    return zhCollator.compare(a.name, b.name);
   });
 }
 
@@ -330,6 +350,10 @@ export async function fetchBanksMetricsBatch(
     concurrency?: number;
     now?: () => number;
     force?: boolean;
+    /** 优先统计的题库 ID（如当前页可见 / 置顶题库），减少大题库列表首屏等待。 */
+    priorityBankIds?: readonly string[];
+    /** 批量合并 onProgress 刷新粒度；未指定时在 >20 库场景自动合批避免 O(N²) 浅拷贝。 */
+    progressBatchSize?: number;
     onProgress?: (snapshot: Record<string, BankMetrics>) => void;
   } = {},
 ): Promise<Record<string, BankMetrics>> {
@@ -342,6 +366,8 @@ export async function fetchBanksMetricsBatch(
     concurrency = 4,
     now = () => Date.now(),
     force = false,
+    priorityBankIds,
+    progressBatchSize,
     onProgress,
   } = options;
 
@@ -404,8 +430,28 @@ export async function fetchBanksMetricsBatch(
     queue.push(b);
   }
 
+  if (priorityBankIds && priorityBankIds.length > 0 && queue.length > 1) {
+    const priorityRank = new Map<string, number>();
+    priorityBankIds.forEach((id, i) => {
+      if (!priorityRank.has(id)) priorityRank.set(id, i);
+    });
+    queue.sort((a, b) => {
+      const ra = priorityRank.get(a.id) ?? Number.MAX_SAFE_INTEGER;
+      const rb = priorityRank.get(b.id) ?? Number.MAX_SAFE_INTEGER;
+      return ra - rb;
+    });
+  }
+
   onProgress?.({ ...result });
   if (!queue.length) return result;
+
+  const batchThreshold =
+    typeof progressBatchSize === "number" && progressBatchSize >= 1
+      ? Math.floor(progressBatchSize)
+      : queue.length > 20
+        ? Math.max(2, Math.min(16, Math.ceil(queue.length / 25)))
+        : 1;
+  let completedSinceFlush = 0;
 
   const workerCount = Math.max(1, Math.min(concurrency, queue.length));
   let cursor = 0;
@@ -465,10 +511,17 @@ export async function fetchBanksMetricsBatch(
               updatedAt: now(),
             };
       }
-      onProgress?.({ ...result });
+      completedSinceFlush++;
+      if (completedSinceFlush >= batchThreshold) {
+        completedSinceFlush = 0;
+        onProgress?.({ ...result });
+      }
     }
   };
 
   await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  if (completedSinceFlush > 0) {
+    onProgress?.({ ...result });
+  }
   return result;
 }

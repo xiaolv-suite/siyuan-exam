@@ -3,7 +3,7 @@
 import { loadBankSectionTree } from "../services/sectionTreeService";
 import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 import type { Question } from "../../../core/types";
-import { fetchBanksMetricsBatch } from "../services/bankStatsService";
+import { fetchBanksMetricsBatch, loadPinnedBankIds } from "../services/bankStatsService";
 import { computeQuestionMaterialSnapshot, buildAllQuestionsMaterialSnapshot, initQrefFormState, saveQuestionMaterialReference, removeQuestionMaterialReference, resolveQuestionMaterialOpenUrl } from "../services/questionMaterialLinkService";
 import { queryQuestionReceipts, executeMisdiagnosisWorkflow } from "../services/reflectionMisdiagnosisService";
 import { resolveLink } from "@/core/externalLinks";
@@ -68,11 +68,16 @@ async function refreshBankCounts(force = false) {
       }
       host.metricsRefreshing = true;
       try {
+        const pinnedPriority = loadPinnedBankIds(host.readLocal);
+        const priorityBankIds = host.activeBankId
+          ? [host.activeBankId, ...pinnedPriority]
+          : pinnedPriority;
         const snapshot = await fetchBanksMetricsBatch(host.app, host.banks, {
           activeBankId: host.activeBankId,
           activeQuestions: host.questions,
           activeQuestionsLoaded: host.questionsLoaded,
           existingMetrics: host.bankMetrics,
+          priorityBankIds,
           force,
           onProgress: (nextMetrics) => {
             host.bankMetrics = nextMetrics;

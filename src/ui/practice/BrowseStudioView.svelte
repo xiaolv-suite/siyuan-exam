@@ -8,6 +8,7 @@
   import MarketplacePublishModal from "./MarketplacePublishModal.svelte";
   import ChunkHostMount from "../shared/ChunkHostMount.svelte";
   import { renderMathAndDiagramsInText } from "@/core/mathDiagram";
+  import { computeVirtualWindow, createBoundedLruCache } from "@/core/listWindow";
   import { sanitizeRichHtml } from "@/libs/sanitize";
 
   type QuestionWithBlock = Question & { blockId: string };
@@ -162,6 +163,15 @@
     summarizeLoad: (cards: any[]) => string;
     getQuestionLifecycle: (q: Question) => QuestionLifecycleStatus;
     hasMore: boolean;
+    browsePage?: number;
+    browsePageSize?: number;
+    browseTotalPages?: number;
+    browseStartIndex?: number;
+    browseEndIndex?: number;
+    browseVirtualMode?: boolean;
+    onbrowsePageChange?: (page: number) => void;
+    onbrowsePageSizeChange?: (size: number) => void;
+    onbrowseVirtualModeChange?: (enabled: boolean) => void;
     onbrowseLimit200: () => void;
     onapplyNamedView: (v: string) => void;
     ondeleteNamedView: () => void;
@@ -403,6 +413,15 @@
     summarizeLoad,
     getQuestionLifecycle,
     hasMore,
+    browsePage = 1,
+    browsePageSize = 30,
+    browseTotalPages = 1,
+    browseStartIndex = 1,
+    browseEndIndex = shownQuestions.length,
+    browseVirtualMode = false,
+    onbrowsePageChange,
+    onbrowsePageSizeChange,
+    onbrowseVirtualModeChange,
     onbrowseLimit200,
     onapplyNamedView,
     ondeleteNamedView,
@@ -499,6 +518,62 @@
   let assembleModalOpen = $state(false);
   let assembleQuestions = $state<Question[]>([]);
   let mobileFiltersOpen = $state(false);
+  let browseScrollTop = $state(0);
+  let browseViewportHeight = $state(560);
+  let browseVirtualEl = $state<HTMLDivElement | null>(null);
+
+  const BROWSE_PAGE_SIZE_OPTIONS = [30, 50, 100] as const;
+  const BROWSE_VIRTUAL_ROW_HEIGHT = 112;
+  const BROWSE_VIRTUAL_OVERSCAN = 5;
+  const stemHtmlCache = createBoundedLruCache<string, string>(300);
+
+  function renderCachedStemHtml(q: Question): string {
+    const cacheKey = `${q.id}\0${q.stem}`;
+    const cached = stemHtmlCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+    const rendered = sanitizeRichHtml(renderMathAndDiagramsInText(q.stem));
+    stemHtmlCache.set(cacheKey, rendered);
+    return rendered;
+  }
+
+  const useBrowseVirtual = $derived(
+    browseVirtualMode && filteredQuestions.length > browsePageSize,
+  );
+  const browseVirtualWindow = $derived(
+    useBrowseVirtual
+      ? computeVirtualWindow({
+          totalItems: filteredQuestions.length,
+          scrollTop: browseScrollTop,
+          viewportHeight: browseViewportHeight,
+          itemHeight: BROWSE_VIRTUAL_ROW_HEIGHT,
+          overscan: BROWSE_VIRTUAL_OVERSCAN,
+        })
+      : null,
+  );
+  const renderedBrowseQuestions = $derived(
+    useBrowseVirtual && browseVirtualWindow
+      ? filteredQuestions.slice(browseVirtualWindow.startIndex, browseVirtualWindow.endIndex)
+      : shownQuestions,
+  );
+
+  $effect(() => {
+    void activeBankId;
+    void filteredQuestions.length;
+    if (!useBrowseVirtual) {
+      browseScrollTop = 0;
+    } else if (browseVirtualEl && browseScrollTop > filteredQuestions.length * BROWSE_VIRTUAL_ROW_HEIGHT) {
+      browseScrollTop = 0;
+      browseVirtualEl.scrollTop = 0;
+    }
+  });
+
+  function handleBrowseVirtualScroll(e: Event) {
+    const el = e.currentTarget as HTMLDivElement;
+    browseScrollTop = el.scrollTop;
+    if (el.clientHeight > 0 && el.clientHeight !== browseViewportHeight) {
+      browseViewportHeight = el.clientHeight;
+    }
+  }
 
   const activeFilterCount = $derived(
     (filterType ? 1 : 0) +
@@ -850,7 +925,16 @@
         <button class="lv-btn sm lv-btn--ghost" onclick={onclearOrphanFilter}>{t("health.orphanClear")}</button>
       </div>
     {/if}
-    {#each shownQuestions as q (q.id)}
+    <div
+      class="lv-browse-list"
+      class:lv-browse-list--virtual={useBrowseVirtual}
+      bind:this={browseVirtualEl}
+      onscroll={useBrowseVirtual ? handleBrowseVirtualScroll : undefined}
+    >
+      {#if useBrowseVirtual && browseVirtualWindow && browseVirtualWindow.offsetTop > 0}
+        <div class="lv-browse-virtual-spacer" aria-hidden="true" style={`height:${browseVirtualWindow.offsetTop}px`}></div>
+      {/if}
+      {#each renderedBrowseQuestions as q (q.id)}
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
@@ -903,10 +987,14 @@
           id={`lv-qrow-stem-${q.id}`}
           onclick={(e) => { e.stopPropagation(); ontoggleBrowseQuestion(q.id); }}
         >
-          {@html sanitizeRichHtml(renderMathAndDiagramsInText(q.stem))}
+          {@html renderCachedStemHtml(q)}
         </div>
       </div>
-    {/each}
+      {/each}
+      {#if useBrowseVirtual && browseVirtualWindow && browseVirtualWindow.offsetBottom > 0}
+        <div class="lv-browse-virtual-spacer" aria-hidden="true" style={`height:${browseVirtualWindow.offsetBottom}px`}></div>
+      {/if}
+    </div>
     {#if activePeekQuestion && activePeekQuestion.blockId}
       <QuestionPeekDrawer
         q={activePeekQuestion}
@@ -1014,10 +1102,78 @@
         onsubmitFlagDispute={onsubmitFlagDispute}
       />
     {/if}
-    {#if hasMore}
-      <button class="lv-btn" style="width:100%" onclick={onloadMore}>
-        {t("browse.loadMore")}（{shownQuestions.length}/{questions.length}）
-      </button>
+    {#if filteredQuestions.length > browsePageSize || useBrowseVirtual}
+      <nav class="lv-browse-pager" aria-label={t("browse.pagerAria", "试题分页导航")}>
+        <span class="lv-browse-pager-info num">
+          {#if useBrowseVirtual}
+            {t("browse.virtualRange", "虚拟列表 · 当前渲染 {0}/{1} 题")
+              .replace("{0}", String(renderedBrowseQuestions.length))
+              .replace("{1}", String(filteredQuestions.length))}
+          {:else}
+            {t("browse.pageRange", "第 {0}–{1} 题，共 {2} 题")
+              .replace("{0}", String(browseStartIndex))
+              .replace("{1}", String(browseEndIndex))
+              .replace("{2}", String(filteredQuestions.length))}
+          {/if}
+        </span>
+        <div class="lv-browse-pager-controls">
+          {#if onbrowseVirtualModeChange && filteredQuestions.length > browsePageSize}
+            <button
+              type="button"
+              class="lv-btn sm"
+              class:lv-btn--ghost={!useBrowseVirtual}
+              aria-pressed={useBrowseVirtual}
+              onclick={() => {
+                browseScrollTop = 0;
+                onbrowseVirtualModeChange(!browseVirtualMode);
+              }}
+            >
+              {useBrowseVirtual ? t("browse.pageModeSwitch", "切回分页") : t("browse.virtualModeSwitch", "虚拟列表")}
+            </button>
+          {/if}
+          {#if !useBrowseVirtual}
+            {#if onbrowsePageSizeChange}
+              <select
+                class="lv-select sm lv-browse-page-size"
+                aria-label={t("browse.pageSizeAria", "每页显示题数")}
+                value={String(browsePageSize)}
+                onchange={(e) => onbrowsePageSizeChange(Number((e.target as HTMLSelectElement).value))}
+              >
+                {#each BROWSE_PAGE_SIZE_OPTIONS as sz (sz)}
+                  <option value={String(sz)}>{t("browse.pageSizeOption", "{0} 题/页").replace("{0}", String(sz))}</option>
+                {/each}
+              </select>
+            {/if}
+            {#if onbrowsePageChange}
+              <button
+                type="button"
+                class="lv-btn sm lv-btn--ghost"
+                disabled={browsePage <= 1}
+                onclick={() => onbrowsePageChange(browsePage - 1)}
+              >
+                {t("browse.pagePrev", "上一页")}
+              </button>
+              <span class="lv-browse-pager-page num">
+                {t("browse.pageOf", "{0} / {1} 页")
+                  .replace("{0}", String(browsePage))
+                  .replace("{1}", String(browseTotalPages))}
+              </span>
+              <button
+                type="button"
+                class="lv-btn sm lv-btn--ghost"
+                disabled={browsePage >= browseTotalPages}
+                onclick={() => onbrowsePageChange(browsePage + 1)}
+              >
+                {t("browse.pageNext", "下一页")}
+              </button>
+            {:else if hasMore}
+              <button class="lv-btn sm" onclick={onloadMore}>
+                {t("browse.loadMore")}（{shownQuestions.length}/{filteredQuestions.length}）
+              </button>
+            {/if}
+          {/if}
+        </div>
+      </nav>
     {/if}
   {/if}
 
@@ -1077,6 +1233,53 @@
     border-radius: 4px;
     display: inline-block;
     vertical-align: middle;
+  }
+
+  .lv-browse-list--virtual {
+    max-height: min(65vh, 620px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+  }
+
+  .lv-browse-virtual-spacer {
+    width: 100%;
+    pointer-events: none;
+  }
+
+  .lv-browse-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: var(--lv-surface);
+    border: 1px solid var(--lv-border);
+    border-radius: var(--lv-r-3, 10px);
+  }
+
+  .lv-browse-pager-info,
+  .lv-browse-pager-page {
+    font-size: 12px;
+    color: var(--lv-text-2);
+    white-space: nowrap;
+  }
+
+  .lv-browse-pager-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .lv-browse-page-size {
+    width: auto;
+    min-width: 88px;
+    height: 30px;
+    min-height: 30px;
+    font-size: 12px;
   }
 
   @container lv-exam (max-width: 680px) {
@@ -1163,6 +1366,19 @@
       line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+    .lv-browse-pager {
+      padding: 8px 10px;
+      gap: 8px;
+    }
+    .lv-browse-pager-controls {
+      width: 100%;
+      justify-content: space-between;
+    }
+    .lv-browse-pager-controls .lv-btn,
+    .lv-browse-pager-controls .lv-browse-page-size {
+      min-height: 36px;
+      height: 36px;
     }
   }
 </style>
