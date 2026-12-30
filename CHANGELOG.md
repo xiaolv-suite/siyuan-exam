@@ -22,6 +22,8 @@
 - **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.62` tag CI Release 为准。
 - **发布回执**：v2026.12.62 已发布 GitHub Release（release id 503385705，published 2026-12-30T03:42:36Z；tag CI Linux 实测 `package.zip` 3561930 B / SHA-256 `3afb10b857f7f25c3f0cfbd704d8b936f2ff59ab2db497a8a724074a4708bfe6`；本地 Windows 快照 3561930 B / 同 SHA 一致，以 Release 为准；`package.zip.sha256` 78 B / asset digest `8d617addd1cbded5d0dc5ed721f94b206c903b002b83100bfc265c1f0d1f5cc3`，已按 Release 实际资产回写并作为统一校验和资产；`release-provenance.json` 13889 B / SHA-256 `c188e3662571fd7c256886a31c246bed65dcd58bf760381aca47a0d854c2b974`）。
 
+- **发布回执**：v2026.12.64 已发布 GitHub Release（release id 503616002，published 2026-12-30T08:11:52Z；tag CI Linux 实测 `package.zip` 3569589 B / SHA-256 `311d519676d9f02bf477a3073fadb5030dcdf91571a0f894346ab29e36cbd571`；`package.zip.sha256` 78 B / asset digest `c0b07ab032cd73d680af5416c87ff621acafa67f69d61cb95bf702300ba54154`，已按 Release 实际资产回写并作为统一校验和资产；Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 862104 B / digest `e671b74ca32ed09b717a2ad2c76d432fae62e06e331e634bffca3e28c159e989`、`plugin.json` 3914 B / digest `13234efd9400692d871974f4aeddd3168f2432a80791bdd7638f5984d78c8d4f`、`release-provenance.json` 13889 B / SHA-256 `acb01aa1fc7fd643f470efb0ceb183a1d2724e0930b80ca25cc9b56a7db2bba7`）。
+
 ## 2026.12.61 - 2026-12-30
 
 ### 用户可读摘要 · 2026.12.61 · Wave 3 练习台拆分、现代 pdfjs、脱敏夹具与确定性打包
