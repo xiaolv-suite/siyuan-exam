@@ -82,6 +82,7 @@
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-svelte": "^3.24.1",
+    "fast-check": "^4.11.1",
     "fast-glob": "^3.3.3",
     "glob": "^13.0.6",
     "globals": "^17.15.0",
