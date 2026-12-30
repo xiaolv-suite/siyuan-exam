@@ -10,7 +10,7 @@
 - **12.67-A 真实版本与微核去重（root #50）**：Doctor/关于页读取 runtime Leader rank 与 shim Symbol 版本，显示真实 CalVer；wave4-canary-shim 使用 DOM `script#lv-kit-runtime-script` + 宿主 Promise 单例，8 插件并发仅 1 个 script；runtime 新 11,839 B。
 - **Stage B 同步底座**：基于根仓 `origin/master@794fb398` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass.js`、`public/lv-kit-compass-settings.js`、`tests/ecosystem-reliability.test.cjs`、`.lv-kit.lock.json` 与 12.67-A runtime/shim/canary 产物及测试基线。
 - **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.67` tag CI Release 为准。
-
+- **发布回执**：v2026.12.67 已发布 GitHub Release（release id 504389639，published 2026-12-30T19:02:41Z；tag CI Linux 实测 `package.zip` 3579834 B / SHA-256 `30af56beb69374a29c246def58fdac7d8e3f02e3218ee6741071b774d794cd81`；`package.zip.sha256` 78 B / asset digest `5c030bb8c0b641741f95812b16d30934a662df684b7e29b8f2dfd4e17c8c87d2`，已按 Release 实际资产回写并作为统一校验和资产；Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 871061 B / digest `576a559d83c797744e5b19d90c024ba12833e3d2b1b8133e37a48221168a5400`、`plugin.json` 3941 B / digest `d6020b00c2831396de3b0d7ea9f2aad73294e40af2dcf0b61e9e4de783f15806`、`release-provenance.json` 14148 B / SHA-256 `0f0e75451c14c9974e375355eb9c6e6380b50c4a212dfa5cbaa4e5c2ed0f9411`）。
 ## 2026.12.66 - 2026-12-30
 
 ### 用户可读摘要 · 2026.12.66 · Wave 5 无障碍门禁、微核接入与 Stage B 底座同步
