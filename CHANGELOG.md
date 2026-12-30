@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.64 - 2026-12-30
+
+### 用户可读摘要 · 2026.12.64 · topic#203 移动端 44px 精调、Wave 4 分包命名空间与 Stage B 同步
+
+> 本版为 v2026.12.64 统一发版之考试仓：完成移动端 44px 审计次级胶囊精调（30px 视觉 + 透明 44px 热区）；完成 Wave 4 P1 分包 `__lvChunks` 命名空间与 DOM id 前缀隔离；同步根仓 30d1624d Stage B lv-kit（含 44px 精调）。不改用户 Markdown、数据模型与预算 JSON。
+
+- **移动端 44px 审计调优（topic#203 / 孙堃 msg#23143）**：收起移动端审计确认过度膨胀的次级胶囊/标签为 30px 视觉 + 透明 `::after` 44px 触控热区（带边框胶囊热区实测 ≥44px），主按钮/输入/关闭保持 44px；桌面与既有行为不变。
+- **Wave 4 P1 分包命名空间隔离**：全部 18 个分包注册键前缀化为 `siyuan-exam:<name>`，脚本/样式节点 id 改为 `siyuan-exam-chunk-js/css-<name>`，新增 `hasCompleteExamLibs()` 守卫，避免与闪卡/人脉/拾遗的裸键及节点互删；新增跨插件回归测试。
+- **Wave 4 Stage B 同步底座**：基于根仓 `origin/master@30d1624d`（lv-kit 44px PR #40）执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass*.js`、`src/libs/ui/lv-ui.css/ts` 与 42 项 lock/preflight 一致。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.64` tag CI Release 为准。
+
 ## 2026.12.62 - 2026-12-30
 
 ### 用户可读摘要 · 2026.12.62 · Wave 4 lv-doctor 脱敏诊断闭环、Stage B 新底座与依赖收敛
