@@ -1,5 +1,8 @@
 # 小驴考试当前状态
 
+> **2026-12-31 发版准备口径（v2026.12.68，未发布）**：W5-B3 P0 分包导出去全局泄漏（8 个 lv-kit 分包外层 IIFE，root #54）；Doctor 结果卡片浅色对比度修复（root #53）；`lv-notice-kit` 顶栏哨兵改名；基于根仓 `526bf5dc` 同步 Stage B lv-kit 与 lock；不改用户 Markdown、数据模型与预算 JSON。
+- 本地验证（2026-12-31，v2026.12.68 发版准备）：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 > **2026-12-31 发布口径（v2026.12.67，已发布 GitHub Release id `504389639`）**：12.67-B 罗盘设置台与 Doctor 区无障碍修复（root #48）；12.67-A Doctor/关于页真实版本注入 + 微核 runtime 注入去重（root #50）；基于根仓 `794fb398` 同步 Stage B lv-kit 与 12.67-A 微核产物/测试基线；不改用户 Markdown、数据模型与预算 JSON。
 - Release 实际构建（2026-12-31，v2026.12.67 tag CI Linux，release id 504389639，published 2026-12-30T19:02:41Z）：`package.zip` 3579834 B / SHA-256 `30af56beb69374a29c246def58fdac7d8e3f02e3218ee6741071b774d794cd81`；`package.zip.sha256` 已按 Release 实际资产回写（Release 另附 sidecar 78 B / asset digest `5c030bb8c0b641741f95812b16d30934a662df684b7e29b8f2dfd4e17c8c87d2`），发行校验以 GitHub Release 实际资产为准（Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 871061 B / digest `576a559d83c797744e5b19d90c024ba12833e3d2b1b8133e37a48221168a5400`、`plugin.json` 3941 B / digest `d6020b00c2831396de3b0d7ea9f2aad73294e40af2dcf0b61e9e4de783f15806`）；`release-provenance.json` 14148 B / SHA-256 `0f0e75451c14c9974e375355eb9c6e6380b50c4a212dfa5cbaa4e5c2ed0f9411`。
 - 本地验证（2026-12-31，v2026.12.67 发版准备）：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 以实际执行日志为准。
