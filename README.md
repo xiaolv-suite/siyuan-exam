@@ -17,6 +17,8 @@
 
 [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [⬇️ 下载安装](#-安装方式) · [🚀 快速上手](#-三步快速上手first-run) · [🖥️ 面板指南](#-各面板与功能视图详解) · [⚙️ 设置参考](#-设置项说明22-项参数与影响) · [⌨️ 快捷键](#-快捷键速查表全键盘优先) · [🔒 隐私承诺](#-数据安全与本地优先承诺)
 
+🔌 [小驴生态 MCP 接入与统一规范指南](https://github.com/xiaolv-suite/xiaolv-ecosystem-workspace/blob/master/docs/MCP-GUIDE.md)
+
 <br/>
 
 <img src="preview.png" alt="小驴考试实机界面预览" width="880" />

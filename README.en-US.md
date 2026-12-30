@@ -18,6 +18,8 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) · [⬇️ Install](#-installation) · [🚀 Quick Start](#-3-step-quick-start) · [🖥️ Panels](#-core-exam-loop--workspace-panels) · [⚙️ Settings](#-settings-reference-24-parameters) · [⌨️ Shortcuts](#-keyboard-shortcuts-cheat-sheet) · [🔒 Privacy](#-privacy-ai-gate--cross-device-snapshot-vault)
 
+🔌 [Xiaolv Suite MCP Integration & Unified Spec Guide](https://github.com/xiaolv-suite/xiaolv-ecosystem-workspace/blob/master/docs/MCP-GUIDE.md)
+
 <br/>
 
 <img src="preview.png" alt="Lv Exam Preview" width="880" />
