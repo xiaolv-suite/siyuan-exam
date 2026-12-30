@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.64** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.65** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.64-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.65-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -27,17 +27,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.64 · topic#203 移动端 44px 精调、Wave 4 分包命名空间与 Stage B 底座同步）
+## 🚀 本次更新要点（v2026.12.65 · README MCP 指南互链与 Stage B 底座同步）
 
-> 本版为 2026.12.64 统一发版之考试仓：完成移动端 44px 审计次级胶囊精调（30px 视觉 + 透明 44px 热区）；完成 Wave 4 P1 分包 `__lvChunks` 命名空间与 DOM id 前缀隔离；同步根仓 30d1624d Stage B lv-kit（含 44px 精调）。不改用户 Markdown、数据模型与预算 JSON。
+> 本版为 2026.12.65 统一发版之考试仓：中英文 README 增加根仓 MCP 统一指南互链；同步根仓 11d555b8 Stage B lv-kit（罗盘动作坞恢复到插件磁贴上方）。不改用户 Markdown、数据模型与预算 JSON。
 
-- **移动端 44px 审计调优（topic#203 / 孙堃 msg#23143）**：收起移动端审计确认过度膨胀的次级胶囊/标签为 30px 视觉 + 透明 `::after` 44px 触控热区（带边框胶囊热区实测 ≥44px），主按钮/输入/关闭保持 44px；桌面与既有行为不变。
-- **Wave 4 P1 分包命名空间隔离**：全部 18 个分包注册键前缀化为 `siyuan-exam:<name>`，脚本/样式节点 id 改为 `siyuan-exam-chunk-js/css-<name>`，新增 `hasCompleteExamLibs()` 守卫，避免与闪卡/人脉/拾遗的裸键及节点互删；新增跨插件回归测试。
-- **Wave 4 Stage B 同步底座**：基于根仓 `origin/master@30d1624d`（lv-kit 44px PR #40）执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass*.js`、`src/libs/ui/lv-ui.css/ts` 与 42 项 lock/preflight 一致。
-- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.64` tag CI Release 为准。
+- **README 文档互链（T-W4-04）**：中英文 README 增加小驴生态 MCP 接入与统一规范指南链接。
+- **Wave 4 Stage B 同步底座**：基于根仓 `origin/master@11d555b8` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass.js` 与 `.lv-kit.lock.json`（罗盘快捷动作坞恢复到插件磁贴上方）。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.65` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.64**：Wave 4 移动端 44px 精调、分包命名空间与 Stage B 底座同步。
 - **v2026.12.62**：Wave 4 lv-doctor 脱敏诊断闭环、Stage B 新底座与依赖收敛。
 - **v2026.12.61**：Wave 3 练习台拆分、现代 pdfjs、脱敏夹具与确定性打包。
 - **v2026.12.60**：Wave 2 错误可读化（63 文件 270 处裸错误统一 sanitizeLvUserError）、块菜单统一 resolveActionBank 建库规则与高亮制卡；Stage B 共享 lv-kit（36 项 lock，含 6 个新 core 原语）；CI/元数据锁 upload-artifact 40 位 SHA、run-provenance 与附加发布资产、MCP/高频关键词。

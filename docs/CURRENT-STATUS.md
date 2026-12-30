@@ -1,5 +1,8 @@
 # 小驴考试当前状态
 
+> **2026-12-30 发版准备口径（v2026.12.65，未发布）**：中英文 README 增加根仓 MCP 统一指南互链（T-W4-04）；基于根仓 `11d555b8` 同步 lv-kit 托管文件与 lock（罗盘动作坞恢复到插件磁贴上方）；不改用户 Markdown、数据模型与预算 JSON。
+- 本地验证（2026-12-30，v2026.12.65 发版准备）：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 > **2026-12-30 发布口径（v2026.12.64，已发布 GitHub Release id `503616002`）**：topic#203 移动端 44px 审计次级胶囊精调（30px 视觉 + 透明 44px 热区）；Wave 4 P1 分包 `__lvChunks` 命名空间（`siyuan-exam:`）与 DOM id（`siyuan-exam-chunk-*`）前缀隔离；基于根仓 `30d1624d` 同步 lv-kit 托管文件与 42 项 lock；不改用户 Markdown、数据模型与预算 JSON。
 - Release 实际构建（2026-12-30，v2026.12.64 tag CI Linux，release id 503616002，published 2026-12-30T08:11:52Z）：`package.zip` 3569589 B / SHA-256 `311d519676d9f02bf477a3073fadb5030dcdf91571a0f894346ab29e36cbd571`；`package.zip.sha256` 已按 Release 实际资产回写（Release 另附 sidecar 78 B / asset digest `c0b07ab032cd73d680af5416c87ff621acafa67f69d61cb95bf702300ba54154`），发行校验以 GitHub Release 实际资产为准（Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 862104 B / digest `e671b74ca32ed09b717a2ad2c76d432fae62e06e331e634bffca3e28c159e989`、`plugin.json` 3914 B / digest `13234efd9400692d871974f4aeddd3168f2432a80791bdd7638f5984d78c8d4f`）；`release-provenance.json` 13889 B / SHA-256 `acb01aa1fc7fd643f470efb0ceb183a1d2724e0930b80ca25cc9b56a7db2bba7`。
 - 本地验证（2026-12-30，v2026.12.64 发版准备）：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 以实际执行日志为准。

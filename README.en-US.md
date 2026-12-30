@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.64** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.65** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.64-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.65-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -28,17 +28,17 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.64 (Mobile 44px Audit Tuning, Wave 4 Chunk Namespace & Stage B Base Sync)
+## 🚀 What's New in v2026.12.65 (README MCP Guide Interlink & Stage B Base Sync)
 
-> This 2026.12.64 unified release for Lv Exam completes the mobile 44px audit tuning for secondary capsules (30px visual + transparent 44px hit area), completes Wave 4 P1 chunk `__lvChunks` namespace and DOM id prefix isolation, and syncs the root 30d1624d Stage B lv-kit base (including 44px polish). User Markdown, data model and budget JSON are unchanged.
+> This 2026.12.65 unified release for Lv Exam adds the root MCP unified guide link to both READMEs and syncs the root 11d555b8 Stage B lv-kit base (compass quick-action dock restored above plugin tiles). User Markdown, data model and budget JSON are unchanged.
 
-- **Mobile 44px audit tuning (topic#203 / Sun Kun msg#23143)**: compact audited over-expanded secondary capsules/tags to 30px visual height with transparent `::after` 44px touch target while keeping primary buttons/inputs/close at 44px and desktop behavior unchanged.
-- **Wave 4 P1 chunk namespace isolation**: prefixes all 18 chunk registry keys as `siyuan-exam:<name>` and DOM node ids as `siyuan-exam-chunk-js/css-<name>`, adds `hasCompleteExamLibs()` guard, preventing collisions/deletions with cards/contacts/glean bare keys and nodes; adds cross-plugin regression tests.
-- **Wave 4 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@30d1624d` (lv-kit 44px PR #40), syncing `public/lv-kit-compass*.js`, `src/libs/ui/lv-ui.css/ts` and 42 lock/preflight entries.
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.64` tag CI Release.
+- **README MCP guide interlink (T-W4-04)**: adds the Xiaolv ecosystem MCP integration and unified spec guide link to the Chinese and English READMEs.
+- **Wave 4 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@11d555b8`, syncing `public/lv-kit-compass.js` and `.lv-kit.lock.json` (compass quick-action dock restored above plugin tiles).
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.65` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.64**: Mobile 44px audit tuning, Wave 4 chunk namespace and Stage B base sync.
 - **v2026.12.62**: Wave 4 lv-doctor diagnostics, Stage B base and dependency convergence.
 - **v2026.12.61**: Wave 3 PracticeTab split, modern pdfjs, redacted fixtures and deterministic packaging.
 - **v2026.12.60**: Wave 2 readable errors (270 raw error concatenations across 63 files via sanitizeLvUserError), unified resolveActionBank block-menu bank resolution and highlight cards; Wave 2 Stage B shared lv-kit (36 lock entries, 6 new core primitives); CI/metadata lock for upload-artifact SHA, run-provenance + extra release assets and MCP/keywords.
