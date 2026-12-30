@@ -4,7 +4,7 @@ import manifest from "../../plugin.json";
 import { installLvNoticeRuntime, lvBackup, lvLaunchpad, lvNotify, lvOmnisearch, lvSnapshotVault } from "@/libs/lv-notice-kit";
 import { installLvAiGateRuntime } from "../libs/lv-ai-gate";
 import { installMobilePromptFocusGuard } from "../libs/mobileFocusGuard";
-import { installLvAiRouterRuntime } from "../libs/lv-ai-router";
+import { loadChunk } from "../libs/chunk-loader";
 import { installLvUiPrefsRuntime } from "../libs/lv-ui-prefs";
 import type { DisposerRegistry } from "../core/disposer";
 const tr = (plugin: { i18n?: Record<string, string> }, key: string, fallback: string): string => (plugin.i18n ?? {})[key] ?? fallback;
@@ -67,10 +67,30 @@ export function cleanupExamLocalStorage(): void {
   } catch { /* ignore */ }
 }
 
-/** KIT-10/11：共享 kit 运行时显式 owner 安装（保持 gate→router→ui-prefs→notice 顺序，随 disposer LIFO 释放）。 */
-export function installSharedKitRuntimes(owner: string, disposer: Pick<DisposerRegistry, "add">): void {
+/**
+ * KIT-10/11：共享 kit 运行时显式 owner 安装（保持 gate→router→ui-prefs→notice 顺序，随 disposer LIFO 释放）。
+ * W5-B2 路径 C：lv-ai-router 不再静态进入主包，改由共享 chunks/libs.js 懒加载后从 __lvLibs.lvAiRouter 取安装器；
+ * 主包仅保留轻量 gate/ui-prefs/notice；测试环境或分包不可用时优雅降级不阻断 onload。
+ */
+export async function installSharedKitRuntimes(owner: string, disposer: Pick<DisposerRegistry, "add">): Promise<void> {
   disposer.add(installLvAiGateRuntime(owner));
-  disposer.add(installLvAiRouterRuntime(owner));
+  const globalScope = globalThis as unknown as { __lvLibs?: { lvAiRouter?: { installLvAiRouterRuntime?: (owner: string) => () => void } } };
+  const windowScope = typeof window !== "undefined"
+    ? (window as unknown as { __lvLibs?: { lvAiRouter?: { installLvAiRouterRuntime?: (owner: string) => () => void } } })
+    : undefined;
+  const readRouter = () => windowScope?.__lvLibs?.lvAiRouter ?? globalScope.__lvLibs?.lvAiRouter;
+  let router = readRouter();
+  if (!router?.installLvAiRouterRuntime && process.env.NODE_ENV !== "test") {
+    try {
+      await loadChunk("libs");
+      router = readRouter();
+    } catch {
+      // 轻壳降级：分包加载失败时不阻断插件加载，其余 kit 运行时照常安装。
+    }
+  }
+  if (typeof router?.installLvAiRouterRuntime === "function") {
+    disposer.add(router.installLvAiRouterRuntime(owner));
+  }
   disposer.add(installLvUiPrefsRuntime(owner));
   disposer.add(installLvNoticeRuntime(owner));
 }
