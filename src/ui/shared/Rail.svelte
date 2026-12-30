@@ -372,7 +372,7 @@
     <p class="lv-nav-label">{t("rail.workbench", "")}</p>
     <nav class="lv-rail-nav">
       {#each globals as g (g.target)}
-        <button class="lv-rail-btn" class:on={activeTask === g.target} title={g.label} aria-label={g.label} onclick={() => { goTask(g.target); if (drawerOpen) onclose?.(); }} aria-current={activeTask === g.target ? "page" : undefined}>
+        <button class="lv-rail-btn" class:on={activeTask === g.target} title={g.label} onclick={() => { goTask(g.target); if (drawerOpen) onclose?.(); }} aria-current={activeTask === g.target ? "page" : undefined}>
           <Icon name={g.icon} size={16} /> <span class="lv-rail-btn-text">{g.label}</span>
           {#if g.badge}<span class="lv-rail-badge">{g.badge}</span>{/if}
         </button>

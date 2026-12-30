@@ -1236,7 +1236,7 @@
     {#if app}<SaveStatus gate={app.saves} {t} />{/if}
     <div class="lv-row lv-report-picker-group" style="margin:0;gap:6px;align-items:center">
       <!-- 39-06 lite：统计日期范围（消灭错题/连续天数为状态类指标保持全局） -->
-      <select class="lv-select lv-range-select" bind:value={rangeDays} onchange={onRangeChange} disabled={loading || reportRefreshing} title={t("report.rangeTip")}>
+      <select class="lv-select lv-range-select" bind:value={rangeDays} onchange={onRangeChange} disabled={loading || reportRefreshing} title={t("report.rangeTip")} aria-label={t("report.rangeTip")}>
         <option value={0}>{t("report.rangeAll")}</option>
         <option value={1}>{t("report.rangeToday")}</option>
         <option value={7}>{t("report.range7")}</option>
@@ -1249,8 +1249,8 @@
         <span class="lv-muted lv-scope-hint" style="font-size:var(--lv-font-size-caption)">{t("report.scopeHint")}</span>
       {/if}
       <!-- 69-04 lite：陈旧态显式控制——流水可能在报告打开期间新增，强制刷新清 memo 重算 -->
-      <button class="lv-btn sm lv-btn--ghost" disabled={!app || reportRefreshing} aria-busy={reportRefreshing} aria-label={t("report.refreshTip")} onclick={() => void refreshReport(true)} title={t("report.refreshTip")}>
-        <Icon name="rotate" size={14} /> <span class="lv-topbar-btn-label">{reportRefreshing ? "…" : t("report.refresh")}</span>
+      <button class="lv-btn sm lv-btn--ghost" disabled={!app || reportRefreshing} aria-busy={reportRefreshing} aria-label={reportRefreshing ? `${t("report.refresh")}…：${t("report.refreshTip")}` : `${t("report.refresh")}：${t("report.refreshTip")}`} onclick={() => void refreshReport(true)} title={t("report.refreshTip")}>
+        <Icon name="rotate" size={14} /> <span class="lv-topbar-btn-label">{reportRefreshing ? `${t("report.refresh")}…` : t("report.refresh")}</span>
       </button>
     </div>
     <span class="fn__flex-1 lv-topbar-spacer"></span>
