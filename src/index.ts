@@ -14,7 +14,7 @@ import type { HostBridge } from "./bridge/hostBridge";
 import { emitExamEvent } from "./core/bus";
 import { openPracticeView, type ExamPluginLike, type PracticeViewRequest } from "./core/pluginTab";
 import { TabAppRegistry } from "./core/tabAppRegistry";
-import { DisposerRegistry } from "./core/disposer";
+import { DisposerRegistry } from "./core/disposer"; import { PLUGIN_VERSION } from "./libs/const"; import { disposeWave4CanaryShim, initWave4CanaryShim } from "./libs/wave4-canary-shim";
 import type { Question } from "./core/types";
 import {lvLaunchpad, lvSnapshotVault, type LvSearchResultItem, sanitizeLvUserError} from "./libs/lv-notice-kit";
 import { type ReviewReminderController } from "./core/reviewReminder";
@@ -126,7 +126,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     this.tier2LoadGeneration++;
     this.disposer = new DisposerRegistry();
     // KIT-10/11：共享 kit 运行时显式 owner 安装（随 disposer 统一 LIFO 释放）
-    installSharedKitRuntimes("siyuan-exam", this.disposer);
+    installSharedKitRuntimes("siyuan-exam", this.disposer); void initWave4CanaryShim({ pluginId: this.name || "siyuan-exam", pluginVersion: PLUGIN_VERSION, kitVersion: PLUGIN_VERSION }).catch(() => undefined); this.disposer.add(() => disposeWave4CanaryShim());
     this.isMobile = getFrontend() === "mobile" || getFrontend() === "browser-mobile" || lvLaunchpad.isMobileFrontend();
 
     if (this.isMobile) {
@@ -303,7 +303,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
     return false;
   }
 
-  async onunload() {
+  async onunload() { try { disposeWave4CanaryShim(); } catch { /* ignore */ }
     this.tier2LoadGeneration++;
     this.tier2Ready = false;
     if (this.examApp) {
