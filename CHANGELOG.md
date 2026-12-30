@@ -9,6 +9,7 @@
 - **T-W4-08 全生态只读体检（Doctor）**：新增 `src/core/doctorDiagnostics.ts` 与 `src/libs/doctorIssue.ts`；`settingsSetup.ts` 新增「[诊断与反馈] 全生态只读体检（Doctor）」custom 项与「复制脱敏诊断摘要」「打开 Bug 反馈模板」44px 双按钮；只白名单字段、私有笔记本名匿名化、脱敏自检 fail-closed、`bug.yml` 预填 title/env/diagnostics；新增 `tests/wave4-exam-doctor.test.ts` 5 组 0-泄漏/采集/fail-closed/UI 契约测试，同步 `bug.yml` 引导文案与设置搜索关键词。
 - **Wave 4 Stage B 与工具链收敛**：根仓 `440b5494` 执行 `sync-kit --emit-lock` 刷新 42 项 lock；`public/lv-kit-compass.js` 300,102 B、`public/lv-kit-compass-settings.js` 121,535 B（含罗盘主区「都显示/分标签」显示方式设置）、`public/lv-kit-capture.js` 57,473 B；`svelte ^5.62.0 → ^5.63.0` 单变量升级；`vite.config.ts` 采用标准 CalVer `lastDay` 单调 mtime 公式（12:00Z 锚定 + 2 秒步进）；A0 投影与 lock 对齐。
 - **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.62` tag CI Release 为准。
+- **发布回执**：v2026.12.62 已发布 GitHub Release（release id 503385705，published 2026-12-30T03:42:36Z；tag CI Linux 实测 `package.zip` 3561930 B / SHA-256 `3afb10b857f7f25c3f0cfbd704d8b936f2ff59ab2db497a8a724074a4708bfe6`；本地 Windows 快照 3561930 B / 同 SHA 一致，以 Release 为准；`package.zip.sha256` 78 B / asset digest `8d617addd1cbded5d0dc5ed721f94b206c903b002b83100bfc265c1f0d1f5cc3`，已按 Release 实际资产回写并作为统一校验和资产；`release-provenance.json` 13889 B / SHA-256 `c188e3662571fd7c256886a31c246bed65dcd58bf760381aca47a0d854c2b974`）。
 
 ## 2026.12.61 - 2026-12-30
 
