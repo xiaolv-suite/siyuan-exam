@@ -796,7 +796,7 @@
   .lv-entry-reason { font-size: 20px; font-weight: var(--lv-font-weight-semibold); letter-spacing: -.3px; line-height: 1.45; margin: 8px 0 14px; overflow-wrap: anywhere; color: var(--lv-darkcard-text); }
   .lv-entry-num { border-left: 1px solid var(--lv-darkcard-border); padding: 5px 0 5px 28px; display: flex; flex-direction: column; gap: 7px; align-self: stretch; justify-content: center; position: relative; z-index: 1; }
   .lv-entry-countwrap { display: flex; align-items: baseline; gap: var(--lv-space-2); }
-  .lv-entry-count { font-size: 46px; font-weight: 700; letter-spacing: -2px; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--lv-data-accent-hi, #7dd3fc); }
+  .lv-entry-count { font-size: 46px; font-weight: 700; letter-spacing: -2px; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--lv-data-accent-hi, #7dd3fc); background-color: var(--lv-darkcard-bg); }
   .lv-entry-unit { font-size: var(--lv-font-size-sm); color: var(--lv-darkcard-text-muted); }
   .lv-entry-label { font-size: var(--lv-font-size-label); letter-spacing: 0.6px; color: var(--lv-darkcard-text-muted); text-transform: uppercase; font-weight: 600; }
   .lv-entry-hero .lv-hero-actions .lv-btn--ghost { color: var(--lv-darkcard-text-muted); }
