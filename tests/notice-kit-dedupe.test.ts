@@ -12,7 +12,7 @@ describe("W5-B2 路径 C 第二轮：exam notice-kit 分包去重", () => {
         const config = readFileSync(join(ROOT, "vite.config.ts"), "utf8");
         expect(config).toContain("externalizeExamNoticeKit");
         expect(config).toMatch(/externalizesNoticeKit\s*=\s*isUiChunk\s*\|\|\s*\["analysis",\s*"print-pro",\s*"samples"\]\.includes\(chunkTarget\)/);
-        expect(config).toMatch(/plugins:\s*externalizesNoticeKit\s*\?/);
+        expect(config).toMatch(/plugins:\s*\[\s*\.\.\.\(externalizesNoticeKit/s);
     });
 
     it("主包 index.ts 在加载任何懒分包前同步暴露 window.__lvExamNoticeKit", () => {

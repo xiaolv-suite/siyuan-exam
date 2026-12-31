@@ -53,6 +53,16 @@ const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "
 // W5-B2 路径 C 第二轮：analysis / print-pro / samples 仅经少量 helper 间接依赖 notice-kit，
  // 与 UI 分包一样外置到主包已经同步暴露的 window.__lvExamNoticeKit，避免每包重复内联整份 notice-kit。
 const externalizesNoticeKit = isUiChunk || ["analysis", "print-pro", "samples"].includes(chunkTarget);
+// W5-B2 路径 C 第三轮：共享 kit 库去重（主包 index.js 启动时写入 canonical sharedSlots；
+// UI chunk / libs 构建期以虚拟代理读取同槽，不新增 window 字符串全局键）。
+const EXAM_SHARED_UI_LIBS = [
+  { name: "lv-ai-gate", target: "src/libs/lv-ai-gate.ts", slot: "plugin.siyuan-exam.lv-ai-gate", exports: ["LvAiPolicyBlockedError", "assertLvAiChannelAllowed", "resolveLvAiDestinationLabel"] },
+  { name: "ecosystem-bridge-kit", target: "src/libs/ecosystem-bridge-kit.ts", slot: "plugin.siyuan-exam.ecosystem-bridge-kit", exports: ["callBridgeOutcome", "createBridgeCallerProofSession", "getBridgeSafely", "logCheckinEventOutcome"] },
+  { name: "lv-ui-prefs", target: "src/libs/lv-ui-prefs.ts", slot: "plugin.siyuan-exam.lv-ui-prefs", exports: ["resolveEffectiveMotion"] },
+];
+const EXAM_SHARED_LIBS_CHUNK = [
+  { name: "lv-secret-host", target: "src/libs/lv-secret-host.ts", slot: "plugin.siyuan-exam.lv-secret-host", exports: ["getLvSecretHostService"], chunks: ["libs"] },
+];
 // 共享 kit 外置到 window.__lvLibs（chunks/libs.js 单份提供），避免每个分包各打一份 lv-ai-router。
 const SHARED_LIB_GLOBALS: Record<string, string> = {
   "lv-ai-router": "__lvLibs.lvAiRouter",
@@ -180,7 +190,10 @@ export default defineConfig(buildTarget === "kernel" ? {
             "@": resolve(import.meta.dirname, "src"),
         },
     } : undefined,
-    plugins: externalizesNoticeKit ? [...(isUiChunk ? [svelte()] : []), externalizeExamNoticeKit()] : [],
+    plugins: [
+        ...(externalizesNoticeKit ? [...(isUiChunk ? [svelte()] : []), externalizeExamNoticeKit()] : []),
+        ...externalizeExamSharedLibsForChunk(),
+    ],
     define: {
         "process.env.DEV_MODE": JSON.stringify(isDev),
         "process.env.NODE_ENV": JSON.stringify(env.NODE_ENV),
@@ -384,6 +397,55 @@ function externalizeExamNoticeKit(): Plugin {
             return lines.join("\n");
         },
     };
+}
+
+/**
+ * W5-B2 路径 C 第三轮：把 UI chunk / libs 对共享 kit 库的导入重定向到虚拟代理模块，
+ * 运行时直接读取 canonical Symbol.for("xiaolv.runtime.v2").sharedSlots 中主包启动时写入的槽位
+ * （inline 读取避免每个 chunk 都打入 lv-shared-slots 依赖），不新增任何 window 字符串全局键。
+ */
+function externalizeExamSharedLib(name: string, targetRel: string, slot: string, valueExports: readonly string[]): Plugin {
+    const targetAbs = resolve(import.meta.dirname, targetRel).replace(/\\/g, "/");
+    const basename = targetRel.split("/").pop()!.replace(/\.ts$/, "");
+    const VIRTUAL_ID = `\0virtual:exam-shared-${name}`;
+    const isTargetImport = (source: string, importer?: string): boolean => {
+        const normalizedSource = String(source).replace(/\\/g, "/");
+        if (normalizedSource === targetAbs || normalizedSource === targetAbs.replace(/\.ts$/, "")) return true;
+        if (normalizedSource === `@/libs/${basename}` || normalizedSource === `@/libs/${basename}.ts`) return true;
+        if (importer && (source.startsWith("./") || source.startsWith("../"))) {
+            const resolved = resolve(dirname(importer), source).replace(/\\/g, "/");
+            return resolved === targetAbs || `${resolved}.ts` === targetAbs;
+        }
+        return false;
+    };
+    return {
+        name: `externalize-exam-shared-${name}`,
+        enforce: "pre",
+        resolveId(source, importer) {
+            return isTargetImport(source, importer) ? VIRTUAL_ID : null;
+        },
+        load(id) {
+            if (id !== VIRTUAL_ID) return null;
+            this.addWatchFile(targetAbs);
+            const lines = [
+                `const __state = (typeof globalThis !== "undefined" ? globalThis : window)[Symbol.for("xiaolv.runtime.v2")];`,
+                `const __slots = __state && __state.sharedSlots;`,
+                `const __rec = __slots && typeof __slots.get === "function" ? __slots.get(${JSON.stringify(slot)}) : null;`,
+                `const __kit = (__rec && __rec.value) || {};`,
+                // 只导出主包共享注册表实际提供的值导出，避免生成大量未用 export 造成 Rollup 保留属性读取。
+                ...valueExports.map((exp) => `export const ${exp} = __kit.${exp};`),
+            ];
+            return lines.join("\n");
+        },
+    };
+}
+
+function externalizeExamSharedLibsForChunk(): Plugin[] {
+    const active = [
+        ...(isUiChunk ? EXAM_SHARED_UI_LIBS : []),
+        ...EXAM_SHARED_LIBS_CHUNK.filter((lib) => lib.chunks.includes(chunkTarget)),
+    ];
+    return active.map(({ name, target, slot, exports }) => externalizeExamSharedLib(name, target, slot, exports));
 }
 
 function watchExternalFiles(patterns: string[]): Plugin {

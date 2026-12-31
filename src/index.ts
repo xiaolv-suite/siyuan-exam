@@ -1,5 +1,5 @@
 import * as siyuanNamespace from "siyuan";
-import * as lvNoticeKitNamespace from "./libs/lv-notice-kit";
+import * as lvNoticeKitNamespace from "./libs/lv-notice-kit"; import "./libs/shared-kit-shell-share";
 const { Plugin, getFrontend } = siyuanNamespace;
 if (typeof window !== "undefined") { Object.assign(window, { __lvSiyuan: siyuanNamespace, __lvExamNoticeKit: lvNoticeKitNamespace }); Object.assign(globalThis, { __lvSiyuan: siyuanNamespace, __lvExamNoticeKit: lvNoticeKitNamespace }); }
 import { showMessage } from "./libs/notice";
