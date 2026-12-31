@@ -72,27 +72,30 @@ export async function fetchMarketplaceCatalog(sourceUrl?: string): Promise<{
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
-    const resp = await fetch(sourceUrl, {
-      signal: controller.signal,
-      headers: { Accept: "application/json" },
-    });
-    clearTimeout(timeout);
+    try {
+      const resp = await fetch(sourceUrl, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
 
-    if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+      }
+
+      const json = await resp.json();
+      const validation = validateMarketplaceCatalog(json);
+      if (!validation.valid || !validation.catalog) {
+        throw new Error(`订阅源格式不合规：${validation.errors.join("；")}`);
+      }
+
+      return {
+        catalog: validation.catalog,
+        sourceName: validation.catalog.name,
+        isCustom: true,
+      };
+    } finally {
+      clearTimeout(timeout);
     }
-
-    const json = await resp.json();
-    const validation = validateMarketplaceCatalog(json);
-    if (!validation.valid || !validation.catalog) {
-      throw new Error(`订阅源格式不合规：${validation.errors.join("；")}`);
-    }
-
-    return {
-      catalog: validation.catalog,
-      sourceName: validation.catalog.name,
-      isCustom: true,
-    };
   } catch (err) {
     return {
       catalog: DEFAULT_MARKETPLACE_CATALOG,
@@ -123,15 +126,18 @@ export async function installMarketplaceItem(
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), 30_000) : null;
       let resp: Response;
+      let text: string;
       try {
-        resp = await fetch(item.downloadUrl, { signal: controller?.signal });
-      } catch (e) {
+        try {
+          resp = await fetch(item.downloadUrl, { signal: controller?.signal });
+        } catch (e) {
+          throw Object.assign(new Error(`下载失败：${e instanceof Error && e.name === "AbortError" ? "请求超时（30s）" : sanitizeLvUserError(e)}`), { cause: e });
+        }
+        if (!resp.ok) throw new Error(`下载失败 HTTP ${resp.status}`);
+        text = await resp.text();
+      } finally {
         if (timer) clearTimeout(timer);
-        throw Object.assign(new Error(`下载失败：${e instanceof Error && e.name === "AbortError" ? "请求超时（30s）" : sanitizeLvUserError(e)}`), { cause: e });
       }
-      if (timer) clearTimeout(timer);
-      if (!resp.ok) throw new Error(`下载失败 HTTP ${resp.status}`);
-      const text = await resp.text();
 
       // 尝试解析 QCard 协议
       const qcardRes = parseQCardsJson(text);

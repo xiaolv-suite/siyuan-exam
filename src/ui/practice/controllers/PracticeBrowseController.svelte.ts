@@ -175,7 +175,7 @@ function openQref(qid: string) {
       const { url, material } = resolveQuestionMaterialOpenUrl(host.app, qid, window.location.origin);
       if (!url) { host.showMessage(host.t("materials.cannotOpen"), 2400, "error"); return; }
       if (material) { void host.gatedOpen(url, material); return; } // 73-02：link 类经隐私闸
-      window.open(url, "_blank", "noopener");
+      window.open(url, "_blank", "noopener,noreferrer");
     }
 
 function cancelReceiptMisdiagnosis() {
