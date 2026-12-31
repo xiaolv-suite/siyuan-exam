@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { onDestroy } from "svelte";
   import type { Question } from "@/core/types";
   import type { WrongItem } from "@/core/types";
@@ -302,7 +303,7 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); handleModalClose(); } }} />
+<svelte:window onkeydown={(e) => { if (open && !isImeComposing(e) && e.key === "Escape") { e.stopPropagation(); handleModalClose(); } }} />
 
 {#if open && seed}
   <button type="button" class="lv-variant-backdrop" aria-label={t("variant.closeAria", "关闭")} onclick={handleModalClose}></button>
@@ -474,7 +475,7 @@
                 placeholder={t("variant.answerPlaceholder", "请输入你的作答答案…")}
                 bind:value={myAnswer}
                 disabled={submitted}
-                onkeydown={(e) => { if (e.isComposing || e.keyCode === 229) return; if (e.key === "Enter" && !submitted && myAnswer.trim()) handleSubmitAnswer(); }}
+                onkeydown={(e) => { if (isImeComposing(e)) return; if (e.key === "Enter" && !submitted && myAnswer.trim()) handleSubmitAnswer(); }}
               />
             </div>
           {/if}

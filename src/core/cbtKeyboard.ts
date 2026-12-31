@@ -8,6 +8,7 @@
 // 规则：严格无外部宿主依赖（禁 import "siyuan"），严禁类型强转。
 // ============================================================
 
+import { isImeComposing } from "../libs/core/lv-ime";
 import type { QuestionType } from "./types";
 import { guardLockout } from "./cbt";
 
@@ -73,7 +74,7 @@ export function resolveCbtKeyAction(input: CbtKeyInput, context: CbtNavContext):
   if (isTargetEditable(input)) {
     return { type: "ignore", reason: "目标元素为可编辑输入控件，放行原生键盘事件" };
   }
-  if (input.isComposing || input.keyCode === 229) {
+  if (isImeComposing(input)) {
     return { type: "ignore", reason: "处于输入法合成期 (IME)，放行输入法选词" };
   }
 

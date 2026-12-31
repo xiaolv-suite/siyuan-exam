@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { onDestroy } from "svelte";
   import Icon from "./Icon.svelte";
   import type { Question } from "@/core/types";
@@ -106,7 +107,7 @@
 
   function handleKeydown(e: KeyboardEvent) {
     if (!open || zoomImageSrc) return;
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
     if (e.key === "Escape") {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { untrack } from "svelte";
   import { showMessage } from "@/libs/notice";
@@ -136,7 +137,7 @@
   $effect(() => {
     if (!openMoreId || typeof window === "undefined") return;
     const onWinKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (e.defaultPrevented || isImeComposing(e)) return;
       if (e.key === "Escape") {
         e.stopPropagation();
         openMoreId = "";
@@ -513,7 +514,7 @@
           placeholder="输入新题库名称（如：教师资格证 · 综合素质）"
           aria-label="新题库名称"
           onkeydown={(e) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "Enter") {
               e.preventDefault();
               void submitCreate(false);
@@ -676,7 +677,7 @@
                     placeholder="输入新题库名称…"
                     aria-label="输入新题库名称"
                     onkeydown={(e) => {
-                      if (e.isComposing || e.keyCode === 229) return;
+                      if (isImeComposing(e)) return;
                       if (e.key === "Enter") void submitRename(b.id);
                       else if (e.key === "Escape") renamingBankId = "";
                     }}
@@ -907,7 +908,7 @@
                     bind:value={renameInputName}
                     aria-label="输入新题库名称"
                     onkeydown={(e) => {
-                      if (e.isComposing || e.keyCode === 229) return;
+                      if (isImeComposing(e)) return;
                       if (e.key === "Enter") void submitRename(b.id);
                       else if (e.key === "Escape") renamingBankId = "";
                     }}

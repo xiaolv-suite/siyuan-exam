@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import Icon from "../shared/Icon.svelte";
   import { handleTablistKeydown, isInputTarget } from "./services/practiceKeyboardService";
   import { createFocusTrap, type FocusTrapInstance } from "@/libs/lv-focus-trap";
@@ -47,7 +48,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "Escape" || (e.key === "?" && !isInputTarget(e.target)))) { e.preventDefault(); e.stopPropagation(); onclose(); } }} />
+<svelte:window onkeydown={(e) => { if (open && !isImeComposing(e) && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "Escape" || (e.key === "?" && !isInputTarget(e.target)))) { e.preventDefault(); e.stopPropagation(); onclose(); } }} />
 
 {#if open}
   <button type="button" class="lv-hotkeys-backdrop" tabindex="-1" aria-hidden="true" onclick={onclose}></button>

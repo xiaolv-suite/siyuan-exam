@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   /**
    * 小驴考试 · 思源笔记原生内容提炼出题专属工作台（SiyuanStudioView）
    * 聚合所有基于思源笔记正文文档、划重点高光、#考点# 标签以及小驴拾遗剪藏的出题方式
@@ -528,7 +529,7 @@
               placeholder="输入自定义标签名称（如 #考研真题 或 #法考重点）…"
               bind:value={customTagInput}
               onkeydown={(e) => {
-                if (e.isComposing || e.keyCode === 229) return;
+                if (isImeComposing(e)) return;
                 if (e.key === "Enter") {
                   selectedTag = customTagInput || selectedTag;
                   onDoSearchTags(selectedTag);

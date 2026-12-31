@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import AiThinkingCard from "../shared/AiThinkingCard.svelte";
@@ -539,7 +540,7 @@
   }
 
   function handleBlankInputKeydown(e: KeyboardEvent, index: number) {
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       const blanks = (e.target as HTMLElement)?.closest(".lv-question")?.querySelectorAll<HTMLInputElement>(".lv-answer-blank");
@@ -604,7 +605,7 @@
     }
   }}
   onkeydown={(e) => {
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (aiMenuOpen && e.key === "Escape") {
       e.stopPropagation();
       aiMenuOpen = false;
@@ -1287,7 +1288,7 @@
                     aria-label={t("explain.followUp")}
                     bind:value={explainFollowUp}
                     onkeydown={(e) => {
-                      if (e.isComposing || e.keyCode === 229) return;
+                      if (isImeComposing(e)) return;
                       if (e.key === "Escape") {
                         e.stopPropagation();
                         e.preventDefault();

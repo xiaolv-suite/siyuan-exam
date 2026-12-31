@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
     // 模考场（v0.3）：蓝图配置器 → 全真考试（计时/答题卡/标旗）→ 成绩单
     // 规格见 docs/11 S5/S6/S7；引擎见 src/core/mock.ts（53 项单测覆盖）
@@ -2219,7 +2220,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       // Ctrl/⌘+K 由 Palette 组件自身统一监听并按活动页签隔离，此处直接放行避免双次翻转抵消
       if ((e.key === "k" || e.key === "K") && (e.ctrlKey || e.metaKey)) return;
       // 输入法组合期（Esc 取消候选词）与已被思源原生/上层弹窗处理的 Esc 一律让路。
-      if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (e.defaultPrevented || isImeComposing(e)) return;
       if (view !== "exam" || !session || !currentQ || examLocked) return;
       if (e.key === "Escape" && (mockMiniSheetOpen || mockSweepOpen)) {
         e.preventDefault();

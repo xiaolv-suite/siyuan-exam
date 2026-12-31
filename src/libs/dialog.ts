@@ -6,6 +6,7 @@
  * @LastEditTime : 2025-08-16 15:39:48
  * @Description  : Kits about dialogs
  */
+import { isImeComposing } from "./core/lv-ime";
 import { Dialog } from "siyuan";
 import { Component, mount, unmount } from "svelte";
 import { escapeHtml, sanitizeRichHtml } from "./sanitize";
@@ -130,7 +131,7 @@ function openActionDialog(opts: {
     dialog.destroy();
   });
   dialog.element.addEventListener("keydown", (event: KeyboardEvent) => {
-    if (event.key !== "Escape" || event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
+    if (event.key !== "Escape" || isImeComposing(event) || event.defaultPrevented) return;
     const active = document.activeElement;
     if (!(active instanceof HTMLElement) || !dialog.element.contains(active)) return;
     event.preventDefault();

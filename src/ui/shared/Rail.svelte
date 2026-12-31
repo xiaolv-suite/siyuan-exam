@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   // 侧栏导航 rail（原型 .sidebar shell 的共享实现）：品牌位 + 全局三项导航 +
   // 各 Tab 上下文导航项（可选）+ 底部隐私说明。三 Tab（练习/模考/报告）共用。
   // V04：窄屏抽屉契约——open 时在插件面板内显示抽屉 + 遮罩；Esc/遮罩/关闭钮关闭；
@@ -234,7 +235,7 @@
   });
 
   function onKeydown(e: KeyboardEvent) {
-    if (e.defaultPrevented || e.isComposing) return;
+    if (e.defaultPrevented || isImeComposing(e)) return;
     const fromTrigger = e.target === launcherBtn;
     const fromMenu = e.target instanceof Node && launcherMenu?.contains(e.target);
     if (fromTrigger && (e.key === "ArrowDown" || e.key === "ArrowUp")) {

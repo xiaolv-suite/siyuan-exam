@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { untrack } from "svelte";
   import { SvelteSet } from "svelte/reactivity";
@@ -184,7 +185,7 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
+<svelte:window onkeydown={(e) => { if (open && !isImeComposing(e) && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
 
 {#if open}
   <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭集市" onclick={onclose}></button>

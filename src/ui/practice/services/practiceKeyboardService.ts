@@ -4,6 +4,7 @@
 // 纯函数调度，不依赖 DOM 渲染环境
 // ============================================================
 
+import { isImeComposing } from "../../../libs/core/lv-ime";
 import type { Question } from "@/core/types";
 import { isChoiceQuestion } from "@/core/answerChoices";
 
@@ -72,7 +73,7 @@ export interface KeyboardDispatchContext {
 /** 判定按键是否应该被忽略（例如中文输入法中、组合键等） */
 export function shouldIgnoreKeyEvent(e: KeyboardEventLike): boolean {
   if (e.defaultPrevented) return true;
-  if (e.isComposing || e.keyCode === 229) return true;
+  if (isImeComposing(e)) return true;
   return false;
 }
 

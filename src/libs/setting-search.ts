@@ -4,6 +4,7 @@
  * 原生思源 Setting 弹窗由宿主渲染；本模块只负责向弹窗注入只读搜索条、
  * 结果面板与键盘跳转：不改任何设置值、不卸载原生表单项，隐藏只走 CSS。
  */
+import { isImeComposing } from "./core/lv-ime";
 import { searchSettingsEntries, type SettingsSearchEntry, type SettingsSearchHit } from "../core/settingsSearch";
 
 export interface SettingSearchMountOptions {
@@ -249,7 +250,7 @@ export function mountSettingSearch(options: SettingSearchMountOptions): () => vo
   }
 
   function handleInputKeydown(event: KeyboardEvent): void {
-    if (event.isComposing || event.keyCode === 229) return;
+    if (isImeComposing(event)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -277,7 +278,7 @@ export function mountSettingSearch(options: SettingSearchMountOptions): () => vo
   }
 
   function handleResultKeydown(event: KeyboardEvent, index: number): void {
-    if (event.isComposing || event.keyCode === 229) return;
+    if (isImeComposing(event)) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       focusResult((index + 1) % Math.max(1, hits.length));
@@ -308,7 +309,7 @@ export function mountSettingSearch(options: SettingSearchMountOptions): () => vo
   }
 
   function handleWindowKeydown(event: KeyboardEvent): void {
-    if (disposed || event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.repeat) return;
+    if (disposed || event.defaultPrevented || isImeComposing(event) || event.repeat) return;
     if (!dialog.isConnected || hasOtherDialogOnTop()) return;
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
       event.preventDefault();

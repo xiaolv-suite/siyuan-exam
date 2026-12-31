@@ -29,8 +29,7 @@ describe("OPT-04 残余项回归", () => {
       expect(end, `${file} 处理器结构变化`).toBeGreaterThan(start);
       const body = src.slice(start, end);
       expect(body, `${file} 缺 defaultPrevented`).toContain("e.defaultPrevented");
-      expect(body, `${file} 缺 isComposing`).toContain("e.isComposing");
-      expect(body, `${file} 缺 keyCode 229`).toContain("e.keyCode === 229");
+      expect(body, `${file} 缺共享 IME 守卫`).toContain("isImeComposing(e)");
     }
   });
 
