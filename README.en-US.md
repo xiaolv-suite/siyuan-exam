@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.71** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.72** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.71-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.72-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -28,16 +28,20 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.71 (P3 Shared Base & 12.71 Stage B Base Sync)
+## 🚀 What's New in v2026.12.72 (fetch timeout/link safety, IME guard, shared lv-ial/lv-http and deterministic zip closeout)
 
-> This 2026.12.71 unified release for Lv Exam runs `sync-kit --emit-lock` from root `4dd62d07` (lock generated=45; updates `lv-notice-kit.ts`, `core/lv-doctor.ts`, `core/lv-shared-slots.ts` and 6 rebuilt chunks; no new public file names, `publish.resources` unchanged), and syncs the W5-B3 P3-2a–2g shared base (55 keys moved to canonical sharedSlots). User Markdown, data model, budget thresholds, pins and sidecar remain unchanged.
+> This 2026.12.72 unified release for Lv Exam covers T-W2-16 fetch timeout/link safety with keydown IME guards unified on shared `isImeComposing` (PR #152), Phase 2 shared `lv-ial`/`lv-http` projections (PR #154), T-W3-11 WP2 A-class cleanup (PR #153), T-W3-03 deterministic zip closeout with `repro:audit` double-build audit (PR #155), T-W4-02 Stage B five-way `ecosystem-reliability` split + shim (PR #151) and T-W2-13 Svelte `{#each}` key static guard (PR #150). This release-prep change does not touch lv-kit managed files, pins, sidecar, tag, budget thresholds, user data model or desktop layout.
 
-- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@4dd62d07`, `generated=45` (updates `src/libs/lv-notice-kit.ts`, `src/libs/core/lv-doctor.ts`, `src/libs/core/lv-shared-slots.ts`, 6 rebuilt chunks `public/lv-kit-ai-hub.js` / `ba-store` / `compass` / `compass-daily` / `compass-dock` / `compass-settings`, and `.lv-kit.lock.json`; no new public file names; `publish.resources` unchanged).
-- **Measured sizes (full build)**: `dist/index.js` 811,530 B raw / 270,004 B gzip (within 335,979 B ratchet); `package.zip` 3,358,441 B; budget thresholds, pins, release manifest and sidecar unchanged.
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test` (370 files / 2760 tests + 81 node tests), `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm run test:ecosystem:reliability` and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.71` tag CI Release.
+- **T-W2-16 fetch timeout/link safety/IME (PR #152)**: network requests gain timeout and cause propagation; `window.open` links get `noopener`/`noreferrer`; keydown chord guards use shared `isImeComposing`.
+- **T-W2-16 Phase 2 shared primitives (PR #154)**: wires shared `lv-ial` / `lv-http` projections for unified IAL line writes and HTTP timeout primitives.
+- **T-W3-03 deterministic packaging (PR #155)**: adds `repro:audit` double-build audit and regression guards; two builds from the same source produce identical `package.zip` bytes and SHA-256.
+- **T-W3-11 / T-W2-13 / T-W4-02 (PR #153/#150/#151)**: entry-count dark hero background matches card base and clears a wp2 whitelist entry; static guard test confirms zero keyless `{#each}`; Stage B syncs the five-way `ecosystem-reliability` split + helpers + thin shim.
+- **Local build (2027-01-01, Windows, v2026.12.72 release prep)**: `dist/index.js` 814,462 B (gzip 271,040 B; ratchet 335,979 B / hard 336,000 B), `dist/index.css` 216,800 B, `dist/kernel.js` 38,819 B, `dist/plugin.json` 3,974 B (version 2026.12.72), `package.zip` 3,408,995 B / SHA-256 `3bbd8286d4ffa379704d830ff5d4d51d6ed44b0a871a4247f6e3c165622badd5` (local Windows snapshot; tracked `package.zip.sha256` stays at the v2026.12.71 official sidecar until Linux Release writeback); `pnpm build` passes.
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm run test:ecosystem:reliability` and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.72` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.71**: P3 shared base sync and 12.71 Stage B base sync.
 - **v2026.12.70**: Daily chunk, Path C round-3 dedupe and 12.70 Stage B base sync.
 
 - **v2026.12.69**: Path C main-bundle slimming and 12.69 Stage B base sync.
