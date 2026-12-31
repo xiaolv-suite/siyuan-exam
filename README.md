@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.69** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.70** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.69-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.70-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -27,15 +27,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.69 · 主包路径 C 瘦身与 12.69 Stage B 底座同步）
+## 🚀 本次更新要点（v2026.12.70 · daily 分包、路径 C 三轮去重与 12.70 Stage B 底座同步）
 
-> 本版为 2026.12.69 统一发版之考试仓：W5-B2 路径 C 将 `lv-ai-router` 下沉异步 `chunks/libs.js` 并收窄共享注册表（index.js 871,057→801,827 B raw / 289,254→266,525 B gzip）；基于根仓 `d993d1eb` 执行 Stage B lv-kit 同步（generated=44，新增 `core/lv-shared-slots.ts` 与 `core/lv-runtime-v2.ts`）；不改用户 Markdown、数据模型与预算 JSON。
+> 本版为 2026.12.70 统一发版之考试仓：新增 `public/lv-kit-compass-daily.js` 共享分包（lock generated=45）；W5-B2 路径 C 二/三轮外置 notice-kit 并把 UI chunk / libs 的 kit 库改为主包 canonical sharedSlots 共享；基于根仓 `7bee932a` 执行 Stage B lv-kit 同步（generated=45，含 notice-kit host bridge `extractAppendIds` 修复）；同步根仓 12.70 公共项（daily 分包、P2 四波/P3-0 契约、A5 夜间体检基线）；不改用户 Markdown、数据模型与预算 JSON。
 
-- **W5-B2 路径 C 主包精简（PR #136）**：移除 `src/bootstrap/ecosystemBridge.ts` 的 `lv-ai-router` 静态导入，按需经既有 `chunks/libs.js` 异步加载后读取 `__lvLibs.lvAiRouter.installLvAiRouterRuntime`（失败/无 DOM 安全降级）；`chunks/libs.ts` 收窄为具名导入并保持 `lvAiRouter` 注册表键与 `__lvChunks["siyuan-exam:libs"]`；主包 raw 871,057→801,827 B、gzip 289,254→266,525 B。
-- **Stage B 同步底座**：基于根仓 `origin/master@d993d1eb` 执行 `sync-kit --emit-lock`，`generated=44`（13 个文件：`core/lv-shared-slots.ts`、`core/lv-runtime-v2.ts` 新增入投影；跨目录相对 import 按落点重写并统一无扩展名投影；同步 `public/lv-kit-ai-hub.js`、bridge/kit/gate/router/secret-host/theme/ui-prefs、测试夹具、lock 与 `.gitattributes`）。
-- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.69` tag CI Release 为准。
+- **W5-B2 路径 C 二/三轮去重（PR #141 / #142）**：analysis/print-pro/samples 外置 notice-kit、kernel.js 改用轻量 notice-kit 替身去掉整份 `lv-notice-kit` 内联；UI chunk / libs 通过 `core/lv-shared-slots.ts` 复用主包 canonical kit 库，消除 chunk 内重复副本。
+- **Stage B 同步底座**：基于根仓 `origin/master@7bee932a` 执行 `sync-kit --emit-lock`，`generated=45`（新增 `public/lv-kit-compass-daily.js`；同步 `public/lv-kit-ai-hub.js`、`public/lv-kit-compass.js`、`public/lv-kit-compass-settings.js`、`core/lv-shared-slots.ts`、`lv-safe-mode.ts`、`lv-focus-trap.ts`、`lv-notice-kit.ts`、测试夹具与 lock；`plugin.json publish.resources` 41→42）；`scripts/verify-package.mjs` 白名单补 `compass-daily`；3 个 Node 日测夹具补最小 `window.__LV_KIT_CHUNKS__` 桥接。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`（370 files / 2760 tests）、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.70` tag CI Release 为准。
+
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
+
+- **v2026.12.69**：主包路径 C 瘦身与 12.69 Stage B 底座同步。
 
 - **v2026.12.68**：分包导出去全局泄漏、Doctor 结果卡片对比度与 Stage B 底座同步。
 

@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.69** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.70** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.69-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.70-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -28,15 +28,18 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.69 (Path C Main-Bundle Slimming & 12.69 Stage B Base Sync)
+## 🚀 What's New in v2026.12.70 (Daily Chunk, Path C Round-3 Dedupe & 12.70 Stage B Base Sync)
 
-> This 2026.12.69 unified release for Lv Exam moves `lv-ai-router` out of the static main bundle into the existing async `chunks/libs.js` and narrows the shared registry (index.js 871,057→801,827 B raw / 289,254→266,525 B gzip), and syncs the root d993d1eb Stage B lv-kit (generated=44, adding `core/lv-shared-slots.ts` and `core/lv-runtime-v2.ts`). User Markdown, data model and budget JSON are unchanged.
+> This 2026.12.70 unified release for Lv Exam adds the shared `public/lv-kit-compass-daily.js` chunk (lock generated=45), externalizes notice-kit in Path C rounds 2/3 and shares canonical sharedSlots kit libraries from the main bundle with UI chunks/libs, and syncs the root `7bee932a` Stage B lv-kit (generated=45, including the notice-kit host bridge `extractAppendIds` fix and daily chunk). It also records the shared 12.70 baseline (daily chunk, P2 four waves/P3-0 contracts, A5 nightly audit). User Markdown, data model and budget JSON are unchanged.
 
-- **W5-B2 Path C main-bundle slimming (PR #136)**: removes the static `lv-ai-router` import from `src/bootstrap/ecosystemBridge.ts` and loads it on demand through the existing `chunks/libs.js`, reading `__lvLibs.lvAiRouter.installLvAiRouterRuntime` with safe fallback on failure/no DOM; `chunks/libs.ts` switches to named imports while keeping the `lvAiRouter` registry key and `__lvChunks["siyuan-exam:libs"]`; main bundle raw 871,057→801,827 B, gzip 289,254→266,525 B.
-- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@d993d1eb`, `generated=44` (13 files: new `core/lv-shared-slots.ts` and `core/lv-runtime-v2.ts` projections; cross-directory relative imports rewritten per destination and emitted extensionless; syncs `public/lv-kit-ai-hub.js`, bridge/kit/gate/router/secret-host/theme/ui-prefs, test harness, lock and `.gitattributes`).
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `node scripts/check-redlines.mjs`, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.69` tag CI Release.
+- **W5-B2 Path C rounds 2/3 dedupe (PR #141 / #142)**: analysis/print-pro/samples externalize notice-kit and kernel.js switches to a lightweight notice-kit stand-in, removing the full inlined `lv-notice-kit`; UI chunks and libs reuse canonical kit libraries from the main bundle through `core/lv-shared-slots.ts`.
+- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@7bee932a`, `generated=45` (adds `public/lv-kit-compass-daily.js`; updates `public/lv-kit-ai-hub.js`, `public/lv-kit-compass.js`, `public/lv-kit-compass-settings.js`, `core/lv-shared-slots.ts`, `lv-safe-mode.ts`, `lv-focus-trap.ts`, `lv-notice-kit.ts`, test harness and lock; `plugin.json publish.resources` 41→42); `scripts/verify-package.mjs` allows `compass-daily`; three Node daily-report fixtures bridge a minimal `window.__LV_KIT_CHUNKS__`.
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test` (370 files / 2760 tests), `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm run test:ecosystem:reliability` and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.70` tag CI Release.
+
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
+
+- **v2026.12.69**: Path C main-bundle slimming and 12.69 Stage B base sync.
 
 - **v2026.12.68**: Chunk export isolation, Doctor result card contrast and Stage B base sync.
 
