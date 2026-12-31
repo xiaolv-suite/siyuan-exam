@@ -49,6 +49,10 @@ const isUiChunk = [
   "recite",
   "wrongbook",
 ].includes(chunkTarget);
+// 非 UI 分包同样经少数 helper 间接依赖 lv-notice-kit：复用主包 window.__lvExamNoticeKit，
+// 避免每个独立 IIFE 分包再打一份 ~180 KB notice-kit（零新全局键；主包 index.ts 最先挂载）。
+const NOTICE_EXTERNALIZED_NON_UI_CHUNKS = ["print-pro", "samples", "analysis"];
+const isNoticeExternalizedChunk = isUiChunk || NOTICE_EXTERNALIZED_NON_UI_CHUNKS.includes(chunkTarget);
 const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples" || chunkTarget === "analysis" || chunkTarget === "libs";
 // 共享 kit 外置到 window.__lvLibs（chunks/libs.js 单份提供），避免每个分包各打一份 lv-ai-router。
 const SHARED_LIB_GLOBALS: Record<string, string> = {
@@ -172,7 +176,7 @@ export default defineConfig(buildTarget === "kernel" ? {
             "@": resolve(import.meta.dirname, "src"),
         },
     } : undefined,
-    plugins: isUiChunk ? [svelte(), externalizeExamNoticeKit()] : [],
+    plugins: isUiChunk ? [svelte(), externalizeExamNoticeKit()] : isNoticeExternalizedChunk ? [externalizeExamNoticeKit()] : [],
     define: {
         "process.env.DEV_MODE": JSON.stringify(isDev),
         "process.env.NODE_ENV": JSON.stringify(env.NODE_ENV),
