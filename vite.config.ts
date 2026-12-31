@@ -51,7 +51,7 @@ const isUiChunk = [
 ].includes(chunkTarget);
 const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples" || chunkTarget === "analysis" || chunkTarget === "libs";
 // W5-B2 路径 C 第二轮：analysis / print-pro / samples 仅经少量 helper 间接依赖 notice-kit，
-// 与 UI 分包一样外置到主包已经同步暴露的 window.__lvExamNoticeKit，避免每包重复内联整份 notice-kit。
+ // 与 UI 分包一样外置到主包已经同步暴露的 window.__lvExamNoticeKit，避免每包重复内联整份 notice-kit。
 const externalizesNoticeKit = isUiChunk || ["analysis", "print-pro", "samples"].includes(chunkTarget);
 // 共享 kit 外置到 window.__lvLibs（chunks/libs.js 单份提供），避免每个分包各打一份 lv-ai-router。
 const SHARED_LIB_GLOBALS: Record<string, string> = {
@@ -150,18 +150,23 @@ export default defineConfig(buildTarget === "kernel" ? {
             formats: ["iife"],
         },
         rollupOptions: {
-            plugins: isDev ? [
-                watchExternalFiles(["src/kernel.ts", "src/libs/lv-kernel-mcp.ts"])
-            ] : [
-                cleanupDistFiles({
-                    patterns: ["i18n/*.yaml", "i18n/*.md"],
-                    distDir: outputDir
-                }),
-                deterministicZipPack({
-                    inDir: "./dist",
-                    outDir: "./",
-                    outFileName: "package.zip"
-                })
+            plugins: [
+                // W5-B2 路径 C 第二轮：kernel 依赖图只用到 notice-kit 两个纯 helper；把静态导入重定向到
+                // 轻量本地替身，避免整份 lv-notice-kit 被打进 goja 独立运行的 kernel.js。
+                kernelNoticeKitFallback(),
+                ...(isDev ? [
+                    watchExternalFiles(["src/kernel.ts", "src/libs/lv-kernel-mcp.ts"])
+                ] : [
+                    cleanupDistFiles({
+                        patterns: ["i18n/*.yaml", "i18n/*.md"],
+                        distDir: outputDir
+                    }),
+                    deterministicZipPack({
+                        inDir: "./dist",
+                        outDir: "./",
+                        outFileName: "package.zip"
+                    })
+                ]),
             ],
             external: [],
             output: {
@@ -305,6 +310,25 @@ export default defineConfig(buildTarget === "kernel" ? {
         },
     }
 });
+
+function kernelNoticeKitFallback(): Plugin {
+    const targetAbs = resolve(import.meta.dirname, "src/libs/lv-notice-kit.ts").replace(/\\/g, "/");
+    const fallback = resolve(import.meta.dirname, "src/kernel/notice-kit-fallback.ts").replace(/\\/g, "/");
+    const isNoticeKit = (source: string, importer?: string): boolean => {
+        if (source === "@/libs/lv-notice-kit" || source === "@/libs/lv-notice-kit.ts") return true;
+        if (!importer) return false;
+        if (!source.endsWith("lv-notice-kit") && !source.endsWith("lv-notice-kit.ts")) return false;
+        const resolved = resolve(dirname(importer), source).replace(/\\/g, "/");
+        return resolved === targetAbs || `${resolved}.ts` === targetAbs;
+    };
+    return {
+        name: "kernel-notice-kit-fallback",
+        enforce: "pre",
+        resolveId(source, importer) {
+            return isNoticeKit(source, importer) ? fallback : null;
+        },
+    };
+}
 
 function externalizeExamNoticeKit(): Plugin {
     const targetAbs = resolve(import.meta.dirname, "src/libs/lv-notice-kit.ts").replace(/\\/g, "/");
