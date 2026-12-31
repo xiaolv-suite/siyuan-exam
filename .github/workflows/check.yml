@@ -31,4 +31,5 @@ jobs:
       post-test-commands: |-
         pnpm test:ecosystem:reliability
         pnpm verify:package
+        pnpm run repro:audit
         pnpm release:check
