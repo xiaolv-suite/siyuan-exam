@@ -548,7 +548,7 @@ export async function callUmiOcr(
     }
     return "";
   } catch (err) {
-    if (timedOut) throw new Error(`Umi-OCR 请求超时（${timeoutMs}ms）`);
+    if (timedOut) throw new Error(`Umi-OCR 请求超时（${timeoutMs}ms）`, { cause: err });
     throw err;
   } finally {
     if (timer) clearTimeout(timer);
