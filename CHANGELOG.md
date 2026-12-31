@@ -9,7 +9,7 @@
 - **W5-B2 路径 C 主包精简（PR #136）**：移除 `src/bootstrap/ecosystemBridge.ts` 的 `lv-ai-router` 静态导入，按需经既有 `chunks/libs.js` 异步加载后读取 `__lvLibs.lvAiRouter.installLvAiRouterRuntime`（失败/无 DOM 安全降级）；`chunks/libs.ts` 收窄为具名导入并保持 `lvAiRouter` 注册表键与 `__lvChunks["siyuan-exam:libs"]`；主包 raw 871,057→801,827 B、gzip 289,254→266,525 B。
 - **Stage B 同步底座**：基于根仓 `origin/master@d993d1eb` 执行 `sync-kit --emit-lock`，`generated=44`（13 个文件：`core/lv-shared-slots.ts`、`core/lv-runtime-v2.ts` 新增入投影；跨目录相对 import 按落点重写并统一无扩展名投影；同步 `public/lv-kit-ai-hub.js`、bridge/kit/gate/router/secret-host/theme/ui-prefs、测试夹具、lock 与 `.gitattributes`）。
 - **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.69` tag CI Release 为准。
-
+- **发布回执**：v2026.12.69 已发布 GitHub Release（release id 504796998，published 2026-12-31T02:11:39Z；tag CI Linux 实测 `package.zip` 3585535 B / SHA-256 `6e556200b148c3d43d10f6c23ed8a96e0be9f9072e2de25670d91b8d5e19e456`；`package.zip.sha256` 78 B / asset digest `1c91f686fabc7b42455681dd33924b76593c531f662f5857e8e2efe45f4a7312`，已按 Release 实际资产回写并作为统一校验和资产；Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 809032 B / digest `a33d4ded5569b4c9badf50b1ac72fbc6ab7bf38f3eb75b7b51fb8bd4dbc4d4f6`、`plugin.json` 3941 B / digest `7370277d6621052310d82586098dd56731b61ffb4ea4f39ff7622321c791e6c9`、`release-provenance.json` 14148 B / SHA-256 `e73ff09e3f0e57c1ff58044272b8be97e5342c266f2e7c33e3ab3416b9b5706a`）。
 ## 2026.12.68 - 2026-12-31
 
 ### 用户可读摘要 · 2026.12.68 · 分包导出去全局泄漏、Doctor 结果卡片对比度与 Stage B 底座同步
