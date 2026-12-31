@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import Icon from "../shared/Icon.svelte";
   import type { Question } from "@/core/types";
   import type { PracticeSession } from "@/core/session";
@@ -237,7 +238,7 @@
       <p class="lv-muted">{t("guard.desc")}</p>
       <div class="lv-row">
         <input class="lv-input" placeholder={t("guard.namePlaceholder")} aria-label={t("guard.namePlaceholder")} bind:value={newBankName} disabled={creating}
-          onkeydown={(e) => !e.isComposing && e.keyCode !== 229 && e.key === "Enter" && oncreateBank()} />
+          onkeydown={(e) => !isImeComposing(e) && e.key === "Enter" && oncreateBank()} />
         <button class="lv-btn lv-btn--primary" onclick={oncreateBank} disabled={creating || !newBankName.trim()} aria-busy={creating && !creatingSample}>
           {creating && !creatingSample ? "…" : t("guard.create")}
         </button>

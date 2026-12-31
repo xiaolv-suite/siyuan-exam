@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import type { Question } from "@/core/types";
   import { formatQuestionTypeLabel } from "@/core/questionTypeLabel";
   import { lvSurfaceStack } from "@/libs/lv-notice-kit";
@@ -104,7 +105,7 @@
 
   function handleWindowKeydown(e: KeyboardEvent) {
     if (!open) return;
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (e.key === "Escape") {
       if (handledEscEvent === e) return;
       e.preventDefault();
@@ -118,7 +119,7 @@
   }
 
   function handleDialogTabTrap(e: KeyboardEvent) {
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (e.key !== "Tab") return;
     const focusables = getModalFocusables();
     if (!focusables.length) {
@@ -144,7 +145,7 @@
   }
 
   function handleInputKeydown(e: KeyboardEvent) {
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       handleSend();

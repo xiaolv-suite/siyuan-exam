@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
     // 报告中心（S8 lite）：KPI / 热力图 / 考点掌握度 / 薄弱 Top10 / 时段分布
     // 数据全部来自流水重算（可离线）；聚合逻辑见 src/core/report.ts
@@ -1219,7 +1220,7 @@
     if (reportDesktopMoreOpen && reportDesktopMoreRoot && !reportDesktopMoreRoot.contains(e.target as Node)) reportDesktopMoreOpen = false;
   }}
   onkeydown={(e) => {
-    if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+    if (e.defaultPrevented || isImeComposing(e)) return;
     if (reportMoreOpen && e.key === "Escape") { e.stopPropagation(); reportMoreOpen = false; }
     if (reportDesktopMoreOpen && e.key === "Escape") { e.stopPropagation(); reportDesktopMoreOpen = false; }
   }}

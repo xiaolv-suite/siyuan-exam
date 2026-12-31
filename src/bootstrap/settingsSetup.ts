@@ -1,3 +1,4 @@
+import { isImeComposing } from "../libs/core/lv-ime";
 import { getFrontend } from "siyuan";
 import { showMessage, lvNotify, CATEGORY_DAILY_REVIEW } from "../libs/notice";
 import { SettingUtils } from "../libs/setting-utils";
@@ -207,7 +208,7 @@ export function setupPluginSettings(plugin: PluginHost): Map<string, unknown> {
         if (input.value.trim()) pendingAiKeyClear = false;
       });
       input.addEventListener("keydown", (event: KeyboardEvent) => {
-        if (event.isComposing || event.keyCode === 229 || event.key === "Enter") {
+        if (isImeComposing(event) || event.key === "Enter") {
           if (event.key === "Enter") event.stopPropagation();
         }
       });

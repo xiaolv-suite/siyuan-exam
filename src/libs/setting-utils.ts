@@ -7,6 +7,7 @@
  * @Description  :
  */
 
+import { isImeComposing } from "./core/lv-ime";
 import { Plugin, Setting } from "siyuan";
 import { ensureLegacyAiKeyMigratedForSave } from "../ai/secrets";
 import { SETTING_SEARCH_KEYWORDS, type SettingsSearchEntry } from "../core/settingsSearch";
@@ -555,7 +556,7 @@ export class SettingUtils {
     //阻止思源内置的回车键确认
     const preventEnterConfirm = (e: KeyboardEvent) => {
       if (e.key === "Enter") {
-        if (!e.isComposing && e.keyCode !== 229) e.preventDefault();
+        if (!isImeComposing(e)) e.preventDefault();
         e.stopImmediatePropagation();
       }
     };

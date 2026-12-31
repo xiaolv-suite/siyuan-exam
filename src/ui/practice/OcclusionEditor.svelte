@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   // ============================================================
   // 图片遮挡题可视化绘制编辑器 (Image Occlusion Authoring)
@@ -50,7 +51,7 @@
 
   function handleImageUrlKeydown(e: KeyboardEvent) {
     /* IME 合成期让路：Enter 属确认选字（中文文件名路径同样受影响）。 */
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (e.key === "Enter") {
       e.preventDefault();
       const v = imageUrl.trim();

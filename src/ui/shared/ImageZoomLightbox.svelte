@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { onDestroy } from "svelte";
   import Icon from "./Icon.svelte";
   import { lvSurfaceStack } from "@/libs/lv-notice-kit";
@@ -145,7 +146,7 @@
 
   function handleKeydown(e: KeyboardEvent) {
     if (!open) return;
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();

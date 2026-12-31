@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import Icon from "../shared/Icon.svelte";
   import type { Question, QuestionLifecycleStatus } from "../../core/types";
   import type { ExamApp } from "../../app";
@@ -629,7 +630,7 @@
         aria-label={t("browse.searchPlaceholder")}
         bind:value={searchText}
         onkeydown={(e) => {
-          if (e.isComposing || e.keyCode === 229) return;
+          if (isImeComposing(e)) return;
           if (e.key === "Escape" && searchText) {
             e.stopPropagation();
             searchText = "";

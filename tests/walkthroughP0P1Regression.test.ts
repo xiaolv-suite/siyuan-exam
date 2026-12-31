@@ -14,7 +14,7 @@ describe("小驴考试真核走查 P0/P1 修复全量回归", () => {
     expect(src).toContain("lvSurfaceStack.push");
     expect(src).toContain('window.addEventListener("keydown", onCaptureKeydown, true)');
     expect(src).toContain('e.key === "Escape"');
-    expect(src).toContain("e.isComposing || e.keyCode === 229");
+    expect(src).toContain("isImeComposing(e)");
     expect(src).toContain("queueMicrotask(() => modalEl?.focus())");
     expect(src).toContain("queueMicrotask(() => target?.focus?.())");
     expect(src).toContain("handleDialogTabTrap");

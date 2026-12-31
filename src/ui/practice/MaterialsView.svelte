@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import Icon from "../shared/Icon.svelte";
   import type { ExamApp } from "../../app";
   import type { MaterialDoc } from "@/core/materials";
@@ -160,7 +161,7 @@
     // 数字快捷键不得劫持输入框打字与中文 IME 选字（keyboard-shortcuts：保留系统/输入法快捷键）
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
-    if (e.isComposing) return;
+    if (isImeComposing(e)) return;
     if (e.key === "Escape") {
       selectionToolbar = null;
       return;

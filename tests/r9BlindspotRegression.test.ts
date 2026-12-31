@@ -528,7 +528,7 @@ describe("R9 盲区补查全量回归验证 (P0×2 + P1×12 + P2×4)", () => {
 
     it("VariantDrillModal.svelte 输入框回车提交具备 IME 组合输入守卫", () => {
       const src = fs.readFileSync(path.join(ROOT, "src/ui/practice/VariantDrillModal.svelte"), "utf8");
-      expect(src).toContain("e.isComposing || e.keyCode === 229");
+      expect(src).toContain("isImeComposing(e)");
     });
   });
 

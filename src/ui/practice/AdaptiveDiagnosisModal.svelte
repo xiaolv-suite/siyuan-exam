@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import type { AdaptiveDiagnosisReport } from "@/core/diagnosticEngine";
@@ -53,7 +54,7 @@
   });
 </script>
 
-<svelte:window onkeydown={(e) => { if (diagnosisModal && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
+<svelte:window onkeydown={(e) => { if (diagnosisModal && !isImeComposing(e) && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
 
 {#if diagnosisModal}
   <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭自适应诊断弹层" onclick={onclose}></button>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   // ============================================================
   // 命令面板（设计规范 v6 §5.2 / P0-3）：⌘K / Ctrl+K 全局命令。
   // 组件自持开合与键盘导航；命令集由宿主 Tab 注入（页面直达 + 动作 + 跨 Tab）。
@@ -92,7 +93,7 @@
 
   function onKeydown(e: KeyboardEvent) {
     // 输入法的 Enter/方向键用于确认和选择候选词，不执行面板命令。
-    if (e.isComposing || e.keyCode === 229) return;
+    if (isImeComposing(e)) return;
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       // Each open SiYuan tab mounts its own Palette. Only respond to the
       // shortcut from this tab so hidden or side-by-side tabs stay closed.

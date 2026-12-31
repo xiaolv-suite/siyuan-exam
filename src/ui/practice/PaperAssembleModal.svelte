@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
@@ -641,7 +642,7 @@ ${extractedStyle}
   let maskPointerDownTarget: EventTarget | null = null;
 </script>
 
-<svelte:window onkeydown={(e) => { if (open && !e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
+<svelte:window onkeydown={(e) => { if (open && !isImeComposing(e) && e.key === "Escape") { e.stopPropagation(); onclose(); } }} />
 
 {#if open}
   <div
@@ -659,7 +660,7 @@ ${extractedStyle}
       maskPointerDownTarget = null;
       if (e.target === e.currentTarget && (target === null || target === e.currentTarget)) onclose();
     }}
-    onkeydown={(e) => { if (!e.isComposing && e.keyCode !== 229 && e.key === "Escape") { e.stopPropagation(); onclose(); } }}
+    onkeydown={(e) => { if (!isImeComposing(e) && e.key === "Escape") { e.stopPropagation(); onclose(); } }}
   >
     <div
       class="lv-modal-card lv-assemble-card"
