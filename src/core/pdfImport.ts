@@ -492,6 +492,8 @@ export function isOcrUnavailableError(err: unknown): boolean {
   );
 }
 
+export const DEFAULT_UMI_OCR_TIMEOUT_MS = 60_000;
+
 /**
  * 调用本机 Umi-OCR HTTP 服务识别单张图片 Base64（默认端口 http://127.0.0.1:1224/api/ocr）
  */
@@ -499,36 +501,59 @@ export async function callUmiOcr(
   endpoint: string,
   imageBase64: string,
   signal?: AbortSignal,
+  timeoutMs: number = DEFAULT_UMI_OCR_TIMEOUT_MS,
 ): Promise<string> {
   const cleanUrl = endpoint.trim();
   if (!cleanUrl) return "";
   const pureB64 = imageBase64.replace(/^data:image\/[^;]+;base64,/, "");
-  const res = await fetch(cleanUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      base64: pureB64,
-      options: { "tbpu.parser": "multi_para" },
-    }),
-    signal,
-  });
-  if (!res.ok) {
-    throw new Error(`Umi-OCR HTTP ${res.status}`);
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  const onExternalAbort = () => controller?.abort();
+  if (controller && signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener("abort", onExternalAbort, { once: true });
   }
-  const json = (await res.json()) as {
-    code?: number;
-    data?: Array<{ text?: string }> | string;
-  };
-  if (json.code === 100 && Array.isArray(json.data)) {
-    return json.data.map((item) => String(item?.text ?? "")).filter(Boolean).join("\n");
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  if (controller && timeoutMs > 0) {
+    timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
   }
-  if (json.code === 101) {
+  try {
+    const res = await fetch(cleanUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        base64: pureB64,
+        options: { "tbpu.parser": "multi_para" },
+      }),
+      signal: controller?.signal ?? signal,
+    });
+    if (!res.ok) {
+      throw new Error(`Umi-OCR HTTP ${res.status}`);
+    }
+    const json = (await res.json()) as {
+      code?: number;
+      data?: Array<{ text?: string }> | string;
+    };
+    if (json.code === 100 && Array.isArray(json.data)) {
+      return json.data.map((item) => String(item?.text ?? "")).filter(Boolean).join("\n");
+    }
+    if (json.code === 101) {
+      return "";
+    }
+    if (typeof json.data === "string" && json.code !== 100) {
+      throw new Error(json.data);
+    }
     return "";
+  } catch (err) {
+    if (timedOut) throw new Error(`Umi-OCR 请求超时（${timeoutMs}ms）`, { cause: err });
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (signal) signal.removeEventListener?.("abort", onExternalAbort);
   }
-  if (typeof json.data === "string" && json.code !== 100) {
-    throw new Error(json.data);
-  }
-  return "";
 }
 
 export function buildPdfScanGuidanceMessage(
