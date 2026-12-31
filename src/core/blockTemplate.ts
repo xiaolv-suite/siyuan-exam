@@ -10,7 +10,7 @@ import { OPTION_LETTERS, normalizeAnswer, questionHash } from "./answer";
 import { inferAnswerSpec } from "./structuredAnswer";
 import { parseRubricAttr } from "./rubric";
 import { newQuestionId, newBatchId } from "./ids";
-import { sha256Hex } from "./attempt-shards";
+import { sha256Hex } from "./sha256";
 
 export const QUESTION_TYPES: QuestionType[] = ["single", "multiple", "judge", "fill", "short", "material"];
 

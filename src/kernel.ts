@@ -1,4 +1,4 @@
-import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+import { sanitizeLvUserError } from "./kernel/sanitizeLvUserError";
 // 小驴考试 · 内核插件：只读 MCP capability lv_exam（复用共享 lv-kernel-mcp 运行时）
 // 通过 siyuan.agent.registerCapability 暴露到官方 /mcp；数据来源仅限插件 petal storage（banks.json / attempts/*）与内核只读 API（/api/query/sql）。
 // 不注册任何写 action；不读取凭据；不打印请求 token；错误详情经共享运行时脱敏后落内核日志。
