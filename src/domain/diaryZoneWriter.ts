@@ -1,5 +1,5 @@
 import type { IHostBridge } from "../kernel/client";
-import { fetchWithTimeout } from "../core/fetchTimeout";
+import { fetchWithTimeout } from "../libs/core/lv-http";
 import {
   buildXiaolvLifeLogAttrs,
   ensureXiaolvDiaryZone,
@@ -38,7 +38,7 @@ async function fallbackBrowserKernelPost(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload ?? {}),
-  }, 15_000);
+  }, { timeoutMs: 15_000 });
   const json = (await res.json()) as { code: number; msg?: string; data?: unknown };
   assertKernelOk(json, endpoint);
   return json;

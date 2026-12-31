@@ -6,6 +6,7 @@
 // ============================================================
 import type { KernelApiClient } from "../kernel/client";
 import { assertLvAiChannelAllowed } from "../libs/lv-ai-gate";
+import { createLinkedTimeoutSignal } from "../libs/core/lv-http";
 import {lvAi, sanitizeLvUserError} from "../libs/lv-notice-kit";
 
 
@@ -124,15 +125,11 @@ export class OpenAiChannel implements AiChannel {
     if (!this.cfg.endpoint || !this.cfg.apiKey) {
       throw new Error("[LvExam] AI 端点或 Key 未配置");
     }
-    const ctrl = new AbortController();
-    // 外部 signal → 内联中止（链式）
-    const onAbort = () => ctrl.abort();
-    signal?.addEventListener("abort", onAbort, { once: true });
-    const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
+    const linked = createLinkedTimeoutSignal(signal, this.timeoutMs);
       try {
         const res = await this.fetchImpl(this.cfg.endpoint, {
           method: "POST",
-          signal: ctrl.signal,
+          signal: linked.signal,
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${this.cfg.apiKey}`,
@@ -152,8 +149,7 @@ export class OpenAiChannel implements AiChannel {
         if (typeof content !== "string") throw new Error("响应缺少 choices[0].message.content");
         return content;
       } finally {
-        clearTimeout(timer);
-        signal?.removeEventListener("abort", onAbort);
+        linked.cleanup();
       }
   }
 }

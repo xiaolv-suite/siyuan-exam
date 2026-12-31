@@ -9,6 +9,7 @@
 
 import { localDateKeyOf } from "./checkinBridge";
 import { sha256Hex } from "./attempt-shards";
+import { formatIalLine } from "../libs/core/lv-ial";
 import type { Question } from "./types";
 
 export interface SiyuanDocExportOptions {
@@ -81,10 +82,6 @@ const TYPE_CN_MAP: Record<string, string> = {
   short: "简答论述题",
   material: "材料题",
 };
-
-function escIal(v: string): string {
-  return String(v ?? "").replace(/[\r\n]+/g, " ").replace(/"/g, '\\"');
-}
 
 function escSingleLine(v: unknown): string {
   return String(v ?? "").replace(/[\r\n]+/g, " ").trim();
@@ -182,7 +179,12 @@ export function buildSiyuanExamDocMarkdown(
       const diffPart = stars ? ` · ${stars.trim()}` : "";
       lines.push(`- **${no}.** ${refLink}${scoreText}${kpPart}${diffPart}`);
       if (options.includeAttrs !== false) {
-        lines.push(`{: custom-exam-ref-qid="${escIal(q.id)}" custom-exam-type="${escIal(q.type)}" custom-exam-qhash="${escIal(qhash)}" custom-exam-drift-check="1"}\n`);
+        lines.push(`${formatIalLine({
+          "custom-exam-ref-qid": q.id,
+          "custom-exam-type": q.type,
+          "custom-exam-qhash": qhash,
+          "custom-exam-drift-check": "1",
+        })}\n`);
       } else {
         lines.push("");
       }
@@ -226,7 +228,11 @@ export function buildSiyuanExamDocMarkdown(
 
     // 思源块属性（供重装插件或块查询识别）
     if (options.includeAttrs !== false) {
-      lines.push(`{: custom-exam-id="${escIal(q.id)}" custom-exam-type="${escIal(q.type)}" custom-exam-kp="${escIal(q.kp || "")}"}\n`);
+      lines.push(`${formatIalLine({
+        "custom-exam-id": q.id,
+        "custom-exam-type": q.type,
+        "custom-exam-kp": q.kp || "",
+      })}\n`);
     } else {
       lines.push("");
     }
@@ -259,7 +265,11 @@ export function formatQuestionForNoteEmbed(q: Question): string {
   lines.push(`> **【参考答案】** \`${String(q.answer ?? "").trim()}\``);
   if (q.kp) lines.push(`> **【核心考点】** \`${q.kp}\``);
   if (q.analysis) lines.push(`> **【试题解析】** ${String(q.analysis).trim()}`);
-  lines.push(`:::\n{: custom-exam-id="${escIal(q.id)}" custom-exam-type="${escIal(q.type)}" custom-exam-kp="${escIal(q.kp || "")}"}\n`);
+  lines.push(`:::\n${formatIalLine({
+    "custom-exam-id": q.id,
+    "custom-exam-type": q.type,
+    "custom-exam-kp": q.kp || "",
+  })}\n`);
 
   return lines.join("\n");
 }
@@ -418,7 +428,7 @@ export function buildSiyuanActionJournalDocMarkdown(params: ActionJournalDocPara
       const qRef = q?.blockId ? ` · ${formatSiyuanBlockRef(q.blockId, q.stem, 28)}` : "";
       lines.push(
         `- [${checked}] ${act.detail.replace(/\r?\n/g, " ")}${qRef}`,
-        `{: custom-exam-act-id="${escIal(act.id)}"}\n`,
+        `${formatIalLine({ "custom-exam-act-id": act.id })}\n`,
       );
     }
     lines.push(``);

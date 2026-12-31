@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fetchWithTimeout } from "../src/core/fetchTimeout";
+import { fetchWithTimeout, isLvFetchTimeoutError } from "../src/libs/core/lv-http";
 
 const ROOT = resolve(import.meta.dirname, "..");
 
@@ -44,11 +44,18 @@ describe("OPT-04 残余项回归", () => {
       }, { once: true });
     }));
     vi.stubGlobal("fetch", fetchMock);
-    const pending = fetchWithTimeout("http://127.0.0.1:1/hang", {}, 50);
-    const assertion = expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    const pending = fetchWithTimeout("http://127.0.0.1:1/hang", {}, { timeoutMs: 50 });
+    const assertion = expect(pending).rejects.toMatchObject({ name: "LvFetchTimeoutError", code: "LV_FETCH_TIMEOUT" });
     await vi.advanceTimersByTimeAsync(60);
-    await assertion;
+    let caught: unknown;
+    try {
+      await pending;
+    } catch (err) {
+      caught = err;
+    }
+    expect(isLvFetchTimeoutError(caught)).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect((fetchMock.mock.calls[0]?.[1] as RequestInit)?.signal?.aborted).toBe(true);
+    await assertion;
   });
 });

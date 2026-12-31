@@ -1,5 +1,5 @@
 import { fetchSyncPost } from "siyuan";
-import { fetchWithTimeout } from "../core/fetchTimeout";
+import { fetchWithTimeout } from "../libs/core/lv-http";
 
 /** 73-03 读取侧密钥适配：宿主密钥优先，运行时会话缓存次之，旧设置仅作兼容回退。 */
 export const AI_SECRET_NAME = "lv-exam-ai-key";
@@ -17,7 +17,7 @@ async function defaultNonBlockingPostApi(url: string, data?: unknown): Promise<{
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data ?? {}),
-    }, 10_000);
+    }, { timeoutMs: 10_000 });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }

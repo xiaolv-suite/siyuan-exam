@@ -13,7 +13,9 @@ import {
 } from "../src/core/siyuanDocImporter";
 import {
   buildSiyuanExamDocMarkdown,
+  formatQuestionForNoteEmbed,
 } from "../src/core/siyuanSyncDoc";
+import { hasConsecutiveIalLines, parseIalAttrMap } from "../src/libs/core/lv-ial";
 
 describe("思源原生文档导入与题库文档同步引擎 (siyuanNativeDoc)", () => {
   describe("1. 思源文档导入清洗与题目提取 (siyuanDocImporter)", () => {
@@ -438,8 +440,8 @@ A. 算术逻辑单元  B. 程序计数器  C. 指令寄存器  D. 累加器
       });
 
       expect(docMd).toContain("# 📚 2026年考研高数与法理全真模考卷");
-      expect(docMd).toContain('custom-exam-id="q-\\"quote\\"-test"');
-      expect(docMd).toContain('custom-exam-kp="民法/\\"物权法\\""');
+      expect(docMd).toContain('custom-exam-id="q-&quot;quote&quot;-test"');
+      expect(docMd).toContain('custom-exam-kp="民法/&quot;物权法&quot;"');
       expect(docMd).toContain("⏱️ 建议限时：**120 分钟**");
       expect(docMd).toContain("## 一、单项选择题");
       expect(docMd).toContain("## 二、简答论述题");
@@ -452,6 +454,32 @@ A. 算术逻辑单元  B. 程序计数器  C. 指令寄存器  D. 累加器
       // 思源块属性
       expect(docMd).toContain('{: custom-exam-id="q-sync-1"');
       expect(docMd).toContain('custom-exam-id="q-sync-2"');
+    });
+
+    it("T-W2-16 Phase 2 ②：IAL 值转义（引号/&/</>换行）可往返且绝不产生连续 IAL 行", () => {
+      const evil: Question = {
+        id: 'q-"x"&<y>\n{: evil="1" }',
+        type: "single",
+        stem: "题干",
+        options: ["A", "B"],
+        answer: "A",
+        kp: 'kp&<>"\r\nline2',
+      };
+      const docMd = buildSiyuanExamDocMarkdown("转义测试", [evil], { includeAttrs: true });
+      expect(hasConsecutiveIalLines(docMd)).toBe(false);
+      expect(docMd).not.toContain('{: evil="1" }');
+      const attrLine = docMd.split("\n").find((line) => line.includes("custom-exam-id=") && line.startsWith("{:"));
+      expect(attrLine).toBeTruthy();
+      const attrs = parseIalAttrMap(attrLine);
+      expect(attrs["custom-exam-id"]).toBe('q-"x"&<y> {: evil="1" }');
+      expect(attrs["custom-exam-type"]).toBe("single");
+      expect(attrs["custom-exam-kp"]).toBe('kp&<>" line2');
+
+      const embed = formatQuestionForNoteEmbed(evil);
+      expect(hasConsecutiveIalLines(embed)).toBe(false);
+      const embedLine = embed.split("\n").find((line) => line.startsWith("{:") && line.includes("custom-exam-id="));
+      expect(parseIalAttrMap(embedLine)["custom-exam-id"]).toBe('q-"x"&<y> {: evil="1" }');
+      expect(docMd).not.toContain("\\\"");
     });
 
     it("cleanSiyuanDocMarkdown 兼容超级块、标题行前缀与任务列表勾选答案提取", async () => {
