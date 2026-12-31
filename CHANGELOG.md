@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.71 - 2026-12-31
+
+### 用户可读摘要 · 2026.12.71 · P3 公共底座同步与 12.71 Stage B 底座同步
+
+> 本版为 2026.12.71 统一发版之考试仓：基于根仓 `4dd62d07` 执行 Stage B lv-kit 同步（lock generated=45，更新 `lv-notice-kit.ts`、`core/lv-doctor.ts`、`core/lv-shared-slots.ts` 与 6 个重建 chunk；无新增 public 文件名，`publish.resources` 不变）；同步 W5-B3 P3-2a–2g 公共底座（累计 55 键迁 canonical sharedSlots）；不改用户 Markdown、数据模型、预算阈值、pins 与 sidecar。
+
+- **Stage B 同步底座**：基于根仓 `origin/master@4dd62d07` 执行 `sync-kit --emit-lock`，`generated=45`（更新 `src/libs/lv-notice-kit.ts`、`src/libs/core/lv-doctor.ts`、`src/libs/core/lv-shared-slots.ts`、6 个重建 chunk `public/lv-kit-ai-hub.js` / `ba-store` / `compass` / `compass-daily` / `compass-dock` / `compass-settings` 与 `.lv-kit.lock.json`；无新增 public 文件名，`publish.resources` 不变）。
+- **实测体积（全量 build）**：`dist/index.js` 811,530 raw / 270,004 gzip（ratchet 上限 335,979 B 内）；`package.zip` 3,358,441 B；未抬预算阈值/pins/release-manifest/sidecar。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`（370 files / 2760 tests + node 81）、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.71` tag CI Release 为准。
 ## 2026.12.70 - 2026-12-31
 
 ### 用户可读摘要 · 2026.12.70 · daily 分包、路径 C 三轮去重与 12.70 Stage B 底座同步
