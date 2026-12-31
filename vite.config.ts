@@ -50,6 +50,9 @@ const isUiChunk = [
   "wrongbook",
 ].includes(chunkTarget);
 const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples" || chunkTarget === "analysis" || chunkTarget === "libs";
+// W5-B2 路径 C 第二轮：analysis / print-pro / samples 仅经少量 helper 间接依赖 notice-kit，
+// 与 UI 分包一样外置到主包已经同步暴露的 window.__lvExamNoticeKit，避免每包重复内联整份 notice-kit。
+const externalizesNoticeKit = isUiChunk || ["analysis", "print-pro", "samples"].includes(chunkTarget);
 // 共享 kit 外置到 window.__lvLibs（chunks/libs.js 单份提供），避免每个分包各打一份 lv-ai-router。
 const SHARED_LIB_GLOBALS: Record<string, string> = {
   "lv-ai-router": "__lvLibs.lvAiRouter",
@@ -172,7 +175,7 @@ export default defineConfig(buildTarget === "kernel" ? {
             "@": resolve(import.meta.dirname, "src"),
         },
     } : undefined,
-    plugins: isUiChunk ? [svelte(), externalizeExamNoticeKit()] : [],
+    plugins: externalizesNoticeKit ? [...(isUiChunk ? [svelte()] : []), externalizeExamNoticeKit()] : [],
     define: {
         "process.env.DEV_MODE": JSON.stringify(isDev),
         "process.env.NODE_ENV": JSON.stringify(env.NODE_ENV),
