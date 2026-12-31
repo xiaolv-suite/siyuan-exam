@@ -1,5 +1,8 @@
 # 小驴考试当前状态
 
+> **2026-12-31 发版准备口径（v2026.12.69，未发布）**：W5-B2 路径 C 精简主包（`lv-ai-router` 下沉 `chunks/libs.js` 异步加载、注册表收窄）；基于根仓 `d993d1eb` 同步 Stage B lv-kit 与 lock（generated=44，新增 `core/lv-shared-slots.ts` / `core/lv-runtime-v2.ts`）；不改用户 Markdown、数据模型与预算 JSON。
+- 本地验证（2026-12-31，v2026.12.69 发版准备）：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 > **2026-12-31 发布口径（v2026.12.68，已发布 GitHub Release id `504532605`）**：W5-B3 P0 分包导出去全局泄漏（8 个 lv-kit 分包外层 IIFE，root #54）；Doctor 结果卡片浅色对比度修复（root #53）；`lv-notice-kit` 顶栏哨兵改名；基于根仓 `526bf5dc` 同步 Stage B lv-kit 与 lock；不改用户 Markdown、数据模型与预算 JSON。
 - Release 实际构建（2026-12-31，v2026.12.68 tag CI Linux，release id 504532605，published 2026-12-30T21:20:10Z）：`package.zip` 3579773 B / SHA-256 `afee346ff24bb622a2cee8de760b82a022d039826385c0df82ca77d5dd4a51ca`；`package.zip.sha256` 已按 Release 实际资产回写（Release 另附 sidecar 78 B / asset digest `fb11e74fc2576096d0413aeceea6add59def21461c206f6046933bacc7aa1833`），发行校验以 GitHub Release 实际资产为准（Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 871057 B / digest `eacd7f10761f20bd0f2d6fb8f886c1a929d349f66e4458e6883fe8603ba51cbb`、`plugin.json` 3941 B / digest `b084243cad95d74f5730899d7b86da99c0bd6686dab8661eff1ccdfdc3b90d0c`）；`release-provenance.json` 14148 B / SHA-256 `2a65bf91502a48661935582c74bad0e638d2f442fb35b6fca77f304c2ea85674`。
 - 本地验证（2026-12-31，v2026.12.68 发版准备）：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 以实际执行日志为准。
