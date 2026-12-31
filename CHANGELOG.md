@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.69 - 2026-12-31
+
+### 用户可读摘要 · 2026.12.69 · 主包路径 C 瘦身与 12.69 Stage B 底座同步
+
+> 本版为 v2026.12.69 统一发版之考试仓：W5-B2 路径 C 将 `lv-ai-router` 下沉异步 `chunks/libs.js` 并收窄共享注册表（index.js 871,057→801,827 B raw / 289,254→266,525 B gzip）；基于根仓 `d993d1eb` 执行 Stage B lv-kit 同步（generated=44，新增 `core/lv-shared-slots.ts` 与 `core/lv-runtime-v2.ts`）；不改用户 Markdown、数据模型与预算 JSON。
+
+- **W5-B2 路径 C 主包精简（PR #136）**：移除 `src/bootstrap/ecosystemBridge.ts` 的 `lv-ai-router` 静态导入，按需经既有 `chunks/libs.js` 异步加载后读取 `__lvLibs.lvAiRouter.installLvAiRouterRuntime`（失败/无 DOM 安全降级）；`chunks/libs.ts` 收窄为具名导入并保持 `lvAiRouter` 注册表键与 `__lvChunks["siyuan-exam:libs"]`；主包 raw 871,057→801,827 B、gzip 289,254→266,525 B。
+- **Stage B 同步底座**：基于根仓 `origin/master@d993d1eb` 执行 `sync-kit --emit-lock`，`generated=44`（13 个文件：`core/lv-shared-slots.ts`、`core/lv-runtime-v2.ts` 新增入投影；跨目录相对 import 按落点重写并统一无扩展名投影；同步 `public/lv-kit-ai-hub.js`、bridge/kit/gate/router/secret-host/theme/ui-prefs、测试夹具、lock 与 `.gitattributes`）。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`node scripts/check-redlines.mjs`、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.69` tag CI Release 为准。
+
 ## 2026.12.68 - 2026-12-31
 
 ### 用户可读摘要 · 2026.12.68 · 分包导出去全局泄漏、Doctor 结果卡片对比度与 Stage B 底座同步
