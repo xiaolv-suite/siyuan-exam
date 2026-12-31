@@ -13,7 +13,7 @@ import {
   isV2StudySessionRejection,
 } from "../core/flashcardSession";
 import { escapeSqlLike, escapeSqlText as escapeSql } from "../core/sqlEscape";
-import { fetchWithTimeout } from "../core/fetchTimeout";
+import { createLinkedTimeoutSignal, fetchWithTimeout as coreFetchWithTimeout } from "../libs/core/lv-http";
 
 export const SIYUAN_BLOCK_ID_RE = /^\d{14}-[0-9a-z]{7}$/;
 
@@ -241,10 +241,7 @@ export class HttpTransport implements KernelTransport {
     let syncLockAttempts = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
       if (options.signal?.aborted) throw new KernelError("retryable", endpoint, "请求已取消", options.signal.reason);
-      const ctrl = new AbortController();
-      const onAbort = () => ctrl.abort(options.signal?.reason);
-      options.signal?.addEventListener("abort", onAbort, { once: true });
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const linked = createLinkedTimeoutSignal(options.signal, timeoutMs);
       let retryDelay: number | undefined;
       let failureStatus: number | undefined;
       let failureHeaderMs: number | null | undefined;
@@ -256,7 +253,7 @@ export class HttpTransport implements KernelTransport {
             Authorization: `Token ${this.token}`,
           },
           body: JSON.stringify(payload ?? {}),
-          signal: ctrl.signal,
+          signal: linked.signal,
         });
         const text = await res.text();
         if (!res.ok) {
@@ -306,8 +303,7 @@ export class HttpTransport implements KernelTransport {
           retryDelay = computeRetryDelayMs(attempt, { status: failureStatus, headerMs: failureHeaderMs });
         }
       } finally {
-        clearTimeout(timer);
-        options.signal?.removeEventListener("abort", onAbort);
+        linked.cleanup();
       }
       if (retryDelay !== undefined) await sleep(retryDelay, options.signal);
     }
@@ -330,10 +326,7 @@ export class HttpTransport implements KernelTransport {
     let syncLockAttempts = 0;
     for (let attempt = 0; attempt <= retries; attempt++) {
       if (options.signal?.aborted) throw new KernelError("retryable", endpoint, "请求已取消", options.signal.reason);
-      const ctrl = new AbortController();
-      const onAbort = () => ctrl.abort(options.signal?.reason);
-      options.signal?.addEventListener("abort", onAbort, { once: true });
-      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const linked = createLinkedTimeoutSignal(options.signal, timeoutMs);
       let retryDelay: number | undefined;
       let failureStatus: number | undefined;
       let failureHeaderMs: number | null | undefined;
@@ -342,7 +335,7 @@ export class HttpTransport implements KernelTransport {
           method: "POST",
           headers: { Authorization: `Token ${this.token}` },
           body: fd,
-          signal: ctrl.signal,
+          signal: linked.signal,
         });
         const text = await res.text();
         if (!res.ok) {
@@ -384,8 +377,7 @@ export class HttpTransport implements KernelTransport {
           retryDelay = computeRetryDelayMs(attempt, { status: failureStatus, headerMs: failureHeaderMs });
         }
       } finally {
-        clearTimeout(timer);
-        options.signal?.removeEventListener("abort", onAbort);
+        linked.cleanup();
       }
       if (retryDelay !== undefined) await sleep(retryDelay, options.signal);
     }
@@ -2159,11 +2151,11 @@ export class KernelApiClient implements IHostBridge {
     const rawPath = path.startsWith("/data") ? path : `/data${path.startsWith("/") ? "" : "/"}${path}`;
     try {
       if (typeof fetch === "function") {
-        const res = await fetchWithTimeout("/api/file/getFile", {
+        const res = await coreFetchWithTimeout("/api/file/getFile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ path: rawPath }),
-        }, 30_000);
+        }, { timeoutMs: 30_000 });
         if (!res.ok) return null;
         const buf = await res.arrayBuffer();
         return new Uint8Array(buf);

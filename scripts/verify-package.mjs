@@ -20,6 +20,8 @@ const ALLOW = [
   // lv-kit 确定性根平铺懒加载分包与赞助图（v200 / v210）
   /^lv-kit-(?:compass|compass-daily|compass-dock|compass-settings|ba-store|ai-hub|vault|capture|reconcile|runtime)\.js$/,
   /^lv-sponsor-card\.png$/,
+  // T-W2-17 lv-kit 共享拼音字典公共资产（sync-kit 投射）
+  /^asset\/pinyin-dict\.json$/,
 ];
 
 if (!existsSync("package.zip")) {
