@@ -13,6 +13,12 @@ import { scoreToMarkdown } from "../src/core/exportScore";
 import { mockResultToDocMarkdown } from "../src/core/exportMd";
 import { makeQuestion } from "../src/core/blockTemplate";
 
+// W5-B3：日记/写锁链下沉 lv-kit-compass-daily 后，compass 内部经 host.window 查找分包注册表；
+// Node 测试环境无 window，补一个最小 window 桥接预注册的 __LV_KIT_CHUNKS__。
+if (typeof (globalThis as Record<string, unknown>).window === "undefined") {
+  (globalThis as Record<string, unknown>).window = { __LV_KIT_CHUNKS__: (globalThis as Record<string, unknown>).__LV_KIT_CHUNKS__ || {} };
+}
+
 // B1 3.9 加密本 fail-closed 夹具：为守卫提供只读 lsNotebooks / SELECT box mock（不放宽业务断言）。
 (globalThis as any).fetchSyncPost = async (endpoint: string, payload?: any) => {
   if (endpoint === "/api/notebook/lsNotebooks") return { code: 0, msg: "", data: { notebooks: [] } };

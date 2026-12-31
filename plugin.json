@@ -64,7 +64,8 @@
       "lv-kit-vault.js",
       "lv-sponsor-card.png",
       "lv-kit-compass-settings.js",
-      "lv-kit-capture.js"
+      "lv-kit-capture.js",
+      "lv-kit-compass-daily.js"
     ]
   },
   "displayName": {

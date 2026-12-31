@@ -21,6 +21,12 @@ import { DataTransferDomainService } from "@/domain/dataTransferService";
 import { AppSyncExportService } from "@/domain/appSyncExportService";
 import { computeExamLaunchpadBadge } from "@/bootstrap/commandRegistrars";
 
+// W5-B3：日记/写锁链下沉 lv-kit-compass-daily 后，compass 内部经 host.window 查找分包注册表；
+// Node 测试环境无 window，补一个最小 window 桥接预注册的 __LV_KIT_CHUNKS__。
+if (typeof (globalThis as Record<string, unknown>).window === "undefined") {
+  (globalThis as Record<string, unknown>).window = { __LV_KIT_CHUNKS__: (globalThis as Record<string, unknown>).__LV_KIT_CHUNKS__ || {} };
+}
+
 const ROOT = resolve(import.meta.dirname, "..");
 
 describe("八轮巡查 P1/P2 深度根治回归套件", () => {
