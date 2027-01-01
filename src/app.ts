@@ -30,6 +30,7 @@ import type { BatchField } from "./core/batchEdit";
 import type { DataAuditReport } from "./core/dataAudit";
 import { createAppServices } from "./domain/appServiceBundle";
 import {
+  createBlockNotebookLookup,
   createEncryptedNotebookGate,
   encryptedNotebookBlockedMessage,
   type EncryptedCheckResult,
@@ -116,6 +117,10 @@ export class ExamApp {
 
   constructor(readonly deps: ExamAppDeps) {
     this.bridge = deps.bridge ?? new HostBridge(deps.client);
+    const blockLookup = createBlockNotebookLookup(
+      (stmt) => this.bridge.sql<{ id?: string; box?: string }>(stmt),
+      { chunkSize: 64, ttlMs: 30_000 },
+    );
     this.encryptedNotebooks = createEncryptedNotebookGate({
       // 异步包装：宿主/测试桩缺 listNotebookAccess 时同步抛错也会变成 rejection，
       // 由 gate 统一按“判定失败放行”处理，不让加密本判定影响旧调用。
@@ -123,21 +128,8 @@ export class ExamApp {
         if (typeof this.bridge.listNotebookAccess === "function") return await this.bridge.listNotebookAccess();
         return await this.bridge.listNotebooks();
       },
-      blockNotebooks: async (blockIDs) => {
-        const out = new Map<string, string>();
-        if (!blockIDs.length || typeof this.bridge.sql !== "function") return out;
-        const ids = blockIDs.map((id) => `'${String(id).replace(/'/g, "''")}'`).join(",");
-        const rows = await this.bridge.sql<{ id?: string; box?: string }>(
-          `SELECT id, box FROM blocks WHERE id IN (${ids})`,
-        );
-        if (!Array.isArray(rows)) return out;
-        for (const row of rows) {
-          const id = String(row?.id ?? "").trim();
-          const box = String(row?.box ?? "").trim();
-          if (id && box) out.set(id, box);
-        }
-        return out;
-      },
+      blockNotebooks: async (blockIDs) =>
+        typeof this.bridge.sql === "function" ? blockLookup.lookup(blockIDs) : new Map(),
       ttlMs: 30_000,
     });
     const s = createAppServices(this, deps);

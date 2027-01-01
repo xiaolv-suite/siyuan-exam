@@ -631,10 +631,12 @@ A. 算术逻辑单元  B. 程序计数器  C. 指令寄存器  D. 累加器
         },
       ];
 
+      const sqlStmts: string[] = [];
       const transport: KernelTransport = {
         async post(endpoint, payload) {
           if (endpoint === "/api/query/sql") {
             const stmt = String((payload as any)?.stmt ?? "");
+            sqlStmts.push(stmt);
             if (stmt.includes("hpath='/小驴考试/03 备考行动与复盘日志'")) {
               return { code: 0, data: [{ id: "doc-journal-1" }] };
             }
@@ -664,6 +666,9 @@ A. 算术逻辑单元  B. 程序计数器  C. 指令寄存器  D. 累加器
       // 执行反向同步
       const syncResult = await app.syncActionsFromDoc("nb-1");
       expect(syncResult.syncedCount).toBe(1);
+      const taskQuery = sqlStmts.find((stmt) => stmt.includes("custom-exam-act-id="));
+      expect(taskQuery).toBeDefined();
+      expect(taskQuery).toMatch(/LIMIT\s+\d+\s+OFFSET\s+0/i);
 
       const openAfter = await app.listOpenActions();
       expect(openAfter.length).toBe(0);
