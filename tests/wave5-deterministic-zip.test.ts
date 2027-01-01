@@ -38,4 +38,12 @@ describe("T-W3-03 exam 确定性 package.zip 打包与 CI/发布接线守卫", (
         const ci = read(".github/workflows/check.yml");
         expect(ci).toMatch(/post-test-commands:[\s\S]*pnpm run repro:audit/);
     });
+
+    it("release.yml 关闭 verify-archive-layout（包内含 asset/pinyin-dict.json），与 home 同口径", () => {
+        const release = read(".github/workflows/release.yml");
+        expect(release).toMatch(/verify-archive-layout:\s*false/);
+        expect(release).not.toMatch(/verify-archive-layout:\s*true/);
+        expect(release).toContain("asset/pinyin-dict.json");
+        expect(read("scripts/verify-package.mjs")).toContain("/^asset\\/pinyin-dict\\.json$/");
+    });
 });

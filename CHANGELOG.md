@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026.12.73 - 2027-01-01
+
+### 用户可读摘要 · 2026.12.73 · 修复 release 包布局检查（asset/pinyin-dict.json）并补发
+
+> 本版为 v2026.12.72 考试仓补发版本：`v2026.12.72` tag 保留不动、不复用（该 tag 触发的 Release 因复用模板 `verify-archive-layout` 的 `reject-^asset/` 布局检查拦截了包内 `asset/pinyin-dict.json`，未生成 GitHub Release，也未上传任何资产，集市仍为 2026.12.71）。本版仅把 `.github/workflows/release.yml` 的 `verify-archive-layout` 改为 `false`（与 home 同口径；`bazaar-release-preflight.mjs` 仍强制校验非空 `package.zip`、包根 `README.md`/`plugin.json`/`index.js` 并拒绝 dot 前缀条目），并把版本号升至 `2026.12.73` 重新打标发版；不改 lv-kit 托管文件、pins、sidecar、tag、预算阈值、用户数据模型与桌面布局。
+
+- **修复 release 包布局检查（本 PR）**：`.github/workflows/release.yml` 的 `verify-archive-layout: true` → `false`，并在 workflow 注释注明模板 `reject-^asset/` 会误拦 T-W2-17 共享拼音字典公共资产 `asset/pinyin-dict.json`（`public/asset/pinyin-dict.json` 随构建进入 `dist/asset` 与 `package.zip`），与 `siyuan-home` 的 release.yml 同口径；`scripts/bazaar-release-preflight.mjs` 与 `verify-package.mjs` 仍保留包根必要文件、白名单与 dot 检查。
+- **版本与契约同步（本 PR）**：`package.json`、`plugin.json`、`src/libs/const.ts`（`PLUGIN_VERSION`）、`src/libs/chunk-loader.ts` 版本回退常量 → `2026.12.73`；`tests/wave4-exam-doctor.test.ts` 版本断言与 `tests/wave5-deterministic-zip.test.ts` 新增 `release.yml` `verify-archive-layout: false` 守卫同步；中英文 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md`、`docs/releases/release-notes-2026.12.73.md` 与 `docs/v2026.12.73-change-log.md` 同步。
+- **包含 v2026.12.72 全部功能改动**：T-W2-16 fetch 超时/外链安全/IME 守卫与共享 `lv-ial`/`lv-http`（PR #152/#154）、T-W3-11 WP2 A 类 entry-count 深色 hero 背景（PR #153）、T-W3-03 确定性 zip `repro:audit` 双构建审计（PR #155）、T-W4-02 Stage B `ecosystem-reliability` 5 分片 + shim（PR #151）、T-W2-13 Svelte `{#each}` key 静默守门（PR #150）。
+- **本地构建（2027-01-01，Windows，v2026.12.73 发版准备）**：`dist/index.js` 814,462 B（gzip 271,040 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 38,819 B、`dist/plugin.json` 3,974 B（version 2026.12.73）、`package.zip` 3,409,798 B / SHA-256 `283cc704a5b60811af3ee118fb12ad44ba16a5ab011dc37819a68659980e35c6`（本地 Windows 快照留档；tracked `package.zip.sha256` 保持 v2026.12.71 官方 sidecar `f31a9c69…` 等 Linux Release 回写）；`pnpm build` PASS，`package.zip` 根目录含 `README.md`/`README.en-US.md`/`plugin.json`/`index.js` 与 `asset/pinyin-dict.json`、无 dot 前缀条目。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.73` tag CI Release 为准。
+
 ## 2026.12.72 - 2027-01-01
 
 ### 用户可读摘要 · 2026.12.72 · fetch 超时/外链安全、IME 守卫、共享 lv-ial/lv-http 与确定性 zip 收口

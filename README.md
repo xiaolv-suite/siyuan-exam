@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.72** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.73** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.72-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.73-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -27,19 +27,19 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.72 · fetch 超时/外链安全、IME 守卫、共享 lv-ial/lv-http 与确定性 zip 收口）
+## 🚀 本次更新要点（v2026.12.73 · 修复 release 包布局检查并补发）
 
-> 本版为 2026.12.72 统一发版之考试仓：T-W2-16 fetch 超时/外链安全与 keydown IME 守卫统一到共享 `isImeComposing`（PR #152），Phase 2 接入共享 `lv-ial`/`lv-http` 投影（PR #154）；T-W3-11 WP2 A 类清理（PR #153）；T-W3-03 确定性 zip 尾项 `repro:audit` 双构建审计（PR #155）；T-W4-02 Stage B `ecosystem-reliability` 5 分片 + shim（PR #151）与 T-W2-13 Svelte `{#each}` key 静态守门（PR #150）。本次升版准备不改 lv-kit 托管文件、pins、sidecar、tag、预算阈值、用户数据模型与桌面布局。
+> 本版为 v2026.12.72 考试仓补发版本：`v2026.12.72` tag 保留不动、不复用（该 tag 触发的 Release 因复用模板 `verify-archive-layout` 的 `reject-^asset/` 布局检查拦截了包内 `asset/pinyin-dict.json`，未生成 GitHub Release）；本版仅将 `.github/workflows/release.yml` 的 `verify-archive-layout` 改为 `false`（与 home 同口径，`bazaar-release-preflight.mjs` 仍强制包根必要文件/dot 检查）并将版本升至 `2026.12.73`，包含 12.72 全部功能改动；不改 lv-kit 托管文件、pins、sidecar、tag、预算阈值、用户数据模型与桌面布局。
 
-- **T-W2-16 fetch 超时/外链安全/IME（PR #152）**：网络请求补超时与 cause 传播；`window.open` 外链统一加固 `noopener`/`noreferrer`；keydown 组合键守卫统一使用共享 `isImeComposing`。
-- **T-W2-16 Phase 2 共享原语（PR #154）**：接入根仓共享 `lv-ial` / `lv-http` 投影（统一 IAL 写行与 HTTP 超时原语）。
-- **T-W3-03 确定性打包（PR #155）**：新增 `repro:audit` 双构建审计与回归守卫，同源两次构建 `package.zip` 字节与 SHA-256 一致。
-- **T-W3-11 / T-W2-13 / T-W4-02（PR #153/#150/#151）**：entry-count 补深色 hero 同底色背景并清 wp2 白名单；`{#each}` key 静态守门测试（0 残留）；Stage B `ecosystem-reliability` 5 分片 + helpers + 薄 shim。
-- **本地构建（2027-01-01，Windows，v2026.12.72 发版准备）**：`dist/index.js` 814,462 B（gzip 271,040 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 38,819 B、`dist/plugin.json` 3,974 B（version 2026.12.72）、`package.zip` 3,408,995 B / SHA-256 `3bbd8286d4ffa379704d830ff5d4d51d6ed44b0a871a4247f6e3c165622badd5`（本地 Windows 快照留档；tracked `package.zip.sha256` 保持 v2026.12.71 官方 sidecar 等 Linux Release 回写）；`pnpm build` PASS。
-- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.72` tag CI Release 为准。
+- **release 包布局检查修复**：`verify-archive-layout: true` → `false`，workflow 注明模板 `reject-^asset/` 会误拦 T-W2-17 共享拼音字典公共资产 `asset/pinyin-dict.json`；`verify-package` 白名单与 preflight 包根必要文件/dot 检查保持不变。
+- **版本与契约同步**：`package.json`、`plugin.json`、`PLUGIN_VERSION`、chunk-loader 版本回退 → `2026.12.73`；版本断言同步，`tests/wave5-deterministic-zip.test.ts` 新增 `release.yml` `verify-archive-layout: false` 守卫；CHANGELOG、中英文 README、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.73.md` / `docs/v2026.12.73-change-log.md` 同步。
+- **包含 12.72 全部改动**：T-W2-16 fetch 超时/外链安全/IME 守卫与共享 `lv-ial`/`lv-http`（PR #152/#154）、T-W3-11 WP2 A 类（PR #153）、T-W3-03 确定性 zip `repro:audit`（PR #155）、T-W4-02 Stage B 5 分片 + shim（PR #151）、T-W2-13 `{#each}` key 静态守门（PR #150）。
+- **本地构建（2027-01-01，Windows，v2026.12.73 发版准备）**：`dist/index.js` 814,462 B（gzip 271,040 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 38,819 B、`dist/plugin.json` 3,974 B（version 2026.12.73）、`package.zip` 3,409,798 B / SHA-256 `283cc704a5b60811af3ee118fb12ad44ba16a5ab011dc37819a68659980e35c6`（本地 Windows 快照留档；tracked `package.zip.sha256` 保持 v2026.12.71 官方 sidecar 等 Linux Release 回写）；`pnpm build` PASS。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.73` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.72**：fetch 超时/外链安全、IME 守卫、共享 lv-ial/lv-http、确定性 zip 与 WP2 A 类收口（tag 保留，未生成 Release）。
 - **v2026.12.71**：P3 公共底座同步与 12.71 Stage B 底座同步。
 - **v2026.12.70**：daily 分包、路径 C 三轮去重与 12.70 Stage B 底座同步。
 
