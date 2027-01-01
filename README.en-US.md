@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.72** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.73** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.72-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.73-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -28,19 +28,19 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.72 (fetch timeout/link safety, IME guard, shared lv-ial/lv-http and deterministic zip closeout)
+## 🚀 What's New in v2026.12.73 (fix release package layout check and re-release)
 
-> This 2026.12.72 unified release for Lv Exam covers T-W2-16 fetch timeout/link safety with keydown IME guards unified on shared `isImeComposing` (PR #152), Phase 2 shared `lv-ial`/`lv-http` projections (PR #154), T-W3-11 WP2 A-class cleanup (PR #153), T-W3-03 deterministic zip closeout with `repro:audit` double-build audit (PR #155), T-W4-02 Stage B five-way `ecosystem-reliability` split + shim (PR #151) and T-W2-13 Svelte `{#each}` key static guard (PR #150). This release-prep change does not touch lv-kit managed files, pins, sidecar, tag, budget thresholds, user data model or desktop layout.
+> This is a re-release for the v2026.12.72 Lv Exam tag: `v2026.12.72` is kept untouched and not reused (its Release run was blocked by the reusable template's `verify-archive-layout` `reject-^asset/` check on the packaged `asset/pinyin-dict.json`, so no GitHub Release was created). This version only sets `.github/workflows/release.yml` `verify-archive-layout` to `false` (same approach as home; `bazaar-release-preflight.mjs` still enforces root required files and dot-prefix checks) and bumps the version to `2026.12.73`, carrying all 12.72 feature changes. lv-kit managed files, pins, sidecar, tag, budget thresholds, user data model and desktop layout are unchanged.
 
-- **T-W2-16 fetch timeout/link safety/IME (PR #152)**: network requests gain timeout and cause propagation; `window.open` links get `noopener`/`noreferrer`; keydown chord guards use shared `isImeComposing`.
-- **T-W2-16 Phase 2 shared primitives (PR #154)**: wires shared `lv-ial` / `lv-http` projections for unified IAL line writes and HTTP timeout primitives.
-- **T-W3-03 deterministic packaging (PR #155)**: adds `repro:audit` double-build audit and regression guards; two builds from the same source produce identical `package.zip` bytes and SHA-256.
-- **T-W3-11 / T-W2-13 / T-W4-02 (PR #153/#150/#151)**: entry-count dark hero background matches card base and clears a wp2 whitelist entry; static guard test confirms zero keyless `{#each}`; Stage B syncs the five-way `ecosystem-reliability` split + helpers + thin shim.
-- **Local build (2027-01-01, Windows, v2026.12.72 release prep)**: `dist/index.js` 814,462 B (gzip 271,040 B; ratchet 335,979 B / hard 336,000 B), `dist/index.css` 216,800 B, `dist/kernel.js` 38,819 B, `dist/plugin.json` 3,974 B (version 2026.12.72), `package.zip` 3,408,995 B / SHA-256 `3bbd8286d4ffa379704d830ff5d4d51d6ed44b0a871a4247f6e3c165622badd5` (local Windows snapshot; tracked `package.zip.sha256` stays at the v2026.12.71 official sidecar until Linux Release writeback); `pnpm build` passes.
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm run test:ecosystem:reliability` and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.72` tag CI Release.
+- **Release package layout fix**: `verify-archive-layout: true` → `false`, with a comment that the template's `reject-^asset/` check blocks T-W2-17's shared pinyin asset `asset/pinyin-dict.json`; `verify-package` whitelist and preflight root-file/dot checks stay intact.
+- **Version & contract sync**: `package.json`, `plugin.json`, `PLUGIN_VERSION`, chunk-loader fallback → `2026.12.73`; version assertions updated and `tests/wave5-deterministic-zip.test.ts` adds a `release.yml` `verify-archive-layout: false` guard; CHANGELOG, bilingual READMEs, `docs/CURRENT-STATUS.md`, and new `docs/releases/release-notes-2026.12.73.md` / `docs/v2026.12.73-change-log.md` are synced.
+- **Includes all 12.72 changes**: T-W2-16 fetch timeout/link safety/IME guard and shared `lv-ial`/`lv-http` (PR #152/#154), T-W3-11 WP2 A-class (PR #153), T-W3-03 deterministic zip `repro:audit` (PR #155), T-W4-02 Stage B five-way split + shim (PR #151), T-W2-13 `{#each}` key static guard (PR #150).
+- **Local build (2027-01-01, Windows, v2026.12.73 release prep)**: `dist/index.js` 814,462 B (gzip 271,040 B; ratchet 335,979 B / hard 336,000 B), `dist/index.css` 216,800 B, `dist/kernel.js` 38,819 B, `dist/plugin.json` 3,974 B (version 2026.12.73), `package.zip` 3,409,798 B / SHA-256 `283cc704a5b60811af3ee118fb12ad44ba16a5ab011dc37819a68659980e35c6` (local Windows snapshot; tracked `package.zip.sha256` stays at the v2026.12.71 official sidecar until Linux Release writeback); `pnpm build` passes.
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm run test:ecosystem:reliability` and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.73` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.72**: fetch timeout/link safety, IME guard, shared lv-ial/lv-http, deterministic zip and WP2 A-class closeout (tag kept, no Release generated).
 - **v2026.12.71**: P3 shared base sync and 12.71 Stage B base sync.
 - **v2026.12.70**: Daily chunk, Path C round-3 dedupe and 12.70 Stage B base sync.
 
