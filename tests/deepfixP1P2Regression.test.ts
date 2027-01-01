@@ -284,17 +284,22 @@ describe("八轮巡查 P1/P2 深度根治回归套件", () => {
     it("saveAiSecretToHost 合并保留其他密钥并写入 /api/setting/setSecrets；migrateLegacyAiKey 抹除 settings.json 明文", async () => {
       clearRuntimeAiSecret();
       const calls: Array<{ url: string; data: any }> = [];
-      const mockPost = async (url: string, data?: unknown) => {
+      let hostItems: Array<{ name: string; value: string }> = [{ name: "other-plugin-key", value: "keep-me" }];
+      const mockPost = async (url: string, data?: any) => {
         calls.push({ url, data });
         if (url === "/api/system/getConf") {
           return {
             code: 0,
             data: {
               conf: {
-                secrets: { items: [{ name: "other-plugin-key", value: "keep-me" }] },
+                secrets: { items: hostItems.map((it) => ({ ...it })) },
               },
             },
           };
+        }
+        if (url === "/api/setting/setSecrets") {
+          hostItems = Array.isArray(data?.items) ? data.items.map((it: any) => ({ ...it })) : [];
+          return { code: 0, data: { items: hostItems.map((it) => ({ ...it })) } };
         }
         return { code: 0, data: null };
       };

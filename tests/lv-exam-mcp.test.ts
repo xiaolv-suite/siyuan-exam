@@ -19,8 +19,61 @@ interface Registered {
     handler: (input: Record<string, unknown>) => Promise<any>;
 }
 
-function makeMockSiyuan(opts: { broken?: boolean; scopeFixture?: boolean } = {}) {
+function makeMockSiyuan(opts: { broken?: boolean; scopeFixture?: boolean; truncationFixture?: boolean } = {}) {
     const scoped = Boolean(opts.scopeFixture);
+    const truncating = Boolean(opts.truncationFixture);
+    const truncationQuestions = Array.from({ length: 70 }, (_, index) => {
+        const n = index + 1;
+        const blockId = `b${n}`;
+        return {
+            blockId,
+            qid: `q${n}`,
+            row: {
+                blockId,
+                rootId: `root-${n}`,
+                content: `题干${n}`,
+                markdown: `题干${n}\n- A. 选项A${n}\n- B. 选项B${n}`,
+                hpath: `/题库/卷${n}`,
+            },
+            attrs: [
+                { blockId, attrName: "custom-exam-id", attrValue: `q${n}` },
+                { blockId, attrName: "custom-exam-type", attrValue: "single" },
+                { blockId, attrName: "custom-exam-answer", attrValue: "A" },
+                { blockId, attrName: "custom-exam-kp", attrValue: `考点${n}` },
+                { blockId, attrName: "custom-exam-analysis", attrValue: `解析${n}` },
+            ],
+        };
+    });
+    const truncationSqlResult = (stmt: string): unknown => {
+        let rows: Record<string, unknown>[] = [];
+        if (stmt.includes("COUNT(*) AS total")) {
+            rows = [{ total: truncationQuestions.length }];
+        } else if (stmt.includes("SELECT DISTINCT a.value AS qid")) {
+            rows = truncationQuestions.map((q) => ({ qid: q.qid }));
+        } else if (stmt.includes("SELECT a.block_id AS blockId FROM attributes a")) {
+            const hit = stmt.match(/a\.value = '([^']+)'/);
+            const found = hit ? truncationQuestions.find((q) => q.qid === hit[1]) : undefined;
+            rows = found ? [{ blockId: found.blockId }] : [];
+        } else if (stmt.includes("SELECT a.block_id AS blockId, a.name AS attrName, a.value AS attrValue")) {
+            const inMatch = stmt.match(/a\.block_id IN \(([^)]*)\)/);
+            const ids = new Set(inMatch ? [...inMatch[1].matchAll(/'([^']*)'/g)].map((m) => m[1]) : []);
+            rows = truncationQuestions.flatMap((q) => q.attrs).filter((attr) => ids.has(attr.blockId));
+        } else if (stmt.includes("SELECT b.id AS blockId")) {
+            const inMatch = stmt.match(/b\.id IN \(([^)]*)\)/);
+            if (inMatch) {
+                const ids = new Set([...inMatch[1].matchAll(/'([^']*)'/g)].map((m) => m[1]));
+                rows = truncationQuestions.map((q) => q.row).filter((row) => ids.has(row.blockId));
+            } else {
+                rows = truncationQuestions.map((q) => q.row);
+            }
+        }
+        if (!rows.length) return rows;
+        const limitMatch = stmt.match(/\bLIMIT\s+(\d+)(?:\s+OFFSET\s+(\d+))?\s*$/i);
+        if (!limitMatch) return rows.slice(0, 64);
+        const limit = Number(limitMatch[1]);
+        const offset = Number(limitMatch[2] ?? 0);
+        return rows.slice(offset, offset + limit);
+    };
     const files: Record<string, string> = {
         "banks.json": JSON.stringify({
             banks: scoped
@@ -43,11 +96,17 @@ function makeMockSiyuan(opts: { broken?: boolean; scopeFixture?: boolean } = {})
                       { eid: "e-closed", ts: 3000, qid: "q-closed", verdict: "wrong" },
                       { eid: "e-other", ts: 4000, qid: "q-other", verdict: "wrong" },
                   ]
-                : [
-                      { eid: "e1", ts: 1000, qid: "q1", verdict: "wrong" },
-                      { eid: "e2", ts: 2000, qid: "q1", verdict: "wrong" },
-                      { eid: "e3", ts: 3000, qid: "q2", verdict: "correct" },
-                  ],
+                : truncating
+                  ? [
+                        { eid: "t1", ts: 1000, qid: "q1", verdict: "wrong" },
+                        { eid: "t2", ts: 2000, qid: "q70", verdict: "wrong" },
+                        { eid: "t3", ts: 3000, qid: "q70", verdict: "correct" },
+                    ]
+                  : [
+                        { eid: "e1", ts: 1000, qid: "q1", verdict: "wrong" },
+                        { eid: "e2", ts: 2000, qid: "q1", verdict: "wrong" },
+                        { eid: "e3", ts: 3000, qid: "q2", verdict: "correct" },
+                    ],
         }),
     };
     const registered: Registered[] = [];
@@ -69,6 +128,7 @@ function makeMockSiyuan(opts: { broken?: boolean; scopeFixture?: boolean } = {})
         { blockId: "b-open1", attrName: "custom-exam-kp", attrValue: "数学" },
     ];
     const sqlResult = (stmt: string): unknown => {
+        if (truncating) return truncationSqlResult(stmt);
         if (scoped) {
             // 仅允许正常题库 nb-open 的题目进入 SQL 范围；其它笔记本必须被内核 scope 条件排除
             const allowsOpen = stmt.includes("'nb-open'");
@@ -162,7 +222,7 @@ function makeMockSiyuan(opts: { broken?: boolean; scopeFixture?: boolean } = {})
     return { siyuan, registered, unregistered, infoLogs, warnLogs, fetchCalls };
 }
 
-async function boot(opts: { broken?: boolean; scopeFixture?: boolean } = {}) {
+async function boot(opts: { broken?: boolean; scopeFixture?: boolean; truncationFixture?: boolean } = {}) {
     const mock = makeMockSiyuan(opts);
     vi.resetModules();
     vi.stubGlobal("siyuan", mock.siyuan);
@@ -298,6 +358,37 @@ describe("lv_exam 只读 MCP capability（共享 lv-kernel-mcp 运行时）", ()
         expect(fetchCalls).toContain("/api/notebook/lsNotebooks");
         const sqlCalls = fetchCalls.filter((e) => e === "/api/query/sql").length;
         expect(sqlCalls).toBeGreaterThan(0);
+    });
+
+    it("内核无 LIMIT 默认 64 行截断下仍能分页取全量题目/属性（>64 题 + >64 属性行）", async () => {
+        const { reg, fetchCalls } = await boot({ truncationFixture: true });
+
+        const stats = await reg.handler({ action: "stats" });
+        expect(stats.ok).toBe(true);
+        expect(stats.data).toMatchObject({ banks: 1, questions: 70, wrongQuestions: 2 });
+        expect(stats.data.attempts).toMatchObject({ total: 3, wrong: 2, correct: 1, uniqueQuestions: 2 });
+
+        const wrong = await reg.handler({ action: "wrong_summary", limit: 5 });
+        expect(wrong.ok).toBe(true);
+        expect(wrong.data.topWrong.map((w: any) => w.qid).sort()).toEqual(["q1", "q70"]);
+
+        const search = await reg.handler({ action: "search_questions", bankId: "b1", limit: 50, offset: 0 });
+        expect(search.ok).toBe(true);
+        expect(search.data.total).toBe(70);
+        expect(search.data.items).toHaveLength(50);
+        expect(search.data.items.map((item: any) => item.qid)).toContain("q50");
+        expect(search.data.items.find((item: any) => item.qid === "q50")).toMatchObject({
+            kp: "考点50",
+            hasAnswer: true,
+            hasAnalysis: true,
+        });
+
+        const detail = await reg.handler({ action: "get_question", qid: "q70" });
+        expect(detail.ok).toBe(true);
+        expect(detail.data.question).toMatchObject({ qid: "q70", stem: "题干70", answer: "A", kp: "考点70" });
+
+        const sqlCalls = fetchCalls.filter((e) => e === "/api/query/sql").length;
+        expect(sqlCalls).toBeGreaterThan(5);
     });
 
     it("内部错误不泄露凭据/Token，日志经共享运行时脱敏", async () => {

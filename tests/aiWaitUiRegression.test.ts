@@ -46,10 +46,34 @@ describe("AI & OCR 等待体验统一与 AbortSignal 透传回归套件", () => 
     });
 
     it("/api/network/forwardProxy 与 secrets.ts 默认写入均走非阻塞 fetch（绝不触发 fetchSyncPost 全屏遮罩）", async () => {
-      const fetchMock = vi.fn().mockResolvedValue({
-        ok: true,
-        status: 200,
-        json: async () => ({ code: 0, msg: "", data: { status: 200, body: "{}" } }),
+      const fetchMock = vi.fn(async (url: string, init?: any) => {
+        if (url === "/api/network/forwardProxy") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ code: 0, msg: "", data: { status: 200, body: "{}" } }),
+          };
+        }
+        if (url === "/api/system/getConf") {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              code: 0,
+              msg: "",
+              data: { conf: { secrets: { items: [{ name: "other-plugin-key", value: "keep-me" }] } } },
+            }),
+          };
+        }
+        if (url === "/api/setting/setSecrets") {
+          const payload = JSON.parse(String(init?.body || "{}"));
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ code: 0, msg: "", data: { items: payload.items } }),
+          };
+        }
+        throw new Error(`unexpected fetch url: ${url}`);
       });
       globalThis.fetch = fetchMock as unknown as typeof fetch;
 
