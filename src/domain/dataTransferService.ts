@@ -26,6 +26,7 @@ import { serializeMisdiagnosis, parseMisdiagnosis, EMPTY_MISDIAGNOSIS } from "..
 import { serializeSyllabus, parseSyllabusDoc, EMPTY_SYLLABUS } from "../core/syllabus";
 import { serializeRelations, parseRelations, EMPTY_RELATIONS } from "../core/kpRelations";
 import { auditAttemptEvents, type DataAuditReport } from "../core/dataAudit";
+import { parseAttemptLogCompat } from "../core/compat-read-gate";
 import {
   SESSION_CHECKIN_KEY,
   validateSessionLedger,
@@ -209,14 +210,15 @@ export class DataTransferDomainService {
 
       let attemptEvents: AttemptEvent[] = [];
       if (data.attempts !== undefined && data.attempts !== null) {
-        const att = data.attempts as { events?: unknown } | unknown[];
-        if (Array.isArray(att)) {
-          attemptEvents = att as AttemptEvent[];
-        } else if (isPlainRestoreRecord(att) && Array.isArray(att.events)) {
-          attemptEvents = att.events as AttemptEvent[];
-        } else {
-          throw new Error("Invalid attempts payload");
+        // 兼容读门禁（import-file）：v1 裸数组迁移到 v2；未知/未来/畸形载荷 fail-closed 拒绝整包
+        const gated = parseAttemptLogCompat(data.attempts, {
+          boundary: "import-file",
+          source: "backup.attempts",
+        });
+        if (!gated.ok || !gated.value) {
+          throw new Error(`Invalid attempts payload [${gated.code}]: ${gated.error}`);
         }
+        attemptEvents = gated.value.events as AttemptEvent[];
         if (!attemptEvents.every((e) => isPlainRestoreRecord(e) && typeof e.eid === "string" && typeof e.qid === "string" && typeof e.ts === "number")) {
           throw new Error("Invalid attempt event payload");
         }

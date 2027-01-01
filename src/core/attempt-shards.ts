@@ -8,6 +8,7 @@ import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 import type { AttemptEvent } from "./types";
 import { DATA_SCHEMA_VERSION, migrateAttemptLog } from "./migrations";
+import { parseAttemptLogCompat } from "./compat-read-gate";
 
 export const ATTEMPT_SHARD_PREFIX = "attempts/shards/";
 export const ATTEMPT_BAK_PREFIX = "attempts/bak-";
@@ -524,14 +525,27 @@ export async function loadAndMergeAttemptShards(options: {
   if (manifest) {
     if (manifest.v > DATA_SCHEMA_VERSION) versionTooNew = true;
   } else if (legacyRaw !== undefined && legacyRaw !== null) {
-    const m = migrateAttemptLog(legacyRaw);
-    if (m.kind === "envelope") {
-      if (m.v > DATA_SCHEMA_VERSION) versionTooNew = true;
-      for (const rawEv of m.events) {
+    // 兼容读门禁：v1 裸数组经 compatVersions=[1] 串行迁移到 v2；未知/未来版本 fail-closed
+    const gated = parseAttemptLogCompat(legacyRaw, { source: "attempts/log" });
+    if (gated.ok && gated.value) {
+      for (const rawEv of gated.value.events) {
         if (isValidAttemptEvent(rawEv)) legacyEvents.push(rawEv);
         else badLines++;
       }
-    } else if (m.kind === "invalid") {
+    } else if (gated.code !== "empty") {
+      const m = migrateAttemptLog(legacyRaw);
+      const futureVersion = m.kind === "envelope" && m.v > DATA_SCHEMA_VERSION;
+      if (gated.code === "schema-version-mismatch" && futureVersion) {
+        // 既有非降级保留语义：更高版本载荷完整保留并标记告警
+        versionTooNew = true;
+        for (const rawEv of m.events) {
+          if (isValidAttemptEvent(rawEv)) legacyEvents.push(rawEv);
+          else badLines++;
+        }
+      } else {
+        badLines++;
+      }
+    } else {
       badLines++;
     }
   }
