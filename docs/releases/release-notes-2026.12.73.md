@@ -1,6 +1,6 @@
 # 小驴考试 v2026.12.73 发版说明（补发修复）
 
-> 状态：STOP-BEFORE-MERGE 升版准备 PR（2027-01-01），尚未发布。`v2026.12.72` tag 保留不动、不复用（该 tag 触发的 Release 因包布局检查失败未生成 Release、未上传任何资产）；发布资产、tag CI 实测体积与散列待 `v2026.12.73` GitHub Release 后回填。完整更新日志见 [`CHANGELOG.md`](../../CHANGELOG.md)，跨仓总览见 [`docs/v2026.12.73-change-log.md`](../v2026.12.73-change-log.md)。
+> 状态：已发布 GitHub Release（release id `505981606`，published `2027-01-01T00:41:06Z`）。`v2026.12.72` tag 保留不动、不复用（该 tag 触发的 Release 因包布局检查失败未生成 Release、未上传任何资产）。完整更新日志见 [`CHANGELOG.md`](../../CHANGELOG.md)，跨仓总览见 [`docs/v2026.12.73-change-log.md`](../v2026.12.73-change-log.md)。
 
 ## 为什么要补发 2026.12.73
 
@@ -26,22 +26,32 @@
 - T-W4-02 Stage B `ecosystem-reliability` 5 分片 + helpers + 薄 shim（PR #151）。
 - T-W2-13 Svelte `{#each}` key 静态守门测试（PR #150，0 残留）。
 
+## 实际发行资产（2027-01-01，GitHub Release v2026.12.73）
+
+- Release：id `505981606`，published `2027-01-01T00:41:06Z`，tag `v2026.12.73`
+- `package.zip` 3,410,121 B / SHA-256 `d86e8e22dc1ace888688b01bbe4ad6e54f8c2b20cea0bc70e055135654472482`（已按实际资产回写 tracked `package.zip.sha256`）
+- `package.zip.sha256` 78 B / asset digest `013cb3f131ca4a51c6acb6a3c836de38180aa9e6ea038acb8362c756ddf9dfc5`
+- `release-provenance.json` 14,686 B / SHA-256 `a381d0c75325efa446c2b77ca90edaa92cf87083111f05296b31521010e89bdc`
+- `index.css` 216,800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`
+- `index.js` 814,462 B / digest `0b7743c199546ac3263f0da75f83e4494f63602644de1b587caf0592af4ed5df`
+- `plugin.json` 3,974 B / digest `65ec03f31b7a863950e75fca05b505fbc209c9ad45795564d6964abe489ac70c`
+
 ## 本地验证快照（2027-01-01，Windows，非最终发行资产）
 
 - `dist/index.js` 814,462 B（gzip 271,040 B；ratchet 上限 335,979 B / hard 336,000 B）
 - `dist/index.css` 216,800 B
 - `dist/kernel.js` 38,819 B
 - `dist/plugin.json` 3,974 B（`version: 2026.12.73`）
-- `package.zip` 3,409,798 B / SHA-256 `283cc704a5b60811af3ee118fb12ad44ba16a5ab011dc37819a68659980e35c6`（本地 Windows 快照；tracked `package.zip.sha256` 未改，仍为 v2026.12.71 官方 sidecar，待 Linux Release 回写）
+- `package.zip` 3,409,798 B / SHA-256 `283cc704a5b60811af3ee118fb12ad44ba16a5ab011dc37819a68659980e35c6`（本地 Windows 快照，与 Release 资产字节数差 323 B、散列不同，以 Release 为准；tracked `package.zip.sha256` 已按 Release 实际资产回写）
 - `package.zip` 根含 `README.md` / `README.en-US.md` / `plugin.json` / `index.js` / `kernel.js`，含 `asset/pinyin-dict.json`，无 dot 前缀条目
 
 ## 验证口径
 
 - 本地执行：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability`、`bazaar-release-preflight.mjs`。
 - CI：PR Level 1 / Level 2 Full Gates / UI Regression；结果以 PR 检查与 `v2026.12.73` tag CI Release 为准。
-- 合并后由发版负责人另打 `v2026.12.73` tag 触发 Release；`v2026.12.72` tag 保留不动。
+- 已由发版负责人打 `v2026.12.73` tag 触发 Release；`v2026.12.72` tag 保留不动。
 
 ## 兼容与边界
 
 - 不改用户数据模型、题库内容、桌面布局、预算阈值与既有学习记录。
-- 本次升版准备 PR 不修改 lv-kit 托管文件、根仓 pins、sidecar、tag 或预算阈值。
+- 本次发版不改 lv-kit 托管文件、根仓 pins、tag 或预算阈值；tracked `package.zip.sha256` 已按 Release 实际资产回写。
