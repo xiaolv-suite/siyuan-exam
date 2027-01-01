@@ -5,6 +5,7 @@
 // ============================================================
 import type { Question } from "../core/types";
 import { KernelApiClient } from "../kernel/client";
+import { hostReadOnlyMessage, isHostReadOnly } from "../libs/core/lv-host-readonly";
 import type {
   AppendQuestionsOptions,
   IHostBridge,
@@ -18,8 +19,24 @@ import type {
 
 export type { IHostBridge };
 
+/** 宿主只读时文档写桥统一抛出的结构化失败（code/reason=host-readonly），供领域层容错/提示。 */
+export class HostBridgeReadOnlyError extends Error {
+  readonly code = "host-readonly" as const;
+  readonly reason = "host-readonly" as const;
+  readonly readOnly = true as const;
+  constructor() {
+    super(hostReadOnlyMessage());
+    this.name = "HostBridgeReadOnlyError";
+  }
+}
+
 export class HostBridge implements IHostBridge {
   constructor(private readonly client: KernelApiClient) {}
+
+  /** 文档写桥单一收口守卫：宿主只读时一律拒绝，不触达内核写端点。 */
+  private assertHostWritable(): void {
+    if (isHostReadOnly()) throw new HostBridgeReadOnlyError();
+  }
 
   /**
    * 宿主移动端环境感知（390×844 适配防御）
@@ -57,11 +74,13 @@ export class HostBridge implements IHostBridge {
     return this.client.getBlockAttrs(blockId);
   }
 
-  setExamAttrs(blockId: string, attrs: Record<string, string>): Promise<void> {
+  async setExamAttrs(blockId: string, attrs: Record<string, string>): Promise<void> {
+    this.assertHostWritable();
     return this.client.setExamAttrs(blockId, attrs);
   }
 
-  setExamFav(blockId: string, on: boolean): Promise<void> {
+  async setExamFav(blockId: string, on: boolean): Promise<void> {
+    this.assertHostWritable();
     return this.client.setExamFav(blockId, on);
   }
 
@@ -71,18 +90,21 @@ export class HostBridge implements IHostBridge {
     return this.client.getBlockKramdown(blockId);
   }
 
-  appendBlock(parentId: string, markdown: string): Promise<string[]> {
+  async appendBlock(parentId: string, markdown: string): Promise<string[]> {
+    this.assertHostWritable();
     return this.client.appendBlock(parentId, markdown);
   }
 
-  insertBlockAfter(parentId: string, previousId: string, markdown: string): Promise<string[]> {
+  async insertBlockAfter(parentId: string, previousId: string, markdown: string): Promise<string[]> {
+    this.assertHostWritable();
     if (typeof (this.client as unknown as { insertBlockAfter?: unknown }).insertBlockAfter === "function") {
       return (this.client as unknown as { insertBlockAfter: (p: string, prev: string, m: string) => Promise<string[]> }).insertBlockAfter(parentId, previousId, markdown);
     }
     return this.client.appendBlock(parentId, markdown);
   }
 
-  setBlockAttrs(blockId: string, attrs: Record<string, string>): Promise<void> {
+  async setBlockAttrs(blockId: string, attrs: Record<string, string>): Promise<void> {
+    this.assertHostWritable();
     if (typeof (this.client as unknown as { setBlockAttrs?: unknown }).setBlockAttrs === "function") {
       return (this.client as unknown as { setBlockAttrs: (id: string, a: Record<string, string>) => Promise<void> }).setBlockAttrs(blockId, attrs);
     }
@@ -108,23 +130,27 @@ export class HostBridge implements IHostBridge {
     return Promise.reject(new Error("rawPost not supported by client"));
   }
 
-  appendQuestions(
+  async appendQuestions(
     parentId: string,
     questions: Question[],
     options?: AppendQuestionsOptions,
   ): Promise<{ qid: string; blockId: string }[]> {
+    this.assertHostWritable();
     return this.client.appendQuestions(parentId, questions, options);
   }
 
-  updateBlock(blockId: string, markdown: string): Promise<void> {
+  async updateBlock(blockId: string, markdown: string): Promise<void> {
+    this.assertHostWritable();
     return this.client.updateBlock(blockId, markdown);
   }
 
-  removeBlock(blockId: string): Promise<void> {
+  async removeBlock(blockId: string): Promise<void> {
+    this.assertHostWritable();
     return this.client.removeBlock(blockId);
   }
 
-  deleteBlock(blockId: string): Promise<void> {
+  async deleteBlock(blockId: string): Promise<void> {
+    this.assertHostWritable();
     return this.client.deleteBlock(blockId);
   }
 
@@ -150,7 +176,8 @@ export class HostBridge implements IHostBridge {
     return this.client.openNotebook(notebook);
   }
 
-  createNotebook(name: string): Promise<string> {
+  async createNotebook(name: string): Promise<string> {
+    this.assertHostWritable();
     return this.client.createNotebook(name);
   }
 
@@ -158,11 +185,13 @@ export class HostBridge implements IHostBridge {
     return this.client.getNotebookConf(notebookId);
   }
 
-  createDocWithMd(notebook: string, hpath: string, markdown: string): Promise<string> {
+  async createDocWithMd(notebook: string, hpath: string, markdown: string): Promise<string> {
+    this.assertHostWritable();
     return this.client.createDocWithMd(notebook, hpath, markdown);
   }
 
-  createDailyNote(notebookId?: string): Promise<string> {
+  async createDailyNote(notebookId?: string): Promise<string> {
+    this.assertHostWritable();
     return this.client.createDailyNote(notebookId);
   }
 
@@ -213,7 +242,8 @@ export class HostBridge implements IHostBridge {
     return Promise.reject(new Error("exportDocTreeSy not supported by client"));
   }
 
-  importSyUpload(file: Blob, filename = "bank.sy.zip"): Promise<void> {
+  async importSyUpload(file: Blob, filename = "bank.sy.zip"): Promise<void> {
+    this.assertHostWritable();
     return this.client.importSyUpload(file, filename);
   }
 
