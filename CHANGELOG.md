@@ -1,5 +1,19 @@
 # Changelog
 
+## 2027.1.0 - 2027-01-01
+
+### 用户可读摘要 · 2027.1.0 · SQL 无 LIMIT 清零、四原语宿主只读守卫接入与 2027.1.0 kit 投影同步
+
+> 本版为 v2027.1.0 统一发版之考试仓：SQL 无 LIMIT 清零（块所属本查询改 64 块分块 + 30s 缓存，任务块与文档回退查询改用 `sqlPaged` 分页取全量，跟 O6 默认 strict）；同步 2027.1.0 共享 kit 投影（T-W3-13 四原语加固、B8 边界 schema 未知/未来版本 fail-closed、kit #102 host-readonly 收口）；首批接入宿主只读守卫（`HostBridge` 文档写桥统一 `isHostReadOnly` 守卫，只读时抛结构化 `HostBridgeReadOnlyError` code/reason=`host-readonly`，读桥放行）；同步 !important 棘轮基线（全生态 6,697/138）。本次升版准备 PR 只改版本号与发版文档，不改 lv-kit 托管文件、pins、sidecar、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 保持 v2026.12.75 官方 sidecar 等 Linux Release 回写。
+
+- **SQL 无 LIMIT 清零（PR #166）**：`src/app.ts` 加密本块所属本查询改用共享 `createBlockNotebookLookup`（64 个 blockId 分块查询 + 30s 缓存）；`src/domain/appSyncExportService.ts` 任务块查询与 `src/domain/bankService.ts` 文档回退查询改用 `bridge.sqlPaged` 分页取全量；补齐 `tests/bankService.test.ts` / `tests/encryptedNotebook.test.ts` / `tests/siyuanNativeDoc.test.ts` 回归断言。
+- **四原语首批接入：宿主只读守卫（PR #168）**：`src/bridge/hostBridge.ts` 新增 `HostBridgeReadOnlyError`（`code`/`reason`=`host-readonly`、`readOnly: true`）与 `assertHostWritable()` 守卫，覆盖 `setExamAttrs` / `setExamFav` / `appendBlock` / `insertBlockAfter` / `setBlockAttrs` / `appendQuestions` / `updateBlock` / `removeBlock` / `deleteBlock` / `createNotebook` / `createDocWithMd` / `createDailyNote` / `importSyUpload` 等文档写桥，只读时在触达内核前即拒绝，读桥（getBlockAttrs / getBlockKramdown / listNotebooks / openNotebook / getNotebookConf 等）放行；新增 `tests/four-primitives-host-readonly.test.ts`。
+- **2027.1.0 kit 投影同步（PR #165/#167）**：同步 `.lv-kit.lock.json` 与 `lv-boundary-schema.ts`（`compatVersions`/`migrate` 兼容迁移，未知/未来版本 fail-closed 并隔离）、`lv-bounded-log.ts`、`lv-host-readonly.ts`、`lv-window-bus.ts`（storage 监听 dispose 摘除）、`ecosystem-bridge-kit.ts`；kit #102 同步 `lv-host-readonly.ts` 收口。
+- **红线基线（PR #165）**：`scripts/important-baseline.json` 同步根仓 PR #98（全生态 !important 6,697 / position:fixed 138；考试仓维持 690/32）。
+- **版本与文档**：`package.json`、`plugin.json`、`src/libs/const.ts`（`PLUGIN_VERSION`）、`src/libs/chunk-loader.ts` 版本回退常量、`tests/wave4-exam-doctor.test.ts` 版本断言 → `2027.1.0`；中英文 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2027.1.0.md` / `docs/v2027.1.0-change-log.md` 同步；README 仅最新 `v2027.1.0` 直显，旧版保留在折叠区。
+- **本地构建（2027-01-01，Windows，v2027.1.0 发版准备）**：`dist/index.js` 817,335 B（gzip 272,061 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 39,123 B、`dist/plugin.json` 3,972 B（version 2027.1.0）、`package.zip` 3,412,734 B / SHA-256 `b228d44e48778f30750f153bb0fde13b28eb6e87db2f6be6699692ec1d354a84`（本地 Windows 快照留档；tracked `package.zip.sha256` 保持 v2026.12.75 官方 sidecar 等 Linux Release 回写）；`pnpm build` PASS、`pnpm run check:bundle` PASS（272,061 ≤ 335,979）。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2027.1.0` tag CI Release 为准（不改预算 JSON 或基线；tracked `package.zip.sha256` 等 Linux Release 回写）。
+
 ## 2026.12.75 - 2027-01-01
 
 ### 用户可读摘要 · 2026.12.75 · B2 SQL 分页避免 64 行截断 + B4 AI 密钥写入统一 lv-secret-host 串行锁
