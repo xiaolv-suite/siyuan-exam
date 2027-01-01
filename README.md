@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.75** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2027.1.0** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.75-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2027.1.0-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -27,19 +27,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.75 · B2 SQL 分页避免 64 行截断 + B4 密钥写入统一 lv-secret-host 串行锁）
+## 🚀 本次更新要点（v2027.1.0 · SQL 无 LIMIT 清零、四原语宿主只读守卫接入与 2027.1.0 kit 投影同步）
 
-> 本版为 2026.12.75 统一发版之考试仓：修复 B2——内核 `/api/query/sql` 对不带 LIMIT 的 SELECT 默认只返回前 64 行，`sqlRows` 改为自动 `LIMIT/OFFSET` 翻页取全量，属性水合按 64 个 blockId 分块；修复 B4——AI Key 写入改为委托 kit `lv-secret-host` 共享写锁（新鲜回读合并、仅合并目标槽位、回读校验），避免并发覆盖与丢失其他密钥。同步共享 kit 投影（sync-safe 看门狗与卸载冲刷、batch-write、http）。本次升版准备不改 lv-kit 托管文件、pins、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 已按 Release 实际资产回写。
+> 本版为 2027.1.0 统一发版之考试仓：SQL 无 LIMIT 清零——块所属本查询改 64 块分块 + 30s 缓存，任务块与文档回退查询改用 `sqlPaged` 分页取全量（跟 O6 默认 strict）；同步 2027.1.0 共享 kit 投影（T-W3-13 四原语加固、B8 边界 schema 未知/未来版本 fail-closed、kit #102 host-readonly 收口）；首批接入宿主只读守卫——`HostBridge` 文档写桥统一 `isHostReadOnly()` 守卫，只读时抛结构化 `HostBridgeReadOnlyError`（code/reason = `host-readonly`），读桥放行；同步 !important 棘轮基线（全生态 6,697/138）。本次升版准备不改 lv-kit 托管文件、pins、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 保持 v2026.12.75 官方 sidecar 等 Linux Release 回写。
 
-- **B2 SQL 分页与属性分块水合（PR #162）**：`src/kernel.ts` 的 `sqlRows` 对未自带 LIMIT 的只读 SELECT 统一追加 `LIMIT 1000 OFFSET ...` 翻页（上限 1,000,000 行），已带 LIMIT 的语句保持单次执行；`hydrateQuestions` 的 `attributes` 查询按 64 个 blockId 分块，绕过 64 行截断并避免 IN 列表过长；合并 `sqlRows` 单一 SQL 调用点满足红线基线。
-- **B4 密钥写入迁移 lv-secret-host（PR #162）**：`saveAiSecretToHost` 通过 `getLvSecretHostService().installSession("siyuan-exam", [AI_SECRET_NAME])` 的 `saveSlots` 写入，kit 负责共享锁串行、新鲜回读合并、仅合并目标槽位与回读校验；空值删除槽位，失败抛错且不更新运行时缓存；保留 `postApi` 注入缝的 fetch 桥接；新增 `tests/lv-exam-secret-host-b4.test.ts`。
-- **共享 kit 投影同步**：同步 `.lv-kit.lock.json` 与 `lv-sync-safe-persist.ts`（60s 看门狗、`disposeAsync()` / `{flush:true}`）、`lv-batch-write.ts`（复用 `stableHash`、i18n `labels`、撤销文案 fail-closed 与失败告警）、`lv-http.ts`（错误体读取走同一超时/取消 signal）。
-- **版本与契约同步**：`package.json`、`plugin.json`、`PLUGIN_VERSION`、chunk-loader 版本回退 → `2026.12.75`；`tests/wave4-exam-doctor.test.ts` 版本断言同步；CHANGELOG、中英文 README、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.75.md` / `docs/v2026.12.75-change-log.md` 同步。
-- **本地构建（2027-01-01，Windows，v2026.12.75 发版准备）**：`dist/index.js` 814,625 B（gzip 271,109 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 39,123 B、`dist/plugin.json` 3,974 B（version 2026.12.75）、`package.zip` 3,410,730 B / SHA-256 `1c157c41bf49a953a1986407bd459a81fa6ef17009566776c36add594f7cdecf`（本地 Windows 快照留档；`package.zip.sha256` 已按 Release 实际资产回写）；`pnpm build` PASS、`pnpm run check:bundle` PASS（271,109 ≤ 335,979）。
-- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.75` tag CI Release 为准。
+- **SQL 无 LIMIT 清零（PR #166）**：`src/app.ts` 加密本块所属本查询改用共享 `createBlockNotebookLookup`（64 个 blockId 分块查询 + 30s 缓存）；`src/domain/appSyncExportService.ts` 任务块查询与 `src/domain/bankService.ts` 文档回退查询改用 `bridge.sqlPaged` 分页取全量，避开内核 `/api/query/sql` 默认 64 行截断并满足 O6 默认 strict；补齐 `tests/bankService.test.ts` / `tests/encryptedNotebook.test.ts` / `tests/siyuanNativeDoc.test.ts` 回归。
+- **四原语首批接入：宿主只读守卫（PR #168）**：`src/bridge/hostBridge.ts` 新增 `HostBridgeReadOnlyError`（`code`/`reason`=`host-readonly`、`readOnly: true`）与 `assertHostWritable()` 单一守卫，覆盖 `setExamAttrs` / `setExamFav` / `appendBlock` / `insertBlockAfter` / `setBlockAttrs` / `appendQuestions` / `updateBlock` / `removeBlock` / `deleteBlock` / `createNotebook` / `createDocWithMd` / `createDailyNote` / `importSyUpload` 等文档写桥，只读时在触达内核前即拒绝，读桥（`getBlockAttrs` / `getBlockKramdown` / `listNotebooks` / `openNotebook` / `getNotebookConf` 等）放行；新增 `tests/four-primitives-host-readonly.test.ts`。
+- **2027.1.0 kit 投影与红线基线（PR #165/#167）**：同步 `.lv-kit.lock.json` 与 `lv-boundary-schema.ts`（`compatVersions`/`migrate` 兼容迁移，未知/未来版本 fail-closed 并隔离）、`lv-bounded-log.ts`、`lv-host-readonly.ts`、`lv-window-bus.ts`（storage 监听 dispose 摘除）、`ecosystem-bridge-kit.ts` 与 kit #102 `lv-host-readonly.ts` 收口；`scripts/important-baseline.json` 同步全生态 !important 6,697 / position:fixed 138（考试仓维持 690/32）。
+- **版本与契约同步**：`package.json`、`plugin.json`、`PLUGIN_VERSION`、chunk-loader 版本回退 → `2027.1.0`；`tests/wave4-exam-doctor.test.ts` 版本断言同步；CHANGELOG、中英文 README、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2027.1.0.md` / `docs/v2027.1.0-change-log.md` 同步。
+- **本地构建（2027-01-01，Windows，v2027.1.0 发版准备）**：`dist/index.js` 817,335 B（gzip 272,061 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 39,123 B、`dist/plugin.json` 3,972 B（version 2027.1.0）、`package.zip` 3,412,734 B / SHA-256 `b228d44e48778f30750f153bb0fde13b28eb6e87db2f6be6699692ec1d354a84`（本地 Windows 快照留档；tracked `package.zip.sha256` 保持 v2026.12.75 官方 sidecar 等 Linux Release 回写）；`pnpm build` PASS、`pnpm run check:bundle` PASS（272,061 ≤ 335,979）。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2027.1.0` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.75**：B2 SQL 分页避免 64 行截断 + B4 AI 密钥写入统一 `lv-secret-host` 串行锁，同步共享 kit 投影（PR #162）。
 - **v2026.12.74**：WP2 Stage B 共享 kit 同步（`lv-ui` 浅色 muted 对比度加深、`lv-notice-kit` 小字号统一 12px）与白名单收口（PR #159、根仓 PR #90/#91）。
 - **v2026.12.73**：修复 release 包布局检查（`verify-archive-layout: false`，兼容 `asset/pinyin-dict.json`）并补发。
 - **v2026.12.72**：fetch 超时/外链安全、IME 守卫、共享 lv-ial/lv-http、确定性 zip 与 WP2 A 类收口（tag 保留，未生成 Release）。

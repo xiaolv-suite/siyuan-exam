@@ -204,7 +204,7 @@ describe("T-W4-08 小驴考试 Doctor 脱敏摘要与 Bug 模板", () => {
     expect(bundle.exportJson).toContain("作答：2 条");
     expect(bundle.exportJson).toContain("存储占用：6 KB");
     expect(bundle.exportJson).toContain("AI 使用：4 次 / 1200 tokens");
-    expect(bundle.exportObject.product.pluginVersion).toBe("2026.12.75");
+    expect(bundle.exportObject.product.pluginVersion).toBe("2027.1.0");
     expect(new URL(bundle.issueUrl).searchParams.get("env")).toBe("思源 3.9.2 / 手机端");
     expect(bundle.exportJson).toContain("当前首选：custom");
     const combined = `${bundle.exportJson}\n${decodeURIComponent(bundle.issueUrl)}`;
