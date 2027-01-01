@@ -29,12 +29,12 @@
 
 ## 🚀 本次更新要点（v2026.12.74 · WP2 Stage B 共享 kit 同步与白名单收口）
 
-> 本版为 2026.12.74 统一发版之考试仓：完成 WP2 Stage B 共享 kit 同步（PR #159，根仓 kit PR #90）——`lv-ui` 浅色 muted 对比度加深（`#26262eb0`，深色 `#ececf3a8`），`lv-notice-kit` 小字号统一 12px；根仓 `wp2-whitelist` PR #91 清理到剩 4 条已批准例外（`raikiri-font-2xs-badge`、`common-favorite-star-icon`、`cards-topic203-budget-pill`、`cards-topic203-budget-select`），8 仓 `wp2-gates` 0 failures / 0 unused。本次升版准备不改 lv-kit 托管文件、pins、sidecar、tag、预算阈值、用户数据模型与桌面布局。
+> 本版为 2026.12.74 统一发版之考试仓：完成 WP2 Stage B 共享 kit 同步（PR #159，根仓 kit PR #90）——`lv-ui` 浅色 muted 对比度加深（`#26262eb0`，深色 `#ececf3a8`），`lv-notice-kit` 小字号统一 12px；根仓 `wp2-whitelist` PR #91 清理到剩 4 条已批准例外（`raikiri-font-2xs-badge`、`common-favorite-star-icon`、`cards-topic203-budget-pill`、`cards-topic203-budget-select`），8 仓 `wp2-gates` 0 failures / 0 unused。本次升版准备不改 lv-kit 托管文件、pins、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 已按 Release 实际资产回写。
 
 - **WP2 Stage B 共享 kit 同步（PR #159，根仓 kit PR #90）**：同步 `.lv-kit.lock.json`、`src/libs/lv-notice-kit.ts`、`src/libs/ui/lv-ui.css` / `src/libs/ui/lv-ui.ts`；`lv-ui` 浅色 muted 文本加深到 `#26262eb0`（深色 `#ececf3a8`），`lv-notice-kit` 全部小字号统一 12px。
 - **WP2 白名单收口（根仓 PR #91）**：白名单清到剩 4 条已批准例外；8 仓 `wp2-gates` 0 failures / 0 unused，静态投影/样式/预算/打卡真 UI 与 8 仓夹具验证均 0 回归。
 - **版本与契约同步**：`package.json`、`plugin.json`、`PLUGIN_VERSION`、chunk-loader 版本回退 → `2026.12.74`；`tests/wave4-exam-doctor.test.ts` 版本断言同步；CHANGELOG、中英文 README、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.74.md` / `docs/v2026.12.74-change-log.md` 同步。
-- **本地构建（2027-01-01，Windows，v2026.12.74 发版准备）**：`dist/index.js` 814,458 B（gzip 271,033 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 38,819 B、`dist/plugin.json` 3,974 B（version 2026.12.74）、`package.zip` 3,410,070 B / SHA-256 `0bf2b5d2882146e15cd8d148bbbaffa6715965491723e95127ca1981b9f61393`（本地 Windows 快照留档；tracked `package.zip.sha256` 保持 v2026.12.73 官方 sidecar 等 Linux Release 回写）；`pnpm build` PASS。
+- **本地构建（2027-01-01，Windows，v2026.12.74 发版准备）**：`dist/index.js` 814,458 B（gzip 271,033 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 38,819 B、`dist/plugin.json` 3,974 B（version 2026.12.74）、`package.zip` 3,410,070 B / SHA-256 `0bf2b5d2882146e15cd8d148bbbaffa6715965491723e95127ca1981b9f61393`（本地 Windows 快照留档；`package.zip.sha256` 已按 Release 实际资产回写）；`pnpm build` PASS。
 - **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.74` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
