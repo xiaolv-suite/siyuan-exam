@@ -170,10 +170,34 @@ async function kernelPost(endpoint: string, payload: Record<string, unknown>): P
     return parsed.data;
 }
 
+const SQL_PAGE_SIZE = 1000;
+const SQL_MAX_ROWS = 1_000_000;
+const HYDRATE_BLOCK_CHUNK = 64;
+
+function hasExplicitSqlLimit(statement: string): boolean {
+    return /\blimit\b/i.test(statement);
+}
+
+/**
+ * 内核 /api/query/sql 对不带 LIMIT 的 SELECT 默认只返回前 64 行（truncated:true）。
+ * 未自带 LIMIT 的只读查询统一显式追加 LIMIT/OFFSET 翻页取全量；已带 LIMIT 的语句保持单次执行。
+ */
 async function sqlRows(statement: string): Promise<Record<string, unknown>[]> {
-    const data = await kernelPost("/api/query/sql", { stmt: statement });
-    if (!Array.isArray(data)) return [];
-    return data.filter(isRecord);
+    if (hasExplicitSqlLimit(statement)) {
+        const data = await kernelPost("/api/query/sql", { stmt: statement });
+        if (!Array.isArray(data)) return [];
+        return data.filter(isRecord);
+    }
+    const all: Record<string, unknown>[] = [];
+    for (let offset = 0; offset < SQL_MAX_ROWS; offset += SQL_PAGE_SIZE) {
+        const data = await kernelPost("/api/query/sql", {
+            stmt: `${statement} LIMIT ${SQL_PAGE_SIZE} OFFSET ${offset}`,
+        });
+        const rows = Array.isArray(data) ? data.filter(isRecord) : [];
+        all.push(...rows);
+        if (rows.length < SQL_PAGE_SIZE) break;
+    }
+    return all;
 }
 
 async function readBanks(): Promise<BankLite[]> {
@@ -286,24 +310,27 @@ async function hydrateQuestions(
     }
     if (!blockIds.length) return [];
 
-    const attrRows = await sqlRows(
-        `SELECT a.block_id AS blockId, a.name AS attrName, a.value AS attrValue
-         FROM attributes a
-         WHERE a.block_id IN (${blockIds.map(sqlQuote).join(",")})
-           AND a.name LIKE 'custom-exam-%' ESCAPE '\\'
-         ORDER BY a.block_id, a.name`,
-    );
     const attrsByBlock = new Map<string, Record<string, string>>();
-    for (const attr of attrRows) {
-        const blockId = asText(attr.blockId);
-        const name = asText(attr.attrName);
-        if (!blockId || !name) continue;
-        let map = attrsByBlock.get(blockId);
-        if (!map) {
-            map = {};
-            attrsByBlock.set(blockId, map);
+    for (let chunkStart = 0; chunkStart < blockIds.length; chunkStart += HYDRATE_BLOCK_CHUNK) {
+        const chunk = blockIds.slice(chunkStart, chunkStart + HYDRATE_BLOCK_CHUNK);
+        const attrRows = await sqlRows(
+            `SELECT a.block_id AS blockId, a.name AS attrName, a.value AS attrValue
+             FROM attributes a
+             WHERE a.block_id IN (${chunk.map(sqlQuote).join(",")})
+               AND a.name LIKE 'custom-exam-%' ESCAPE '\\'
+             ORDER BY a.block_id, a.name`,
+        );
+        for (const attr of attrRows) {
+            const blockId = asText(attr.blockId);
+            const name = asText(attr.attrName);
+            if (!blockId || !name) continue;
+            let map = attrsByBlock.get(blockId);
+            if (!map) {
+                map = {};
+                attrsByBlock.set(blockId, map);
+            }
+            map[name] = asText(attr.attrValue);
         }
-        map[name] = asText(attr.attrValue);
     }
 
     const outById = new Map<string, Record<string, unknown>>();
