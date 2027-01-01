@@ -8,9 +8,9 @@
 
 Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook Remediation → Timed Mock Exams & A4 Double-Column Printing · FSRS Flashcard Sync
 
-**Current Version: v2026.12.74** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
+**Current Version: v2026.12.75** ｜ [🌐 Standalone Landing Page](docs/landing/index.en.html) ｜ [📖 Official Docs](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.74-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.75-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![CI](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml/badge.svg)](https://github.com/xiaolv-suite/siyuan-exam/actions/workflows/check.yml)
 [![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
@@ -28,18 +28,20 @@ Personal Notes → Independent Active Recall → Honest Evidence → Wrongbook R
 
 ---
 
-## 🚀 What's New in v2026.12.74 (WP2 Stage B shared kit sync and whitelist close-out)
+## 🚀 What's New in v2026.12.75 (B2 SQL pagination to avoid 64-row truncation + B4 secret writes via lv-secret-host lock)
 
-> This 2026.12.74 unified release for Lv Exam completes the WP2 Stage B shared kit sync (PR #159, root kit PR #90) — `lv-ui` light muted contrast is deepened to `#26262eb0` (dark `#ececf3a8`) and `lv-notice-kit` small font sizes are unified to 12px — and the root `wp2-whitelist` PR #91 cleanup down to 4 approved exceptions (`raikiri-font-2xs-badge`, `common-favorite-star-icon`, `cards-topic203-budget-pill`, `cards-topic203-budget-select`), with 0 failures / 0 unused across all 8 repos' `wp2-gates`. This release-prep change touches version numbers and release docs only; lv-kit managed files, pins, tag, budget thresholds, user data model and desktop layout are unchanged; tracked `package.zip.sha256` has been written back from the actual Release assets.
+> This 2026.12.75 unified release for Lv Exam fixes B2 — the kernel `/api/query/sql` returns only the first 64 rows for SELECTs without LIMIT, so `sqlRows` now auto-paginates with `LIMIT/OFFSET` and attribute hydration chunks blockIds by 64; and B4 — AI key writes now delegate to the shared `lv-secret-host` write lock (fresh read merge, target-slot-only merge, readback verification) to avoid concurrent overwrites and losing other secrets. Shared kit projections are synced (sync-safe watchdog and unload flush, batch-write, http). This release-prep change touches version numbers and release docs only; lv-kit managed files, pins, sidecar, tag, budget thresholds, user data model and desktop layout are unchanged.
 
-- **WP2 Stage B shared kit sync (PR #159, root kit PR #90)**: syncs `.lv-kit.lock.json`, `src/libs/lv-notice-kit.ts`, `src/libs/ui/lv-ui.css` / `src/libs/ui/lv-ui.ts`; `lv-ui` light muted text is deepened to `#26262eb0` (dark `#ececf3a8`) and all small font sizes in `lv-notice-kit` are unified to 12px.
-- **WP2 whitelist close-out (root PR #91)**: whitelist trimmed to 4 approved exceptions; all 8 repos' `wp2-gates` report 0 failures / 0 unused, with zero regressions in static projection, style tests, bundle budget, real-browser checkin UI and 8-repo fixture baselines.
-- **Version & contract sync**: `package.json`, `plugin.json`, `PLUGIN_VERSION`, chunk-loader fallback → `2026.12.74`; `tests/wave4-exam-doctor.test.ts` version assertion updated; CHANGELOG, bilingual READMEs, `docs/CURRENT-STATUS.md`, and new `docs/releases/release-notes-2026.12.74.md` / `docs/v2026.12.74-change-log.md` synced.
-- **Local build (2027-01-01, Windows, v2026.12.74 release prep)**: `dist/index.js` 814,458 B (gzip 271,033 B; ratchet 335,979 B / hard 336,000 B), `dist/index.css` 216,800 B, `dist/kernel.js` 38,819 B, `dist/plugin.json` 3,974 B (version 2026.12.74), `package.zip` 3,410,070 B / SHA-256 `0bf2b5d2882146e15cd8d148bbbaffa6715965491723e95127ca1981b9f61393` (local Windows snapshot; `package.zip.sha256` has been written back from the actual Release assets); `pnpm build` passes.
-- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm run test:ecosystem:reliability` and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.74` tag CI Release.
+- **B2 SQL pagination and chunked attribute hydration (PR #162)**: `sqlRows` in `src/kernel.ts` appends `LIMIT 1000 OFFSET ...` paging for read-only SELECTs without LIMIT (up to 1,000,000 rows) while statements with explicit LIMIT stay single-shot; `hydrateQuestions` chunks `attributes` queries by 64 blockIds to bypass the 64-row truncation and limit IN-list length; the SQL call site is consolidated to satisfy the redline baseline.
+- **B4 secret writes via lv-secret-host (PR #162)**: `saveAiSecretToHost` now writes through `getLvSecretHostService().installSession("siyuan-exam", [AI_SECRET_NAME])` / `saveSlots`, with kit-managed shared lock serialization, fresh read merge, target-slot-only merge and readback verification; empty value clears the slot, failures throw without updating the runtime cache; the `postApi` injection seam is bridged to fetch; `tests/lv-exam-secret-host-b4.test.ts` added.
+- **Shared kit projection sync**: syncs `.lv-kit.lock.json` with `lv-sync-safe-persist.ts` (60s watchdog, `disposeAsync()` / `{flush:true}`), `lv-batch-write.ts` (reuses `stableHash`, i18n `labels`, fail-closed undo label and undo-failure warning), and `lv-http.ts` (error-body read shares the timeout/abort signal).
+- **Version & contract sync**: `package.json`, `plugin.json`, `PLUGIN_VERSION`, chunk-loader fallback → `2026.12.75`; `tests/wave4-exam-doctor.test.ts` version assertion updated; CHANGELOG, bilingual READMEs, `docs/CURRENT-STATUS.md`, and new `docs/releases/release-notes-2026.12.75.md` / `docs/v2026.12.75-change-log.md` synced.
+- **Local build (2027-01-01, Windows, v2026.12.75 release prep)**: `dist/index.js` 814,625 B (gzip 271,109 B; ratchet 335,979 B / hard 336,000 B), `dist/index.css` 216,800 B, `dist/kernel.js` 39,123 B, `dist/plugin.json` 3,974 B (version 2026.12.75), `package.zip` 3,410,730 B / SHA-256 `1c157c41bf49a953a1986407bd459a81fa6ef17009566776c36add594f7cdecf` (local Windows snapshot; tracked `package.zip.sha256` stays at the v2026.12.74 official sidecar until Linux Release writeback); `pnpm build` and `pnpm run check:bundle` pass (271,109 ≤ 335,979).
+- **Verification**: `pnpm lint`, `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm run check:bundle`, `pnpm run verify:package`, `pnpm run release:check`, `pnpm run test:ecosystem:reliability` and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.75` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.74**: WP2 Stage B shared kit sync (`lv-ui` light muted contrast deepened, `lv-notice-kit` small font sizes unified to 12px) and whitelist close-out (PR #159, root PR #90/#91).
 - **v2026.12.73**: fix release package layout check (`verify-archive-layout: false`, compatible with `asset/pinyin-dict.json`) and re-release.
 - **v2026.12.72**: fetch timeout/link safety, IME guard, shared lv-ial/lv-http, deterministic zip and WP2 A-class closeout (tag kept, no Release generated).
 - **v2026.12.71**: P3 shared base sync and 12.71 Stage B base sync.
