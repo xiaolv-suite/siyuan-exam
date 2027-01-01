@@ -183,17 +183,14 @@ function hasExplicitSqlLimit(statement: string): boolean {
  * 未自带 LIMIT 的只读查询统一显式追加 LIMIT/OFFSET 翻页取全量；已带 LIMIT 的语句保持单次执行。
  */
 async function sqlRows(statement: string): Promise<Record<string, unknown>[]> {
-    if (hasExplicitSqlLimit(statement)) {
-        const data = await kernelPost("/api/query/sql", { stmt: statement });
-        if (!Array.isArray(data)) return [];
-        return data.filter(isRecord);
-    }
+    const fetchPage = async (stmt: string): Promise<Record<string, unknown>[]> => {
+        const data = await kernelPost("/api/query/sql", { stmt });
+        return Array.isArray(data) ? data.filter(isRecord) : [];
+    };
+    if (hasExplicitSqlLimit(statement)) return fetchPage(statement);
     const all: Record<string, unknown>[] = [];
     for (let offset = 0; offset < SQL_MAX_ROWS; offset += SQL_PAGE_SIZE) {
-        const data = await kernelPost("/api/query/sql", {
-            stmt: `${statement} LIMIT ${SQL_PAGE_SIZE} OFFSET ${offset}`,
-        });
-        const rows = Array.isArray(data) ? data.filter(isRecord) : [];
+        const rows = await fetchPage(`${statement} LIMIT ${SQL_PAGE_SIZE} OFFSET ${offset}`);
         all.push(...rows);
         if (rows.length < SQL_PAGE_SIZE) break;
     }
