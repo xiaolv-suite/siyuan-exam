@@ -1,0 +1,35 @@
+[
+  {
+    "v": 1,
+    "eid": "e-mydbsjqw-10064c0b",
+    "ts": 1790841600000,
+    "qid": "q-fixture-1",
+    "kind": "practice",
+    "mode": "practice",
+    "verdict": "correct",
+    "myAnswer": "A",
+    "selfRating": 4,
+    "timeMs": 42000,
+    "sessionId": "sess-fixture-1",
+    "examId": null,
+    "queue": "normal",
+    "device": "dev-fixture-01",
+    "seq": 1
+  },
+  {
+    "v": 1,
+    "eid": "e-mydbsjqx-b36dc41a",
+    "ts": 1790841720000,
+    "qid": "q-fixture-2",
+    "kind": "mock",
+    "mode": "mock",
+    "verdict": "wrong",
+    "myAnswer": "C",
+    "timeMs": 75000,
+    "sessionId": "sess-fixture-1",
+    "examId": "exam-fixture-1",
+    "queue": "wrong",
+    "device": "dev-fixture-01",
+    "seq": 2
+  }
+]

@@ -8,6 +8,7 @@ import type { AttemptEvent } from "./types";
 import { SCHEMA_VERSION } from "./types";
 import { newDeviceId, newEventId } from "./ids";
 import { DATA_SCHEMA_VERSION, migrateAttemptLog } from "./migrations";
+import { parseAttemptLogCompat } from "./compat-read-gate";
 import {
   appendAttemptOpsToShard,
   compactOwnAttemptShards,
@@ -164,25 +165,41 @@ export class AttemptLog {
       return { loaded: this.events.length, badLines };
     }
 
-    const m = migrateAttemptLog(raw);
-    if (m.kind === "envelope") {
-      if (m.v > DATA_SCHEMA_VERSION) this.versionTooNew = true; // 更高版本：不降级丢数据，仅标记告警
-      for (const e of m.events as AttemptEvent[]) {
-        if (this.isValid(e)) {
-          if (!this.seen.has(e.eid)) {
-            this.detectClockAnomaly(e.ts);
-            this.seen.add(e.eid);
-            this.events.push(e);
-            this.seq = Math.max(this.seq, e.seq ?? 0);
-          }
-        } else badLines++;
+    // 兼容读门禁：v1 裸数组经 compatVersions=[1] 串行迁移到 v2；未知/未来版本 fail-closed
+    const gated = parseAttemptLogCompat(raw, { source: this.key });
+    if (gated.ok && gated.value) {
+      badLines += this.ingestEvents(gated.value.events);
+    } else if (gated.code !== "empty") {
+      const m = migrateAttemptLog(raw);
+      const futureVersion = m.kind === "envelope" && m.v > DATA_SCHEMA_VERSION;
+      if (gated.code === "schema-version-mismatch" && futureVersion) {
+        // 既有非降级保留语义：旧版读到新版写入的更高版本载荷，完整保留事件并仅标记告警
+        this.versionTooNew = true;
+        badLines += this.ingestEvents(m.events);
+      } else {
+        badLines++;
       }
-    } else if (m.kind === "invalid") badLines++;
+    }
     return { loaded: this.events.length, badLines };
   }
 
   /** 载荷版本高于当前实现（新版插件写的数据被旧版读到）：数据完整保留，功能可能不识别新字段 */
   versionTooNew = false;
+
+  private ingestEvents(events: unknown[]): number {
+    let badLines = 0;
+    for (const e of events) {
+      if (this.isValid(e)) {
+        if (!this.seen.has(e.eid)) {
+          this.detectClockAnomaly(e.ts);
+          this.seen.add(e.eid);
+          this.events.push(e);
+          this.seq = Math.max(this.seq, e.seq ?? 0);
+        }
+      } else badLines++;
+    }
+    return badLines;
+  }
 
   private isValid(e: unknown): e is AttemptEvent {
     const o = e as Record<string, unknown>;
