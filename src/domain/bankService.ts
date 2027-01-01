@@ -754,7 +754,7 @@ export class BankDomainService {
     if (docs.length === 0 && typeof this.deps.bridge.sql === "function") {
       const box = notebookId.replace(/'/g, "''");
       const escapedRoot = cleanRoot.replace(/'/g, "''");
-      const rows = await this.deps.bridge.sql<{ id: string; hpath: string }>(
+      const rows = await this.deps.bridge.sqlPaged<{ id: string; hpath: string }>(
         `SELECT id, hpath FROM blocks WHERE box='${box}' AND type='d' AND (hpath='${escapedRoot}' OR hpath LIKE '${escapedRoot}/%') ORDER BY hpath, id`,
       );
       docs = Array.isArray(rows)

@@ -151,6 +151,33 @@ describe("小驴考试加密本写入口拦截", () => {
     await expect(app.assertBankWritable(ENCRYPTED_BOX)).rejects.toThrow("加密笔记本");
   });
 
+  it("块查询按 ≤64 分片并带显式 LIMIT，覆盖大列表去重后不截断", async () => {
+    const sqlStmts: string[] = [];
+    const ids = Array.from({ length: 70 }, (_, i) => `20260101000002-blk${String(i).padStart(4, "0")}`);
+    const sql = vi.fn(async (stmt: string) => {
+      sqlStmts.push(stmt);
+      const inMatch = stmt.match(/IN \(([^)]*)\)/);
+      const chunk = inMatch ? [...inMatch[1].matchAll(/'([^']+)'/g)].map((m) => m[1]) : [];
+      return chunk.map((id) => ({
+        id,
+        box: id === "20260101000002-blk0069" ? ENCRYPTED_BOX : NORMAL_BOX,
+      }));
+    });
+    const client = stubClient({ sql });
+    const app = newApp(client);
+
+    const res = await app.checkEncryptedBlocks([...ids, ids[0]]);
+    expect(res.ok).toBe(false);
+    expect(sqlStmts).toHaveLength(2);
+    for (const stmt of sqlStmts) {
+      expect(stmt).toMatch(/LIMIT 64\b/);
+      const inMatch = stmt.match(/IN \(([^)]*)\)/);
+      const items = inMatch ? inMatch[1].split(",") : [];
+      expect(items.length).toBeLessThanOrEqual(64);
+    }
+    expect(sqlStmts[0]).not.toContain("blk0064");
+  });
+
   it("错题转卡：加密本题库直接拒绝，不调用闪卡网关与 Riff 写入", async () => {
     const addRiffCards = vi.fn(async () => undefined);
     const client = stubClient({ addRiffCards });

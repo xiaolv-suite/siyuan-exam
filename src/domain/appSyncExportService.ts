@@ -718,8 +718,8 @@ export class AppSyncExportService {
 
     let taskBlocks: Array<{ id: string; root_id: string; markdown?: string; content?: string; ial?: string; subtype?: string }>;
     try {
-      taskBlocks = await this.app.bridge.sql(
-        `SELECT id, root_id, markdown, content, ial, subtype FROM blocks WHERE root_id='${docId.replace(/'/g, "''")}' AND ial LIKE '%custom-exam-act-id=%'`,
+      taskBlocks = await this.app.bridge.sqlPaged(
+        `SELECT id, root_id, markdown, content, ial, subtype FROM blocks WHERE root_id='${docId.replace(/'/g, "''")}' AND ial LIKE '%custom-exam-act-id=%' ORDER BY id`,
       );
     } catch {
       return { syncedCount: 0 };
