@@ -8,9 +8,9 @@
 
 笔记即题库 · 独立主动回忆 · 受助不冒充掌握 · 全真模考与 A4 双栏印卷 · FSRS 闪卡联动
 
-**当前版本：v2026.12.73** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.74** ｜ [🌐 独立中文落地页](docs/landing/index.html) ｜ [📖 官网文档](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
-[![Release](https://img.shields.io/badge/release-v2026.12.73-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
+[![Release](https://img.shields.io/badge/release-v2026.12.74-blue.svg)](https://github.com/xiaolv-suite/siyuan-exam/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
 [![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/32-考试/32.1-考试-介绍篇)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
@@ -27,18 +27,19 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.73 · 修复 release 包布局检查并补发）
+## 🚀 本次更新要点（v2026.12.74 · WP2 Stage B 共享 kit 同步与白名单收口）
 
-> 本版为 v2026.12.72 考试仓补发版本：`v2026.12.72` tag 保留不动、不复用（该 tag 触发的 Release 因复用模板 `verify-archive-layout` 的 `reject-^asset/` 布局检查拦截了包内 `asset/pinyin-dict.json`，未生成 GitHub Release）；本版仅将 `.github/workflows/release.yml` 的 `verify-archive-layout` 改为 `false`（与 home 同口径，`bazaar-release-preflight.mjs` 仍强制包根必要文件/dot 检查）并将版本升至 `2026.12.73`，包含 12.72 全部功能改动；不改 lv-kit 托管文件、pins、sidecar、tag、预算阈值、用户数据模型与桌面布局。
+> 本版为 2026.12.74 统一发版之考试仓：完成 WP2 Stage B 共享 kit 同步（PR #159，根仓 kit PR #90）——`lv-ui` 浅色 muted 对比度加深（`#26262eb0`，深色 `#ececf3a8`），`lv-notice-kit` 小字号统一 12px；根仓 `wp2-whitelist` PR #91 清理到剩 4 条已批准例外（`raikiri-font-2xs-badge`、`common-favorite-star-icon`、`cards-topic203-budget-pill`、`cards-topic203-budget-select`），8 仓 `wp2-gates` 0 failures / 0 unused。本次升版准备不改 lv-kit 托管文件、pins、sidecar、tag、预算阈值、用户数据模型与桌面布局。
 
-- **release 包布局检查修复**：`verify-archive-layout: true` → `false`，workflow 注明模板 `reject-^asset/` 会误拦 T-W2-17 共享拼音字典公共资产 `asset/pinyin-dict.json`；`verify-package` 白名单与 preflight 包根必要文件/dot 检查保持不变。
-- **版本与契约同步**：`package.json`、`plugin.json`、`PLUGIN_VERSION`、chunk-loader 版本回退 → `2026.12.73`；版本断言同步，`tests/wave5-deterministic-zip.test.ts` 新增 `release.yml` `verify-archive-layout: false` 守卫；CHANGELOG、中英文 README、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.73.md` / `docs/v2026.12.73-change-log.md` 同步。
-- **包含 12.72 全部改动**：T-W2-16 fetch 超时/外链安全/IME 守卫与共享 `lv-ial`/`lv-http`（PR #152/#154）、T-W3-11 WP2 A 类（PR #153）、T-W3-03 确定性 zip `repro:audit`（PR #155）、T-W4-02 Stage B 5 分片 + shim（PR #151）、T-W2-13 `{#each}` key 静态守门（PR #150）。
-- **本地构建（2027-01-01，Windows，v2026.12.73 发版准备）**：`dist/index.js` 814,462 B（gzip 271,040 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 38,819 B、`dist/plugin.json` 3,974 B（version 2026.12.73）、`package.zip` 3,409,798 B / SHA-256 `283cc704a5b60811af3ee118fb12ad44ba16a5ab011dc37819a68659980e35c6`（本地 Windows 快照留档；tracked `package.zip.sha256` 保持 v2026.12.71 官方 sidecar 等 Linux Release 回写）；`pnpm build` PASS。
-- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.73` tag CI Release 为准。
+- **WP2 Stage B 共享 kit 同步（PR #159，根仓 kit PR #90）**：同步 `.lv-kit.lock.json`、`src/libs/lv-notice-kit.ts`、`src/libs/ui/lv-ui.css` / `src/libs/ui/lv-ui.ts`；`lv-ui` 浅色 muted 文本加深到 `#26262eb0`（深色 `#ececf3a8`），`lv-notice-kit` 全部小字号统一 12px。
+- **WP2 白名单收口（根仓 PR #91）**：白名单清到剩 4 条已批准例外；8 仓 `wp2-gates` 0 failures / 0 unused，静态投影/样式/预算/打卡真 UI 与 8 仓夹具验证均 0 回归。
+- **版本与契约同步**：`package.json`、`plugin.json`、`PLUGIN_VERSION`、chunk-loader 版本回退 → `2026.12.74`；`tests/wave4-exam-doctor.test.ts` 版本断言同步；CHANGELOG、中英文 README、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.74.md` / `docs/v2026.12.74-change-log.md` 同步。
+- **本地构建（2027-01-01，Windows，v2026.12.74 发版准备）**：`dist/index.js` 814,458 B（gzip 271,033 B，ratchet 335,979 B / hard 336,000 B）、`dist/index.css` 216,800 B、`dist/kernel.js` 38,819 B、`dist/plugin.json` 3,974 B（version 2026.12.74）、`package.zip` 3,410,070 B / SHA-256 `0bf2b5d2882146e15cd8d148bbbaffa6715965491723e95127ca1981b9f61393`（本地 Windows 快照留档；tracked `package.zip.sha256` 保持 v2026.12.73 官方 sidecar 等 Linux Release 回写）；`pnpm build` PASS。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；发布资产以 `v2026.12.74` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.73**：修复 release 包布局检查（`verify-archive-layout: false`，兼容 `asset/pinyin-dict.json`）并补发。
 - **v2026.12.72**：fetch 超时/外链安全、IME 守卫、共享 lv-ial/lv-http、确定性 zip 与 WP2 A 类收口（tag 保留，未生成 Release）。
 - **v2026.12.71**：P3 公共底座同步与 12.71 Stage B 底座同步。
 - **v2026.12.70**：daily 分包、路径 C 三轮去重与 12.70 Stage B 底座同步。
