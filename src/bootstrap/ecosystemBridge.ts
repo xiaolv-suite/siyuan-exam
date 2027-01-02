@@ -18,6 +18,7 @@ import { buildMockScoresResult, isSilentQuizDraftOptions, mountLvExamBridge } fr
 import { registerExamDailySummary } from "../ecosystem/speedSwitch";
 import { startReviewReminderScheduler } from "@/core/reviewReminder";
 import { emitExamEvent } from "../core/bus";
+import { getCardsSessionResultReadonly, subscribeCardsSessionEnded } from "../domain/cardsReadonlyBridge";
 import { streak } from "../core/replayer";
 import { collectExamPublicStats } from "../core/publicStats";
 import { getBridgeSafely } from "../libs/ecosystem-bridge-kit";
@@ -660,6 +661,15 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
     pendingCardReviews.length = 0;
   });
   plugin.disposer.addEvent(window, "lv-cards:reviewed", plugin.cardsReviewedHandler);
+
+  // T-P2-01 / T-NC-02：消费闪卡统一 session-ended（getSessionResult 只读补齐计数）
+  plugin.disposer.add(subscribeCardsSessionEnded((detail) => {
+    const id = String(detail?.sessionID ?? "").trim();
+    void (id ? getCardsSessionResultReadonly(id) : Promise.resolve(null)).then((summary) => {
+      (plugin as any).lastCardsSession = summary ? { ...detail, ...summary } : detail;
+      dispatchPublicStats(plugin);
+    });
+  }));
 
   // SiYuan 3.9+ Flashcard V2 原生复习完成事件：仅在无小驴闪卡桥时兜底回退；
   // 有闪卡桥时闪卡侧 appendRevlog 已统一派发 lv-cards:reviewed，避免双路重复记账。
