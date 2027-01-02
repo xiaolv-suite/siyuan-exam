@@ -3943,6 +3943,12 @@ import { resetExamSettings } from "@/libs/setting-reset";
       open={hotkeysHelpOpen}
       version={manifest.version}
       title={t("hotkeys.title")}
+      conflictContext={view === "session" && session?.current ? {
+        questionType: session.current.type,
+        choiceCount: session.current.options?.length ?? 0,
+        hasFeedback: !!feedback,
+        feedbackVerdict: feedback?.verdict,
+      } : undefined}
       onclose={() => hotkeysHelpOpen = false}
     />
     <AdaptiveDiagnosisModal {t}

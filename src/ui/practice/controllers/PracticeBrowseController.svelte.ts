@@ -484,6 +484,7 @@ function onKeydown(e: KeyboardEvent) {
         tabRoot: host.tabRoot,
         target: e.target,
         defaultPrevented: e.defaultPrevented,
+        isComposing: e.isComposing || e.keyCode === 229,
         paletteOpen: host.paletteOpen,
         railOpen: host.railOpen,
         hasModalDialog: !!document.querySelector('[role="dialog"]'),

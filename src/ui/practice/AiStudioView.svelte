@@ -41,6 +41,9 @@
     aiBusy: boolean;
     aiRegenBusy: string;
     aiMutationBusy: boolean;
+    aiStreamText?: string;
+    aiStreamPhase?: "idle" | "generate" | "review" | "repair";
+    aiStreamPreview?: Question[];
     aiUsageTotal: { totalTokens: number; totalCalls: number } | null;
     aiQueue: Question[];
     aiRejected: Array<{ index: number; reason: string; raw?: string }>;
@@ -108,6 +111,9 @@
     aiBusy,
     aiRegenBusy,
     aiMutationBusy,
+    aiStreamText = "",
+    aiStreamPhase = "idle",
+    aiStreamPreview = [],
     aiUsageTotal,
     aiQueue = $bindable(),
     aiRejected,
@@ -369,12 +375,41 @@
         <div style="margin:10px 0 12px">
           <AiThinkingCard
             scenario="question-gen"
-            compact={aiQueue.length > 0 || Boolean(aiRegenBusy)}
+            compact={aiQueue.length > 0 || Boolean(aiRegenBusy) || aiStreamPreview.length > 0}
             title={aiRegenBusy ? "🔄 正在重新生成该道候选试题…" : "✨ AI 正在批量命制与校验试题…"}
             subtitle={aiRegenBusy ? "依据原材料与同题型/考点约束替换原候选" : "正在进行命题拆解、干扰项构建与格式质检"}
             cancelLabel="⏹ 取消生成"
             {oncancel}
           />
+          {#if aiStreamPhase !== "idle" && (aiStreamPreview.length > 0 || aiStreamText.trim())}
+            <div class="lv-card" role="status" aria-live="polite" data-testid="ai-stream-preview" style="margin-top:8px;padding:10px 12px">
+              <div class="lv-row" style="margin:0;gap:6px;align-items:center;flex-wrap:wrap">
+                <span class="lv-chip lv-chip--data sm">
+                  {aiStreamPhase === "review"
+                    ? t("ai.streamPhaseReview", "流式二遍核验中")
+                    : aiStreamPhase === "repair"
+                      ? t("ai.streamPhaseRepair", "流式修复错题中")
+                      : t("ai.streamPhaseGenerate", "流式出题中")}
+                </span>
+                {#if aiStreamPreview.length > 0}
+                  <span class="lv-chip lv-chip--grn sm num">{t("ai.streamPreviewCount", "已预览 {n} 题").replace("{n}", String(aiStreamPreview.length))}</span>
+                {:else}
+                  <span class="lv-muted num" style="font-size:12px">{t("ai.streamChars", "已接收 {n} 字").replace("{n}", String(aiStreamText.length))}</span>
+                {/if}
+              </div>
+              {#if aiStreamPreview.length > 0}
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+                  {#each aiStreamPreview as pq, pi (`${pq.hash}-${pi}`)}
+                    <div class="lv-muted" style="font-size:12px;padding:6px 8px;border-radius:8px;border:1px solid var(--lv-border-subtle)">
+                      <strong>#{pi + 1} [{pq.type}]</strong> {pq.stem}
+                    </div>
+                  {/each}
+                </div>
+              {:else}
+                <pre class="lv-muted" style="margin:6px 0 0;max-height:110px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12px">{aiStreamText}</pre>
+              {/if}
+            </div>
+          {/if}
         </div>
       {/if}
       {#if aiQueueBankId && (aiQueue.length || aiRejected.length)}

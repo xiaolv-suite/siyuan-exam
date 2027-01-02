@@ -108,6 +108,9 @@
   let aiPreparing = $state(false);
   let aiBatchBusy = $state(false);
   let aiCancel = $state<{ aborted: boolean; controller?: AbortController }>({ aborted: false });
+  let aiStreamText = $state("");
+  let aiStreamPhase = $state<"idle" | "generate" | "review" | "repair">("idle");
+  let aiStreamPreview = $state<Question[]>([]);
 
   let aiQueue = $state<Question[]>([]);
   let aiRejected = $state<{ index: number; reason: string }[]>([]);
@@ -347,6 +350,9 @@
       aiCancel = { aborted: false, controller };
       aiBusy = true;
       aiError = "";
+      aiStreamText = "";
+      aiStreamPhase = "generate";
+      aiStreamPreview = [];
       if (!isAppending) {
         aiQueue = [];
         aiRejected = [];
@@ -362,7 +368,20 @@
           client: currentProps.app.bridge as any,
           aiConfig: aiSettings(),
           material: requestMaterial,
-          genOptions: requestOptions,
+          genOptions: {
+            ...requestOptions,
+            onChunk: (_chunk, meta) => {
+              if (aiCancel.aborted) return;
+              aiStreamPhase = meta.phase;
+              aiStreamText = meta.text.length > 1600 ? meta.text.slice(-1600) : meta.text;
+            },
+            onPreviewQuestion: (q) => {
+              if (aiCancel.aborted) return;
+              if (!aiStreamPreview.some((it) => it.hash === q.hash)) {
+                aiStreamPreview = [...aiStreamPreview, q];
+              }
+            },
+          },
           signal: aiCancel,
         });
         if (aiCancel.aborted) {
@@ -397,6 +416,9 @@
       } finally {
         aiCancel.aborted = false;
         aiBusy = false;
+        aiStreamPhase = "idle";
+        aiStreamText = "";
+        aiStreamPreview = [];
       }
     } finally {
       aiPreparing = false;
@@ -429,6 +451,9 @@
   function cancelAiGenerate() {
     aiCancel.aborted = true;
     aiCancel.controller?.abort();
+    aiStreamPhase = "idle";
+    aiStreamText = "";
+    aiStreamPreview = [];
     currentProps.showMessage(currentProps.t("ai.cancelRequested"), 3000, "info");
   }
 
@@ -473,13 +498,23 @@
     aiCancel = { aborted: false, controller };
     aiBusy = true;
     aiError = "";
+    aiStreamText = "";
+    aiStreamPhase = "repair";
+    aiStreamPreview = [];
     try {
       const r = await executeAiIssueRepair({
         client: currentProps.app.bridge as any,
         aiConfig: aiSettings(),
         rejected: rejected as GenIssue[],
         source,
-        genOptions: requestOptions,
+        genOptions: {
+          ...requestOptions,
+          onChunk: (_chunk, meta) => {
+            if (aiCancel.aborted) return;
+            aiStreamPhase = meta.phase;
+            aiStreamText = meta.text.length > 1600 ? meta.text.slice(-1600) : meta.text;
+          },
+        },
         signal: aiCancel,
       });
       if (aiCancel.aborted) {
@@ -506,6 +541,9 @@
     } finally {
       aiCancel.aborted = false;
       aiBusy = false;
+      aiStreamPhase = "idle";
+      aiStreamText = "";
+      aiStreamPreview = [];
     }
   }
 
@@ -742,6 +780,9 @@
   {aiBusy}
   {aiRegenBusy}
   {aiMutationBusy}
+  {aiStreamText}
+  {aiStreamPhase}
+  {aiStreamPreview}
   {aiUsageTotal}
   bind:aiQueue
   {aiRejected}

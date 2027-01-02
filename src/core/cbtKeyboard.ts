@@ -117,8 +117,9 @@ export function resolveCbtKeyAction(input: CbtKeyInput, context: CbtNavContext):
     return { type: "confirm_multiple", reason: "Enter 确认多选作答并前进" };
   }
 
-  // 7. 选项选择（A - J）：单选/多选/判断题选项快捷键
-  if (/^[A-J]$/.test(upperKey)) {
+  // 7. 选项选择（A - J）：仅单选/多选/判断题启用，简答与填空题严格锁定 A-J 避免误触
+  const supportsChoiceKeys = context.questionType === "single" || context.questionType === "multiple" || context.questionType === "judge";
+  if (supportsChoiceKeys && /^[A-J]$/.test(upperKey)) {
     const idx = upperKey.charCodeAt(0) - 65;
     const maxOptions = context.optionCount ?? 10;
     if (idx < maxOptions) {

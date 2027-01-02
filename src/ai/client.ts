@@ -27,9 +27,63 @@ export interface AiChatMeta {
 /** 统一接口：三条通道各自实现 */
 export interface AiChannel {
   readonly id: "siyuan" | "openai" | "lv-ai";
-  chat(messages: AiMessage[], signal?: AbortSignal): Promise<string>;
+  chat(messages: AiMessage[], signal?: AbortSignal, onChunk?: (chunk: string) => void): Promise<string>;
   /** 最近一次 chat() 的来源元信息；在线 AI 正常返回时为空 */
   readonly lastChatMeta?: AiChatMeta;
+}
+
+/** 解析 SSE 单行 data: {...} 中的 delta.content，忽略注释/[DONE]/非 JSON 行 */
+function extractOpenAiSseDelta(line: string): string {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("data:")) return "";
+  const payload = trimmed.slice(5).trim();
+  if (!payload || payload === "[DONE]") return "";
+  try {
+    const obj = JSON.parse(payload) as { choices?: Array<{ delta?: { content?: unknown }; message?: { content?: unknown } }> };
+    const delta = obj?.choices?.[0]?.delta?.content ?? obj?.choices?.[0]?.message?.content;
+    return typeof delta === "string" ? delta : "";
+  } catch {
+    return "";
+  }
+}
+
+async function consumeOpenAiSseStream(
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal | undefined,
+  onChunk: (chunk: string) => void,
+): Promise<string> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+  let full = "";
+  try {
+    while (true) {
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const delta = extractOpenAiSseDelta(line);
+        if (delta) {
+          full += delta;
+          onChunk(delta);
+        }
+      }
+    }
+    if (buffer) {
+      const delta = extractOpenAiSseDelta(buffer);
+      if (delta) {
+        full += delta;
+        onChunk(delta);
+      }
+    }
+  } finally {
+    try { await reader.cancel(); } catch { /* ignore */ }
+    try { reader.releaseLock(); } catch { /* ignore */ }
+  }
+  return full;
 }
 
 /** 路由结果是否为本地规则离线草稿（第 5 级） */
@@ -43,7 +97,7 @@ export class SiyuanAiChannel implements AiChannel {
   lastChatMeta?: AiChatMeta;
   constructor(private readonly kernel: KernelApiClient) {}
 
-  async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
+  async chat(messages: AiMessage[], signal?: AbortSignal, onChunk?: (chunk: string) => void): Promise<string> {
     this.lastChatMeta = undefined;
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
@@ -66,6 +120,8 @@ export class SiyuanAiChannel implements AiChannel {
           taskType: "chat",
           source: "考试",
           signal,
+          stream: typeof onChunk === "function",
+          onChunk,
         });
         if (routed.ok && !routed.isFallback && routed.content.trim()) {
           return routed.content.trim();
@@ -92,6 +148,7 @@ export class SiyuanAiChannel implements AiChannel {
       if (!trimmed) {
         throw new Error("思源内置 AI 未返回内容（未在思源「设置 → AI 服务」中启用并配置模型，或该模型不可用）");
       }
+      onChunk?.(trimmed);
       return trimmed;
     }
     const rec = data as Record<string, unknown>;
@@ -99,6 +156,7 @@ export class SiyuanAiChannel implements AiChannel {
     if (!text) {
       throw new Error("思源内置 AI 未返回内容（未在思源「设置 → AI 服务」中启用并配置模型，或该模型不可用）");
     }
+    onChunk?.(text);
     return text;
   }
 }
@@ -111,11 +169,17 @@ export class OpenAiChannel implements AiChannel {
     private readonly fetchImpl: (
       url: string,
       init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
-    ) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>,
+    ) => Promise<{
+      ok: boolean;
+      status: number;
+      headers?: { get(name: string): string | null };
+      body?: ReadableStream<Uint8Array> | null;
+      text(): Promise<string>;
+    }>,
     private readonly timeoutMs = 60_000,
   ) {}
 
-  async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
+  async chat(messages: AiMessage[], signal?: AbortSignal, onChunk?: (chunk: string) => void): Promise<string> {
     assertLvAiChannelAllowed({
       pluginId: "siyuan-exam",
       source: "siyuan-exam",
@@ -126,31 +190,54 @@ export class OpenAiChannel implements AiChannel {
       throw new Error("[LvExam] AI 端点或 Key 未配置");
     }
     const linked = createLinkedTimeoutSignal(signal, this.timeoutMs);
-      try {
-        const res = await this.fetchImpl(this.cfg.endpoint, {
-          method: "POST",
-          signal: linked.signal,
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${this.cfg.apiKey}`,
-          },
-          body: JSON.stringify({ model: this.cfg.model, messages, temperature: 0.7 }),
-        });
+    const wantStream = typeof onChunk === "function";
+    try {
+      const payload: Record<string, unknown> = { model: this.cfg.model, messages, temperature: 0.7 };
+      if (wantStream) payload.stream = true;
+      const res = await this.fetchImpl(this.cfg.endpoint, {
+        method: "POST",
+        signal: linked.signal,
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.cfg.apiKey}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
         const text = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
-        let body: { choices?: Array<{ message?: { content?: unknown } }> };
-        try {
-          body = JSON.parse(text);
-        } catch (cause) {
-          const snippet = text.trim().slice(0, 200) || "(空响应)";
-          throw new Error(`AI 返回非 JSON 响应（HTTP ${res.status}）：端点或代理可能返回了 HTML 错误页；${snippet}`, { cause });
-        }
-        const content = body?.choices?.[0]?.message?.content;
-        if (typeof content !== "string") throw new Error("响应缺少 choices[0].message.content");
-        return content;
-      } finally {
-        linked.cleanup();
+        throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
       }
+      const contentType = res.headers?.get?.("content-type") ?? "";
+      if (wantStream && res.body && typeof res.body.getReader === "function" && contentType.includes("event-stream")) {
+        const streamed = await consumeOpenAiSseStream(res.body, linked.signal, onChunk);
+        if (streamed) return streamed;
+      }
+      const text = await res.text();
+      if (wantStream && /^\s*data:/m.test(text)) {
+        let sseFull = "";
+        for (const line of text.split(/\r?\n/)) {
+          const delta = extractOpenAiSseDelta(line);
+          if (delta) {
+            sseFull += delta;
+            onChunk(delta);
+          }
+        }
+        if (sseFull) return sseFull;
+      }
+      let body: { choices?: Array<{ message?: { content?: unknown } }> };
+      try {
+        body = JSON.parse(text);
+      } catch (cause) {
+        const snippet = text.trim().slice(0, 200) || "(空响应)";
+        throw new Error(`AI 返回非 JSON 响应（HTTP ${res.status}）：端点或代理可能返回了 HTML 错误页；${snippet}`, { cause });
+      }
+      const content = body?.choices?.[0]?.message?.content;
+      if (typeof content !== "string") throw new Error("响应缺少 choices[0].message.content");
+      onChunk?.(content);
+      return content;
+    } finally {
+      linked.cleanup();
+    }
   }
 }
 
@@ -163,7 +250,7 @@ export class LvGatewayAiChannel implements AiChannel {
     private readonly taskType: "chat" | "question_gen" | "socratic" | "summary" = "chat",
   ) {}
 
-  async chat(messages: AiMessage[], signal?: AbortSignal): Promise<string> {
+  async chat(messages: AiMessage[], signal?: AbortSignal, onChunk?: (chunk: string) => void): Promise<string> {
     this.lastChatMeta = undefined;
     if (signal?.aborted) {
       throw new DOMException("Aborted", "AbortError");
@@ -190,6 +277,7 @@ export class LvGatewayAiChannel implements AiChannel {
         signal,
         priority: "high",
       });
+      onChunk?.(res.content);
       return res.content;
     }
 
@@ -201,6 +289,8 @@ export class LvGatewayAiChannel implements AiChannel {
       taskType: this.taskType,
       source: this.source,
       signal,
+      stream: typeof onChunk === "function",
+      onChunk,
     });
     if (routed.ok && !routed.isFallback && routed.content.trim()) {
       return routed.content.trim();

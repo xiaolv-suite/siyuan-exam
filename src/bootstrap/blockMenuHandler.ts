@@ -50,18 +50,68 @@ export async function handleBlockIconClick(
   if (!detail?.menu) {
     return;
   }
-  // 块菜单三级化：动作先收集，最后收进单个「小驴考试」子菜单，避免平铺塞满宿主菜单。
+  // 块菜单三级化：动作先收集，单块场景收为 Top 4 + 「更多题库操作」子菜单，再统一挂到「小驴考试」下。
   const items: BlockMenuSubmenuItem[] = [];
   await collectBlockMenuItems(plugin, detail, (item) => items.push(item));
-  addPluginBlockSubmenu(detail.menu, items, plugin.i18n["blockMenu.submenu"]);
+  const grouped = groupBlockMenuItems(
+    items,
+    isQuestionBlockElement(detail.blockElements?.[0]),
+    tr(plugin, "blockMenu.moreActions", "更多题库操作"),
+  );
+  addPluginBlockSubmenu(detail.menu, grouped, plugin.i18n["blockMenu.submenu"]);
 }
 
 export interface BlockMenuSubmenuItem {
+  id?: string;
+  type?: "submenu";
   icon?: string;
   label?: string;
   disabled?: boolean;
   accelerator?: string;
+  submenu?: BlockMenuSubmenuItem[];
   click?: () => unknown;
+}
+
+/** 同步判断当前块是否已是小驴题块（用于块菜单动态提权 编辑/练习台打开） */
+export function isQuestionBlockElement(el?: HTMLElement | null): boolean {
+  if (!el) return false;
+  return Boolean(
+    el.getAttribute?.("custom-exam-id") ||
+    el.getAttribute?.("data-custom-exam-id") ||
+    el.getAttribute?.("exam-id") ||
+    el.dataset?.customExamId ||
+    el.dataset?.examId,
+  );
+}
+
+const DEFAULT_PRIMARY_IDS = ["generateFromBlock", "convertToQuestion", "addToPractice", "highlightCard"];
+const QUESTION_PRIMARY_IDS = ["edit", "openInBrowse", "addToPractice", "generateFromBlock"];
+
+/** 将单块动作收敛为 Top 4 主操作 + 其余项折叠进「更多题库操作」子菜单 */
+function groupBlockMenuItems(
+  items: BlockMenuSubmenuItem[],
+  isQuestionBlock: boolean,
+  moreLabel: string,
+): BlockMenuSubmenuItem[] {
+  if (items.length <= 4) return items;
+  const order = isQuestionBlock ? QUESTION_PRIMARY_IDS : DEFAULT_PRIMARY_IDS;
+  const primary: BlockMenuSubmenuItem[] = [];
+  for (const id of order) {
+    const hit = items.find((it) => it.id === id);
+    if (hit) primary.push(hit);
+  }
+  const primarySet = new Set(primary);
+  const rest = items.filter((it) => !primarySet.has(it));
+  if (!rest.length) return primary;
+  return [
+    ...primary,
+    {
+      type: "submenu",
+      icon: "iconExam",
+      label: moreLabel,
+      submenu: rest,
+    },
+  ];
 }
 
 /** 父级子菜单已显示「小驴考试」，三级条目去掉重复前缀（中英文均适用） */
@@ -74,11 +124,26 @@ export function stripPluginMenuPrefix(label?: string): string {
   return stripped || trimmed;
 }
 
+function normalizeSubmenuItem(item: BlockMenuSubmenuItem): BlockMenuSubmenuItem {
+  const base: BlockMenuSubmenuItem = {
+    icon: item.icon,
+    label: stripPluginMenuPrefix(item.label),
+    disabled: item.disabled,
+    accelerator: item.accelerator,
+    click: item.click,
+  };
+  if (item.type === "submenu" && item.submenu?.length) {
+    base.type = "submenu";
+    base.submenu = item.submenu.filter((sub) => Boolean(sub?.label)).map(normalizeSubmenuItem);
+  }
+  return base;
+}
+
 /** 追加单个插件子菜单；空列表不注入，保证宿主菜单不会出现空子菜单 */
 export function addPluginBlockSubmenu(menu: Menu, items: BlockMenuSubmenuItem[], label: string): void {
   const children = items
     .filter((item) => Boolean(item?.label))
-    .map((item) => ({ ...item, label: stripPluginMenuPrefix(item.label) }));
+    .map(normalizeSubmenuItem);
   if (children.length === 0) {
     return;
   }
@@ -149,6 +214,7 @@ async function collectBlockMenuItems(
     const exam = plugin.examApp;
     const blockTitle = (el?.getAttribute?.("aria-label") || el?.getAttribute?.("data-type") || tr(plugin, "blockMenu.currentBlock", "当前块")).trim();
     addItem({
+      id: "convertToQuestion",
       icon: "iconExam",
       label: plugin.i18n["blockMenu.convertToQuestion"],
       click: async () => {
@@ -176,6 +242,7 @@ async function collectBlockMenuItems(
       },
     });
     addItem({
+      id: "highlightCard",
       icon: "iconExam",
       label: tr(plugin, "blockMenu.highlightCard", "小驴考试：划词一键制填空卡"),
       click: async () => {
@@ -209,6 +276,7 @@ async function collectBlockMenuItems(
       },
     });
     addItem({
+      id: "scanHighlightCards",
       icon: "iconExam",
       label: tr(plugin, "blockMenu.scanHighlightCards", "小驴考试：扫描整篇笔记高亮批量制卡"),
       click: async () => {
@@ -251,6 +319,7 @@ async function collectBlockMenuItems(
       },
     });
     addItem({
+      id: "generateFromBlock",
       icon: "iconExam",
       label: plugin.i18n["blockMenu.generateFromBlock"],
       click: async () => {
@@ -285,6 +354,7 @@ async function collectBlockMenuItems(
       },
     });
     addItem({
+      id: "addToPractice",
       icon: "iconExam",
       label: plugin.i18n["blockMenu.addToPractice"],
       click: async () => {
@@ -308,6 +378,7 @@ async function collectBlockMenuItems(
       },
     });
     addItem({
+      id: "toCard",
       icon: "iconExam",
       label: plugin.i18n["blockMenu.toCard"],
       click: async () => {
@@ -334,6 +405,7 @@ async function collectBlockMenuItems(
     });
     // 标记考点（2.2）：输入框直通 setExamAttrs（SaveGate 过闸），空值=清除
     addItem({
+      id: "markKp",
       icon: "iconExam",
       label: plugin.i18n["blockMenu.markKp"],
       click: async () => {
@@ -369,6 +441,7 @@ async function collectBlockMenuItems(
     });
     // 编辑 / 在练习台打开（2.2）：移交练习台浏览视图聚焦（qid+bankId；已开 Tab 经窗口事件补齐）
     addItem({
+      id: "edit",
       icon: "iconExam",
       label: plugin.i18n["blockMenu.edit"],
       click: async () => {
@@ -388,6 +461,7 @@ async function collectBlockMenuItems(
       },
     });
     addItem({
+      id: "openInBrowse",
       icon: "iconExam",
       label: plugin.i18n["blockMenu.openInBrowse"],
       click: async () => {

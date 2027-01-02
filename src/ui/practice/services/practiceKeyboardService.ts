@@ -68,6 +68,60 @@ export interface KeyboardDispatchContext {
   view: string;
   session?: SessionContext;
   recite?: ReciteContext;
+  /** 焦点处于文本输入框/简答区时为 true，严格锁定 A-J 与单键快捷键 */
+  isTextInputFocused?: boolean;
+}
+
+export interface HotkeyConflictWarning {
+  id: "judge_confidence_reason" | "guess_vs_option_g" | "j_option_vs_next" | "enter_space_vs_control";
+  keys: string;
+  active: boolean;
+  labelKey: string;
+  fallback: string;
+}
+
+/** 4 组热键冲突检测：供快捷键小抄弹层静态说明与当前题目上下文高亮 */
+export function detectHotkeyConflicts(ctx?: {
+  questionType?: Question["type"];
+  choiceCount?: number;
+  hasFeedback?: boolean;
+  feedbackVerdict?: string;
+  isInputFocused?: boolean;
+  isComposing?: boolean;
+}): HotkeyConflictWarning[] {
+  const qType = ctx?.questionType;
+  const count = ctx?.choiceCount ?? 0;
+  const isChoice = qType === "single" || qType === "multiple";
+  return [
+    {
+      id: "judge_confidence_reason",
+      keys: "1 / 2 / 3",
+      active: Boolean((ctx?.hasFeedback && ctx?.feedbackVerdict === "wrong") || (!ctx?.hasFeedback && qType === "judge")),
+      labelKey: "shortcuts.conflict.judgeConfidence",
+      fallback: "答错反馈态 1–3 标错因；判断题答题态 1/2 判对错优先于把握度",
+    },
+    {
+      id: "guess_vs_option_g",
+      keys: "G",
+      active: Boolean(!ctx?.hasFeedback && isChoice && count >= 7),
+      labelKey: "shortcuts.conflict.guessOptionG",
+      fallback: "选项数 ≥7 时 G 键用于选第 7 项，标「猜测」请改用 3 键",
+    },
+    {
+      id: "j_option_vs_next",
+      keys: "J",
+      active: Boolean((!ctx?.hasFeedback && isChoice && count >= 10) || ctx?.hasFeedback),
+      labelKey: "shortcuts.conflict.jOptionNext",
+      fallback: "答题态且选项数 ≥10 时 J 选第 10 项；判分反馈态 J 切下一题",
+    },
+    {
+      id: "enter_space_vs_control",
+      keys: "Enter / Space / A–J",
+      active: Boolean(ctx?.isInputFocused || ctx?.isComposing || qType === "short" || qType === "fill"),
+      labelKey: "shortcuts.conflict.inputAndControl",
+      fallback: "简答/输入框与输入法合成态锁定 A–J；按钮/链接等控件聚焦时 Enter/Space 放行原生激活",
+    },
+  ];
 }
 
 /** 判定按键是否应该被忽略（例如中文输入法中、组合键等） */
@@ -99,8 +153,15 @@ export function handleNumericAnswerKeydown(
  * 判定事件目标是否属于输入性交互控件（应避免快捷键劫持）
  */
 export function isInputTarget(target: EventTarget | null): boolean {
-  if (!target || !(target instanceof HTMLElement)) return false;
-  if (target.closest('input, textarea, select, [contenteditable="true"]') || target.isContentEditable) return true;
+  if (!target) return false;
+  const el = target instanceof HTMLElement
+    ? target
+    : (typeof Node !== "undefined" && target instanceof Node ? target.parentElement : null);
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  if (el.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], [role="textbox"]')) {
+    return true;
+  }
   return false;
 }
 
@@ -125,16 +186,20 @@ export function shouldBlockGlobalHotkeys(options: {
   tabRoot: HTMLElement | null;
   target: EventTarget | null;
   defaultPrevented?: boolean;
+  isComposing?: boolean;
   paletteOpen?: boolean;
   railOpen?: boolean;
   hasModalDialog?: boolean;
 }): boolean {
-  const { tabRoot, target, defaultPrevented, paletteOpen, railOpen, hasModalDialog } = options;
-  if (!tabRoot?.getClientRects().length || defaultPrevented || paletteOpen || railOpen || hasModalDialog) {
+  const { tabRoot, target, defaultPrevented, isComposing, paletteOpen, railOpen, hasModalDialog } = options;
+  if (!tabRoot?.getClientRects().length || defaultPrevented || isComposing || paletteOpen || railOpen || hasModalDialog) {
     return true;
   }
-  if (target instanceof HTMLElement) {
-    if (target !== document.body && !tabRoot.contains(target)) return true;
+  if (target) {
+    const el = target instanceof HTMLElement
+      ? target
+      : (typeof Node !== "undefined" && target instanceof Node ? target.parentElement : null);
+    if (el && el !== document.body && !tabRoot.contains(el)) return true;
     if (isInputTarget(target)) return true;
   }
   return false;
@@ -143,9 +208,10 @@ export function shouldBlockGlobalHotkeys(options: {
 
 /** 解析键盘事件对应的业务动作意图 */
 export function resolveKeyboardAction(ctx: KeyboardDispatchContext): KeyboardAction | null {
-  const { event: e, view, session, recite } = ctx;
+  const { event: e, view, session, recite, isTextInputFocused } = ctx;
 
   if (shouldIgnoreKeyEvent(e)) return null;
+  if (isTextInputFocused) return null;
 
   // 1. 帮助浮层快捷键（?）
   if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {

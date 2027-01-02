@@ -1,7 +1,9 @@
 <script lang="ts">
   import { isImeComposing } from "@/libs/core/lv-ime";
+  import { lvSurfaceStack } from "@/libs/lv-notice-kit";
+  import type { Question } from "@/core/types";
   import Icon from "../shared/Icon.svelte";
-  import { handleTablistKeydown, isInputTarget } from "./services/practiceKeyboardService";
+  import { detectHotkeyConflicts, handleTablistKeydown, isInputTarget } from "./services/practiceKeyboardService";
   import { createFocusTrap, type FocusTrapInstance } from "@/libs/lv-focus-trap";
 
   interface Props {
@@ -10,39 +12,64 @@
     title: string;
     onclose: () => void;
     t?: (key: string, fallback?: string) => string;
+    conflictContext?: {
+      questionType?: Question["type"];
+      choiceCount?: number;
+      hasFeedback?: boolean;
+      feedbackVerdict?: string;
+    };
   }
 
-  let { open, version, title, onclose, t }: Props = $props();
+  let { open, version, title, onclose, t, conflictContext }: Props = $props();
   const tr = (key: string, fallback = ""): string => t?.(key, fallback) ?? fallback;
+  const conflictWarnings = $derived(detectHotkeyConflicts(conflictContext));
 
   let hotkeyCategory = $state<"all" | "session" | "recite" | "nav">("all");
   let dialogEl = $state<HTMLDivElement | null>(null);
   let returnFocusEl: HTMLElement | null = null;
   let wasOpen = false;
   let focusTrap: FocusTrapInstance | null = null;
+  let surfaceCleanup: (() => void) | null = null;
 
   $effect(() => {
     if (open && dialogEl) {
+      if (!surfaceCleanup) {
+        surfaceCleanup = lvSurfaceStack.push({
+          id: "lv-exam-shortcuts-help",
+          type: "dialog",
+          priority: 260,
+          dismiss: () => {
+            onclose();
+            return true;
+          },
+        });
+      }
       if (!wasOpen) {
         wasOpen = true;
         returnFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-        queueMicrotask(() => dialogEl?.focus());
+        queueMicrotask(() => dialogEl?.focus({ preventScroll: true }));
       }
       if (!focusTrap) {
         focusTrap = createFocusTrap(dialogEl, { restoreFocus: false, fallbackToContainer: true });
         focusTrap.activate();
       }
-    } else if (!open && wasOpen) {
+    } else if (!open && (wasOpen || surfaceCleanup)) {
       wasOpen = false;
+      surfaceCleanup?.();
+      surfaceCleanup = null;
       focusTrap?.release();
       focusTrap = null;
       const target = returnFocusEl;
       returnFocusEl = null;
-      queueMicrotask(() => target?.focus?.());
+      queueMicrotask(() => {
+        if (target && target.isConnected) target.focus?.({ preventScroll: true });
+      });
     }
   });
 
   $effect(() => () => {
+    surfaceCleanup?.();
+    surfaceCleanup = null;
     focusTrap?.release();
     focusTrap = null;
   });
@@ -95,6 +122,17 @@
           <div class="lv-hotkeys-row"><span class="lv-kbd">⌘K / Ctrl+K</span><span>{tr("e2.shortcuts.palette", "随时呼出全局命令面板")}</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">?</span><span>{tr("e2.shortcuts.shortcuts", "打开 / 关闭本快捷键速查指南")}</span></div>
           <div class="lv-hotkeys-row"><span class="lv-kbd">Esc</span><span>{tr("e2.shortcuts.escape", "退出当前会话 / 关闭详情抽屉与浮层")}</span></div>
+        {/if}
+        {#if hotkeyCategory === "all" || hotkeyCategory === "session" || hotkeyCategory === "nav"}
+          <div class="lv-muted" style="font-size:12px;margin-top:6px" data-testid="hotkey-conflicts-section">
+            <strong>{tr("shortcuts.conflictTitle", "热键冲突检测与保护（4 组）")}</strong>
+            {#each conflictWarnings as warn (warn.id)}
+              <div class="lv-hotkeys-row">
+                <span class="lv-chip sm" class:lv-chip--amb={warn.active}>{warn.keys}{warn.active ? ` · ${tr("shortcuts.conflictActive", "当前生效")}` : ""}</span>
+                <span>{tr(warn.labelKey, warn.fallback)}</span>
+              </div>
+            {/each}
+          </div>
         {/if}
       </div>
     </div>
