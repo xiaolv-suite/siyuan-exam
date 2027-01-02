@@ -252,6 +252,44 @@ export function setupLayoutReadyEcosystem(plugin: PluginHost): void {
       }
     });
     plugin.disposer.add(stopVaultWatch);
+
+    // T-P0-02b：启用写前乐观锁与 sync-end / sync-fail 磁盘指纹热刷新，杜绝跨端静默回滚
+    const gw = plugin.examApp.storageGateway;
+    if (typeof gw?.enableOptimisticLock === "function") {
+      gw.enableOptimisticLock(true);
+    }
+    let lastConflictToastAt = 0;
+    if (typeof gw?.onSyncConflict === "function") {
+      const stopConflictWatch = gw.onSyncConflict((info) => {
+        if (plugin.isUnloaded || plugin.examApp?.isUnloading) return;
+        void plugin.examApp?.lifecycle.handleSyncEnd();
+        const now = Date.now();
+        if (now - lastConflictToastAt > 5000) {
+          lastConflictToastAt = now;
+          lvNotify.capsule({
+            source: "小驴考试",
+            message: `检测到另一设备已更新「${info.key}」，已自动热刷新避免覆盖`,
+            duration: 3800,
+          });
+        }
+      });
+      plugin.disposer.add(stopConflictWatch);
+    }
+
+    const onSyncSettled = () => {
+      if (plugin.isUnloaded || plugin.examApp?.isUnloading) return;
+      void plugin.examApp?.lifecycle.handleSyncEnd();
+    };
+    const bus = (plugin as { eventBus?: { on?: (ev: string, cb: () => void) => void; off?: (ev: string, cb: () => void) => void } }).eventBus;
+    for (const ev of ["sync-end", "sync-fail"] as const) {
+      if (typeof bus?.on === "function") {
+        bus.on(ev, onSyncSettled);
+        plugin.disposer.add(() => bus.off?.(ev, onSyncSettled));
+      }
+      if (typeof window !== "undefined") {
+        plugin.disposer.addEvent(window, ev, onSyncSettled);
+      }
+    }
   }
 
   plugin.disposeLvExamBridge = mountLvExamBridge({

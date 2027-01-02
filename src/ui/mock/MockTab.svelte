@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+  import { resolvePortalRoot, safeCopyText } from "@/libs/core/lv-window-bus";
     // 模考场（v0.3）：蓝图配置器 → 全真考试（计时/答题卡/标旗）→ 成绩单
     // 规格见 docs/11 S5/S6/S7；引擎见 src/core/mock.ts（53 项单测覆盖）
     import { onDestroy, onMount, tick } from "svelte";
@@ -215,10 +216,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     async function copyScratchpad() {
       const text = currentScratchpadText.trim();
       if (!text) return;
-      try {
-        await navigator.clipboard.writeText(text);
+      if (await safeCopyText(text, tabRoot?.ownerDocument)) {
         showMessage(t("scratchpad.copied"), 2000, "info");
-      } catch {
+      } else {
         showMessage(t("mock2.clipboardCopyFailed", "复制失败，请手动选择复制"), 3000, "error");
       }
     }
@@ -2173,10 +2173,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       }
       lines.push(`\n> 来自小驴考试`);
       const text = lines.join("\n");
-      try {
-        await navigator.clipboard.writeText(text);
+      if (await safeCopyText(text, tabRoot?.ownerDocument)) {
         showMessage(t("mock.summaryCopied", "模考战报已复制，可直接粘贴到思源笔记！"), 3200, "info");
-      } catch {
+      } else {
         showMessage(t("mock.summaryCopyFailed", "复制失败，请重试或导出 CSV。"), 3200, "error");
       }
     }
@@ -2188,16 +2187,19 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     }
 
     function downloadBlob(blob: Blob, filename: string) {
+      const portalRoot = resolvePortalRoot(tabRoot);
+      const ownerDoc = portalRoot.ownerDocument ?? document;
+      const ownerWin = ownerDoc.defaultView ?? window;
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = ownerDoc.createElement("a");
       a.href = url;
       a.download = filename;
       a.hidden = true;
-      document.body.appendChild(a);
+      portalRoot.appendChild(a);
       a.click();
       a.remove();
       // Let the browser begin consuming the object URL before releasing it.
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      ownerWin.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     async function toggleExamFullscreen(target: EventTarget | null) {

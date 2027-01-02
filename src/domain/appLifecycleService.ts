@@ -12,7 +12,27 @@ import {
   SYLLABUS_KEY,
   KP_RELATIONS_KEY,
   WRONG_REASON_KEY,
+  WRONG_OVERLAY_KEY,
+  WRONG_REFLECTION_KEY,
+  WRONG_DIAGNOSIS_KEY,
+  REVISIONS_KEY,
 } from "../constants";
+
+export const SYNC_WATCHED_KEYS = Object.freeze([
+  "attempts/log",
+  WRONG_OVERLAY_KEY,
+  WRONG_REASON_KEY,
+  WRONG_REFLECTION_KEY,
+  WRONG_DIAGNOSIS_KEY,
+  BANK_REGISTRY_KEY,
+  MATERIALS_KEY,
+  MATERIAL_NOTES_KEY,
+  MATERIAL_QREFS_KEY,
+  MISDIAGNOSIS_KEY,
+  SYLLABUS_KEY,
+  KP_RELATIONS_KEY,
+  REVISIONS_KEY,
+] as const);
 import { parseRegistry } from "../core/materials";
 import { parseNoteStore } from "../core/materialNotes";
 import { parseLinkStore } from "../core/materialLinks";
@@ -45,6 +65,7 @@ export class AppLifecycleService {
   private offlineProbeTimer: ReturnType<typeof setInterval> | null = null;
   private offlineProbeInFlight = false;
   private deferredProbePending = false;
+  private syncRefreshInFlight: Promise<{ refreshedKeys: string[]; unchangedKeys: string[] }> | null = null;
 
   constructor(private app: AppHost) {}
 
@@ -345,5 +366,104 @@ export class AppLifecycleService {
       }
       throw err;
     }
+  }
+
+  /**
+   * 跨端同步结束（sync-end / sync-fail）指纹热刷新：
+   * 仅对磁盘指纹确实被另一设备改写的键按需重载并更新内存基线，避免旧内存静默回滚。
+   */
+  handleSyncEnd(): Promise<{ refreshedKeys: string[]; unchangedKeys: string[] }> {
+    if (this.app.isUnloaded || !this.tier2Ready) {
+      return Promise.resolve({ refreshedKeys: [], unchangedKeys: [] });
+    }
+    if (this.syncRefreshInFlight) return this.syncRefreshInFlight;
+    const run = this.runSyncFingerprintRefresh().finally(() => {
+      if (this.syncRefreshInFlight === run) this.syncRefreshInFlight = null;
+    });
+    this.syncRefreshInFlight = run;
+    return run;
+  }
+
+  private async runSyncFingerprintRefresh(): Promise<{ refreshedKeys: string[]; unchangedKeys: string[] }> {
+    const changed = await this.app.storageGateway.checkDiskChanged(SYNC_WATCHED_KEYS);
+    const changedSet = new Set(changed.map((c) => c.key));
+    const unchangedKeys = SYNC_WATCHED_KEYS.filter((k) => !changedSet.has(k));
+    if (!changed.length) return { refreshedKeys: [], unchangedKeys };
+
+    const refreshedKeys: string[] = [];
+    for (const item of changed) {
+      if (this.app.isUnloaded) break;
+      try {
+        switch (item.key) {
+          case "attempts/log":
+            await this.app.attempts.load(this.deviceId);
+            this.app.storageReadErrors.delete("attempts/log");
+            break;
+          case WRONG_OVERLAY_KEY:
+            await this.app.wrongbook.loadWrongOverlay();
+            this.app.storageReadErrors.delete(WRONG_OVERLAY_KEY);
+            break;
+          case WRONG_REASON_KEY:
+            await this.app.wrongbook.loadWrongReasons();
+            this.app.storageReadErrors.delete(WRONG_REASON_KEY);
+            break;
+          case WRONG_REFLECTION_KEY:
+            await this.app.wrongbook.loadWrongReflections();
+            this.app.storageReadErrors.delete(WRONG_REFLECTION_KEY);
+            break;
+          case WRONG_DIAGNOSIS_KEY:
+            await this.app.wrongbook.loadDiagnosisDoc();
+            this.app.storageReadErrors.delete(WRONG_DIAGNOSIS_KEY);
+            break;
+          case BANK_REGISTRY_KEY:
+            if (Array.isArray(item.diskValue)) this.app.banks = item.diskValue as BankInfo[];
+            break;
+          case MATERIALS_KEY: {
+            const parsed = parseRegistry(typeof item.diskValue === "string" ? item.diskValue : undefined);
+            this.app.materialsRegistry = parsed.registry;
+            this.app.materialsVersionTooNew = parsed.versionTooNew;
+            break;
+          }
+          case MATERIAL_NOTES_KEY: {
+            const parsedNotes = parseNoteStore(typeof item.diskValue === "string" ? item.diskValue : undefined);
+            this.app.materialNoteStore = parsedNotes.store;
+            break;
+          }
+          case MATERIAL_QREFS_KEY: {
+            const parsedLinks = parseLinkStore(typeof item.diskValue === "string" ? item.diskValue : undefined);
+            this.app.materialLinkStore = parsedLinks.store;
+            break;
+          }
+          case MISDIAGNOSIS_KEY: {
+            const parsedMis = parseMisdiagnosis(typeof item.diskValue === "string" ? item.diskValue : undefined);
+            this.app.misdiagnosisStore = parsedMis.store;
+            break;
+          }
+          case SYLLABUS_KEY: {
+            const parsedSyl = parseSyllabusDoc(typeof item.diskValue === "string" ? item.diskValue : undefined);
+            this.app.syllabus = parsedSyl.doc;
+            this.app.syllabusTooNew = parsedSyl.versionTooNew;
+            break;
+          }
+          case KP_RELATIONS_KEY: {
+            const parsedKpRel = parseRelations(typeof item.diskValue === "string" ? item.diskValue : undefined);
+            this.app.kpRelations = parsedKpRel.doc;
+            this.app.kpRelationsTooNew = parsedKpRel.versionTooNew;
+            break;
+          }
+          default:
+            break;
+        }
+        this.app.storageGateway.markBaseline(item.key, item.diskValue);
+        refreshedKeys.push(item.key);
+      } catch (err) {
+        console.warn(`[LvExam] sync-end hot refresh failed for ${item.key}:`, err);
+      }
+    }
+    if (refreshedKeys.length > 0 && !this.app.isUnloaded) {
+      this.app.invalidate();
+      emitExamEvent("bank-changed", { bank: "" });
+    }
+    return { refreshedKeys, unchangedKeys };
   }
 }

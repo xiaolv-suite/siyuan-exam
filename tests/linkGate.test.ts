@@ -23,7 +23,7 @@ describe("rich text link privacy gate wiring", () => {
 
   it("displays a redacted URL while keeping the full value only for explicit copy", () => {
     expect(source).toContain("redactUrlForDisplay(link.href)");
-    expect(source).toContain("navigator.clipboard.writeText(link.href)");
+    expect(source).toContain("safeCopyText(link.href");
     expect(aiStudioSource).toContain("redactUrlForDisplay(ep)");
   });
 });

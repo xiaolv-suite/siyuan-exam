@@ -1,4 +1,5 @@
 import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+import { safeCopyText } from "@/libs/core/lv-window-bus";
 import type { ExamApp } from "@/app";
 import type { MessageReporter } from "./printPaperService";
 
@@ -97,11 +98,11 @@ export async function copyTodayStudyReport(
   params: TodayReportParams,
   showMessage: MessageReporter,
   t: (k: string) => string,
+  ownerDoc?: Document | null,
 ): Promise<void> {
   try {
     const md = buildTodayStudyReportMarkdown(params);
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(md);
+    if (await safeCopyText(md, ownerDoc)) {
       showMessage(t("entry.reportCopied"), 3200, "info");
     } else {
       showMessage(t("mock.summaryCopyFailed"), 3200, "error");

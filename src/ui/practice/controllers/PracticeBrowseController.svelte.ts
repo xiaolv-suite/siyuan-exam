@@ -2,6 +2,7 @@
    State stays reactive in PracticeTab; this controller receives it through the host bridge. */
 import { loadBankSectionTree } from "../services/sectionTreeService";
 import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+import { safeCopyText } from "@/libs/core/lv-window-bus";
 import type { Question } from "../../../core/types";
 import { fetchBanksMetricsBatch, loadPinnedBankIds } from "../services/bankStatsService";
 import { computeQuestionMaterialSnapshot, buildAllQuestionsMaterialSnapshot, initQrefFormState, saveQuestionMaterialReference, removeQuestionMaterialReference, resolveQuestionMaterialOpenUrl } from "../services/questionMaterialLinkService";
@@ -246,10 +247,9 @@ async function gatedOpen(url: string, _m?: import("../../../core/materials").Mat
           "</div><p class='lv-hint' style='text-align:left'>" + host.t("gate.linkDesc") + "</p>",
       });
       if (ok) { window.open(link.href, "_blank", "noopener,noreferrer"); return; }
-      try {
-        await navigator.clipboard.writeText(link.href);
+      if (await safeCopyText(link.href, host.tabRoot?.ownerDocument)) {
         host.showMessage(host.t("gate.linkCopied"), 2400, "info");
-      } catch {
+      } else {
         host.showMessage(host.t("e2.practice.copyLinkFailed", "复制链接失败，请手动长按链接复制"), 2400, "error");
       }
     }

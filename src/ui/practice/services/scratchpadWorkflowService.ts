@@ -4,6 +4,7 @@
 // 纯逻辑解耦，不绑定 Svelte 渲染态
 // ============================================================
 
+import { safeCopyText } from "@/libs/core/lv-window-bus";
 import {
   getScratchpadText,
   updateScratchpadText,
@@ -34,22 +35,17 @@ export async function copyScratchpadText(
   text: string,
   showMessage: (msg: string, time?: number, type?: string) => void,
   t: (k: string, fb?: string) => string,
+  ownerDoc?: Document | null,
 ): Promise<boolean> {
   const content = text.trim();
   if (!content) return false;
 
-  try {
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(content);
-      showMessage(t("scratchpad.copied"), 2000, "info");
-      return true;
-    }
-    showMessage(t("e4.scratch.clipboardUnsupported", "当前环境不支持自动剪贴板，请手动选中文本复制"), 3000, "error");
-    return false;
-  } catch {
-    showMessage(t("e4.scratch.copyFailed", "复制失败，请检查剪贴板权限或手动复制"), 3000, "error");
-    return false;
+  if (await safeCopyText(content, ownerDoc)) {
+    showMessage(t("scratchpad.copied"), 2000, "info");
+    return true;
   }
+  showMessage(t("e4.scratch.copyFailed", "复制失败，请检查剪贴板权限或手动复制"), 3000, "error");
+  return false;
 }
 
 /**

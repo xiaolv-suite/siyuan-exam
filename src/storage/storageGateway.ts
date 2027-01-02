@@ -7,6 +7,22 @@ import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
 // ============================================================
 import { SaveGate } from "../core/saveGate";
 import type { StorageAdapter } from "../core/attemptLog";
+import { compareDiskFingerprint, diskFingerprint } from "@/libs/core/lv-sync-safe-persist";
+
+export interface SyncConflictInfo {
+  key: string;
+  expectedHash: string | null;
+  diskHash: string | null;
+  diskValue: unknown;
+}
+
+export class SyncConflictError extends Error {
+  readonly code = "SYNC_CONFLICT";
+  constructor(readonly info: SyncConflictInfo) {
+    super(`存储数据 [${info.key}] 已被其他设备更新，已阻止旧内存覆盖写入`);
+    this.name = "SyncConflictError";
+  }
+}
 
 export class StorageGateway {
   readonly saves: SaveGate;
@@ -19,12 +35,60 @@ export class StorageGateway {
   /** 写入失败记录（与读取失败严格隔离：瞬时写失败允许重试，绝不误触发 storageReadonly 永久拒写）。 */
   readonly storageWriteErrors = new Map<string, string>();
   private readonly saveListeners = new Set<(key: string) => void>();
+  private readonly syncConflictListeners = new Set<(info: SyncConflictInfo) => void>();
+  /** 磁盘指纹基线（null 表示确认磁盘无该键；未登记表示尚未读写过） */
+  private readonly diskBaselines = new Map<string, string | null>();
+  private optimisticLockEnabled = false;
 
   onDidSave(listener: (key: string) => void): () => void {
     this.saveListeners.add(listener);
     return () => {
       this.saveListeners.delete(listener);
     };
+  }
+
+  onSyncConflict(listener: (info: SyncConflictInfo) => void): () => void {
+    this.syncConflictListeners.add(listener);
+    return () => {
+      this.syncConflictListeners.delete(listener);
+    };
+  }
+
+  enableOptimisticLock(enabled: boolean): void {
+    this.optimisticLockEnabled = enabled;
+  }
+
+  baselineOf(key: string): string | null | undefined {
+    return this.diskBaselines.get(key);
+  }
+
+  markBaseline(key: string, value: unknown): void {
+    this.diskBaselines.set(key, diskFingerprint(value));
+  }
+
+  /** 比对磁盘指纹与内存基线；仅返回确被外部/另一设备修改的键（跳过本端在途写入键）。 */
+  async checkDiskChanged(keys?: readonly string[]): Promise<SyncConflictInfo[]> {
+    const targets = keys ? [...keys] : [...this.diskBaselines.keys()];
+    const changed: SyncConflictInfo[] = [];
+    for (const key of targets) {
+      if (this.storageWriteTails.has(key) || !this.diskBaselines.has(key)) continue;
+      let diskValue: unknown;
+      try {
+        diskValue = await this.storage.load(key);
+      } catch {
+        continue;
+      }
+      const check = compareDiskFingerprint(this.diskBaselines.get(key), diskValue);
+      if (!check.ok) {
+        changed.push({
+          key,
+          expectedHash: check.expectedHash,
+          diskHash: check.diskHash,
+          diskValue,
+        });
+      }
+    }
+    return changed;
   }
 
   /** 关键核心持久化存储键（若读取失败则全局锁定以防数据覆写） */
@@ -81,6 +145,7 @@ export class StorageGateway {
     try {
       const value = (await this.storage.load(key)) as T | undefined;
       this.storageReadErrors.delete(key);
+      this.diskBaselines.set(key, diskFingerprint(value));
       return value;
     } catch (error) {
       this.noteStorageReadError(key, error);
@@ -96,7 +161,35 @@ export class StorageGateway {
       throw new Error(`存储数据 [${key}] 读取失败，已暂停覆盖写入；请重载思源后重试。`);
     }
     this.assertStorageWritable();
-    await this.queueStorageWrite(key, () => this.saves.runLatest(key, () => this.storage.save(key, value)), reentryToken);
+    await this.queueStorageWrite(
+      key,
+      () =>
+        this.saves.runLatest(key, async () => {
+          if (this.optimisticLockEnabled && this.diskBaselines.has(key) && reentryToken === undefined) {
+            const diskValue = await this.storage.load(key);
+            const check = compareDiskFingerprint(this.diskBaselines.get(key), diskValue);
+            if (!check.ok) {
+              const info: SyncConflictInfo = {
+                key,
+                expectedHash: check.expectedHash,
+                diskHash: check.diskHash,
+                diskValue,
+              };
+              for (const listener of this.syncConflictListeners) {
+                try {
+                  listener(info);
+                } catch {
+                  /* ignore listener errors */
+                }
+              }
+              throw new SyncConflictError(info);
+            }
+          }
+          await this.storage.save(key, value);
+          this.diskBaselines.set(key, diskFingerprint(value));
+        }),
+      reentryToken,
+    );
     for (const listener of this.saveListeners) {
       try {
         listener(key);
