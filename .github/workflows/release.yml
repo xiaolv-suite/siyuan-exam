@@ -37,10 +37,11 @@ jobs:
       post-verify-commands: |-
         pnpm verify:package
         pnpm release:check
-      # 本仓 package.zip 内含 asset/pinyin-dict.json（T-W2-17 共享拼音字典公共资产，public/asset 随构建进入 dist/asset），
-      # 模板的 reject-^asset/ 布局检查会误拦，故关闭 verify-archive-layout（与 home 同口径）；
-      # bazaar-release-preflight.mjs 仍强制校验非空 package.zip、包根 README.md/plugin.json/index.js 并拒绝 dot 前缀条目。
-      verify-archive-layout: false
+      # 本仓 package.zip 内含 asset/pinyin-dict.json（T-W2-17 共享拼音字典公共资产，public/asset 随构建进入 dist/asset）；
+      # 模板 verify-archive-layout 通过 allow-asset-dir: true 放行顶层 asset/（O1 方案 A，孙堃批准），仍拒绝 dot 前缀条目；
+      # bazaar-release-preflight.mjs 仍强制校验非空 package.zip、包根 README.md/plugin.json/index.js。
+      verify-archive-layout: true
+      allow-asset-dir: true
       release-notes-mode: generated
       timeout-minutes: 30
       # Manual workflow_dispatch runs always execute as dry-run (cannot cut a Release from main).

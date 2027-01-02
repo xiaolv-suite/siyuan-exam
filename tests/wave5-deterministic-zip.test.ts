@@ -39,10 +39,11 @@ describe("T-W3-03 exam 确定性 package.zip 打包与 CI/发布接线守卫", (
         expect(ci).toMatch(/post-test-commands:[\s\S]*pnpm run repro:audit/);
     });
 
-    it("release.yml 关闭 verify-archive-layout（包内含 asset/pinyin-dict.json），与 home 同口径", () => {
+    it("release.yml 开启 verify-archive-layout + allow-asset-dir（放行包内 asset/pinyin-dict.json），与模板 O1 同口径", () => {
         const release = read(".github/workflows/release.yml");
-        expect(release).toMatch(/verify-archive-layout:\s*false/);
-        expect(release).not.toMatch(/verify-archive-layout:\s*true/);
+        expect(release).toMatch(/verify-archive-layout:\s*true/);
+        expect(release).not.toMatch(/verify-archive-layout:\s*false/);
+        expect(release).toMatch(/allow-asset-dir:\s*true/);
         expect(release).toContain("asset/pinyin-dict.json");
         expect(read("scripts/verify-package.mjs")).toContain("/^asset\\/pinyin-dict\\.json$/");
     });
