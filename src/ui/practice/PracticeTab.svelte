@@ -469,6 +469,8 @@ import { resetExamSettings } from "@/libs/setting-reset";
     import { type AdaptiveDiagnosisReport } from "@/core/diagnosticEngine";
     import PracticeSessionView from "./PracticeSessionView.svelte";
     import PracticeTopBar from "./PracticeTopBar.svelte";
+    import SandboxExperience from "./SandboxExperience.svelte";
+    import { clearExamSandbox, createCleanExamSandboxState, enterExamSandbox, type ExamSandboxState } from "../../core/sandboxMode";
     import AdaptiveDiagnosisModal from "./AdaptiveDiagnosisModal.svelte";
     import ShortcutsHelpModal from "./ShortcutsHelpModal.svelte";
     import SessionSheetModal from "./SessionSheetModal.svelte";
@@ -525,6 +527,22 @@ import { resetExamSettings } from "@/libs/setting-reset";
 
     let tabAssembleOpen = $state(false);
     let tabAssembleQuestions = $state<Question[]>([]);
+    // T-P1-09 30 秒可逆体验沙盒：纯内存状态，不读写真实题库/作答流水/storage。
+    let sandboxState = $state<ExamSandboxState>(createCleanExamSandboxState());
+    let sandboxOpen = $state(false);
+    function enterSandboxExperience(): void {
+      sandboxState = enterExamSandbox(sandboxState);
+      sandboxOpen = true;
+    }
+    function resumeSandboxExperience(): void {
+      if (!sandboxState.active) sandboxState = enterExamSandbox(sandboxState);
+      sandboxOpen = true;
+    }
+    function clearSandboxExperience(): void {
+      sandboxState = clearExamSandbox();
+      sandboxOpen = false;
+      showMessage(t("sandbox.cleared", "沙盒已一键清空，零残留"), 2200);
+    }
     import { SvelteMap } from "svelte/reactivity";
     import Rail from "../shared/Rail.svelte";
     import { escapeHtml, renderInlineText } from "../../libs/sanitize";
@@ -2780,6 +2798,10 @@ import { resetExamSettings } from "@/libs/setting-reset";
     {reciteDone}
     {reciteQueue}
     bind:menuBtn
+    sandboxActive={sandboxState.active}
+    onsandboxEnter={enterSandboxExperience}
+    onsandboxOpen={resumeSandboxExperience}
+    onsandboxClear={clearSandboxExperience}
     onopenRail={() => railOpen = true}
     onopenPalette={() => paletteOpen = true}
     onbankSwitch={onBankSwitch}
@@ -4018,6 +4040,14 @@ import { resetExamSettings } from "@/libs/setting-reset";
       />
     {/if}
   </div>
+  <SandboxExperience
+    open={sandboxOpen}
+    model={sandboxState}
+    {t}
+    onstate={(next) => { sandboxState = next; }}
+    onclear={clearSandboxExperience}
+    onclose={() => { sandboxOpen = false; }}
+  />
 </div>
 
 <style>

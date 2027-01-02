@@ -26,6 +26,10 @@
     reciteDone: boolean;
     reciteQueue: any[];
     menuBtn?: HTMLButtonElement | null;
+    sandboxActive?: boolean;
+    onsandboxEnter?: () => void;
+    onsandboxOpen?: () => void;
+    onsandboxClear?: () => void;
     onopenRail: () => void;
     onopenPalette: () => void;
     onbankSwitch: () => void;
@@ -56,6 +60,10 @@
     reciteDone,
     reciteQueue,
     menuBtn = $bindable(),
+    sandboxActive = false,
+    onsandboxEnter,
+    onsandboxOpen,
+    onsandboxClear,
     onopenRail,
     onopenPalette,
     onbankSwitch,
@@ -81,6 +89,42 @@
   <button class="lv-btn lv-btn--ghost sm lv-palette-btn" onclick={onopenPalette} title="Ctrl / ⌘ K">
     <Icon name="search" size={13} /> <span class="lv-palette-label">{t("palette.open")}</span> <span class="lv-kbd">⌘K</span>
   </button>
+  {#if sandboxActive}
+    <button
+      type="button"
+      class="lv-btn sm lv-btn--ghost lv-sandbox-resume"
+      data-testid="topbar-sandbox-resume"
+      style="position:relative;z-index:130;"
+      onclick={onsandboxOpen}
+      title={t("sandbox.resumeTitle", "沙盒进行中：继续 30 秒体验沙盒")}
+      aria-label={t("sandbox.resumeTitle", "沙盒进行中：继续 30 秒体验沙盒")}
+    >
+      <Icon name="flask" size={13} /> <span class="lv-palette-label">{t("sandbox.resume", "沙盒中")}</span>
+    </button>
+    <button
+      type="button"
+      class="lv-btn sm lv-btn--ghost lv-sandbox-clear"
+      data-testid="topbar-sandbox-clear"
+      onclick={onsandboxClear}
+      title={t("sandbox.clearTitle", "一键彻底清空沙盒（零残留）")}
+      aria-label={t("sandbox.clearTitle", "一键彻底清空沙盒（零残留）")}
+      style="color:var(--lv-red);position:relative;z-index:130;"
+    >
+      <Icon name="trash" size={13} /> <span class="lv-palette-label">{t("sandbox.clearShort", "清空沙盒")}</span>
+    </button>
+  {:else}
+    <button
+      type="button"
+      class="lv-btn sm lv-btn--ghost lv-sandbox-trigger"
+      data-testid="topbar-sandbox-enter"
+      style="position:relative;z-index:130;"
+      onclick={onsandboxEnter}
+      title={t("sandbox.enterTitle", "30 秒体验沙盒：10 题卷，不写真实题库与流水")}
+      aria-label={t("sandbox.enterTitle", "30 秒体验沙盒：10 题卷，不写真实题库与流水")}
+    >
+      <Icon name="flask" size={13} /> <span class="lv-palette-label">{t("sandbox.enter", "30秒体验")}</span>
+    </button>
+  {/if}
   {#if app && (offline || app.lastKernelError?.category === "auth" || app.lastKernelError?.category === "permission" || app.lastKernelError?.category === "validation" || app.lastKernelError?.category === "not-found")}
     <span class="lv-chip lv-chip--amb" title={app.kernelRecoveryHint()} aria-label={app.kernelRecoveryHint()}>
       {app.lastKernelError?.category === "auth" ? "未授权" : app.lastKernelError?.category === "permission" ? "无权限" : app.lastKernelError?.category === "validation" ? "输入有误" : app.lastKernelError?.category === "not-found" ? "接口不存在" : t("state.offline")}
