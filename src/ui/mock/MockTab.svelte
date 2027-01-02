@@ -2232,6 +2232,10 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       if (!tabRoot?.getClientRects().length) return;
       const tgt = e.target as HTMLElement | null;
       if (tgt && tgt !== document.body && !tabRoot.contains(tgt)) return;
+      const targetIsEditable = Boolean(
+        tgt?.isContentEditable ||
+        tgt?.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""], [contenteditable="plaintext-only"], [role="textbox"]'),
+      );
 
       const action = resolveCbtKeyAction(
         {
@@ -2243,7 +2247,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
           metaKey: e.metaKey,
           isComposing: e.isComposing,
           targetTagName: tgt?.tagName,
-          targetIsContentEditable: tgt?.isContentEditable,
+          targetIsContentEditable: targetIsEditable,
         },
         {
           questionType: currentQ.type,

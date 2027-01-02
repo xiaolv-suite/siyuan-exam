@@ -32,6 +32,10 @@ export interface GenOptions {
   };
   /** 学习者三层认知画像紧凑前缀 (LogiNote 规范) */
   profilePrefix?: string;
+  /** 流式增量回调：收到模型输出块时立即触发，供 UI 实时显示进度 */
+  onChunk?: (chunk: string, meta: { phase: "generate" | "review" | "repair"; chunkIndex: number; text: string }) => void;
+  /** 流式预览题回调：当流式响应中闭合出一个完整合法题目 JSON 对象时立即触发 */
+  onPreviewQuestion?: (q: Question, meta: { chunkIndex: number; previewCount: number }) => void;
 }
 
 export interface GenIssue {
@@ -471,11 +475,68 @@ function isGenAborted(opt: Pick<GenOptions, "signal" | "abortSignal">): boolean 
   return Boolean(sig?.aborted || opt.abortSignal?.aborted);
 }
 
+/** 从未闭合的流式 JSON 数组文本中增量抽取已闭合的完整题目对象（仅供预览，不替代终审） */
+export function extractIncrementalQuestionPreviews(
+  raw: string,
+  opt: GenOptions,
+  batch: string,
+  seenPreviewHashes: Set<string>,
+): Question[] {
+  const start = raw.indexOf("[");
+  if (start < 0) return [];
+  const added: Question[] = [];
+  let inStr = false;
+  let escape = false;
+  let depth = 0;
+  let objStart = -1;
+  for (let i = start + 1; i < raw.length; i++) {
+    const ch = raw[i];
+    if (inStr) {
+      if (escape) {
+        escape = false;
+      } else if (ch === "\\") {
+        escape = true;
+      } else if (ch === '"') {
+        inStr = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      continue;
+    }
+    if (ch === "{") {
+      if (depth === 0) objStart = i;
+      depth++;
+    } else if (ch === "}") {
+      if (depth > 0) depth--;
+      if (depth === 0 && objStart >= 0) {
+        const slice = raw.slice(objStart, i + 1);
+        objStart = -1;
+        try {
+          const parsed = JSON.parse(slice);
+          if (parsed && typeof parsed === "object") {
+            const r = toQuestion(parsed as Record<string, unknown>, opt, batch);
+            if (r.q && !seenPreviewHashes.has(r.q.hash)) {
+              seenPreviewHashes.add(r.q.hash);
+              added.push(r.q);
+            }
+          }
+        } catch {
+          /* 未合法闭合或局部字段不完整，等待后续 chunk */
+        }
+      }
+    }
+  }
+  return added;
+}
+
 export async function reviewQuestions(
   channel: AiChannel,
   questions: Question[],
   sourceChunk: string,
   abortSignal?: AbortSignal,
+  onChunk?: (chunk: string, accumulated: string) => void,
 ): Promise<Map<string, { confidence: number; pass: boolean; reason?: string }>> {
   const out = new Map<string, { confidence: number; pass: boolean; reason?: string }>();
   if (!questions.length) return out;
@@ -497,7 +558,18 @@ export async function reviewQuestions(
     },
     { role: "user", content: `【材料】\n${boundedSource}\n\n【待核题目】\n${JSON.stringify(compact)}` },
   ];
-  const raw = await channel.chat(messages, abortSignal);
+  let reviewAcc = "";
+  const raw = await channel.chat(
+    messages,
+    abortSignal,
+    onChunk
+      ? (chunk) => {
+          if (abortSignal?.aborted) return;
+          reviewAcc += chunk;
+          onChunk(chunk, reviewAcc);
+        }
+      : undefined,
+  );
   const arr = extractJsonArray(raw);
   if (!arr) {
     // 核验失败不吞题：全部标低置信待人工（降级语义）
@@ -567,8 +639,27 @@ export async function generate(channel: AiChannel, sourceText: string, opt: GenO
     const chunkOpt = chunkTargetCount === opt.count ? opt : { ...opt, count: chunkTargetCount };
     const messages = buildPrompt(chunk, chunkOpt);
     let raw: string;
+    let streamAcc = "";
+    let previewCount = 0;
+    const seenPreviewHashes = new Set<string>();
+    const streamCb =
+      opt.onChunk || opt.onPreviewQuestion
+        ? (chunkText: string) => {
+            if (isGenAborted(opt) || !chunkText) return;
+            streamAcc += chunkText;
+            opt.onChunk?.(chunkText, { phase: "generate", chunkIndex: ci, text: streamAcc });
+            if (opt.onPreviewQuestion) {
+              const previews = extractIncrementalQuestionPreviews(streamAcc, opt, batch, seenPreviewHashes);
+              for (const pq of previews) {
+                if (isGenAborted(opt)) return;
+                previewCount++;
+                opt.onPreviewQuestion(pq, { chunkIndex: ci, previewCount });
+              }
+            }
+          }
+        : undefined;
     try {
-      raw = await channel.chat(messages, abortSignal);
+      raw = await channel.chat(messages, abortSignal, streamCb);
     } catch (e) {
       if (isGenAborted(opt)) break;
       throw e;
@@ -606,7 +697,17 @@ export async function generate(channel: AiChannel, sourceText: string, opt: GenO
       if (isGenAborted(opt)) break;
       let verdicts: Map<string, { confidence: number; pass: boolean; reason?: string }>;
       try {
-        verdicts = await reviewQuestions(channel, candidates, chunk, abortSignal);
+        verdicts = await reviewQuestions(
+          channel,
+          candidates,
+          chunk,
+          abortSignal,
+          opt.onChunk
+            ? (c, text) => {
+                if (!isGenAborted(opt)) opt.onChunk?.(c, { phase: "review", chunkIndex: ci, text });
+              }
+            : undefined,
+        );
       } catch (e) {
         if (isGenAborted(opt)) break;
         throw e;
@@ -725,8 +826,19 @@ export async function repairIssues(
       { role: "user", content: `【材料】\n${repairSource}\n\n【待修复题目】\n${promptBody}` },
     ];
     let raw: string;
+    let repairAcc = "";
     try {
-      raw = await channel.chat(messages, abortSignal);
+      raw = await channel.chat(
+        messages,
+        abortSignal,
+        opt.onChunk
+          ? (chunkText) => {
+              if (isGenAborted(opt) || !chunkText) return;
+              repairAcc += chunkText;
+              opt.onChunk?.(chunkText, { phase: "repair", chunkIndex: chunkIdx, text: repairAcc });
+            }
+          : undefined,
+      );
     } catch (e) {
       if (isGenAborted(opt)) break;
       throw e;
@@ -756,7 +868,17 @@ export async function repairIssues(
       if (isGenAborted(opt)) break;
       let verdicts: Map<string, { confidence: number; pass: boolean; reason?: string }>;
       try {
-        verdicts = await reviewQuestions(channel, candidates, repairSource, abortSignal);
+        verdicts = await reviewQuestions(
+          channel,
+          candidates,
+          repairSource,
+          abortSignal,
+          opt.onChunk
+            ? (c, text) => {
+                if (!isGenAborted(opt)) opt.onChunk?.(c, { phase: "review", chunkIndex: chunkIdx, text });
+              }
+            : undefined,
+        );
       } catch (e) {
         if (isGenAborted(opt)) break;
         throw e;
