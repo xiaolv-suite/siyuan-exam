@@ -1,5 +1,15 @@
 # Changelog
 
+## 2027.1.1 - 2027-01-02
+
+### 用户可读摘要 · 2027.1.1 · 收尾版纯版本升版（并入自 v2027.1.0 后的契约门禁、kit 投影与预算收紧）
+
+> 本版为 2027.1.1 收尾版之考试仓：纯版本升版（版本号与发版文档同步到 `2027.1.1`），不引入功能改动；不改 lv-kit 托管文件、pins、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 保持 v2027.1.0 官方 sidecar，待 `v2027.1.1` Release 后回写。
+
+- **版本与文档**：`package.json`、`plugin.json`、`src/libs/const.ts`（`PLUGIN_VERSION`）、`src/libs/chunk-loader.ts` 版本回退与 `tests/wave4-exam-doctor.test.ts` 版本断言 → `2027.1.1`；中英文 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2027.1.1.md` / `docs/v2027.1.1-change-log.md` 同步；README 仅最新 `v2027.1.1` 直显，旧版保留在折叠区。
+- **自 v2027.1.0 后 main 已合入改动**：T-W4-07 PR4 共享内核端点契约与 4.0 差异门禁（PR #171）；四原语第二批兼容读门禁（attempts/log v1→v2 真快照 + 恢复边界，PR #172）；T-W3-13 PR2 kit 投影同步（PR #174）；bundle ratchet 基线按 v2027.1.0 实测收紧 `329,392 → 272,061 B`（PR #173）；v2027.1.0 sidecar 与发布说明回写（PR #170）；Dependabot 开发依赖升级（PR #108）。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果以实际执行日志为准；发布资产以 `v2027.1.1` tag CI Release 实际资产为准（不改预算 JSON 或其他基线；tracked `package.zip.sha256` 保持 v2027.1.0 官方 sidecar，待 Release 后回写）。
+
 ## 2027.1.0 - 2027-01-01
 
 ### 用户可读摘要 · 2027.1.0 · SQL 无 LIMIT 清零、四原语宿主只读守卫接入与 2027.1.0 kit 投影同步
