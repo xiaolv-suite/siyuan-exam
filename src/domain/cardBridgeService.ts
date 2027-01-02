@@ -23,6 +23,7 @@ import { filterEligibleQuestions } from "../core/dispute";
 import { seededPickN } from "../core/random";
 import { pickRandom } from "../core/session";
 import { PENDING_RATING_KEY } from "../constants";
+import { queryCardsReadonly } from "./cardsReadonlyBridge";
 import { getBridgeSafely } from "../libs/ecosystem-bridge-kit";
 import { loadExamTools } from "../libs/chunk-loader";
 import { getExamBridgeCallerProof } from "../core/bridge-caller-proof";
@@ -268,6 +269,10 @@ export class CardBridgeService {
         // write-unknown 带 createdBlockID：卡可能已建，按已建计入并登记映射，绝不回退再建一份
         const createdBlockID = res.createdBlockID || (res.ok && canZeroCopy ? q.blockId : "");
         if (res.ok || (res.state === "unknown" && createdBlockID)) {
+          if (q.rootId) {
+            // 只读桥能力协商：有 queryCards 时旁路核验来源文档卡片状态（不阻塞写入、失败静默）
+            void queryCardsReadonly({ docID: q.rootId, pageSize: 20 });
+          }
           gatewayCount++;
           if (createdBlockID) {
             this.registerCardBlockMapping(q.id, createdBlockID);

@@ -112,7 +112,7 @@
 | 打卡→考试只读投影扩展（48-04：次数/时长维度） | 拟议 | 48-03 真机走查 |
 | `lv-exam:stats` 版本化并入总线 + 请求/响应契约（47-04 完整形态） | 部分实现（stats 已双发信封 v1，legacy 兼容） | session:ended/wrongbook:changed 事件与 source 字段定稿 |
 | `exam:` externalRef 前缀在打卡侧正式登记 | 待协作 | 打卡 identity-and-merge.md 治理流程 |
-| 小驴闪卡共存与迁移助手（48-07） | **spike 结论：不可桥接**——闪卡无公开跨插件 API（事件留在私有 eventBus），长期拟议；共存走内核 riff 天然隔离 | 闪卡侧公开 API（暂无计划） |
+| 小驴闪卡共存与迁移助手（48-07） | **已桥接**：小驴闪卡公开只读桥 v1（queryCards/getSessionResult/subscribe + lv-cards:session-ended，hasCapability 降级；契约见闪卡 docs/ecosystem-contracts.md），派生制卡/错题回流只读消费 | 已实现（T-P2-01 / T-NC-01） |
 | 小驴拾遗联动扩展（知识笔记闭环 qid 级归档） | 拟议 | 60-01 完整形态（读桥+已读标记已实现） |
 | 人脉 LvContacts protocol v1 桥 | 拟议 | 需求验证（48 组排期最低） |
 
