@@ -99,8 +99,10 @@ describe("手机端走查 B 修复 · 考试 P1×3 + P2（EX-01/02/03/04/05/06�
   });
 
   describe("EX-05/06 关键触控 ≥44px 与移动端小字抬到 12px", () => {
-    it("移动端 token 标签/说明不再 11/11.5px", () => {
-      expect(indexScss).toMatch(/--lv-font-size-xs:\s*12px;\s*\n\s*--lv-font-size-label:\s*12px;\s*\n\s*--lv-font-size-caption:\s*12px;/);
+    it("移动端 token 标签/说明不再 11/11.5px（默认 16px 下 0.75 = 12px）", () => {
+      expect(indexScss).toMatch(
+        /--lv-font-size-xs:\s*calc\(var\(--lvf\)\s*\*\s*0?\.75\);\s*\n\s*--lv-font-size-label:\s*calc\(var\(--lvf\)\s*\*\s*0?\.75\);\s*\n\s*--lv-font-size-caption:\s*calc\(var\(--lvf\)\s*\*\s*0?\.75\);/
+      );
     });
     it("首页、工坊、答题页主动作维持 44px；考点提示/置信度次级胶囊视觉收紧并借伪元素保 44px 热区（孙堃 msg#23143）", () => {
       expect(entry).toMatch(/\.lv-home-btn-group \.lv-btn \{[^}]*min-height:\s*44px;/);

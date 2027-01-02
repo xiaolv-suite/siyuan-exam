@@ -862,7 +862,7 @@
           <option value="ja-JP">{t("u1252.ManualStudioView.44", "日语 (ja-JP)")}</option>
         </select>
         <label class="lv-chip" for="lv-manual-phonetic">{t("u1252.ManualStudioView.45", "注音 / 粤拼")}</label>
-        <input id="lv-manual-phonetic" class="lv-input" style="flex:1;min-width:160px;font-family:monospace" bind:value={mStudyPhonetic} placeholder="例如：m4 goi1 或拼音/音标（可选）" />
+        <input id="lv-manual-phonetic" class="lv-input" style="flex:1;min-width:160px;font-family:var(--b3-font-family-code,monospace)" bind:value={mStudyPhonetic} placeholder="例如：m4 goi1 或拼音/音标（可选）" />
       </div>
 
       <!-- 出题就绪向导提示条：清楚明了地告诉用户怎样才能存为块 -->

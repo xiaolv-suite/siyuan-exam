@@ -407,7 +407,7 @@
       <textarea
         class="lv-input lv-textarea num"
         rows={expanded ? 16 : 8}
-        style="font-family:monospace;font-size:var(--lv-font-size-sm);line-height:1.5;min-height:{expanded ? '380px' : '180px'}!important;resize:both!important;width:100%!important;box-sizing:border-box"
+        style="font-family:var(--b3-font-family-code,monospace);font-size:var(--lv-font-size-sm);line-height:1.5;min-height:{expanded ? '380px' : '180px'}!important;resize:both!important;width:100%!important;box-sizing:border-box"
         placeholder={t("scratchpad.placeholder")}
         aria-label={t("scratchpad.title")}
         value={text}
