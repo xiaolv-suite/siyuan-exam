@@ -1,5 +1,5 @@
 import * as siyuanNamespace from "siyuan";
-import * as lvNoticeKitNamespace from "./libs/lv-notice-kit"; import "./libs/shared-kit-shell-share";
+import * as lvNoticeKitNamespace from "./libs/lv-notice-kit"; import "./libs/shared-kit-shell-share"; import { loadChunk } from "@/libs/chunk-loader";
 const { Plugin, getFrontend } = siyuanNamespace;
 if (typeof window !== "undefined") { Object.assign(window, { __lvSiyuan: siyuanNamespace, __lvExamNoticeKit: lvNoticeKitNamespace }); Object.assign(globalThis, { __lvSiyuan: siyuanNamespace, __lvExamNoticeKit: lvNoticeKitNamespace }); }
 import { showMessage } from "./libs/notice";
@@ -118,6 +118,7 @@ export default class LvExamPlugin extends Plugin implements ExamPluginLike, Plug
   }
 
   async onload() {
+    loadChunk("diary-footprint").catch(() => undefined);
     safePerfMark("siyuan-exam-onload-start");
     this.isUnloaded = false;
     this.appInitializing = true;

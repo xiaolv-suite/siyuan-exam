@@ -89,6 +89,7 @@ const requiredChunks = [
   "chunks/report.js",
   "chunks/samples.js",
   "chunks/analysis.js",
+  "chunks/diary-footprint.js",
 ];
 for (const rc of requiredChunks) {
   if (!declaredResources.includes(rc)) {

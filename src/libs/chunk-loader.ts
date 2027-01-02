@@ -50,10 +50,11 @@ export type ChunkName =
   | "recite"
   | "wrongbook"
   | "samples"
-  | "analysis";
+  | "analysis"
+  | "diary-footprint";
 
 // 非 UI 分包（纯脚本/数据/打印）不注入 CSS；其余分包（含全部 UI 视图）按需注入同名样式
-export const NON_CSS_CHUNKS = new Set<ChunkName>(["libs", "sheetjs", "pdfjs", "print-pro", "samples", "analysis"]);
+export const NON_CSS_CHUNKS = new Set<ChunkName>(["libs", "sheetjs", "pdfjs", "print-pro", "samples", "analysis", "diary-footprint"]);
 
 export interface ExamChunkMount {
   mount(
