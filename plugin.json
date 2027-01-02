@@ -49,6 +49,7 @@
       "chunks/wrongbook.css",
       "chunks/samples.js",
       "chunks/analysis.js",
+      "chunks/diary-footprint.js",
       "chunks/practice.js",
       "chunks/practice.css",
       "chunks/mock.js",

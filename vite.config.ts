@@ -33,6 +33,7 @@ const ALLOWED_CHUNKS = [
   "wrongbook",
   "samples",
   "analysis",
+  "diary-footprint",
 ];
 const chunkTarget = ALLOWED_CHUNKS.includes(env.VITE_CHUNK ?? "") ? env.VITE_CHUNK! : "";
 const isUiChunk = [
@@ -49,10 +50,10 @@ const isUiChunk = [
   "recite",
   "wrongbook",
 ].includes(chunkTarget);
-const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples" || chunkTarget === "analysis" || chunkTarget === "libs";
+const needsAlias = isUiChunk || chunkTarget === "print-pro" || chunkTarget === "samples" || chunkTarget === "analysis" || chunkTarget === "libs" || chunkTarget === "diary-footprint";
 // W5-B2 路径 C 第二轮：analysis / print-pro / samples 仅经少量 helper 间接依赖 notice-kit，
  // 与 UI 分包一样外置到主包已经同步暴露的 window.__lvExamNoticeKit，避免每包重复内联整份 notice-kit。
-const externalizesNoticeKit = isUiChunk || ["analysis", "print-pro", "samples"].includes(chunkTarget);
+const externalizesNoticeKit = isUiChunk || ["analysis", "print-pro", "samples"].includes(chunkTarget) || chunkTarget === "diary-footprint";
 // W5-B2 路径 C 第三轮：共享 kit 库去重（主包 index.js 启动时写入 canonical sharedSlots；
 // UI chunk / libs 构建期以虚拟代理读取同槽，不新增 window 字符串全局键）。
 const EXAM_SHARED_UI_LIBS = [
