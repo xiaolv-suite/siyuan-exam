@@ -16,6 +16,8 @@ export interface DrillPickOptions {
   dueFirst?: Question[];
   /** 目标考期（YYYY-MM-DD）：考前冲刺用来计算紧急度；缺省按未设考期处理。 */
   examDate?: string;
+  /** 可选难度筛选："easy" | "medium" | "hard" | "1"-"5" */
+  difficulty?: string;
 }
 
 /**
@@ -26,8 +28,18 @@ export function pickDrillQuestions(options: DrillPickOptions): {
   error?: string;
   info?: string;
 } {
-  const { app, questions, mode, sessionSeed, dailyGoal, quickAvoidDays, desiredRetention, dueFirst, examDate } = options;
-  const qs = questions.filter((q) => q.type !== "material");
+  const { app, questions, mode, sessionSeed, dailyGoal, quickAvoidDays, desiredRetention, dueFirst, examDate, difficulty } = options;
+  let qs = questions.filter((q) => q.type !== "material");
+  if (difficulty) {
+    qs = qs.filter((q) => {
+      const d = q.difficulty ?? 0;
+      if (difficulty === "easy") return d >= 1 && d <= 2;
+      if (difficulty === "medium") return d === 3;
+      if (difficulty === "hard") return d >= 4;
+      const target = Number(difficulty);
+      return Number.isFinite(target) ? d === target : true;
+    });
+  }
   if (!qs.length) return { picked: [], info: "state.emptyBank" };
 
   if (mode.startsWith("tag:")) {

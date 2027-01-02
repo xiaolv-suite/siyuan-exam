@@ -161,10 +161,10 @@ describe("独立审计 P0/P1 修复回归护栏", { timeout: 20000 }, () => {
     expect(mockSrc).not.toMatch(/stemHtml\s*=\s*""\s*;\s*stemHtmlFor\s*=\s*q\.id/);
   });
 
-  it("5. public/i18n/zh_CN.json 与 zh-CN.json 键集合 100% 同步且核心文件行数预算内", () => {
-    const zhDash = JSON.parse(fs.readFileSync(path.join(ROOT, "public/i18n/zh-CN.json"), "utf8"));
+  it("5. public/i18n/zh_CN.json 与 en.json 键集合 100% 同步且核心文件行数预算内", () => {
+    const enDict = JSON.parse(fs.readFileSync(path.join(ROOT, "public/i18n/en.json"), "utf8"));
     const zhUnder = JSON.parse(fs.readFileSync(path.join(ROOT, "public/i18n/zh_CN.json"), "utf8"));
-    expect(Object.keys(zhUnder)).toEqual(Object.keys(zhDash));
+    expect(Object.keys(zhUnder).sort()).toEqual(Object.keys(enDict).sort());
 
     // 行数预算防的是「把业务逻辑堆回门面层」，不是禁止门面新增注入：
     // 3.9 加密笔记本准入闸门（createEncryptedNotebookGate + 写入口卫兵）按契约必须挂在 ExamApp 上，

@@ -361,7 +361,7 @@ describe("T-W4-05：siyuan-exam BankManagerView 与千题浏览分页/虚拟列�
       "browse.pageOf",
       "browse.pageNext",
     ];
-    for (const rel of ["public/i18n/zh-CN.json", "public/i18n/zh_CN.json", "public/i18n/en.json"]) {
+    for (const rel of ["public/i18n/zh_CN.json", "public/i18n/en.json"]) {
       const dict = JSON.parse(readFileSync(join(root, rel), "utf8")) as Record<string, string>;
       for (const key of requiredKeys) {
         expect(typeof dict[key], `${rel} missing ${key}`).toBe("string");

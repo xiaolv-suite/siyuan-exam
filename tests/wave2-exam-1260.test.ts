@@ -46,7 +46,7 @@ describe("T-W2-05 exam 统一错误翻译、块菜单与 CI 元数据切片", ()
     expect(blockMenu).toContain('tr(plugin, "bank.defaultName", "默认题库")');
     expect(blockMenu).toContain('blockMenu.highlightCard');
     expect(blockMenu).toContain('blockMenu.scanHighlightCards');
-    const zh = JSON.parse(read("public/i18n/zh-CN.json"));
+    const zh = JSON.parse(read("public/i18n/zh_CN.json"));
     const zhU = JSON.parse(read("public/i18n/zh_CN.json"));
     const en = JSON.parse(read("public/i18n/en.json"));
     for (const key of ["bank.defaultName", "blockMenu.highlightCard", "blockMenu.scanHighlightCards", "blockMenu.currentBlock"]) {
@@ -78,11 +78,11 @@ describe("T-W2-05 exam 统一错误翻译、块菜单与 CI 元数据切片", ()
   });
 
   it("i18n 词典保持单行压缩与三本同步，en 无 CJK 残留", () => {
-    for (const name of ["zh-CN.json", "zh_CN.json", "en.json"]) {
+    for (const name of ["zh_CN.json", "en.json"]) {
       const raw = read(`public/i18n/${name}`);
       expect(raw.trim().split("\n").length, name).toBe(1);
     }
-    const zh = JSON.parse(read("public/i18n/zh-CN.json"));
+    const zh = JSON.parse(read("public/i18n/zh_CN.json"));
     const zhU = JSON.parse(read("public/i18n/zh_CN.json"));
     expect(zhU).toEqual(zh);
     const en = JSON.parse(read("public/i18n/en.json"));

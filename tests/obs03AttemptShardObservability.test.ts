@@ -326,7 +326,7 @@ describe("OBS-03 attempt shards read/reconcile observability", () => {
     expect(tabSrc).toContain("e2.practice.shardIssuesSummary");
     expect(tabSrc).toContain("e2.practice.shardIssuesHint");
     expect(tabSrc).toContain(".lv-attempt-shard-issues");
-    const zh = JSON.parse(fs.readFileSync(path.join(ROOT, "public/i18n/zh-CN.json"), "utf8")) as Record<string, string>;
+    const zh = JSON.parse(fs.readFileSync(path.join(ROOT, "public/i18n/zh_CN.json"), "utf8")) as Record<string, string>;
     const zhUnderscore = JSON.parse(fs.readFileSync(path.join(ROOT, "public/i18n/zh_CN.json"), "utf8")) as Record<string, string>;
     const en = JSON.parse(fs.readFileSync(path.join(ROOT, "public/i18n/en.json"), "utf8")) as Record<string, string>;
     for (const key of ["e2.practice.shardIssuesSummary", "e2.practice.shardIssuesHint"]) {

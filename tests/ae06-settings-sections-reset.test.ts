@@ -85,7 +85,7 @@ import { SettingUtils } from "../src/libs/setting-utils";
 
 const ROOT = path.resolve(__dirname, "..");
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
-const zh = JSON.parse(read("public/i18n/zh-CN.json")) as Record<string, string>;
+const zh = JSON.parse(read("public/i18n/zh_CN.json")) as Record<string, string>;
 const zhUnderscore = JSON.parse(read("public/i18n/zh_CN.json")) as Record<string, string>;
 const en = JSON.parse(read("public/i18n/en.json")) as Record<string, string>;
 

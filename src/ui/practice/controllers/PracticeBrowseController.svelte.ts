@@ -370,6 +370,7 @@ function clearBrowseFilters() {
       host.setSearch(e.search);
       host.favOnly = e.favOnly;
       host.filterType = e.filterType;
+      host.filterDifficulty = e.filterDifficulty;
       host.filterSource = e.filterSource;
       host.filterWrong = e.filterWrong;
       host.filterHelp = e.filterHelp;

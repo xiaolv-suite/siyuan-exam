@@ -116,7 +116,7 @@ describe("topic#149 考试审计修复 · 浅色品牌文字对比度", () => {
 
 describe("topic#149 考试审计修复 · 错题本空态返回文案", () => {
     it("新增 wrongbook.backToPractice 三份词典同步且英文不含中文；模板改用新 key、不误伤其它 session.back", () => {
-        const zh = JSON.parse(read("public/i18n/zh-CN.json")) as Record<string, string>;
+        const zh = JSON.parse(read("public/i18n/zh_CN.json")) as Record<string, string>;
         const zhUnderscore = JSON.parse(read("public/i18n/zh_CN.json")) as Record<string, string>;
         const en = JSON.parse(read("public/i18n/en.json")) as Record<string, string>;
         expect(zh["wrongbook.backToPractice"]).toBe("返回练习台");

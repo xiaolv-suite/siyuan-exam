@@ -61,7 +61,7 @@ describe("topic#158 考试：放弃练习 / 背诵确认", () => {
   });
 
   it("确认文案双语齐全且三份词典同步", () => {
-    const zh = readJson("public/i18n/zh-CN.json");
+    const zh = readJson("public/i18n/zh_CN.json");
     const zhUnderscore = readJson("public/i18n/zh_CN.json");
     const en = readJson("public/i18n/en.json");
     const keys = ["session.discardTitle", "session.discardConfirm", "recite.discardTitle", "recite.discardConfirm"];

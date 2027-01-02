@@ -312,7 +312,7 @@ async function startExternalPractice(qids: string[], targetBankId?: string) {
       }
     }
 
-async function startDrill(mode: string) {
+async function startDrill(mode: string, difficulty?: string) {
       host.errorMsg = "";
       host.sessionSeed = randomSeedId();
       const qs = await host.loadQuestions();
@@ -340,12 +340,14 @@ async function startDrill(mode: string) {
         dueFirst,
         // 考前急救真引擎需要目标考期才能计算 urgency/防疲劳上限；与 rebuildPlan（L3046）同口径。
         examDate: String(host.plugin.settingUtils?.get?.("examDate") ?? "").trim(),
+        difficulty: difficulty ?? host.drillDifficulty ?? "",
       });
       if (res.info) { host.showMessage(host.t(res.info, res.info), 2800, "info"); return; }
       if (res.error) { host.errorMsg = host.t(res.error, res.error); return; }
       if (!res.picked.length) return;
 
       await host.safeStart(groupAdjacent(res.picked), mode, () => {
+        if (mode === "wrong") host.shuffleOptions = host.wrongShuffleOptions ?? true;
         host.enterSessionView();
         host.restoreQuestionControls();
       });
@@ -357,6 +359,7 @@ async function startWrongFor(qid: string) {
       const q = pickSingleWrongQuestion(all, qid);
       if (!q) { host.showMessage(host.t("query.empty"), 3200, "info"); return; }
       await host.safeStart(groupAdjacent([q]), "wrong", () => {
+        host.shuffleOptions = host.wrongShuffleOptions ?? true;
         host.enterSessionView();
       });
     }
@@ -390,7 +393,10 @@ async function startFilteredWrongDrill() {
       const all = await host.loadQuestions();
       const qs = resolveFilteredWrongDrillQuestions(all, host.filteredWrongQueue);
       if (!qs.length) return;
-      await host.safeStart(qs, "wrong", () => host.enterSessionView());
+      await host.safeStart(qs, "wrong", () => {
+        host.shuffleOptions = host.wrongShuffleOptions ?? true;
+        host.enterSessionView();
+      });
     }
 
 async function startCbmDrill(kind: "highrisk" | "fragile") {
@@ -399,7 +405,10 @@ async function startCbmDrill(kind: "highrisk" | "fragile") {
       const all = host.questions.length ? host.questions : await host.loadQuestions();
       const qs = resolveFilteredWrongDrillQuestions(all, targetList);
       if (!qs.length) return;
-      await host.safeStart(qs, "wrong", () => host.enterSessionView());
+      await host.safeStart(qs, "wrong", () => {
+        host.shuffleOptions = host.wrongShuffleOptions ?? true;
+        host.enterSessionView();
+      });
     }
 
 async function startCustomDrill(qids: string[], opts?: { blindFlashMode?: boolean }) {
@@ -411,6 +420,7 @@ async function startCustomDrill(qids: string[], opts?: { blindFlashMode?: boolea
       await host.safeStart(qs, "wrong", () => {
         host.blindFlashMode = useBlind;
         host.blindFlashRevealed = false;
+        host.shuffleOptions = host.wrongShuffleOptions ?? true;
         host.enterSessionView();
       });
     }

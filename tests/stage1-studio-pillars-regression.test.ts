@@ -121,7 +121,7 @@ describe("Stage 1 · AI / 手工 / PDF / DOCX / 学习资料 / 思源工作台�
   const root = process.cwd();
 
   it("1. AI 出题：AiStudioView 命题风格键值与 gen.ts + zh-CN/en 完全对齐，无空白按钮", () => {
-    const zh = JSON.parse(readFileSync(join(root, "public/i18n/zh-CN.json"), "utf8"));
+    const zh = JSON.parse(readFileSync(join(root, "public/i18n/zh_CN.json"), "utf8"));
     const en = JSON.parse(readFileSync(join(root, "public/i18n/en.json"), "utf8"));
     const aiView = readFileSync(join(root, "src/ui/practice/AiStudioView.svelte"), "utf8");
 

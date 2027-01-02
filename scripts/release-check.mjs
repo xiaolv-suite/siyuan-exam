@@ -21,7 +21,7 @@ check("版本一致性 package.json == plugin.json", pkg.version === pluginJson.
   pkg.version === pluginJson.version ? pkg.version : `${pkg.version} vs ${pluginJson.version}`);
 
 // 2. EN i18n 质量：无 CJK 残留、占位符与 zh 一致
-const zh = JSON.parse(readFileSync("public/i18n/zh-CN.json", "utf8"));
+const zh = JSON.parse(readFileSync("public/i18n/zh_CN.json", "utf8"));
 const en = JSON.parse(readFileSync("public/i18n/en.json", "utf8"));
 const cjk = Object.entries(en).filter(([, v]) => typeof v === "string" && /[\u4e00-\u9fff]/.test(v.replace(/小驴/g, "")));
 check("EN i18n 无 CJK 残留", cjk.length === 0, cjk.length ? cjk.map(([k]) => k).join("、") : `${Object.keys(en).length} 键全译`);
@@ -64,7 +64,7 @@ check("CHANGELOG 含用户可读摘要", sectionToCheck.body.includes("用户可
   `${sectionToCheck.label}：${(sectionToCheck.body.match(/^- /gm) ?? []).length} 条详情`);
 
 // 5. 生产构建产物与白名单
-check("生产构建产物存在", existsSync("dist/index.js") && existsSync("dist/plugin.json") && existsSync("dist/i18n/zh-CN.json"));
+check("生产构建产物存在", existsSync("dist/index.js") && existsSync("dist/plugin.json") && existsSync("dist/i18n/zh_CN.json"));
 try {
   const out = execSync("node scripts/verify-package.mjs", { encoding: "utf8" });
   check("打包白名单校验", out.includes("✓"), out.trim().split("\n").pop() ?? "");

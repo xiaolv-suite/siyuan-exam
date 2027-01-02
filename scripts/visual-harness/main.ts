@@ -8,7 +8,7 @@ import { mount, unmount } from "svelte";
 import "@/index.scss";
 import { ExamApp } from "@/app";
 import { KernelApiClient } from "@/kernel/client";
-import i18n from "../../public/i18n/zh-CN.json";
+import i18n from "../../public/i18n/zh_CN.json";
 import { parseIal } from "@/core/blockTemplate";
 import { emitExamEvent } from "@/core/bus";
 

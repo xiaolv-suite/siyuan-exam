@@ -65,7 +65,7 @@ must(
 must("publish.resources 不含 kernel.js / plugin.json", !(Array.isArray(manifest.publish?.resources) && manifest.publish.resources.some((r) => r === "kernel.js" || r === "plugin.json")));
 
 // 3. i18n 路径与双语文件
-for (const f of ["public/i18n/zh-CN.json", "public/i18n/en.json"]) must(`存在 ${f}`, existsSync(f));
+for (const f of ["public/i18n/zh_CN.json", "public/i18n/en.json"]) must(`存在 ${f}`, existsSync(f));
 
 // 4. UI 入口：三 Tab 组件真实存在（非占位判定=包含 lv- 组件类消费）
 for (const f of [

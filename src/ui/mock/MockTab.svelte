@@ -2920,7 +2920,8 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       {/key}
       {/if}
     </div>
-    <!-- 答题卡与速查筛选 -->
+    <!-- 答题卡与速查筛选（≤640px 折叠为底部抽屉，释放题面与 48px 选项视口） -->
+    <div class="lv-mock-inline-sheet">
     <div class="lv-sheet-bar">
       <div class="lv-sheet-tabs">
         <button class="lv-chip" class:acc={sheetFilter === "all"} onclick={() => sheetFilter = "all"}>
@@ -3149,6 +3150,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       <span class="lv-legend"><i class="dot" style="background:transparent;border:2px solid var(--lv-amber)"></i>{t("mock.legend.flag")}</span>
       <span class="lv-legend"><i class="dot" style="background:var(--lv-accent)"></i>{t("mock.legend.cur")}</span>
     </div>
+    </div>
     <div class="lv-row" style="margin-top:2px">
       <!-- 人机对话模式不可回退：左键不再「向左却前进」（误触会不可逆跳题），与右键一起仅保留前进 -->
       <button class="lv-btn sm" onclick={() => goto(cursor - 1)} disabled={examLocked || bp.lockout || cursor === 0} aria-label={t("session.kbdPrev")} title={bp.lockout ? t("mock.lockout") : t("session.kbdPrev")}><Icon name="chev-left" size={14} /></button>
@@ -3255,9 +3257,9 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       </div>
     {/if}
     {#if mockMiniSheetOpen && session}
-      <button type="button" class="lv-hotkeys-backdrop" aria-label="关闭答题卡" onclick={() => (mockMiniSheetOpen = false)}></button>
-      <div class="lv-hotkeys-wrap">
-        <div class="lv-card" role="dialog" aria-modal="true" tabindex="-1" aria-label="考场快捷答题卡" style="width:min(520px, 92vw);max-height:min(80vh, 80dvh);display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;padding:20px;border-radius:var(--lv-r-card, 20px);border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
+      <button type="button" class="lv-hotkeys-backdrop" aria-label={t("mock.closeSheetDrawer")} onclick={() => (mockMiniSheetOpen = false)}></button>
+      <div class="lv-hotkeys-wrap lv-mock-sheet-wrap">
+        <div class="lv-card lv-mock-sheet-drawer" role="dialog" aria-modal="true" tabindex="-1" aria-label={t("mock.sheetDrawerToggle")} style="display:flex;flex-direction:column;overflow:hidden;pointer-events:auto;border:1px solid var(--lv-border-subtle);box-shadow:var(--lv-sh-pop)">
           <div class="lv-row" style="justify-content:space-between;align-items:center;margin:0 0 10px;flex-shrink:0">
             <div class="lv-dialog-title-wrap">
               <span class="lv-dialog-title-icon"><Icon name="edit" size={13} /></span>
@@ -4197,6 +4199,14 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     /* 极窄屏适配：答题卡网格仍保证 44px 触控底线 */
     .lv-sheet { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
     .lv-btn { white-space: nowrap; }
+  }
+  .lv-mock-sheet-drawer { width: min(520px, 92vw); max-height: min(80vh, 80dvh); padding: 20px; border-radius: var(--lv-r-card, 20px); }
+  @media (max-width: 640px) {
+    .lv-opt { min-height: 48px; height: auto; padding: 10px 12px; }
+    .lv-mock-inline-sheet { display: none; }
+    .lv-hotkeys-wrap.lv-mock-sheet-wrap { align-items: flex-end; justify-content: stretch; padding: 0; }
+    .lv-card.lv-mock-sheet-drawer { width: 100%; max-width: 100%; max-height: 75dvh; border-radius: 18px 18px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom, 0px)); }
+    .lv-mock-sheet-drawer .lv-btn { min-width: 44px; min-height: 44px; }
   }
   .lv-bp-field { display: flex; flex-direction: column; min-width: 0; gap: 4px; }
   .lv-bp-field-label { display: none; font-size: var(--lv-font-size-caption); color: var(--lv-text-2); font-weight: var(--lv-font-weight-medium, 500); }

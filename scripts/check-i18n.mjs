@@ -1,10 +1,10 @@
-// check-i18n.mjs —— zh-CN/en 键集合一致性校验（缺键=退出 1）
+// check-i18n.mjs —— zh_CN/en 键集合一致性校验（缺键=退出 1）
 // v2：新增“使用覆盖率”检查——扫描 src 中 i18n["key"] / t("key") 的字面量键，
-//     必须存在于 zh-CN.json（动态拼接键以前缀方式登记在 DYNAMIC_PREFIXES）
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+//     必须存在于 zh_CN.json（动态拼接键以前缀方式登记在 DYNAMIC_PREFIXES）
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const zh = JSON.parse(readFileSync("public/i18n/zh-CN.json", "utf8"));
+const zh = JSON.parse(readFileSync("public/i18n/zh_CN.json", "utf8"));
 const en = JSON.parse(readFileSync("public/i18n/en.json", "utf8"));
 const zk = new Set(Object.keys(zh));
 const ek = new Set(Object.keys(en));
@@ -12,18 +12,6 @@ const ek = new Set(Object.keys(en));
 const missingInEn = [...zk].filter((k) => !ek.has(k));
 const missingInZh = [...ek].filter((k) => !zk.has(k));
 let fail = false;
-if (existsSync("public/i18n/zh_CN.json")) {
-  const zhUnderscore = JSON.parse(readFileSync("public/i18n/zh_CN.json", "utf8"));
-  const zuk = new Set(Object.keys(zhUnderscore));
-  const missingInUnderscore = [...zk].filter((k) => !zuk.has(k));
-  const extraInUnderscore = [...zuk].filter((k) => !zk.has(k));
-  if (missingInUnderscore.length || extraInUnderscore.length) {
-    console.error(
-      `✗ zh_CN.json 与 zh-CN.json 不同步（缺 ${missingInUnderscore.length} 键，多 ${extraInUnderscore.length} 键）`,
-    );
-    fail = true;
-  }
-}
 if (missingInEn.length) {
   console.error("✗ 缺 en 键:\n" + missingInEn.map((k) => "  - " + k).join("\n"));
   fail = true;
@@ -39,7 +27,7 @@ if (empty.length) {
   fail = true;
 }
 
-// —— 使用覆盖率：src 内字面量键必须在 zh-CN.json 中存在 ——
+// —— 使用覆盖率：src 内字面量键必须在 zh_CN.json 中存在 ——
 function walk(dir, out = []) {
   for (const f of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, f.name);
