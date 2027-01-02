@@ -14,6 +14,7 @@ import type { Question, QuestionType } from "@/core/types";
 import { questionHash } from "@/core/answer";
 import { newQuestionId } from "@/core/ids";
 import { autoHealExamText, lintQuestion, autoFixQuestion, hasBlankPlaceholder, isBoldSectionHeadingLine } from "@/core/questionLinter";
+import { assertImportTextWithinLimits } from "@/core/import-sanitize";
 import { evaluateQuestionQuality } from "@/core/questionQualityGate";
 
 export { autoHealExamText };
@@ -227,6 +228,7 @@ export function segmentExamPaper(
   rawText: string,
   options: SegmentOptions = {},
 ): SegmentedExamResult {
+  assertImportTextWithinLimits(rawText, "试卷导本文本");
   const warnings: string[] = [];
   const sectionsSummary: Array<{ title: string; count: number }> = [];
 

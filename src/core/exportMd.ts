@@ -1,6 +1,7 @@
 // ============================================================
 // 导出（v0.5）：错题册 Markdown（可打印；callout 分区——调研 07 错题导出范式）
 // ============================================================
+import { sanitizeEmbedSqlParam, sanitizeImportedMarkdown } from "./import-sanitize";
 import type { Question, WrongItem } from "./types";
 import { computeQuestionDriftFingerprint } from "./siyuanSyncDoc";
 
@@ -13,10 +14,10 @@ export function wrongbookToMarkdown(
   const d = opts.exportedAt;
   const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const isRefMode = opts.projectionMode === "ref";
-  const safeBank = opts.bankId ? String(opts.bankId).replace(/'/g, "''") : "";
+  const safeBank = opts.bankId ? sanitizeEmbedSqlParam(opts.bankId) : "";
   const boxWhere = safeBank ? `box='${safeBank}' AND ` : "";
   const head = [
-    `# 错题册 · ${esc(opts.bankName)}`,
+    `# 错题册 · ${esc(sanitizeImportedMarkdown(opts.bankName))}`,
     ``,
     `> 📅 归档于 ${ymd} · 共 ${items.length} 题 · 由小驴考试自动排版`,
     isRefMode
@@ -41,13 +42,13 @@ export function wrongbookToMarkdown(
         : "";
     if (isRefMode && q.blockId && /^[\w-]+$/.test(q.blockId)) {
       const qhash = computeQuestionDriftFingerprint(q);
-      const refSummary = esc(q.stem.split("\n")[0]).slice(0, 48) || "定位原题块";
+      const refSummary = esc(sanitizeImportedMarkdown(q.stem.split("\n")[0])).slice(0, 48) || "定位原题块";
       const refLines = [
         `### ${idx + 1}. 【${typeLabel(q.type)}】((${q.blockId} "${refSummary}"))`,
         ``,
-        `**${typeLabel(q.type)}**${q.kp ? ` · ${esc(q.kp)}` : ""} · 错 ${wrong.wrongCount} 次${sourceRefPart}`,
-        `> ✕ 我的作答记录：${wrong.myAnswer ?? "（未作答）"}${wrong.reason ? ` · 错因：${reasonLabel(wrong.reason)}` : ""}`,
-        ...(reflection ? [`> ✍️ 复盘反思：*${reflection.replace(/\n/g, "\n> ")}*`] : []),
+        `**${typeLabel(q.type)}**${q.kp ? ` · ${esc(sanitizeImportedMarkdown(q.kp))}` : ""} · 错 ${wrong.wrongCount} 次${sourceRefPart}`,
+        `> ✕ 我的作答记录：${sanitizeImportedMarkdown(wrong.myAnswer ?? "（未作答）")}${wrong.reason ? ` · 错因：${reasonLabel(wrong.reason)}` : ""}`,
+        ...(reflection ? [`> ✍️ 复盘反思：*${sanitizeImportedMarkdown(reflection).replace(/\n/g, "\n> ")}*`] : []),
         `{: custom-exam-ref-qid="${q.id}" custom-exam-qhash="${qhash}" custom-exam-drift-check="1"}`,
         ``,
         `---`,
@@ -56,26 +57,26 @@ export function wrongbookToMarkdown(
       return refLines.join("\n");
     }
     const lines = [
-      `### ${idx + 1}. 【${typeLabel(q.type)}】${esc(q.stem.split("\n")[0]).slice(0, 80)}`,
+      `### ${idx + 1}. 【${typeLabel(q.type)}】${esc(sanitizeImportedMarkdown(q.stem.split("\n")[0])).slice(0, 80)}`,
       ``,
-      `**${typeLabel(q.type)}**${q.kp ? ` · ${esc(q.kp)}` : ""}${q.source ? ` · ${esc(q.source)}` : ""} · 错 ${wrong.wrongCount} 次${blockRefPart}${sourceRefPart}`,
+      `**${typeLabel(q.type)}**${q.kp ? ` · ${esc(sanitizeImportedMarkdown(q.kp))}` : ""}${q.source ? ` · ${esc(sanitizeImportedMarkdown(q.source))}` : ""} · 错 ${wrong.wrongCount} 次${blockRefPart}${sourceRefPart}`,
       ``,
-      q.stem,
+      sanitizeImportedMarkdown(q.stem),
       ``,
     ];
     if (q.options.length) {
-      lines.push(...q.options.map((o, i) => `- ${String.fromCharCode(65 + i)}. ${o}`), ``);
+      lines.push(...q.options.map((o, i) => `- ${String.fromCharCode(65 + i)}. ${sanitizeImportedMarkdown(o)}`), ``);
     }
-    lines.push(`> ✕ 我的答案：${wrong.myAnswer ?? "（未作答）"}`);
-    lines.push(`> ✓ 正确答案：${q.answer}`);
+    lines.push(`> ✕ 我的答案：${sanitizeImportedMarkdown(wrong.myAnswer ?? "（未作答）")}`);
+    lines.push(`> ✓ 正确答案：${sanitizeImportedMarkdown(q.answer)}`);
     if (q.analysis) {
-      lines.push(`> 💡 ${q.analysis.replace(/\n/g, "\n> ")}`);
+      lines.push(`> 💡 ${sanitizeImportedMarkdown(q.analysis).replace(/\n/g, "\n> ")}`);
     }
     if (wrong.reason) {
       lines.push(`> 错因：${reasonLabel(wrong.reason)}`);
     }
     if (reflection) {
-      lines.push(`> ✍️ 复盘反思：*${reflection.replace(/\n/g, "\n> ")}*`);
+      lines.push(`> ✍️ 复盘反思：*${sanitizeImportedMarkdown(reflection).replace(/\n/g, "\n> ")}*`);
     }
     lines.push(``, `---`, ``);
     return lines.join("\n");

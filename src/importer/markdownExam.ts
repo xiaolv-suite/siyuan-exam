@@ -12,6 +12,7 @@ import { questionHash } from "../core/answer";
 import type { ImportOptions, ImportReport, ImportError } from "./types";
 import { validate } from "./validator";
 import { parseOcrQuestionText } from "../core/ocr";
+import { assertImportTextWithinLimits } from "../core/import-sanitize";
 import { isBoldSectionHeadingLine, lintQuestion } from "../core/questionLinter";
 
 /**
@@ -149,6 +150,7 @@ export function splitMarkdownExamBlocks(text: string): Array<{ blockText: string
  * Markdown 试卷批量解析入口（与 parseAiken/parseGift 同输出 ImportReport）
  */
 export function parseMarkdownExam(text: string, opt: ImportOptions = {}): ImportReport {
+  assertImportTextWithinLimits(text, "Markdown 试卷导入文本");
   const errors: ImportError[] = [];
   const ok: Question[] = [];
   const seenHash = new Set(opt.existingHashes);
