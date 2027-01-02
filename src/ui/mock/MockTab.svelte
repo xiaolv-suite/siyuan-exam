@@ -99,6 +99,7 @@ import { loadPrintPro } from "@/libs/chunk-loader";
     import { renderOcclusionSvg } from "../../core/imageOcclusion";
     import { openSiYuanTarget } from "../practice/services/backlinkNavigationService";
     import { localDateKeyOf } from "../../core/checkinBridge";
+    import { syncMockSessionCheckin } from "./mockCheckin";
     import { buildMockPaperForBlueprint, buildMockPaperFromPaper, buildMockPaperHtml, type MockPrintFormat } from "./printMockPaper";
     import ScratchpadDrawer from "../practice/ScratchpadDrawer.svelte";
     import ChunkHostMount from "../shared/ChunkHostMount.svelte";
@@ -316,6 +317,15 @@ import { loadPrintPro } from "@/libs/chunk-loader";
       const total = session.state.qids.length;
       const correct = answers.filter((a) => a.verdict === "correct").length;
       const wrong = answers.filter((a) => a.verdict === "wrong").length;
+      const effectiveRunId = runId || `mock-${bp.id}`;
+
+      // T-P2-06：交卷后复用练习会话打卡账本；相同 runId 重放幂等，不产生第二条事实。
+      void syncMockSessionCheckin(app, plugin, {
+        id: effectiveRunId,
+        total,
+        correct,
+        endedAt: session.state.finishedAt ?? Date.now(),
+      }).catch(() => undefined);
 
       const answeredKps = answers.map((a) => {
         const targetQ = questions.find((q) => q.id === a.qid);
