@@ -4,11 +4,12 @@
 
 ### 用户可读摘要 · 2027.1.1 · 收尾版纯版本升版（并入自 v2027.1.0 后的契约门禁、kit 投影与预算收紧）
 
-> 本版为 2027.1.1 收尾版之考试仓：纯版本升版（版本号与发版文档同步到 `2027.1.1`），不引入功能改动；不改 lv-kit 托管文件、pins、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 保持 v2027.1.0 官方 sidecar，待 `v2027.1.1` Release 后回写。
+> 本版为 2027.1.1 收尾版之考试仓：纯版本升版（版本号与发版文档同步到 `2027.1.1`），不引入功能改动；不改 lv-kit 托管文件、pins、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 已按 Release 实际资产回写。
 
 - **版本与文档**：`package.json`、`plugin.json`、`src/libs/const.ts`（`PLUGIN_VERSION`）、`src/libs/chunk-loader.ts` 版本回退与 `tests/wave4-exam-doctor.test.ts` 版本断言 → `2027.1.1`；中英文 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2027.1.1.md` / `docs/v2027.1.1-change-log.md` 同步；README 仅最新 `v2027.1.1` 直显，旧版保留在折叠区。
 - **自 v2027.1.0 后 main 已合入改动**：T-W4-07 PR4 共享内核端点契约与 4.0 差异门禁（PR #171）；四原语第二批兼容读门禁（attempts/log v1→v2 真快照 + 恢复边界，PR #172）；T-W3-13 PR2 kit 投影同步（PR #174）；bundle ratchet 基线按 v2027.1.0 实测收紧 `329,392 → 272,061 B`（PR #173）；v2027.1.0 sidecar 与发布说明回写（PR #170）；Dependabot 开发依赖升级（PR #108）。
-- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果以实际执行日志为准；发布资产以 `v2027.1.1` tag CI Release 实际资产为准（不改预算 JSON 或其他基线；tracked `package.zip.sha256` 保持 v2027.1.0 官方 sidecar，待 Release 后回写）。
+- **发布回执**：v2027.1.1 已发布 GitHub Release（release id 507094820，published 2027-01-02T01:06:02Z；tag CI Linux 实测 `package.zip` 3413325 B / SHA-256 `790d1be94452fc76af177d6e6f8e2c338e147a9ebabf65df857b26033ec416eb`；`package.zip.sha256` 78 B / asset digest `ca4899ee98bd0715d8316178e44f8303f9013e32d15d1b9b4ab9e60b8df30018`，已按 Release 实际资产回写；`release-provenance.json` 14682 B / SHA-256 `c0e347797c8015fce8a6a1234c68a794cffb51077c2ab310376bc4b725e531fc`；Release 另附 `index.css` 216800 B / digest `919c28570ec6cbd2479b73f4ec394c52e862736b17a0db394dd7da3b963423bc`、`index.js` 825898 B / digest `a870c658c1c95e345b3963b3d0b0c8259391d11d5b690716106ee8d2acd8f794`、`plugin.json` 3972 B / digest `c28a8e1a583c76b9a5971fc8c1ead0fe0f8c717c4aad18ff548dec244a4b5827`）。
+- **验证口径**：`pnpm lint`、`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm run check:bundle`、`pnpm run verify:package`、`pnpm run release:check`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果以实际执行日志为准；发布资产以 `v2027.1.1` tag CI Release 实际资产为准（不改预算 JSON 或其他基线；tracked `package.zip.sha256` 已按 Release 实际资产回写）。
 
 ## 2027.1.0 - 2027-01-01
 
