@@ -90,7 +90,7 @@
   flex-wrap: wrap;
   gap: var(--lv-space-2);
   row-gap: var(--lv-space-compact);
-  border-bottom: 1px solid var(--lv-border-subtle, var(--lv-border));
+  border-bottom: 1px solid var(--lv-border-subtle);
   background: var(--lv-surface);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--lv-text) 4%, transparent);
   padding: 5px 14px;
@@ -133,6 +133,8 @@
   z-index: 0;
   overflow-wrap: anywhere;
   padding-bottom: env(safe-area-inset-bottom);
+  font-family: var(--b3-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: var(--lvf);
 }
 
 /* —— 全组件样式严格收敛至考试专属根容器作用域，绝不污染宿主页或其他插件 —— */
@@ -150,10 +152,10 @@
    动效统一走 --lv-ease-out（规范 v6：同一条曲线，禁回弹） —— */
 .lv-card {
   background: var(--lv-surface);
-  border: 1px solid var(--lv-border-subtle, var(--lv-border));
+  border: 1px solid var(--lv-border-subtle);
   border-radius: var(--lv-r-card);
   padding: var(--lv-card-pad);
-  box-shadow: var(--lv-sh-card, var(--lv-sh-1)), var(--lv-inset-highlight, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-sh-card), var(--lv-inset-highlight);
   transition:
     box-shadow var(--lv-dur-view) var(--lv-ease-out),
     transform var(--lv-dur-micro) var(--lv-ease-out),
@@ -162,11 +164,11 @@
   &--click:hover,
   &--hover:hover {
     transform: translateY(-1px);
-    box-shadow: var(--lv-sh-2), var(--lv-inset-highlight, inset 0 1px 0 transparent);
-    border-color: var(--lv-border-hover, var(--lv-accent));
+    box-shadow: var(--lv-sh-2), var(--lv-inset-highlight);
+    border-color: var(--lv-border-hover);
   }
   &--pop {
-    box-shadow: var(--lv-sh-pop), var(--lv-inset-highlight, inset 0 1px 0 transparent);
+    box-shadow: var(--lv-sh-pop), var(--lv-inset-highlight);
   }
 
   /* —— 重点对比块（深色重音卡片：节奏重音，明度 12% 的紫玄墨底，非死黑） —— */
@@ -227,12 +229,12 @@
   &.good,
   &--grn {
     /* 文本用深变体保 4.5:1（12px 普通字号）；浅色主题深变体为深色调，暗色主题与亮基色同值 */
-    color: var(--lv-green-deep, var(--lv-green));
+    color: var(--lv-green-deep);
     background: var(--lv-green-soft);
   }
   &.red,
   &--red {
-    color: var(--lv-red-deep, var(--lv-red));
+    color: var(--lv-red-deep);
     background: var(--lv-red-soft);
   }
   &.amb,
@@ -242,7 +244,7 @@
   }
   &.data,
   &--data {
-    color: var(--lv-data-deep, var(--lv-data-accent));
+    color: var(--lv-data-deep);
     background: var(--lv-data-soft);
   }
 }
@@ -263,7 +265,7 @@
     height: 24px;
     border-radius: 7px;
     background: var(--lv-brand);
-    color: var(--lv-on-accent, #fff);
+    color: var(--lv-on-accent);
     box-shadow: 0 2px 6px color-mix(in srgb, var(--lv-brand) 30%, transparent);
   }
 
@@ -289,7 +291,7 @@
   color: var(--lv-brand-deep);
   background: var(--lv-brand-soft);
   border: 1px solid color-mix(in srgb, var(--lv-brand) 25%, transparent);
-  box-shadow: var(--lv-inset-subtle, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-inset-subtle);
   transition: transform var(--lv-dur-micro) ease;
 
   &--seal {
@@ -375,7 +377,7 @@ button.lv-chip {
     transform var(--lv-dur-micro) var(--lv-ease-out);
 
   &:hover:not(:disabled) {
-    border-color: var(--lv-border-hover, var(--lv-accent));
+    border-color: var(--lv-border-hover);
     color: var(--lv-accent);
     background: color-mix(in srgb, var(--lv-accent-soft) 75%, var(--lv-surface));
     transform: translateY(-0.5px);
@@ -386,7 +388,7 @@ button.lv-chip {
   &.acc:not(:disabled),
   &--acc:not(:disabled) {
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--lv-accent) 26%, transparent), 0 2px 8px color-mix(in srgb, var(--lv-accent) 18%, transparent);
-    font-weight: var(--lv-font-weight-semibold, 600);
+    font-weight: var(--lv-font-weight-semibold);
   }
   &.acc,
   &[aria-pressed="true"] {
@@ -426,7 +428,7 @@ button.lv-chip {
   border: 1px solid var(--lv-ctl-border);
   background: var(--lv-surface);
   color: var(--lv-text);
-  box-shadow: var(--lv-sh-1), var(--lv-inset-subtle, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-sh-1), var(--lv-inset-subtle);
   cursor: pointer;
   transition:
     background-color var(--lv-dur-micro) var(--lv-ease-out),
@@ -436,9 +438,9 @@ button.lv-chip {
     transform var(--lv-dur-micro) var(--lv-ease-out);
 
   &:hover:not(:disabled) {
-    border-color: var(--lv-border-hover, var(--lv-accent));
+    border-color: var(--lv-border-hover);
     background: var(--lv-accent-soft);
-    box-shadow: var(--lv-sh-2), var(--lv-inset-subtle, inset 0 1px 0 transparent);
+    box-shadow: var(--lv-sh-2), var(--lv-inset-subtle);
   }
   /* 通用按压反馈（物理微触感）；disabled 前面已返回 */
   &:active:not(:disabled) {
@@ -464,7 +466,7 @@ button.lv-chip {
 .lv-btn--primary {
   background: var(--lv-btn-primary-bg);
   border-color: transparent;
-  color: var(--lv-on-accent, #fff);
+  color: var(--lv-on-accent);
   box-shadow: var(--lv-btn-primary-shadow);
 
   /* 对齐原型 .primary:hover：渐变收拢为 deep 纯色（暗色为亮档），再抬升 */
@@ -525,19 +527,19 @@ button.lv-chip {
   color: var(--lv-text);
   font: inherit;
   font-size: var(--lv-font-size-body);
-  box-shadow: var(--lv-sh-1), var(--lv-inset-subtle, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-sh-1), var(--lv-inset-subtle);
   transition:
     border-color var(--lv-dur-micro) var(--lv-ease-out),
     box-shadow var(--lv-dur-micro) var(--lv-ease-out),
     background-color var(--lv-dur-micro) var(--lv-ease-out);
 
   &:hover:not(:disabled) {
-    border-color: var(--lv-border-hover, var(--lv-accent));
+    border-color: var(--lv-border-hover);
   }
 
   &:focus {
     border-color: var(--lv-accent);
-    box-shadow: 0 0 0 1px var(--lv-accent), 0 0 0 3.5px color-mix(in srgb, var(--lv-accent) 22%, transparent), var(--lv-inset-subtle, inset 0 1px 0 transparent);
+    box-shadow: 0 0 0 1px var(--lv-accent), 0 0 0 3.5px color-mix(in srgb, var(--lv-accent) 22%, transparent), var(--lv-inset-subtle);
     outline: none;
   }
 
@@ -586,7 +588,7 @@ button.lv-chip {
 
 .lv-input.num,
 .lv-answer-num {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--b3-font-family-code, monospace);
   font-variant-numeric: tabular-nums;
 }
 
@@ -606,7 +608,7 @@ button.lv-chip {
   list-style: none;
   cursor: pointer;
   user-select: none;
-  transition: color var(--lv-dur-micro, 0.12s) var(--lv-ease-out);
+  transition: color var(--lv-dur-micro) var(--lv-ease-out);
 
   &::-webkit-details-marker {
     display: none;
@@ -619,7 +621,7 @@ button.lv-chip {
   &:focus-visible {
     outline: 2px solid var(--lv-focus-ring);
     outline-offset: 2px;
-    border-radius: var(--lv-r-1, 6px);
+    border-radius: var(--lv-r-1);
   }
 }
 
@@ -701,7 +703,7 @@ button.lv-chip {
   font-size: var(--lv-font-size-body);
   background: color-mix(in srgb, var(--lv-surface-2) 42%, var(--lv-surface));
   border: 1.5px dashed var(--lv-border);
-  box-shadow: var(--lv-inset-subtle, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-inset-subtle);
 
   &::before {
     content: '';
@@ -929,7 +931,7 @@ button.lv-chip {
 
 /* —— 思源富文本块渲染隔离与极端深色排版防护 —— */
 .lv-rich {
-  line-height: var(--lv-line-height-body, 1.65);
+  line-height: var(--lv-line-height-body);
   color: var(--lv-text);
   overflow-wrap: anywhere;
 
@@ -939,7 +941,7 @@ button.lv-chip {
   }
 
   code, kbd {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--b3-font-family-code, monospace);
     font-size: 0.9em;
     padding: 2px 6px;
     border-radius: var(--lv-r-1);
@@ -1017,7 +1019,7 @@ button.lv-chip {
 
     th {
       background: var(--lv-surface-2);
-      font-weight: var(--lv-font-weight-bold, 700);
+      font-weight: var(--lv-font-weight-bold);
       white-space: nowrap;
     }
 
@@ -1100,7 +1102,7 @@ button.lv-chip {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  font-family: "SF Mono", "Cascadia Code", Consolas, monospace;
+  font-family: var(--b3-font-family-code, monospace);
   font-size: 12px;
   line-height: 1;
   padding: var(--lv-space-tight) var(--lv-space-compact);
@@ -1147,7 +1149,7 @@ button.lv-chip {
   border-radius: var(--lv-r-3);
   overflow: hidden;
   border: 1px solid var(--lv-border-subtle);
-  box-shadow: var(--lv-sh-1), var(--lv-inset-subtle, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-sh-1), var(--lv-inset-subtle);
 
   table {
     width: 100%;
@@ -1195,13 +1197,13 @@ button.lv-chip {
 .lv-detail {
   padding: 16px 20px;
   border-radius: var(--lv-r-2);
-  border: 1px solid var(--lv-border-subtle, var(--lv-border));
+  border: 1px solid var(--lv-border-subtle);
   background: color-mix(in srgb, var(--lv-surface-2) 60%, var(--lv-surface));
-  box-shadow: var(--lv-sh-1), var(--lv-inset-subtle, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-sh-1), var(--lv-inset-subtle);
   transition: border-color var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out);
 
   &:hover {
-    border-color: var(--lv-border-hover, var(--lv-accent));
+    border-color: var(--lv-border-hover);
     box-shadow: var(--lv-sh-2);
   }
 }
@@ -1218,7 +1220,7 @@ button.lv-chip {
   max-width: 640px;
   margin: 0 auto;
   padding: 30px 34px;
-  font-family: Georgia, "Songti SC", SimSun, serif;
+  font-family: var(--b3-font-family, Georgia, "Songti SC", SimSun, serif);
 
   .lv-stem {
     font-size: var(--lv-font-size-paper);
@@ -1927,14 +1929,14 @@ button.lv-chip {
   padding: 12vh 16px 16px;
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  animation: lv-fade-in var(--lv-dur-fast, 0.16s) ease-out;
+  animation: lv-fade-in var(--lv-dur-fast) ease-out;
 }
 .lv-palette {
   width: min(620px, 100%);
   background: var(--lv-surface);
   border: 1px solid var(--lv-border-subtle);
   border-radius: var(--lv-r-card);
-  box-shadow: var(--lv-sh-pop), var(--lv-inset-highlight, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-sh-pop), var(--lv-inset-highlight);
   overflow: hidden;
   animation: lv-pop-in 0.2s var(--lv-ease-out);
 }
@@ -2054,7 +2056,7 @@ button.lv-chip {
   padding: 16px 20px;
   border-radius: var(--lv-r-card);
   background: var(--lv-surface);
-  border: 1px solid var(--lv-border-subtle, var(--lv-border));
+  border: 1px solid var(--lv-border-subtle);
   box-shadow: var(--lv-sh-card);
   transition: transform var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease;
 
@@ -2260,7 +2262,7 @@ button.lv-chip {
   gap: 10px;
   padding: 14px 18px;
   margin-bottom: 10px;
-  border: 1px solid var(--lv-border-subtle, var(--lv-border));
+  border: 1px solid var(--lv-border-subtle);
   border-radius: var(--lv-r-card);
   background: var(--lv-surface);
   box-shadow: var(--lv-sh-1);
@@ -2270,7 +2272,7 @@ button.lv-chip {
     border-color var(--lv-dur-micro) var(--lv-ease-out);
 
   &:hover {
-    border-color: var(--lv-border-hover, var(--lv-accent));
+    border-color: var(--lv-border-hover);
     box-shadow: var(--lv-sh-card);
   }
   .lv-wrong-header {
@@ -2327,10 +2329,10 @@ button.lv-chip {
 .lv-preview-face { border: 1px solid var(--lv-border); border-radius: var(--lv-r-2); background: var(--lv-surface-2); padding: 20px; }
 .lv-preview-face h3 { margin: 14px 0 18px; font-size: 18px; line-height: 1.7; font-weight: var(--lv-font-weight-semibold); white-space: pre-wrap; overflow-wrap: anywhere; }
 .lv-preview-options { display: grid; gap: var(--lv-space-2); }
-.lv-preview-option { display: flex; align-items: flex-start; gap: var(--lv-space-relaxed); min-height: 42px; padding: var(--lv-space-relaxed) var(--lv-space-3); border: 1px solid var(--lv-border-subtle, var(--lv-ctl-border)); border-radius: var(--lv-r-2); background: var(--lv-surface); color: var(--lv-text-2); line-height: 1.55; box-shadow: var(--lv-sh-1); transition: border-color var(--lv-dur-micro) var(--lv-ease-out), background-color var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out); }
-.lv-preview-option:hover { border-color: var(--lv-border-hover, var(--lv-accent)); }
+.lv-preview-option { display: flex; align-items: flex-start; gap: var(--lv-space-relaxed); min-height: 42px; padding: var(--lv-space-relaxed) var(--lv-space-3); border: 1px solid var(--lv-border-subtle); border-radius: var(--lv-r-2); background: var(--lv-surface); color: var(--lv-text-2); line-height: 1.55; box-shadow: var(--lv-sh-1); transition: border-color var(--lv-dur-micro) var(--lv-ease-out), background-color var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out); }
+.lv-preview-option:hover { border-color: var(--lv-border-hover); }
 .lv-preview-option.selected { border-color: var(--lv-accent); background: var(--lv-accent-soft); color: var(--lv-text); box-shadow: 0 0 0 1px var(--lv-accent); }
-.lv-preview-key { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px; border: 1px solid var(--lv-ctl-border); color: var(--lv-text-2); font-size: var(--lv-font-size-sm); font-weight: var(--lv-font-weight-semibold); font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; }
+.lv-preview-key { display: grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 7px; border: 1px solid var(--lv-ctl-border); color: var(--lv-text-2); font-size: var(--lv-font-size-sm); font-weight: var(--lv-font-weight-semibold); font-variant-numeric: tabular-nums; font-family: var(--b3-font-family-code, monospace); }
 .lv-preview-option.selected .lv-preview-key { border-color: transparent; color: var(--lv-accent); background: var(--lv-surface); box-shadow: 0 1px 4px color-mix(in srgb, var(--lv-accent) 25%, transparent); }
 .lv-preview-answer { margin-top: 16px; padding: 13px 15px; border-left: 3px solid var(--lv-accent); border-radius: 0 9px 9px 0; background: var(--lv-surface); color: var(--lv-text-2); }
 .lv-preview-answer strong { color: var(--lv-text); font-size: var(--lv-font-size-sm); }
@@ -2340,16 +2342,16 @@ button.lv-chip {
 .lv-preview-blanks { display: grid; gap: 8px; }
 .lv-preview-blank-row { display: flex; align-items: center; gap: 8px; }
 .lv-preview-blank-row .lv-input { flex: 1; cursor: default; }
-.lv-preview-spec-hint { font-size: var(--lv-font-size-caption, 12px); color: var(--lv-accent); background: var(--lv-accent-soft); padding: 4px 10px; border-radius: 6px; display: inline-block; }
+.lv-preview-spec-hint { font-size: var(--lv-font-size-caption); color: var(--lv-accent); background: var(--lv-accent-soft); padding: 4px 10px; border-radius: 6px; display: inline-block; }
 .lv-preview-meta { display: flex; flex-wrap: wrap; gap: var(--lv-space-compact); margin-top: 15px; color: var(--lv-text-3); font-size: var(--lv-font-size-caption); }
 .lv-preview-meta span { padding: 3px 8px; border-radius: 6px; background: var(--lv-surface); border: 1px solid var(--lv-border); }
 .lv-preview-note { margin: 12px 2px 0; line-height: 1.55; }
 .lv-studio-grid--ai { grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); }
-.lv-ai-source-card { margin: 8px 0; box-shadow: var(--lv-sh-card), var(--lv-inset-highlight, inset 0 1px 0 transparent); border-radius: var(--lv-r-3); border: 1px solid var(--lv-border-subtle, var(--lv-border)); }
+.lv-ai-source-card { margin: 8px 0; box-shadow: var(--lv-sh-card), var(--lv-inset-highlight); border-radius: var(--lv-r-3); border: 1px solid var(--lv-border-subtle); }
 .lv-ai-review { min-width: 0; margin: 8px 0; }
 .lv-ai-review > .lv-card { margin: 8px 0; }
-.lv-ai-review .lv-qrow { margin-bottom: 12px; border: 1px solid var(--lv-border-subtle, var(--lv-border)); border-radius: var(--lv-r-2); box-shadow: var(--lv-sh-1); transition: transform var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out); }
-.lv-ai-review .lv-qrow:hover { transform: translateY(-1px); border-color: var(--lv-border-hover, var(--lv-accent)); box-shadow: var(--lv-sh-2); }
+.lv-ai-review .lv-qrow { margin-bottom: 12px; border: 1px solid var(--lv-border-subtle); border-radius: var(--lv-r-2); box-shadow: var(--lv-sh-1); transition: transform var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out); }
+.lv-ai-review .lv-qrow:hover { transform: translateY(-1px); border-color: var(--lv-border-hover); box-shadow: var(--lv-sh-2); }
 .lv-ai-empty { min-height: 220px; display: grid; place-items: center; align-content: center; text-align: center; padding: 36px 24px; border-radius: var(--lv-r-2); border: 1.5px dashed var(--lv-border); background: color-mix(in srgb, var(--lv-surface-2) 40%, var(--lv-surface)); box-shadow: none; }
 .lv-ai-empty b { margin-top: 14px; font-size: var(--lv-font-size-h3); font-weight: var(--lv-font-weight-bold); color: var(--lv-text); }
 .lv-ai-empty p { max-width: 400px; margin: 8px auto 0; line-height: 1.65; color: var(--lv-text-3); }
@@ -2358,7 +2360,7 @@ button.lv-chip {
 .lv-material-list { padding: 16px 12px; }
 .lv-material-list .lv-section-head { padding: 0 4px; margin-bottom: 10px; }
 .lv-material-item { width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 9px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--lv-text); text-align: left; font: inherit; cursor: pointer; transition: background-color var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out), transform var(--lv-dur-micro) var(--lv-ease-out); }
-.lv-material-item:hover { background: var(--lv-surface-2); border-color: var(--lv-border-hover, var(--lv-border)); transform: translateX(1.5px); }
+.lv-material-item:hover { background: var(--lv-surface-2); border-color: var(--lv-border-hover); transform: translateX(1.5px); }
 .lv-material-item.selected { background: color-mix(in srgb, var(--lv-accent-soft) 85%, var(--lv-surface)); border-color: var(--lv-accent); box-shadow: 0 0 0 1.5px var(--lv-accent), 0 4px 12px color-mix(in srgb, var(--lv-accent) 15%, transparent); }
 .lv-material-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 8px; background: var(--lv-surface-2); color: var(--lv-accent); }
 .lv-material-item.selected .lv-material-icon { background: var(--lv-surface); }
@@ -2397,9 +2399,9 @@ button.lv-chip {
 }
 
 /* —— 错题本与背诵模式通用样式 (Wrongbook & Recite) —— */
-.lv-done-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 10px; padding: 12px 14px; background: var(--lv-surface-2); border-radius: var(--lv-r-2); border: 1px solid var(--lv-border-subtle, var(--lv-border)); }
+.lv-done-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 14px 0 10px; padding: 12px 14px; background: var(--lv-surface-2); border-radius: var(--lv-r-2); border: 1px solid var(--lv-border-subtle); }
 .lv-done-stats > div { display: grid; gap: 3px; justify-items: center; padding: 6px 0; }
-.lv-done-stats > div + div { border-left: 1px solid var(--lv-border-subtle, var(--lv-border)); }
+.lv-done-stats > div + div { border-left: 1px solid var(--lv-border-subtle); }
 .lv-done-stats strong { font-size: 36px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; color: var(--lv-data-accent); }
 .lv-done-stats span { font-size: 12px; color: var(--lv-text-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .lv-done-stats .good strong { color: var(--lv-green); }
@@ -2450,7 +2452,7 @@ button.lv-chip {
       min-width: 44px !important;
       min-height: 38px !important;
       padding: 6px 12px !important;
-      border-radius: var(--lv-radius-control-sm, 8px) !important;
+      border-radius: var(--lv-radius-control-sm) !important;
       font-size: 12.5px !important;
       justify-content: center !important;
       white-space: nowrap !important;
@@ -2482,12 +2484,12 @@ button.lv-chip {
 }
 .task-number { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; border: 1px solid var(--lv-border); background: var(--lv-surface-2); color: var(--lv-accent); font-size: var(--lv-font-size-sm); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .lv-rate { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
-.lv-recite-revealed { animation: lv-appear var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
+.lv-recite-revealed { animation: lv-appear var(--lv-dur-view) var(--lv-ease-out); }
 .lv-rate .lv-btn { justify-content: center; min-height: 48px; padding: 10px 14px; font-weight: var(--lv-font-weight-semibold); border-radius: var(--lv-r-2); box-shadow: var(--lv-sh-1), var(--lv-inset-card); transition: background-color var(--lv-dur-micro) ease, border-color var(--lv-dur-micro) ease, color var(--lv-dur-micro) ease, transform var(--lv-dur-micro) ease, box-shadow var(--lv-dur-micro) ease; }
 .lv-rate .lv-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--lv-sh-2); }
 .lv-rate .lv-btn:active:not(:disabled) { transform: scale(0.98); }
 .lv-rate .lv-btn:focus-visible { outline: none; box-shadow: var(--lv-ring); }
-.lv-rate-key { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 7px; font-size: var(--lv-font-size-label); font-weight: var(--lv-font-weight-bold); font-variant-numeric: tabular-nums; font-family: ui-monospace, monospace; color: var(--lv-text-2); background: var(--lv-surface-2); border: 1px solid var(--lv-border); box-shadow: var(--lv-keycap-shadow); transition: background-color var(--lv-dur-micro) var(--lv-ease-out), color var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out); }
+.lv-rate-key { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 7px; font-size: var(--lv-font-size-label); font-weight: var(--lv-font-weight-bold); font-variant-numeric: tabular-nums; font-family: var(--b3-font-family-code, monospace); color: var(--lv-text-2); background: var(--lv-surface-2); border: 1px solid var(--lv-border); box-shadow: var(--lv-keycap-shadow); transition: background-color var(--lv-dur-micro) var(--lv-ease-out), color var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out); }
 .lv-rate .r1 .lv-rate-key { color: var(--lv-red); background: var(--lv-red-soft); border-color: transparent; }
 .lv-rate .r2 .lv-rate-key { color: var(--lv-amber-deep); background: var(--lv-amber-soft); border-color: transparent; }
 .lv-rate .r3 .lv-rate-key { color: var(--lv-green); background: var(--lv-green-soft); border-color: transparent; }
@@ -2503,22 +2505,22 @@ button.lv-chip {
 }
 
 /* —— 题目浏览 Peek 抽屉通用样式 (Desktop 右侧抽屉 / Mobile 底部 Sheet) —— */
-.lv-peek-backdrop { position: fixed; inset: 0; background: var(--lv-overlay); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); z-index: 120; animation: lv-fade-in var(--lv-dur-fast, 0.18s) ease-out; }
+.lv-peek-backdrop { position: fixed; inset: 0; background: var(--lv-overlay); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); z-index: 120; animation: lv-fade-in var(--lv-dur-fast) ease-out; }
 .lv-peek-sheet-handle { display: none; width: 36px; height: 4px; border-radius: 2px; background: var(--lv-border); margin: 8px auto 2px; }
-.lv-peek-drawer { position: fixed; top: 14px; right: 16px; bottom: 14px; width: min(540px, calc(100vw - 32px)); max-width: 580px; z-index: 121; background: var(--lv-surface); border: 1px solid var(--lv-border); border-radius: var(--lv-r-4, 22px); box-shadow: var(--lv-sh-pop), var(--lv-inset-card); display: flex; flex-direction: column; overflow: hidden; animation: lv-slide-left var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
+.lv-peek-drawer { position: fixed; top: 14px; right: 16px; bottom: 14px; width: min(540px, calc(100vw - 32px)); max-width: 580px; z-index: 121; background: var(--lv-surface); border: 1px solid var(--lv-border); border-radius: var(--lv-r-4); box-shadow: var(--lv-sh-pop), var(--lv-inset-card); display: flex; flex-direction: column; overflow: hidden; animation: lv-slide-left var(--lv-dur-view) var(--lv-ease-out); }
 .lv-peek-head { display: flex; align-items: center; justify-content: space-between; gap: var(--lv-space-2); padding: 14px 18px; border-bottom: 1px solid var(--lv-border); background: var(--lv-surface-2); flex-shrink: 0; }
 .lv-peek-src { font-size: var(--lv-font-size-caption); color: var(--lv-text-3); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv-peek-head .lv-btn { min-width: 44px; min-height: 44px; }
 .lv-peek-close { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 8px; font-size: 14px; }
 .lv-peek-body { flex: 1; min-height: 0; padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-.lv-peek-stem { font-size: 17px; font-weight: var(--lv-font-weight-semibold, 600); line-height: 1.6; color: var(--lv-text); overflow-wrap: anywhere; }
+.lv-peek-stem { font-size: 17px; font-weight: var(--lv-font-weight-semibold); line-height: 1.6; color: var(--lv-text); overflow-wrap: anywhere; }
 .lv-peek-footer { display: flex; align-items: center; gap: 8px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid var(--lv-border); background: var(--lv-surface-2); flex-shrink: 0; }
 @keyframes lv-slide-left { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 @keyframes lv-slide-up { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes lv-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @container lv-exam (max-width: 759px) {
   .lv-peek-sheet-handle { display: block; }
-  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card) var(--lv-r-card) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
+  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card) var(--lv-r-card) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view) var(--lv-ease-out); }
   .lv-peek-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px; }
   .lv-peek-body { padding: 12px 14px; }
   .lv-peek-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
@@ -2526,7 +2528,7 @@ button.lv-chip {
 }
 @media (max-width: 759px) {
   .lv-peek-sheet-handle { display: block; }
-  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card) var(--lv-r-card) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view, 0.22s) var(--lv-ease-out); }
+  .lv-peek-drawer { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-width: 100vw; max-height: 88vh; max-height: 88dvh; border-radius: var(--lv-r-card) var(--lv-r-card) 0 0; border-bottom: 0; padding-bottom: max(6px, env(safe-area-inset-bottom)); animation: lv-slide-up var(--lv-dur-view) var(--lv-ease-out); }
   .lv-peek-head { flex-wrap: wrap; padding: 10px 12px; gap: 6px; }
   .lv-peek-body { padding: 12px 14px; }
   .lv-peek-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
@@ -2547,18 +2549,18 @@ button.lv-chip {
 
 .lv-pad-card { margin: 8px 0; }
 .lv-btn--ghost.acc-btn { color: var(--lv-accent); background: var(--lv-accent-soft); border-color: transparent; }
-.lv-error-row { font-size: var(--lv-font-size-meta); color: var(--lv-red); padding: 6px 4px; border-bottom: 1px solid var(--lv-border-subtle, var(--lv-border)); }
+.lv-error-row { font-size: var(--lv-font-size-meta); color: var(--lv-red); padding: 6px 4px; border-bottom: 1px solid var(--lv-border-subtle); }
 
 /* —— 浏览列表与更多弹出菜单 (Browse list & More popover) —— */
 .lv-qrow {
   cursor: pointer;
   padding: 14px 18px;
   margin-bottom: 8px;
-  border: 1px solid var(--lv-border-subtle, var(--lv-border));
+  border: 1px solid var(--lv-border-subtle);
   border-radius: 14px;
   background: var(--lv-surface);
   box-shadow: var(--lv-sh-1);
-  animation: lv-appear var(--lv-dur-view, 200ms) var(--lv-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  animation: lv-appear var(--lv-dur-view) var(--lv-ease-enter, cubic-bezier(0.16, 1, 0.3, 1)) both;
   transition: transform var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out), background-color var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-micro) var(--lv-ease-out);
 
   &:nth-child(1) { animation-delay: 0ms; }
@@ -2568,7 +2570,7 @@ button.lv-chip {
   &:nth-child(5) { animation-delay: 100ms; }
   &:nth-child(n+6) { animation-delay: 125ms; }
 }
-.lv-qrow:hover { transform: translateY(-1.5px); border-color: var(--lv-border-hover, var(--lv-accent)); box-shadow: var(--lv-sh-2); }
+.lv-qrow:hover { transform: translateY(-1.5px); border-color: var(--lv-border-hover); box-shadow: var(--lv-sh-2); }
 .lv-qrow-head { display: flex; gap: var(--lv-space-2); align-items: center; width: calc(100% + 16px); margin: -4px -8px 4px; padding: 4px 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; flex-wrap: wrap; transition: background-color var(--lv-dur-micro) var(--lv-ease-out); }
 .lv-qrow-head:hover { background: var(--lv-surface-2); }
 .lv-qrow.sel { border-color: var(--lv-accent); background: color-mix(in srgb, var(--lv-accent-soft) 80%, var(--lv-surface)); box-shadow: 0 0 0 1.5px var(--lv-accent), var(--lv-sh-1); }
@@ -2605,7 +2607,7 @@ button.lv-chip {
   background: var(--lv-accent-soft);
 }
 .lv-qrow:focus-within {
-  border-color: var(--lv-border-hover, var(--lv-accent));
+  border-color: var(--lv-border-hover);
 }
 .lv-qrow-head:focus-visible {
   outline: 2px solid var(--lv-accent);
@@ -2619,7 +2621,7 @@ button.lv-chip {
 }
 .lv-more { position: relative; display: inline-flex; }
 .lv-more-dot { display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: var(--lv-radius-round); background: var(--lv-accent); }
-.lv-more-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 216px; padding: 6px; background: color-mix(in srgb, var(--lv-surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--lv-border-subtle, var(--lv-border)); border-radius: var(--lv-r-2); box-shadow: var(--lv-sh-pop), var(--lv-inset-highlight, inset 0 1px 0 transparent); display: grid; gap: 3px; animation: lv-pop-in var(--lv-dur-view) var(--lv-ease-out) both; }
+.lv-more-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 40; min-width: 216px; padding: 6px; background: color-mix(in srgb, var(--lv-surface) 94%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--lv-border-subtle); border-radius: var(--lv-r-2); box-shadow: var(--lv-sh-pop), var(--lv-inset-highlight); display: grid; gap: 3px; animation: lv-pop-in var(--lv-dur-view) var(--lv-ease-out) both; }
 .lv-more-pop button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 36px; padding: 7px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--lv-text); font: inherit; font-size: var(--lv-font-size-body-compact); text-align: left; cursor: pointer; transition: background-color var(--lv-dur-micro) var(--lv-ease-out), color var(--lv-dur-micro) var(--lv-ease-out), transform var(--lv-dur-micro) var(--lv-ease-out); }
 @media (max-width: 759px), (pointer: coarse) {
   .lv-more-pop button { min-height: 44px; padding: 10px 14px; }
@@ -2640,7 +2642,7 @@ button.lv-chip {
   cursor: pointer;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  animation: lv-appear var(--lv-dur-view, 0.22s) var(--lv-ease-out);
+  animation: lv-appear var(--lv-dur-view) var(--lv-ease-out);
 }
 .lv-hotkeys-wrap {
   position: fixed;
@@ -2650,7 +2652,7 @@ button.lv-chip {
   place-items: center;
   padding: 16px;
   pointer-events: none;
-  animation: lv-appear var(--lv-dur-view, 0.22s) var(--lv-ease-out);
+  animation: lv-appear var(--lv-dur-view) var(--lv-ease-out);
 }
 .lv-hotkeys-card {
   width: min(480px, 100%);
@@ -2686,7 +2688,7 @@ button.lv-chip {
   border-radius: 4px;
   background: var(--lv-surface-2);
   color: var(--lv-text-3);
-  font-family: ui-monospace, monospace;
+  font-family: var(--b3-font-family-code, monospace);
 }
 
 /* —— 模式与工坊网格卡片 (Modes Grid) —— */
@@ -2702,9 +2704,9 @@ button.lv-chip {
   border-radius: var(--lv-r-3);
   text-align: left;
   background: var(--lv-surface);
-  border: 1px solid var(--lv-border-subtle, var(--lv-border));
+  border: 1px solid var(--lv-border-subtle);
   cursor: pointer;
-  box-shadow: var(--lv-sh-card, var(--lv-sh-1)), var(--lv-inset-highlight, inset 0 1px 0 transparent);
+  box-shadow: var(--lv-sh-card), var(--lv-inset-highlight);
   transition: background-color var(--lv-dur-micro) var(--lv-ease-out), border-color var(--lv-dur-micro) var(--lv-ease-out), box-shadow var(--lv-dur-view) var(--lv-ease-out), transform var(--lv-dur-micro) var(--lv-ease-out);
   display: flex;
   align-items: flex-start;

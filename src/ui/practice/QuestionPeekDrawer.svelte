@@ -506,7 +506,7 @@
       </div>
     {/if}
     {#if q.studyMeta?.phonetic}
-      <div class="lv-phonetic-badge" style="margin:6px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--lv-brand-deep)">
+      <div class="lv-phonetic-badge" style="margin:6px 0 10px;display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:var(--lv-radius-pill, 9999px);background:var(--lv-surface-2);border:1px solid var(--lv-border-subtle);font-family:var(--b3-font-family-code,monospace);font-size:12px;color:var(--lv-brand-deep)">
         <Icon name="volume" size={12} />
         <span>{t("e2.peek.phoneticLabel", "注音 / 粤拼：")}{q.studyMeta.phonetic}</span>
         <button type="button" class="lv-btn sm lv-btn--ghost" style="padding:1px 6px;font-size:12px;display:inline-flex;align-items:center;gap:4px" onclick={() => onttsSpeak([q.stem, ...q.options].join(" "), q.studyMeta?.lang ? { lang: q.studyMeta.lang } : 1)} title={t("e2.peek.pronounceTitle", "听发音朗读")}><Icon name="volume" size={11} /> {t("e2.peek.pronounce", "听发音")}</button>

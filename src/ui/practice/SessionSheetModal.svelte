@@ -153,7 +153,7 @@
     font-size: 13px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-    font-family: var(--lv-font-mono, ui-monospace, monospace);
+    font-family: var(--b3-font-family-code, monospace);
     color: var(--lv-text);
     cursor: pointer;
     touch-action: manipulation;

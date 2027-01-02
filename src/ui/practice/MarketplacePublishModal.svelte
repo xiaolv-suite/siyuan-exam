@@ -292,7 +292,7 @@
               <span class="lv-muted" style="font-size:12px">{tr("e3.t0056", "符合 v: 1 规范的标准集市订阅源 JSON：")}</span>
               <span class="lv-chip sm num">{pubCategory} · v{pubVersion}</span>
             </div>
-            <pre style="margin:0;padding:12px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border);font-size:12px;max-height:280px;overflow-y:auto;font-family:monospace;white-space:pre-wrap;color:var(--lv-text)">{generatedJson || generateCatalogPackage()}</pre>
+            <pre style="margin:0;padding:12px;background:var(--lv-surface-2);border-radius:6px;border:1px solid var(--lv-border);font-size:12px;max-height:280px;overflow-y:auto;font-family:var(--b3-font-family-code,monospace);white-space:pre-wrap;color:var(--lv-text)">{generatedJson || generateCatalogPackage()}</pre>
           </div>
         {/if}
       </div>
