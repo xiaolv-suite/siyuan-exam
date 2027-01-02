@@ -29,7 +29,7 @@
 
 ## 🚀 本次更新要点（v2027.1.1 · 收尾版：纯版本升版与发版文档同步）
 
-> 本版为 2027.1.1 收尾版之考试仓：纯版本升版（版本号与发版文档同步到 `2027.1.1`），不引入功能改动；不改 lv-kit 托管文件、pins、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 保持 v2027.1.0 官方 sidecar，待 `v2027.1.1` Release 后回写。
+> 本版为 2027.1.1 收尾版之考试仓：纯版本升版（版本号与发版文档同步到 `2027.1.1`），不引入功能改动；不改 lv-kit 托管文件、pins、tag、预算阈值、用户数据模型与桌面布局；tracked `package.zip.sha256` 已按 Release 实际资产回写。
 
 - **版本与契约同步**：`package.json`、`plugin.json`、`src/libs/const.ts`（`PLUGIN_VERSION`）、`src/libs/chunk-loader.ts` 版本回退 → `2027.1.1`；`tests/wave4-exam-doctor.test.ts` 版本断言同步；CHANGELOG、中英文 README、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2027.1.1.md` / `docs/v2027.1.1-change-log.md` 同步；README 仅最新 `v2027.1.1` 直显，旧版保留在折叠区。
 - **并入本版的自 v2027.1.0 tag 后 main 改动**：T-W4-07 PR4 共享内核端点契约与 4.0 差异门禁（PR #171）、四原语第二批兼容读门禁（attempts/log v1→v2 真快照 + 恢复边界，PR #172）、T-W3-13 PR2 kit 投影同步（PR #174）、bundle ratchet 基线按 v2027.1.0 实测收紧 `329,392 → 272,061 B`（PR #173）、v2027.1.0 sidecar 与发布说明回写（PR #170）与 Dependabot 开发依赖升级（PR #108）。
