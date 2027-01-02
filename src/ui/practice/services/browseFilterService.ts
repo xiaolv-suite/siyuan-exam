@@ -14,6 +14,7 @@ export interface BrowseFilterCriteriaOptions {
   filterOrphanKind?: OrphanKind | "";
   orphanDiag?: OrphanDiagnosis | null;
   filterType?: string;
+  filterDifficulty?: string;
   filterSource?: string;
   filterWrong?: boolean;
   filterStatus?: string;
@@ -37,6 +38,7 @@ export function executeBrowseQuestionFilter(
     filterOrphanKind,
     orphanDiag,
     filterType = "",
+    filterDifficulty = "",
     filterSource = "",
     filterWrong = false,
     filterStatus = "",
@@ -77,6 +79,7 @@ export function executeBrowseQuestionFilter(
     matchesBrowseFilter(q, {
       section: sectionSel,
       type: filterType,
+      difficulty: filterDifficulty,
       status: filterStatus,
       disputedOnly: filterDispute,
       targetIds,

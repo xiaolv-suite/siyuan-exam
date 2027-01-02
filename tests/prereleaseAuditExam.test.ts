@@ -44,7 +44,7 @@ describe("prerelease audit: 小驴考试 UI/terminology/i18n/docs hygiene", () =
   });
 
   it("keeps i18n files flat (no array values) and free of developer jargon", () => {
-    for (const rel of ["public/i18n/zh-CN.json", "public/i18n/zh_CN.json"]) {
+    for (const rel of ["public/i18n/zh_CN.json"]) {
       const obj = JSON.parse(read(rel)) as Record<string, unknown>;
       for (const [k, v] of Object.entries(obj)) {
         expect(typeof v, `${rel} key ${k} must be string`).toBe("string");

@@ -65,6 +65,8 @@
     onResumeRecite?: () => void;
     ondiscardRecite?: () => void;
     onstartDrill: (mode: any) => void;
+    drillDifficulty?: string;
+    shuffleOptions?: boolean;
     onopenReport: () => void;
     onopenMock: () => void;
     onskipOnboarding: () => void;
@@ -152,6 +154,8 @@
     onResumeRecite,
     ondiscardRecite,
     onstartDrill,
+    drillDifficulty = $bindable(""),
+    shuffleOptions = $bindable(false),
     onopenReport,
     onopenMock,
     onskipOnboarding,
@@ -564,6 +568,14 @@
             </b>
             <span class="lv-muted" style="font-size:12px">{t("e1.t0127", "即时反馈 · 靶向击破")}</span>
           </div>
+          <div class="lv-entry-quick-opts" role="group" aria-label={t("browse.diffLabel")}>
+            {#each ([["", "browse.diffAll"], ["easy", "browse.diffEasy"], ["medium", "browse.diffMedium"], ["hard", "browse.diffHard"]] as const) as [val, key] (val || "all")}
+              <button type="button" class="lv-chip" class:acc={drillDifficulty === val} aria-pressed={drillDifficulty === val} onclick={() => (drillDifficulty = val)}>{t(key)}</button>
+            {/each}
+            <button type="button" class="lv-chip" class:acc={shuffleOptions} aria-pressed={shuffleOptions} title={t("session.shuffleTip")} onclick={() => (shuffleOptions = !shuffleOptions)}>
+              <Icon name="shuffle" size={12} /> <span>{t("session.shuffleOptions")}</span>
+            </button>
+          </div>
           <div class="lv-home-btn-group">
             <button class="lv-btn sm" disabled={!practiceQuestions.length} onclick={() => onstartDrill("quick")} style="display:flex;align-items:center;width:100%">
               <Icon name="play" size={13} /> <span>{t("e1.t0128", "快速自测")}</span> <span class="lv-chip sm num" style="margin-left:auto;font-size:12px">{t("e1.t0129", "10题")}</span>
@@ -928,5 +940,10 @@
     /* 放弃动作收为图标钮后仍须保持 ≥44×44 触控热区（仅图标 12px + padding 6px 10px 只有 34px 宽）。 */
     .lv-resume-pad .lv-resume .lv-btn--ghost { min-width: 44px; width: 44px; padding: 0; }
     .lv-resume-discard-label { display: none; }
+  }
+  .lv-entry-quick-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+  @media (max-width: 640px) {
+    .lv-home-btn-group .lv-btn,
+    .lv-entry-quick-opts .lv-chip { min-height: 44px; min-width: 0; max-width: 100%; }
   }
 </style>

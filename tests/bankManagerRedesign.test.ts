@@ -267,7 +267,7 @@ describe("小驴考试 · 全页题库管理中心、13→6 导航瘦身与诚�
     const aiSrc = readFileSync(join(root, "src/ui/practice/AiStudioView.svelte"), "utf8");
     const mktStudioSrc = readFileSync(join(root, "src/ui/practice/MarketplaceStudioView.svelte"), "utf8");
     const mktModalSrc = readFileSync(join(root, "src/ui/practice/MarketplaceModal.svelte"), "utf8");
-    const zh = JSON.parse(readFileSync(join(root, "public/i18n/zh-CN.json"), "utf8"));
+    const zh = JSON.parse(readFileSync(join(root, "public/i18n/zh_CN.json"), "utf8"));
     const en = JSON.parse(readFileSync(join(root, "public/i18n/en.json"), "utf8"));
 
     expect(aiSrc).toContain("aiKeyConfigured");

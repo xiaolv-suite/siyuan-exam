@@ -73,7 +73,7 @@ describe("小驴考试 · 思源出题一级工作台与UI/UX契约验证", () =
   });
 
   it("i18n 语言字典 zh-CN 与 en 完整包含对应键", () => {
-    const zh = JSON.parse(readFileSync(join(root, "public/i18n/zh-CN.json"), "utf8"));
+    const zh = JSON.parse(readFileSync(join(root, "public/i18n/zh_CN.json"), "utf8"));
     const en = JSON.parse(readFileSync(join(root, "public/i18n/en.json"), "utf8"));
 
     expect(zh["siyuan.title"]).toBe("思源出题");

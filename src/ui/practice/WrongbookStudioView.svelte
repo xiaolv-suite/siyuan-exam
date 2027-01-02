@@ -94,6 +94,8 @@
     oneditReflection?: (qid: string) => void;
     onvariantPromoted?: (res: { seedQid: string; nextStage: string; streak: number; isMastered: boolean; crossDayGated?: boolean }) => void;
     onmanageStubbornToCards?: () => void;
+    wrongShuffleOptions?: boolean;
+    onwrongShuffleOptionsChange?: (value: boolean) => void;
     reflections?: Record<string, { text: string; at: number }>;
     lastSavedWrongbookDoc?: { docId: string; title: string } | null;
   }
@@ -167,6 +169,8 @@
     oneditReflection,
     onvariantPromoted,
     onmanageStubbornToCards,
+    wrongShuffleOptions = true,
+    onwrongShuffleOptionsChange,
     reflections = {},
     lastSavedWrongbookDoc = null,
     activeBankId = "",
@@ -657,6 +661,9 @@
               </button>
               <button class="lv-chip" class:acc={wbFilterStubborn} class:lv-chip--amb={wbFilterStubborn} aria-pressed={wbFilterStubborn} onclick={() => wbFilterStubborn = !wbFilterStubborn} title={t("wrongbook.filterStubbornTip")}>
                 <Icon name="flame" size={12} /> {t("wrongbook.filterStubborn")}
+              </button>
+              <button type="button" class="lv-chip" class:acc={wrongShuffleOptions} aria-pressed={wrongShuffleOptions} title={t("session.shuffleTip")} onclick={() => onwrongShuffleOptionsChange?.(!wrongShuffleOptions)}>
+                <Icon name="shuffle" size={12} /> {t("wrongbook.shuffleDefault")}
               </button>
               <select class="lv-select sm" style="max-width:160px" bind:value={wbLadderFilter} aria-label={t("wrongbook.ladderFilter")}>
                 <option value="all">{t("wrongbook.ladderFilterAll")}</option>
@@ -1296,5 +1303,11 @@
     .lv-wb-progress-card > .lv-wb-progress-head {
       display: none;
     }
+  }
+  @media (max-width: 640px) {
+    .lv-wb-queue [role="tablist"] { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+    .lv-wb-queue .lv-select { max-width: 100%; min-width: 0; min-height: 44px; }
+    .lv-wb-queue .lv-chip,
+    .lv-wb-queue .lv-btn { min-height: 44px; max-width: 100%; }
   }
 </style>

@@ -22,8 +22,8 @@ describe("小驴考试 · 手机端作答页紧凑化（topic#72）", () => {
     expect(compact).toMatch(/\.lv-question\s*\{[^}]*padding:\s*12px 14px\s*!important;/s);
   });
 
-  it("选项 44px 单行、8px 间距、A/B/C/D 与圆点缩小", () => {
-    expect(compact).toMatch(/\.lv-opt\s*\{[^}]*min-height:\s*44px\s*!important;[^}]*padding:\s*6px 10px\s*!important;[^}]*margin-bottom:\s*8px\s*!important;[^}]*gap:\s*10px\s*!important;/s);
+  it("选项 ≥48px（T-P0-05 升级防误触）、8px 间距、A/B/C/D 与圆点缩小", () => {
+    expect(compact).toMatch(/\.lv-opt\s*\{[^}]*min-height:\s*48px\s*!important;[^}]*padding:\s*10px 12px\s*!important;[^}]*margin-bottom:\s*8px\s*!important;[^}]*gap:\s*10px\s*!important;/s);
     expect(compact).toMatch(/\.lv-opt \.key\s*\{[^}]*width:\s*26px\s*!important;[^}]*height:\s*26px\s*!important;/s);
     expect(compact).toMatch(/\.lv-opt-check\s*\{[^}]*width:\s*16px\s*!important;[^}]*height:\s*16px\s*!important;/s);
   });

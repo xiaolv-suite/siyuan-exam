@@ -9,7 +9,7 @@ import ScratchpadTestHost from "./helpers/ScratchpadTestHost.svelte";
 import { scratchpadTestStores } from "./helpers/scratchpadTestStores";
 import ShortcutsHelpModal from "@/ui/practice/ShortcutsHelpModal.svelte";
 
-const zhDict = JSON.parse(readFileSync(resolve(process.cwd(), "public/i18n/zh-CN.json"), "utf8")) as Record<string, string>;
+const zhDict = JSON.parse(readFileSync(resolve(process.cwd(), "public/i18n/zh_CN.json"), "utf8")) as Record<string, string>;
 const enDict = JSON.parse(readFileSync(resolve(process.cwd(), "public/i18n/en.json"), "utf8")) as Record<string, string>;
 
 const makeT = (dict: Record<string, string>) => (k: string, fb?: string) => dict[k] ?? fb ?? k;

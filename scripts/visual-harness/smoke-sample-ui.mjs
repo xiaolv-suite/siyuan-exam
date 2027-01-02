@@ -6,7 +6,7 @@ import { launchHarnessBrowser } from "./browser.mjs";
 import assert from "node:assert/strict";
 
 const root = resolve(import.meta.dirname, "../../output/harness");
-const messages = JSON.parse(readFileSync(new URL("../../public/i18n/zh-CN.json", import.meta.url), "utf8"));
+const messages = JSON.parse(readFileSync(new URL("../../public/i18n/zh_CN.json", import.meta.url), "utf8"));
 const server = createServer((req, res) => {
   const path = req.url.split("?")[0] === "/" ? "/index.html" : req.url.split("?")[0];
   try {

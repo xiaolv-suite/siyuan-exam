@@ -102,6 +102,7 @@
     autoNextPending?: boolean;
     autoNextRemainingS?: number;
     shuffleOptions?: boolean;
+    onshuffleToggle?: (next: boolean) => void;
     oncancelAutoNext?: () => void;
     pureListen: boolean;
     soundEnabled: boolean;
@@ -277,6 +278,7 @@
     autoNextPending = false,
     autoNextRemainingS = 3.5,
     shuffleOptions = $bindable(false),
+    onshuffleToggle,
     oncancelAutoNext,
     pureListen,
     soundEnabled = $bindable(),
@@ -731,7 +733,7 @@
           <button class="lv-chip" class:acc={scratchpadOpen} title={t("scratchpad.tip")} aria-label={t("scratchpad.tip")} aria-pressed={scratchpadOpen} onclick={ontoggleScratchpad}><Icon name="pencil" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.05", "草稿纸")}</span></button>
           <button type="button" class="lv-chip" class:acc={autoNextOnCorrect} title="⚡ 答对自动翻题（单选/判断答对后启动平滑倒计时切题，答错暂停看解析；点击题面或草稿纸即刻打断）" aria-label="答对自动翻题" onclick={() => { autoNextOnCorrect = !autoNextOnCorrect; }}><Icon name="zap" size={13} /> <span class="lv-dock-label">{autoNextOnCorrect ? "自动翻题" : "翻题关"}</span></button>
           <button type="button" class="lv-chip" class:acc={speedDrillEnabled} title="🚀 极速答题模式（答对后1.5s极速翻题，适合快节奏刷词与熟题巩固）" aria-label="极速答题模式" onclick={() => { speedDrillEnabled = !speedDrillEnabled; }}><Icon name="compass" size={13} /> <span class="lv-dock-label">{speedDrillEnabled ? "极速" : "标准"}</span></button>
-          <button type="button" class="lv-chip" class:acc={shuffleOptions} title="🔀 选项随机乱序（打乱 ABCD 渲染次序，打破位置记忆）" aria-label="选项随机乱序" onclick={() => { shuffleOptions = !shuffleOptions; }}><Icon name="shuffle" size={13} /> <span class="lv-dock-label">{shuffleOptions ? "乱序" : "顺序"}</span></button>
+          <button type="button" class="lv-chip" class:acc={shuffleOptions} aria-pressed={shuffleOptions} title={t("session.shuffleTip")} aria-label={t("session.shuffleOptions")} onclick={() => { shuffleOptions = !shuffleOptions; onshuffleToggle?.(shuffleOptions); }}><Icon name="shuffle" size={13} /> <span class="lv-dock-label">{shuffleOptions ? t("session.shuffleOn") : t("session.shuffleOff")}</span></button>
           <button class="lv-chip" class:acc={pureListen} title={t("tts.pureListen")} aria-label={t("tts.pureListen")} aria-pressed={pureListen} onclick={ontogglePureListen}><Icon name="eyeoff" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.06", "纯听")}</span></button>
           <button class="lv-chip" class:acc={soundEnabled} title={soundEnabled ? t("sound.disable") : t("sound.enable")} aria-label={soundEnabled ? t("sound.disable") : t("sound.enable")} aria-pressed={soundEnabled} onclick={() => { soundEnabled = !soundEnabled; }}><Icon name={soundEnabled ? "volume" : "volume-x"} size={13} /><span class="lv-dock-label lv-dock-label--mobile">{soundEnabled ? "音效开" : "音效关"}</span></button>
           <button class="lv-chip" class:acc={hotkeysHelpOpen} title={t("hotkeys.tip")} aria-label={t("hotkeys.tip")} aria-pressed={hotkeysHelpOpen} onclick={() => (hotkeysHelpOpen = !hotkeysHelpOpen)}><Icon name="activity" size={13} /><span class="lv-dock-label lv-dock-label--mobile">{t("u1252.PracticeSessionView.07", "快捷键")}</span></button>
@@ -1978,9 +1980,9 @@
       line-height: 1.45 !important;
     }
     .lv-opt {
-      min-height: 44px !important;
+      min-height: 48px !important;
       height: auto !important;
-      padding: 6px 10px !important;
+      padding: 10px 12px !important;
       margin-bottom: 8px !important;
       gap: 10px !important;
       border-radius: 10px !important;
@@ -2012,7 +2014,7 @@
     }
     .lv-answer-actions {
       margin-top: 6px !important;
-      padding: 6px 8px !important;
+      padding: 6px 8px max(8px, env(safe-area-inset-bottom, 0px)) !important;
       gap: 6px !important;
       flex-wrap: wrap !important;
     }

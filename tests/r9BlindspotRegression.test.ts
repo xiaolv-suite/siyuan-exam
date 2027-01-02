@@ -592,7 +592,7 @@ describe("R9 盲区补查全量回归验证 (P0×2 + P1×12 + P2×4)", () => {
       expect(md).toContain("> **【试题解析】**：解析第一行\n> 解析第二行");
 
       // zh-CN.json 不再裸露生硬 FSRS 术语
-      const zhCn = fs.readFileSync(path.join(ROOT, "public/i18n/zh-CN.json"), "utf8");
+      const zhCn = fs.readFileSync(path.join(ROOT, "public/i18n/zh_CN.json"), "utf8");
       expect(zhCn).not.toContain("FSRS");
     });
   });

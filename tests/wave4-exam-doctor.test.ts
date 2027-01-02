@@ -25,7 +25,7 @@ import { SETTING_SEARCH_KEYWORDS, searchSettingsEntries } from "../src/core/sett
 
 const ROOT = resolve(import.meta.dirname, "..");
 const read = (rel: string) => readFileSync(resolve(ROOT, rel), "utf8");
-const zh = JSON.parse(read("public/i18n/zh-CN.json")) as Record<string, string>;
+const zh = JSON.parse(read("public/i18n/zh_CN.json")) as Record<string, string>;
 const zhUnderscore = JSON.parse(read("public/i18n/zh_CN.json")) as Record<string, string>;
 const en = JSON.parse(read("public/i18n/en.json")) as Record<string, string>;
 

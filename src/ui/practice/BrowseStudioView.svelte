@@ -17,6 +17,7 @@
   interface Props {
     searchText: string;
     filterType: string;
+    filterDifficulty?: string;
     filterStatus: string;
     filterSource: string;
     filterDays: number;
@@ -267,6 +268,7 @@
   let {
     searchText = $bindable(),
     filterType = $bindable(),
+    filterDifficulty = $bindable(""),
     filterStatus = $bindable(),
     filterSource = $bindable(),
     filterDays = $bindable(),
@@ -578,6 +580,7 @@
 
   const activeFilterCount = $derived(
     (filterType ? 1 : 0) +
+      (filterDifficulty ? 1 : 0) +
       (filterStatus ? 1 : 0) +
       (filterSource ? 1 : 0) +
       (filterDays ? 1 : 0) +
@@ -714,6 +717,12 @@
           <button class="lv-chip" class:acc={filterDispute} class:lv-chip--red={filterDispute} aria-pressed={filterDispute} onclick={() => (filterDispute = !filterDispute)} title={t("browse.fDisputeTip")}><Icon name="alert-triangle" size={12} /> {t("browse.fDispute")}</button>
           <button class="lv-chip" class:acc={filterHelp} aria-pressed={filterHelp} onclick={() => (filterHelp = !filterHelp)} title={t("browse.fHelpTip")}><Icon name="bulb" size={12} /> {t("browse.fHelp")}</button>
           <button class="lv-chip" class:acc={favOnly} aria-pressed={favOnly} onclick={() => (favOnly = !favOnly)}><Icon name="star" size={12} /> {t("browse.favOnly")}</button>
+        </div>
+        <div class="lv-session-dock" role="group" aria-label={t("browse.diffLabel")}>
+          <span class="lv-chip" style="color:var(--lv-text-3);cursor:default">{t("browse.diffLabel")}</span>
+          {#each ([["", "browse.diffAll"], ["easy", "browse.diffEasy"], ["medium", "browse.diffMedium"], ["hard", "browse.diffHard"]] as const) as [val, key] (val || "all")}
+            <button type="button" class="lv-chip" class:acc={filterDifficulty === val} aria-pressed={filterDifficulty === val} onclick={() => { filterDifficulty = val; onbrowseLimit200(); }}>{t(key)}</button>
+          {/each}
         </div>
         <div class="lv-session-dock" role="group" aria-label="考点标签过滤">
           <button class="lv-chip" class:acc={filterUserTag === "star"} aria-pressed={filterUserTag === "star"} onclick={() => (filterUserTag = filterUserTag === "star" ? "" : "star")} title={t("session.tagStar")}><Icon name="star" size={12} /> {t("session.tagStar")}</button>

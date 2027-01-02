@@ -221,6 +221,7 @@ export interface BrowseFilterResetState {
   search: string;
   favOnly: boolean;
   filterType: string;
+  filterDifficulty: string;
   filterSource: string;
   filterWrong: boolean;
   filterHelp: boolean;
@@ -244,6 +245,7 @@ export function createEmptyBrowseFilters(): BrowseFilterResetState {
     search: "",
     favOnly: false,
     filterType: "",
+    filterDifficulty: "",
     filterSource: "",
     filterWrong: false,
     filterHelp: false,

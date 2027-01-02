@@ -133,7 +133,9 @@ const showMessage = (msg: string, timeout = 3000, type: "info" | "error" = "info
   "feedback": { get: () => feedback, set: (v: any) => { feedback = v; } },
   "feedbackMode": { get: () => feedbackMode },
   "filterDays": { get: () => filterDays, set: (v: any) => { filterDays = v; } },
+  "filterDifficulty": { get: () => filterDifficulty, set: (v: any) => { filterDifficulty = v; } },
   "filterDispute": { get: () => filterDispute, set: (v: any) => { filterDispute = v; } },
+  "drillDifficulty": { get: () => drillDifficulty, set: (v: any) => { drillDifficulty = v; } },
   "filterHelp": { get: () => filterHelp, set: (v: any) => { filterHelp = v; } },
   "filterOrphanKind": { get: () => filterOrphanKind, set: (v: any) => { filterOrphanKind = v; } },
   "filterSource": { get: () => filterSource, set: (v: any) => { filterSource = v; } },
@@ -332,6 +334,7 @@ const showMessage = (msg: string, timeout = 3000, type: "info" | "error" = "info
   "showMessage": { get: () => showMessage },
   "shownQuestions": { get: () => shownQuestions },
   "shuffleOptions": { get: () => shuffleOptions, set: (v: any) => { shuffleOptions = v; } },
+  "wrongShuffleOptions": { get: () => wrongShuffleOptions, set: (v: any) => { wrongShuffleOptions = v; } },
   "siyuanDocBusy": { get: () => siyuanDocBusy, set: (v: any) => { siyuanDocBusy = v; } },
   "siyuanDocCandidates": { get: () => siyuanDocCandidates, set: (v: any) => { siyuanDocCandidates = v; } },
   "siyuanFixCells": { get: () => siyuanFixCells, set: (v: any) => { siyuanFixCells = v; } },
@@ -2201,10 +2204,13 @@ import { resetExamSettings } from "@/libs/setting-reset";
     let autoNextInterval: ReturnType<typeof setInterval> | null = null;
     let autoNextTimer: ReturnType<typeof setTimeout> | null = null;
     let shuffleOptions = $state(readLocal("lv-exam/shuffle-options") === "1");
+    let wrongShuffleOptions = $state(readLocal("lv-exam/wrong-shuffle-options") !== "0");
+    let drillDifficulty = $state("");
     // 三个会话偏好此前只读不写，重开页签即复位；这里补持久化。
     $effect(() => {
       writeLocal("lv-exam/auto-next", autoNextOnCorrect ? "1" : "0");
       writeLocal("lv-exam/shuffle-options", shuffleOptions ? "1" : "0");
+      writeLocal("lv-exam/wrong-shuffle-options", wrongShuffleOptions ? "1" : "0");
       writeLocal("lv-exam/speed-drill", speedDrillEnabled ? "1" : "0");
     });
 
@@ -2424,6 +2430,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
     });
     /** 65-01 lite：结构化筛选——题型/来源/仅错题（与搜索词叠加；命中数在工具栏实时可见） */
     let filterType = $state("");
+    let filterDifficulty = $state("");
     let filterSource = $state("");
     let filterWrong = $state(false);
     /** 43-01 题目作者生命周期筛选 (draft/review/published/deprecated) */
@@ -2444,6 +2451,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
         filterOrphanKind,
         orphanDiag,
         filterType,
+        filterDifficulty,
         filterSource,
         filterWrong,
         filterStatus,
@@ -2465,6 +2473,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
       void activeBankId;
       void searchDebounced;
       void filterType;
+      void filterDifficulty;
       void filterStatus;
       void filterSource;
       void filterDays;
@@ -2892,7 +2901,9 @@ import { resetExamSettings } from "@/libs/setting-reset";
       {reciteDiscardBusy}
       onResumeRecite={() => resumeRecite()}
       ondiscardRecite={() => { void discardRecite(); }}
-      onstartDrill={(mode) => void startDrill(mode)}
+      onstartDrill={(mode) => void startDrill(mode, mode === "quick" ? drillDifficulty : undefined)}
+      bind:drillDifficulty
+      bind:shuffleOptions
       onopenReport={() => plugin.openReport?.()}
       onopenMock={() => plugin.openMock?.()}
       onskipOnboarding={() => { onboardingDismissed = true; writeLocal("lv-exam-onboarded", "1"); }}
@@ -3041,6 +3052,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
       {autoNextRemainingS}
       oncancelAutoNext={clearAutoNext}
       bind:shuffleOptions
+      onshuffleToggle={(next) => { if (session?.state.mode === "wrong") wrongShuffleOptions = next; }}
       {pureListen}
       bind:soundEnabled
       bind:hotkeysHelpOpen
@@ -3272,6 +3284,8 @@ import { resetExamSettings } from "@/libs/setting-reset";
         onsaveWrongbookAsDoc: saveWrongbookAsDoc,
         onsyncWrongbookToCards: () => void syncWrongbookToCards(),
         onmanageStubbornToCards: () => void manageStubbornToCards(),
+        wrongShuffleOptions,
+        onwrongShuffleOptionsChange: (v: boolean) => { wrongShuffleOptions = v; },
         onlaunchWrongbookMockExam: () => void launchWrongbookMockExam(),
         onstartFilteredWrongDrill: () => void startFilteredWrongDrill(),
         onstartWrongFor: (qid) => void startWrongFor(qid),
@@ -3440,6 +3454,7 @@ import { resetExamSettings } from "@/libs/setting-reset";
     <BrowseStudioView
       bind:searchText
       bind:filterType
+      bind:filterDifficulty
       bind:filterStatus
       bind:filterSource
       bind:filterDays

@@ -17,6 +17,8 @@ export interface BrowseFilterInput {
   type?: QuestionType | "" | (string & {});
   /** 生命周期过滤（空 = 不限；未知字符串按不匹配处理） */
   status?: QuestionLifecycleStatus | "" | (string & {});
+  /** 难度过滤（空 = 不限；支持 "easy"(1-2) / "medium"(3) / "hard"(4-5) 或 "1"-"5"） */
+  difficulty?: string;
   /** 仅未解决争议题 */
   disputedOnly?: boolean;
   /** 仅这些题目 id（定向浏览/错题回跳；null = 不限） */
@@ -73,6 +75,19 @@ export function matchesBrowseFilter(q: BrowseQuestion, input: BrowseFilterInput 
   if (input.section && !questionInSection(q, input.section)) return false;
   if (input.type && q.type !== input.type) return false;
   if (input.status && getQuestionLifecycle(q) !== input.status) return false;
+  if (input.difficulty) {
+    const d = q.difficulty ?? 0;
+    if (input.difficulty === "easy") {
+      if (d < 1 || d > 2) return false;
+    } else if (input.difficulty === "medium") {
+      if (d !== 3) return false;
+    } else if (input.difficulty === "hard") {
+      if (d < 4) return false;
+    } else {
+      const target = Number(input.difficulty);
+      if (Number.isFinite(target) && d !== target) return false;
+    }
+  }
   if (input.disputedOnly && !isQuestionDisputed(q)) return false;
   if (input.targetIds instanceof Set && !input.targetIds.has(q.id)) return false;
   if (input.userTag) {
