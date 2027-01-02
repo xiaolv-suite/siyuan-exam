@@ -1,5 +1,6 @@
 <script lang="ts">
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+  import { safeCopyText } from "@/libs/core/lv-window-bus";
   import { onMount } from "svelte";
   import { SvelteMap } from "svelte/reactivity";
   import MaterialsView from "@/ui/practice/MaterialsView.svelte";
@@ -203,10 +204,9 @@
       window.open(link.href, "_blank", "noopener,noreferrer");
       return;
     }
-    try {
-      await navigator.clipboard.writeText(link.href);
+    if (await safeCopyText(link.href, typeof document !== "undefined" ? document : null)) {
       currentProps.showMessage(currentProps.t("gate.linkCopied"), 2400, "info");
-    } catch {
+    } else {
       currentProps.showMessage(tr("e4.materials.copyLinkFailed", "复制链接失败，请手动长按链接复制"), 2400, "error");
     }
   }

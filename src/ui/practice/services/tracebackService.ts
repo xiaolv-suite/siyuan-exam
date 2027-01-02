@@ -8,6 +8,7 @@
 
 import { openTab, openMobileFileById, type App } from "siyuan";
 import { lvNotify, lvLaunchpad } from "@/libs/lv-notice-kit";
+import { resolvePortalRoot } from "@/libs/core/lv-window-bus";
 import type { Question } from "@/core/types";
 import { openSiYuanTarget } from "./backlinkNavigationService";
 
@@ -29,33 +30,37 @@ const PROTECTED_EDITOR_SELECTOR = ".protyle-wysiwyg, .protyle-attr, [contentedit
 
 let activeOverlayCleanup: (() => void) | null = null;
 let activeOverlay: HTMLElement | null = null;
+let activeOverlayRoot: HTMLElement | null = null;
 
-function isOwnedBodyOverlay(node: Element | null): node is HTMLElement {
-  if (!node || typeof document === "undefined" || !document.body) return false;
-  if (node.parentElement !== document.body) return false;
+function isOwnedBodyOverlay(node: Element | null, portalRoot?: HTMLElement | null): node is HTMLElement {
+  const root = portalRoot ?? activeOverlayRoot ?? (typeof document !== "undefined" ? document.body : null);
+  if (!node || !root) return false;
+  if (node.parentElement !== root) return false;
   if (node.getAttribute(TRACE_OVERLAY_ATTR) !== "1") return false;
   if (node.closest(PROTECTED_EDITOR_SELECTOR)) return false;
   return true;
 }
 
 /**
- * 清除所有残留的原块溯源悬浮高亮框（Zero-Touch 脱离式挂载在 document.body）
- * 严格限定仅清理模块持有的 activeOverlay 及 document.body 直接子元素中的插件自有浮层，
+ * 清除所有残留的原块溯源悬浮高亮框（Zero-Touch 脱离式挂载在 resolvePortalRoot(anchor)）
+ * 严格限定仅清理模块持有的 activeOverlay 及 portalRoot 直接子元素中的插件自有浮层，
  * 严禁全局 querySelectorAll 触碰编辑器受保护子树。
  */
-export function clearTracePulseOverlays(): void {
+export function clearTracePulseOverlays(portalRoot?: HTMLElement | null): void {
   if (activeOverlayCleanup) {
     activeOverlayCleanup();
     activeOverlayCleanup = null;
   }
+  const targetRoot = portalRoot ?? activeOverlayRoot ?? (typeof document !== "undefined" ? document.body : null);
   if (activeOverlay) {
-    if (isOwnedBodyOverlay(activeOverlay)) {
+    if (isOwnedBodyOverlay(activeOverlay, activeOverlayRoot ?? targetRoot)) {
       activeOverlay.remove();
     }
     activeOverlay = null;
+    activeOverlayRoot = null;
   }
-  if (typeof document !== "undefined" && document.body) {
-    for (const el of Array.from(document.body.children)) {
+  if (targetRoot) {
+    for (const el of Array.from(targetRoot.children)) {
       if (
         el.getAttribute(TRACE_OVERLAY_ATTR) === "1" &&
         !el.closest(PROTECTED_EDITOR_SELECTOR)
@@ -68,13 +73,14 @@ export function clearTracePulseOverlays(): void {
 
 /**
  * 错题原块高亮脉冲：100% Zero-Touch .protyle-wysiwyg，
- * 仅读取 getBoundingClientRect() 并在 document.body 挂载脱离式悬浮高亮框，
+ * 仅读取 getBoundingClientRect() 并在 resolvePortalRoot(el) 挂载脱离式悬浮高亮框，
  * 到时、滚动、尺寸变化或销毁时自动移除。
  */
-export function highlightTracePulse(blockId: string, durationMs = 2000): void {
-  if (typeof document === "undefined" || !blockId) return;
+export function highlightTracePulse(blockId: string, durationMs = 2000, anchorEl?: HTMLElement | null): void {
+  const lookupDoc = anchorEl?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+  if (!lookupDoc || !blockId) return;
 
-  clearTracePulseOverlays();
+  clearTracePulseOverlays(anchorEl ? resolvePortalRoot(anchorEl) : undefined);
 
   let pollCount = 0;
   let cancelled = false;
@@ -97,9 +103,12 @@ export function highlightTracePulse(blockId: string, durationMs = 2000): void {
   activeOverlayCleanup = cancelPendingPoll;
 
   const mountOverlay = (el: HTMLElement) => {
-    if (cancelled || !document.body) return;
+    const portalRoot = resolvePortalRoot(el);
+    const ownerDoc = portalRoot.ownerDocument ?? lookupDoc;
+    const ownerWin = ownerDoc.defaultView ?? (typeof window !== "undefined" ? window : undefined);
+    if (cancelled || !portalRoot) return;
 
-    const overlay = document.createElement("div");
+    const overlay = ownerDoc.createElement("div");
     overlay.className = "lv-exam-trace-overlay";
     overlay.setAttribute(TRACE_OVERLAY_ATTR, "1");
     overlay.setAttribute("aria-hidden", "true");
@@ -119,8 +128,9 @@ export function highlightTracePulse(blockId: string, durationMs = 2000): void {
     };
 
     syncPos();
-    document.body.appendChild(overlay);
+    portalRoot.appendChild(overlay);
     activeOverlay = overlay;
+    activeOverlayRoot = portalRoot;
 
     const createdAt = Date.now();
     let cleaned = false;
@@ -134,20 +144,21 @@ export function highlightTracePulse(blockId: string, durationMs = 2000): void {
         clearTimeout(expireTimer);
         expireTimer = null;
       }
-      if (isOwnedBodyOverlay(overlay)) {
+      if (isOwnedBodyOverlay(overlay, portalRoot)) {
         overlay.remove();
       }
       if (activeOverlay === overlay) {
         activeOverlay = null;
+        activeOverlayRoot = null;
       }
-      if (typeof window !== "undefined") {
-        window.removeEventListener("scroll", onScroll, true);
-        window.removeEventListener("wheel", cleanup, true);
-        window.removeEventListener("touchmove", cleanup, true);
-        window.removeEventListener("resize", cleanup);
-        window.removeEventListener("pagehide", cleanup);
+      if (ownerWin) {
+        ownerWin.removeEventListener("scroll", onScroll, true);
+        ownerWin.removeEventListener("wheel", cleanup, true);
+        ownerWin.removeEventListener("touchmove", cleanup, true);
+        ownerWin.removeEventListener("resize", cleanup);
+        ownerWin.removeEventListener("pagehide", cleanup);
       }
-      document.removeEventListener("visibilitychange", onVisibilityChange);
+      ownerDoc.removeEventListener("visibilitychange", onVisibilityChange);
       if (activeOverlayCleanup === cleanup) {
         activeOverlayCleanup = null;
       }
@@ -163,25 +174,25 @@ export function highlightTracePulse(blockId: string, durationMs = 2000): void {
     };
 
     const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") cleanup();
+      if (ownerDoc.visibilityState === "hidden") cleanup();
     };
 
     activeOverlayCleanup = cleanup;
     expireTimer = setTimeout(cleanup, durationMs);
 
-    if (typeof window !== "undefined") {
-      window.addEventListener("scroll", onScroll, { capture: true, passive: true });
-      window.addEventListener("wheel", cleanup, { capture: true, passive: true });
-      window.addEventListener("touchmove", cleanup, { capture: true, passive: true });
-      window.addEventListener("resize", cleanup, { passive: true });
-      window.addEventListener("pagehide", cleanup);
+    if (ownerWin) {
+      ownerWin.addEventListener("scroll", onScroll, { capture: true, passive: true });
+      ownerWin.addEventListener("wheel", cleanup, { capture: true, passive: true });
+      ownerWin.addEventListener("touchmove", cleanup, { capture: true, passive: true });
+      ownerWin.addEventListener("resize", cleanup, { passive: true });
+      ownerWin.addEventListener("pagehide", cleanup);
     }
-    document.addEventListener("visibilitychange", onVisibilityChange);
+    ownerDoc.addEventListener("visibilitychange", onVisibilityChange);
   };
 
   const tryApply = () => {
     if (cancelled) return;
-    const el = document.querySelector<HTMLElement>(`[data-node-id="${blockId}"]`);
+    const el = lookupDoc.querySelector<HTMLElement>(`[data-node-id="${blockId}"]`);
     if (el) {
       try {
         el.scrollIntoView({

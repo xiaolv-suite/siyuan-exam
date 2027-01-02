@@ -1,4 +1,5 @@
 import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+import { resolvePortalRoot } from "@/libs/core/lv-window-bus";
 // ============================================================
 // 主观题逐采分点自评与存档管理服务（rubricAssessmentService.ts）
 // 承接 55-05 采分点打分核算、自评快照持久化、AI自动对齐与CSV导出
@@ -87,15 +88,17 @@ export function autoAlignRubricEvaluation(
 /**
  * 导出当前题目的采分点自评结果为 CSV 文件
  */
-export function exportRubricBreakdownCsvFile(rubricScore: RubricScoreResult): void {
+export function exportRubricBreakdownCsvFile(rubricScore: RubricScoreResult, anchorEl?: HTMLElement | null): void {
   if (typeof document === "undefined") return;
+  const portalRoot = resolvePortalRoot(anchorEl);
+  const ownerDoc = portalRoot.ownerDocument ?? document;
   const blob = new Blob([exportRubricBreakdownCsv(rubricScore)], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
+  const a = ownerDoc.createElement("a");
   const url = URL.createObjectURL(blob);
   a.href = url;
   a.download = `小驴考试-主观题自评-${localDateKeyOf(Date.now())}.csv`;
   a.hidden = true;
-  document.body.appendChild(a);
+  portalRoot.appendChild(a);
   a.click();
   setTimeout(() => {
     URL.revokeObjectURL(url);

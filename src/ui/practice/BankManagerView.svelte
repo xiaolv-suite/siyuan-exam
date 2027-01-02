@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+  import { safeCopyText } from "@/libs/core/lv-window-bus";
   import { untrack } from "svelte";
   import { showMessage } from "@/libs/notice";
   import Icon from "../shared/Icon.svelte";
@@ -351,18 +352,13 @@
   function copyBankUri(b: BankInfo): void {
     openMoreId = "";
     const uri = `siyuan://plugins/siyuan-exam?bank=${b.id}`;
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(uri)
-        .then(() => {
-          showMessage(t("u1252.BankManagerView.n01", "已复制题库专属跳转链接：{0}").replace("{0}", uri), 2600, "info");
-        })
-        .catch(() => {
-          showMessage(t("u1252.BankManagerView.n02", "链接：{0}").replace("{0}", uri), 4000, "info");
-        });
-    } else {
-      showMessage(t("u1252.BankManagerView.n02", "链接：{0}").replace("{0}", uri), 4000, "info");
-    }
+    void safeCopyText(uri, virtualScrollEl?.ownerDocument).then((ok) => {
+      if (ok) {
+        showMessage(t("u1252.BankManagerView.n01", "已复制题库专属跳转链接：{0}").replace("{0}", uri), 2600, "info");
+      } else {
+        showMessage(t("u1252.BankManagerView.n02", "链接：{0}").replace("{0}", uri), 4000, "info");
+      }
+    });
   }
 
   function toggleMore(id: string, ev: MouseEvent) {
@@ -398,14 +394,10 @@
   }
 
   function copyRawId(id: string) {
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard
-        .writeText(id)
-        .then(() => showMessage(t("u1252.BankManagerView.n03", "已复制题库内部编码"), 2000, "info"))
-        .catch(() => showMessage(t("u1252.BankManagerView.n04", "编码：{0}").replace("{0}", id), 3500, "info"));
-    } else {
-      showMessage(t("u1252.BankManagerView.n04", "编码：{0}").replace("{0}", id), 3500, "info");
-    }
+    void safeCopyText(id, virtualScrollEl?.ownerDocument).then((ok) => {
+      if (ok) showMessage(t("u1252.BankManagerView.n03", "已复制题库内部编码"), 2000, "info");
+      else showMessage(t("u1252.BankManagerView.n04", "编码：{0}").replace("{0}", id), 3500, "info");
+    });
   }
 
   function formatRecentLabel(b: BankInfo): string {

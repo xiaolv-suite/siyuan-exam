@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+  import { safeCopyText } from "@/libs/core/lv-window-bus";
     // 报告中心（S8 lite）：KPI / 热力图 / 考点掌握度 / 薄弱 Top10 / 时段分布
     // 数据全部来自流水重算（可离线）；聚合逻辑见 src/core/report.ts
     import { onMount } from "svelte";
@@ -961,8 +962,11 @@
             futureEvents: audit.futureEvents,
           },
         };
-        await navigator.clipboard.writeText(JSON.stringify(bundle, null, 2));
-        showMessage(t("diag.copied"), 3800, "info");
+        if (await safeCopyText(JSON.stringify(bundle, null, 2), tabRoot?.ownerDocument)) {
+          showMessage(t("diag.copied"), 3800, "info");
+        } else {
+          showMessage(t("mock.summaryCopyFailed", "复制失败，请重试"), 3800, "error");
+        }
       } catch (e) {
         showMessage(sanitizeLvUserError(e), 4200, "error");
       } finally { diagnosticsBusy = false; }

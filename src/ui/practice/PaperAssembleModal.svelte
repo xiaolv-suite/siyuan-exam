@@ -1,6 +1,7 @@
 <script lang="ts">
   import { isImeComposing } from "@/libs/core/lv-ime";
   import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+  import { safeCopyText } from "@/libs/core/lv-window-bus";
   import { onDestroy } from "svelte";
   import Icon from "../shared/Icon.svelte";
   import type { Question } from "@/core/types";
@@ -632,10 +633,9 @@ ${extractedStyle}
 
   async function handleCopyHtml() {
     if (!previewHtml) return;
-    try {
-      await navigator.clipboard.writeText(previewHtml);
+    if (await safeCopyText(previewHtml, dialogEl?.ownerDocument)) {
       showMessage(tr("paperAssemble.paperHtmlSourceCopiedClipboard", "已复制试卷 HTML 源码到剪贴板 ✓"), 2500, "info");
-    } catch {
+    } else {
       showMessage(tr("paperAssemble.copyFailedTryDownloadingHtmlFile", "复制失败，请尝试直接下载 HTML 文件"), 2500, "error");
     }
   }

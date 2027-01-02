@@ -1,4 +1,5 @@
 import { sanitizeLvUserError } from "@/libs/lv-notice-kit";
+import { safeCopyText } from "@/libs/core/lv-window-bus";
 import type { Question } from "@/core/types";
 import type { ExamApp } from "@/app";
 import { makeQuestion } from "@/core/blockTemplate";
@@ -52,8 +53,7 @@ export async function copyChallengeCode(
   }
   try {
     const { encodeChallengeCopy } = await import("@/core/challenge");
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(encodeChallengeCopy(paper));
+    if (await safeCopyText(encodeChallengeCopy(paper))) {
       showMessage(t("challenge.copied"), 3600, "info");
     } else {
       showMessage(t("mock.summaryCopyFailed"), 3600, "error");

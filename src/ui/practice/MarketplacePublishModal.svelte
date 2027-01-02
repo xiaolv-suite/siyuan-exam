@@ -1,5 +1,6 @@
 <script lang="ts">
   import { isImeComposing } from "@/libs/core/lv-ime";
+  import { safeCopyText } from "@/libs/core/lv-window-bus";
   import Icon from "../shared/Icon.svelte";
   import type { Question } from "@/core/types";
   import type { MarketplaceCategory } from "@/core/marketplace";
@@ -102,10 +103,9 @@
 
   async function handleCopyJson() {
     const json = generateCatalogPackage();
-    try {
-      await navigator.clipboard.writeText(json);
+    if (await safeCopyText(json, typeof document !== "undefined" ? document : null)) {
       showMessage(tr("e3.publish.copied", "已复制集市订阅源 JSON 到剪贴板 ✓"), 2500, "info");
-    } catch {
+    } else {
       showMessage(tr("e3.publish.copyFailed", "写入剪贴板失败，请在预览面板中手动全选复制"), 3000, "error");
     }
   }
