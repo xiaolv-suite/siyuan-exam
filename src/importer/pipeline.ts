@@ -8,6 +8,7 @@ import { newBatchId } from "../core/ids";
 import type { ImportOptions, ImportError, ImportReport, TextParserKind } from "./types";
 import { validate } from "./validator";
 import { build } from "./tabular";
+import { assertImportTextWithinLimits } from "../core/import-sanitize";
 
 export type {
   DuplicateStrategy,
@@ -29,6 +30,7 @@ export {
 
 /** Aiken 解析：题干（可多行）；`A. `/`A) `选项；`ANSWER: X`；空行分题；`// ` 注释；`KP: ` 考点 */
 export function parseAiken(text: string, opt: ImportOptions = {}): ImportReport {
+  assertImportTextWithinLimits(text, "Aiken 导入文本");
   const errors: ImportError[] = [];
   const ok: Question[] = [];
   const seenHash = new Set(opt.existingHashes);
@@ -108,6 +110,7 @@ export function detectTextParserKindSync(text: string): TextParserKind {
 /** 粘贴文本按内容特征分流：GIFT（::题::/答案区）→ TSV（#头/制表符/两列问答）→ 整卷试卷（含大题/答案区）→ Markdown试卷（【答案】/题号）→ Aiken（默认）。
  *  gift/tsv/markdownExam/examSegmenter 动态加载：复用本模块的 parseExcelRows/validate，静态依赖会成环 */
 export async function parseText(text: string, opt: ImportOptions = {}): Promise<ImportReport> {
+  assertImportTextWithinLimits(text, "导入文本");
   const forced = opt.parser && opt.parser !== "auto" ? opt.parser : null;
   if (forced === "gift" || (!forced && isGiftText(text))) {
     const { parseGift } = await import("./gift");

@@ -10,6 +10,7 @@ import type { ImportOptions, ImportReport, ImportError, ExcelColumnMap } from ".
 import { parseExcelRows, autoMapExcel } from "./tabular";
 import { validate } from "./validator";
 import { newQuestionId, newBatchId } from "../core/ids";
+import { assertImportTextWithinLimits } from "../core/import-sanitize";
 import { foldText, questionHash } from "../core/answer";
 import type { Question } from "../core/types";
 
@@ -103,6 +104,7 @@ function parseTwoColumn(
 
 /** TSV/Anki 导出 → ImportReport */
 export function parseTsv(text: string, opt: ImportOptions = {}): ImportReport {
+  assertImportTextWithinLimits(text, "TSV 导入文本");
   const lines = text.split(/\r?\n/);
   const headerLines = lines.filter((l) => l.trim().startsWith("#"));
   const html = /#html:\s*true/i.test(headerLines.join("\n"));

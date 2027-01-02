@@ -5,6 +5,7 @@ import { newQuestionId, newBatchId } from "../core/ids";
 import { newGroupId } from "../core/cbt";
 import type { ImportOptions, ImportError, ImportReport, ExcelColumnMap } from "./types";
 import { validate } from "./validator";
+import { assertImportTextWithinLimits, IMPORT_SECURITY_LIMITS } from "../core/import-sanitize";
 
 export const TYPE_ALIASES: Record<string, QuestionType> = {
   单选: "single",
@@ -121,6 +122,19 @@ function isExplicitSubQuestionOf(qNum: string, prefix: string): boolean {
 }
 
 export function parseExcelRows(rows: string[][], map: ExcelColumnMap, opt: ImportOptions = {}): ImportReport {
+  {
+    let totalChars = 0;
+    for (const row of rows ?? []) {
+      for (const cell of row ?? []) {
+        const text = String(cell ?? "");
+        totalChars += text.length;
+        assertImportTextWithinLimits(text, "表格单元格");
+        if (totalChars > IMPORT_SECURITY_LIMITS.maxInputChars) {
+          throw new Error(`表格导入数据超过大小上限（最多 ${IMPORT_SECURITY_LIMITS.maxInputChars} 字符），已中止导入`);
+        }
+      }
+    }
+  }
   const errors: ImportError[] = [];
   const ok: Question[] = [];
   const seenHash = new Set(opt.existingHashes);

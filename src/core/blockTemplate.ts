@@ -11,14 +11,16 @@ import { inferAnswerSpec } from "./structuredAnswer";
 import { parseRubricAttr } from "./rubric";
 import { newQuestionId, newBatchId } from "./ids";
 import { sha256Hex } from "./attempt-shards";
+import { sanitizeImportedMarkdown } from "./import-sanitize";
 
 export const QUESTION_TYPES: QuestionType[] = ["single", "multiple", "judge", "fill", "short", "material"];
 
-/** 转义题目正文（题干/选项/解析）中的思源超级块围栏标记（{{{ / }}}），防止批量写入时超级块意外分裂 */
+/**
+ * 转义题目正文（题干/选项/解析）中的危险 Markdown 语法：
+ * 超级块围栏（{{{ / }}}）、JS/SQL 查询嵌入（{{...}}）、原始内联 HTML 与 callout 标记。
+ */
 export function sanitizeSuperblockText(text: string): string {
-  return String(text ?? "")
-    .replace(/\{\{\{/g, "{\u200B{{")
-    .replace(/\}\}\}/g, "}\u200B}}");
+  return sanitizeImportedMarkdown(String(text ?? ""));
 }
 
 const WIN_RESERVED_NAMES = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;
@@ -105,7 +107,7 @@ export function ialOf(q: Question): string {
 }
 
 // IAL 必须保持在一行；多行解析转为 `\n`，双引号转为 `&quot;`（思源 Lute IAL 解析器按裸 `"` 切分属性，不支持 `\"`），读回时兼容还原。
-const escapeAttr = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, "&quot;").replace(/\r?\n/g, "\\n");
+const escapeAttr = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, "&quot;").replace(/\r\n?|\n/g, "\\n");
 const unescapeAttr = (s: string) => {
   let out = "";
   let escaped = false;

@@ -9,6 +9,7 @@
 
 import { localDateKeyOf } from "./checkinBridge";
 import { sha256Hex } from "./attempt-shards";
+import { sanitizeEmbedSqlParam, sanitizeImportedMarkdown, sanitizeImportedText } from "./import-sanitize";
 import { formatIalLine } from "../libs/core/lv-ial";
 import type { Question } from "./types";
 
@@ -134,7 +135,7 @@ export function buildSiyuanExamDocMarkdown(
   options: SiyuanDocExportOptions = {},
 ): string {
   const lines: string[] = [];
-  lines.push(`# 📚 ${escSingleLine(title)}`);
+  lines.push(`# 📚 ${escSingleLine(sanitizeImportedMarkdown(title))}`);
 
   const totalScore = questions.reduce((sum, q) => sum + (q.score || 1), 0);
   const durationText = options.durationMinutes ? ` | ⏱️ 建议限时：**${options.durationMinutes} 分钟**` : "";
@@ -142,7 +143,7 @@ export function buildSiyuanExamDocMarkdown(
 
   lines.push(`> 卷面总分：**${totalScore} 分** | 题量：**${questions.length} 题**${durationText}${passText}`);
   if (options.projectionMode === "ref") {
-    const safeBank = options.bankId ? String(options.bankId).replace(/'/g, "''") : "";
+    const safeBank = options.bankId ? sanitizeEmbedSqlParam(options.bankId) : "";
     const boxWhere = safeBank ? `box='${safeBank}' AND ` : "";
     lines.push(`> 🔗 **SSOT 零双写投影视图**：本册仅存放题目块引用 \`((id))\` 与动态 SQL 嵌入视图，不复制题目正文；修改原题块即全库同步。`);
     lines.push(``);
@@ -192,13 +193,13 @@ export function buildSiyuanExamDocMarkdown(
     }
 
     // 题干
-    lines.push(`### ${no}. ${escSingleLine(q.stem)} ${scoreText}`);
+    lines.push(`### ${no}. ${escSingleLine(sanitizeImportedMarkdown(q.stem))} ${scoreText}`);
 
     // 选择题选项
     if (Array.isArray(q.options) && q.options.length > 0) {
       lines.push("");
       q.options.forEach((opt, oi) => {
-        lines.push(`- **${String.fromCharCode(65 + oi)}.** ${escSingleLine(opt)}`);
+        lines.push(`- **${String.fromCharCode(65 + oi)}.** ${escSingleLine(sanitizeImportedMarkdown(opt))}`);
       });
       lines.push("");
     }
@@ -216,7 +217,7 @@ export function buildSiyuanExamDocMarkdown(
       lines.push(`- **思源原块溯源**：${formatSiyuanBlockRef(q.blockId, "🔗 定位题库源题块")}${srcNote}`);
     }
     if (q.analysis) {
-      lines.push(`- **试题解析**：${escDetailsContent(q.analysis)}`);
+      lines.push(`- **试题解析**：${escDetailsContent(sanitizeImportedMarkdown(q.analysis))}`);
     }
     if (q.rubric?.criteria?.length) {
       lines.push(`- **主观采分点细则**：`);
@@ -252,19 +253,19 @@ export function formatQuestionForNoteEmbed(q: Question): string {
     .slice(0, 45)
     .trim() || "练习试题";
 
-  lines.push(`\n::: details ❓ 试题自测：${title}（点击展开答案）`);
-  lines.push(`**【题干】** ${String(q.stem ?? "").trim()}\n`);
+  lines.push(`\n::: details ❓ 试题自测：${sanitizeImportedMarkdown(title)}（点击展开答案）`);
+  lines.push(`**【题干】** ${sanitizeImportedMarkdown(String(q.stem ?? "").trim())}\n`);
 
   if (Array.isArray(q.options) && q.options.length > 0) {
     q.options.forEach((opt, oi) => {
-      lines.push(`- **${String.fromCharCode(65 + oi)}.** ${String(opt ?? "").trim()}`);
+      lines.push(`- **${String.fromCharCode(65 + oi)}.** ${sanitizeImportedMarkdown(String(opt ?? "").trim())}`);
     });
     lines.push("");
   }
 
-  lines.push(`> **【参考答案】** \`${String(q.answer ?? "").trim()}\``);
-  if (q.kp) lines.push(`> **【核心考点】** \`${q.kp}\``);
-  if (q.analysis) lines.push(`> **【试题解析】** ${String(q.analysis).trim()}`);
+  lines.push(`> **【参考答案】** \`${String(q.answer ?? "").replace(/`/g, "\\`").trim()}\``);
+  if (q.kp) lines.push(`> **【核心考点】** \`${String(q.kp).replace(/`/g, "\\`")}\``);
+  if (q.analysis) lines.push(`> **【试题解析】** ${sanitizeImportedMarkdown(String(q.analysis).trim())}`);
   lines.push(`:::\n${formatIalLine({
     "custom-exam-id": q.id,
     "custom-exam-type": q.type,
@@ -334,9 +335,9 @@ export function buildSiyuanBankOverviewDocMarkdown(params: BankOverviewDocParams
   const sortedKps = [...kpMap.entries()].sort((a, b) => b[1].count - a[1].count);
 
   const lines: string[] = [
-    `# 🧭 ${escSingleLine(bankName)} · 题库总览与考纲导航`,
+    `# 🧭 ${escSingleLine(sanitizeImportedMarkdown(bankName))} · 题库总览与考纲导航`,
     ``,
-    `> 📅 最近同步：\`${ymd}\` · 题库笔记本 ID：\`${bankId}\``,
+    `> 📅 最近同步：\`${ymd}\` · 题库笔记本 ID：\`${sanitizeEmbedSqlParam(bankId, 64)}\``,
     `> 💡 本页为小驴考试自动维护的**思源原生总览活文档**。包含核心备考指标、考纲章节分布与思源动态块引用，卸载插件亦永久可读。`,
     ``,
     `## 📊 题库核心备考指标`,
@@ -359,14 +360,14 @@ export function buildSiyuanBankOverviewDocMarkdown(params: BankOverviewDocParams
     for (const [kp, info] of sortedKps) {
       const pct = questions.length > 0 ? Math.round((info.count / questions.length) * 100) : 0;
       const sampleRef = info.sample
-        ? formatSiyuanBlockRef(info.sample.blockId, info.sample.stem, 32)
+        ? formatSiyuanBlockRef(info.sample.blockId, sanitizeImportedText(info.sample.stem), 32)
         : "—";
-      lines.push(`| **${kp.replace(/[\r\n]+/g, " ").replace(/\|/g, "\\|")}** | ${info.count} 题 | ${pct}% | ${sampleRef} |`);
+      lines.push(`| **${sanitizeImportedText(kp).replace(/\|/g, "\\|")}** | ${info.count} 题 | ${pct}% | ${sampleRef} |`);
     }
     lines.push(``);
   }
 
-  const safeBankId = bankId.replace(/'/g, "''");
+  const safeBankId = sanitizeEmbedSqlParam(bankId);
   lines.push(
     `## 🔍 思源原生 SQL 动态检索视图（可复制到任意思源笔记中使用）`,
     ``,

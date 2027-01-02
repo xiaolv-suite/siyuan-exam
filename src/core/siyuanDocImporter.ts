@@ -16,6 +16,7 @@ import { OPTION_LETTERS, questionHash } from "./answer";
 import { lintQuestion, autoFixQuestion, hasBlankPlaceholder, stripQuestionNumberPrefix, isBoldSectionHeadingLine } from "./questionLinter";
 import { countEffectiveStemChars, evaluateQuestionQuality } from "./questionQualityGate";
 import { safeDocTitleFromHPath } from "../libs/lv-notice-kit";
+import { assertImportTextWithinLimits } from "./import-sanitize";
 
 export type DocImportProfile = "all" | "paper" | "notes" | "cloze" | "table";
 
@@ -91,6 +92,7 @@ function maskDocProtectedSpans(text: string): { masked: string; restore: (s: str
  */
 export function cleanSiyuanDocMarkdown(raw: string): string {
   if (!raw) return "";
+  assertImportTextWithinLimits(raw, "思源文档导入内容");
 
   let s = raw;
 

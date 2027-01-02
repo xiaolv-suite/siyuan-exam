@@ -9,6 +9,7 @@ import { normalizeAnswer, questionHash, OPTION_LETTERS } from "../core/answer";
 import { newQuestionId, newBatchId } from "../core/ids";
 import type { ImportOptions, ImportReport, ImportError } from "./types";
 import { validate } from "./validator";
+import { assertImportTextWithinLimits } from "../core/import-sanitize";
 
 interface GiftParsed {
   type: Question["type"];
@@ -129,6 +130,7 @@ function parseGiftBody(body: string): GiftParsed | null {
 
 /** GIFT 文本 → ImportReport（与 parseAiken 同输出） */
 export function parseGift(text: string, opt: ImportOptions = {}): ImportReport {
+  assertImportTextWithinLimits(text, "GIFT 导入文本");
   const errors: ImportError[] = [];
   const ok: Question[] = [];
   const seenHash = new Set(opt.existingHashes);
